@@ -35,6 +35,24 @@ class PythonBackendCase(unittest.TestCase):
 
 
 class TestAccounts(AccountScenarios, PythonBackendCase):
+    def test_a_database_from_before_the_simpler_sign_in_still_registers(self):
+        """The hosted database has recovery_hash NOT NULL with no default: new accounts must still insert."""
+        import sqlite3
+        d = tempfile.mkdtemp(prefix="equ-legacy-")
+        self.addCleanup(shutil.rmtree, d, True)
+        path = os.path.join(d, "old.sqlite")
+        db = sqlite3.connect(path)
+        db.execute("create table accounts (id text primary key, name text not null, key text not null unique, "
+                   "session_hash text not null, recovery_hash text not null, created real not null, last_day integer not null)")
+        db.commit()
+        db.close()
+        from tools.socialserver import server as S
+        hub = S.Hub(path)
+        self.addCleanup(hub.stop_reaper.set)
+        code, out = hub.register("Legacyname", "127.0.0.1")
+        self.assertEqual(code, 200, out)
+        self.assertEqual(hub.register("LEGACYNAME", "127.0.0.1")[0], 409)
+
     def test_sign_up_flood_from_one_address_is_limited(self):
         local = PythonBackend(ttl=3.0, register_per_ip_hour=4)
         self.addCleanup(local.stop)

@@ -173,7 +173,7 @@ export class SocialHub extends DurableObject {
     const key = name.toLowerCase();                                       // names are unique ignoring case
     if (this.q("SELECT 1 FROM accounts WHERE key = ?", key).length) return json(409, { error: "That username is taken." });
     const token = randomToken(32);                                        // the one secret: kept by the launcher, stored here only as a hash
-    this.q("INSERT INTO accounts (id, name, key, session_hash, created, last_day) VALUES (?,?,?,?,?,?)", crypto.randomUUID(), name, key,
+    this.q("INSERT INTO accounts (id, name, key, session_hash, recovery_hash, created, last_day) VALUES (?,?,?,?,'',?,?)", crypto.randomUUID(), name, key,
       await sha256hex(token), Date.now(), this.today());
     return json(200, { username: name, token });
   }

@@ -169,7 +169,7 @@ class Hub:
             if self.db.execute("select 1 from accounts where key=?", (name.lower(),)).fetchone():
                 return 409, {"error": "That username is taken."}
             token = secrets.token_urlsafe(32)
-            self.db.execute("insert into accounts (id, name, key, session_hash, created, last_day) values (?,?,?,?,?,?)",
+            self.db.execute("insert into accounts (id, name, key, session_hash, recovery_hash, created, last_day) values (?,?,?,?,'',?,?)",
                             (uuid.uuid4().hex, name, name.lower(), sha(token), self.now(), self.day()))
             self.db.commit()
         return 200, {"username": name, "token": token}
