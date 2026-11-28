@@ -32,7 +32,7 @@ Why it stays small: presence is **pushed over WebSockets, not polled** (a polled
 
 ## Safeguards against unexpected usage
 * **Edge flood protection** (before a Durable Object is woken): Workers Rate Limiting per address, 120 requests a minute and 20 connection attempts a minute; wrong paths, methods, oversized bodies and unauthenticated calls are refused at the edge.
-* **In the object**: sign-ups 20 an hour per address, recovery guesses 8 an hour per name, connection attempts 40 per 10 minutes per account, friend requests 120 an hour, a message bucket per connection (20, refilled at 2 a second; flooding closes the connection), 512-byte messages, 4 KB request bodies.
+* **In the object**: sign-in attempts 20 an hour per address, connection attempts 40 per 10 minutes per account, friend requests 120 an hour, a message bucket per connection (20, refilled at 2 a second; flooding closes the connection), 512-byte messages, 4 KB request bodies.
 * **Hard ceilings**: 500 accounts, 400 simultaneous connections, and a **daily request cap of 40,000** after which the service answers "paused for today" until the next UTC day (`DAILY_REQUEST_CAP`, `MAX_ACCOUNTS`, `MAX_CONNECTIONS` in `wrangler.toml`). These bound the bill whatever a client does.
 * **Reconnection storms**: clients back off exponentially with jitter and honour `Retry-After`; the server limits attempts per account.
 * **Quiet when idle**: no sockets means no alarm and no duration; the object sleeps.

@@ -67,7 +67,7 @@ COMPONENTS = (
     "icon.refresh", "icon.settings", "icon.arrow-down", "icon.discord",
     "icon.support", "icon.logo", "icon.external", "icon.update",
     "icon.download", "icon.remove", "icon.release", "icon.link", "icon.check",
-    "icon.folder", "icon.close", "icon.wrench",
+    "icon.folder", "icon.close", "icon.wrench", "icon.up",
 )
 
 #: Implicit parents (``extends`` in a theme overrides these).
@@ -327,7 +327,7 @@ def load_skin(folder: str, *, official: bool = False) -> Skin | None:
     if layout_raw:
         theme_raw = _merge(theme_raw, {"layout": layout_raw})
     merged = _merge(BUILTIN_THEME, {k: v for k, v in theme_raw.items()
-                                    if k in ("palette", "fonts", "metrics",
+                                    if k in ("palette", "fonts", "fontFiles", "metrics",
                                              "components", "background",
                                              "layout")})
     skin = Skin(id=man["id"], name=str(man.get("name") or man["id"])[:60],

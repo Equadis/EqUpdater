@@ -137,7 +137,10 @@ class TestCloseButtons(T):
         for qml in ("AddFriendOverlay.qml", "LoginOverlay.qml", "DialogHost.qml"):
             with open(os.path.join(ROOT, "equpdater", "qtui", "qml", qml), encoding="utf-8") as f:
                 src = f.read()
-            self.assertIn('app.t("Cancel")', src, qml) if qml != "DialogHost.qml" else None
+            if qml == "LoginOverlay.qml":                              # the whole login is [Username] [Sign in]: Esc or a click outside closes it
+                self.assertNotIn('app.t("Cancel")', src, qml)
+            elif qml != "DialogHost.qml":
+                self.assertIn('app.t("Cancel")', src, qml)
             self.assertNotIn("SkinCloseButton", src, qml)
 
     def test_no_qml_file_still_has_a_close_text_button(self):

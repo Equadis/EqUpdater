@@ -428,7 +428,7 @@ class TestNoSocialSettings(Social):
 
 
 class TestTemporaryLoginAndSharedFriends(Social):
-    """The interface against a real test backend (the local Python twin): sign-in by username, the recovery code,
+    """The interface against a real test backend (the local Python twin): sign-in by username alone,
     live friends and presence by push."""
 
     def setUp(self):
@@ -451,14 +451,8 @@ class TestTemporaryLoginAndSharedFriends(Social):
         QMetaObject.invokeMethod(field, "edited", Qt.DirectConnection, Q_ARG(str, text))
         pump(60)
 
-    def sign_in(self, p, name, key=None, recovery=None):
+    def sign_in(self, p, name):
         self.type_into("loginNameField", name)
-        if find(self.win, "loginKeyField").property("visible"):
-            self.type_into("loginKeyField", self.server.key if key is None else key)
-        if recovery:
-            find(self.win, "loginOverlay").setProperty("useRecovery", True)
-            pump(80)
-            self.type_into("loginRecoveryField", recovery)
         QMetaObject.invokeMethod(find(self.win, "loginConfirm"), "clicked")
         pump(until=lambda: p["account"].signedIn or p["account"].message != "", limit=8000)
         pump(250)
@@ -467,73 +461,67 @@ class TestTemporaryLoginAndSharedFriends(Social):
         p["account"].openLogin()
         pump(400)
 
-    def test_the_sign_in_button_asks_for_a_username_a_tester_key_once_and_nothing_else(self):
+    def test_the_sign_in_is_a_username_and_a_button_and_nothing_else(self):
         p = self.start()
         pump(100)
         self.assertTrue(p["account"].usernameLogin)
         self.assertFalse(find(self.win, "createAccountLink").property("visible"))      # no accounts to create
         QMetaObject.invokeMethod(find(self.win, "signInButton"), "clicked")
         pump(500)
-        self.assertTrue(find(self.win, "loginOverlay").property("visible"))
-        self.assertTrue(p["account"].requiresKey)
-        self.assertTrue(find(self.win, "loginKeyField").property("visible"))           # the hosted/test backend asks for a key
-        for banned in ("password", "email", "Password", "Email"):
-            self.assertFalse([i for i in walk(find(self.win, "loginOverlay")) if i.property("placeholder") and banned in str(i.property("placeholder"))])
+        overlay = find(self.win, "loginOverlay")
+        self.assertTrue(overlay.property("visible"))
+        fields = [i for i in walk(overlay) if i.objectName().endswith("Field")]
+        self.assertEqual([i.objectName() for i in fields], ["loginNameField"])         # one input
+        for gone in ("loginKeyField", "loginRecoveryField", "recoveryToggle", "recoveryDone", "recoveryCodeText"):
+            self.assertIsNone(find(self.win, gone), gone)
+        buttons = [i for i in walk(overlay) if i.metaObject().className().startswith("SkinButton") and i.isVisible()]
+        self.assertEqual([b.property("text") for b in buttons], ["Sign in"])           # one button, no Cancel
+        for banned in ("password", "email", "key", "code", "recovery"):
+            self.assertFalse([i for i in walk(overlay) if banned in str(i.property("placeholder") or "").lower()
+                              or banned in str(i.property("text") or "").lower() and i.objectName() != "loginNameField"], banned)
+        for attr in ("requiresKey", "recoveryCode", "showRecovery", "dismissRecovery"):
+            self.assertFalse(hasattr(p["account"], attr), attr)
         self.sign_in(p, "Thrallfan")
         self.assertTrue(p["account"].signedIn)
         self.assertEqual(p["account"].username, "Thrallfan")
+        self.assertFalse(find(self.win, "loginOverlay").property("visible"))             # straight back to the launcher
         self.assertEqual(self.qml_errors(), [])
 
-    def test_a_new_account_shows_its_recovery_code_once_and_the_menu_can_show_it_again(self):
+    def test_pressing_enter_signs_in(self):
         p = self.start()
         self.open_login(p)
-        self.sign_in(p, "Thrallfan")
-        code = p["account"].recoveryCode
-        self.assertGreaterEqual(len(code), 20)                                          # a long random code
-        self.assertTrue(find(self.win, "loginOverlay").property("visible"))             # the dialog now shows the code
-        self.assertEqual(find(self.win, "recoveryCodeText").property("text"), code)
-        QMetaObject.invokeMethod(find(self.win, "recoveryDone"), "clicked")
-        pump(200)
-        self.assertFalse(find(self.win, "loginOverlay").property("visible"))
-        self.assertEqual(p["account"].recoveryCode, "")                                  # gone from the screen
-        p["account"].showRecovery()                                                      # the menu entry
-        pump(200)
-        self.assertEqual(p["account"].recoveryCode, code)                                # from the credential store
+        field = find(self.win, "loginNameField")
+        field.setProperty("text", "Entername")
+        QMetaObject.invokeMethod(field, "edited", Qt.DirectConnection, Q_ARG(str, "Entername"))
+        QMetaObject.invokeMethod(field, "accepted")
+        pump(until=lambda: p["account"].signedIn, limit=8000)
+        self.assertEqual(p["account"].username, "Entername")
 
-    def test_a_taken_name_is_refused_and_the_recovery_code_gets_it_back(self):
+    def test_a_taken_name_is_refused_in_any_case_and_stays_taken(self):
         owner = self.other("Thrallfan")
-        code = owner.vault.get("recovery", "Thrallfan")
-        owner.logout()
+        owner.logout()                                                                     # offline: still reserved
         p = self.start()
         self.open_login(p)
-        self.sign_in(p, "THRALLFAN")
-        self.assertFalse(p["account"].signedIn)
-        self.assertTrue(find(self.win, "loginOverlay").property("visible"))
-        self.assertIn("already registered", find(self.win, "loginError").property("text"))
-        self.sign_in(p, "THRALLFAN", recovery="wrong-wrong-wrong-wrong")
-        self.assertFalse(p["account"].signedIn)
-        self.sign_in(p, "Thrallfan", recovery=code)
-        self.assertTrue(p["account"].signedIn)
-        self.assertEqual(p["account"].username, "Thrallfan")
-        self.assertEqual(p["account"].recoveryCode, "")                                   # nothing new to show
+        for variant in ("THRALLFAN", "thrallfan"):
+            self.sign_in(p, variant)
+            self.assertFalse(p["account"].signedIn)
+            self.assertTrue(find(self.win, "loginOverlay").property("visible"))
+            self.assertIn("already registered", find(self.win, "loginError").property("text"))
+        self.assertTrue(owner.login("Thrallfan"))                                          # the owner's computer still has it
 
-    def test_switching_accounts_and_coming_back_without_typing_anything(self):
+    def test_the_account_is_remembered_on_this_computer_across_sign_out_and_switching(self):
         p = self.start()
         self.open_login(p)
         self.sign_in(p, "FirstName")
-        QMetaObject.invokeMethod(find(self.win, "recoveryDone"), "clicked")
-        pump(150)
         self.open_login(p)
         self.sign_in(p, "SecondName")
         pump(until=lambda: p["account"].username == "SecondName", limit=6000)
         self.assertEqual(p["account"].username, "SecondName")
-        QMetaObject.invokeMethod(find(self.win, "recoveryDone"), "clicked")
-        pump(150)
         self.open_login(p)
-        self.type_into("loginNameField", "firstname")
+        self.type_into("loginNameField", "firstname")                                     # back, in another case, nothing else typed
         QMetaObject.invokeMethod(find(self.win, "loginConfirm"), "clicked")
         pump(until=lambda: p["account"].username == "FirstName", limit=8000)
-        self.assertEqual(p["account"].username, "FirstName")                              # the saved recovery code was used
+        self.assertEqual(p["account"].username, "FirstName")                              # the saved credentials were used
 
     def test_friends_arrive_by_push_and_show_what_they_are_doing(self):
         from tests.social_harness import SimActivity
@@ -570,8 +558,6 @@ class TestTemporaryLoginAndSharedFriends(Social):
         p = self.start()
         self.open_login(p)
         self.sign_in(p, "Thrallfan")
-        QMetaObject.invokeMethod(find(self.win, "recoveryDone"), "clicked")
-        pump(150)
         p["social"].openAdd()
         pump(250)
         self.type_into("friendNameField", "Nobodyhere")

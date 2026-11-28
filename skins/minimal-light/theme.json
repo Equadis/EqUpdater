@@ -106,6 +106,9 @@
     },
     "icon.wrench": {
       "icon": "icons/wrench.png"
+    },
+    "icon.up": {
+      "icon": "icons/up.png"
     }
   }
 }

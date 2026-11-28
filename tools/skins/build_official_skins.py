@@ -46,7 +46,8 @@ ICON_COMPONENTS = {"icon.logo": "logo", "icon.refresh": "refresh", "icon.setting
                    "icon.support": "support", "icon.download": "download",
                    "icon.remove": "remove", "icon.release": "release", "icon.link": "link",
                    "icon.check": "check", "icon.update": "swap",
-                   "icon.folder": "folder", "icon.close": "close", "icon.wrench": "wrench"}
+                   "icon.folder": "folder", "icon.close": "close", "icon.wrench": "wrench",
+                   "icon.up": "up"}
 
 
 def icon_components(prefix="icons/"):

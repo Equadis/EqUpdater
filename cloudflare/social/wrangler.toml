@@ -1,8 +1,7 @@
 # EqUpdater social TEST backend: its own Worker and its own Durable Object. It shares nothing with OctoBot's
 # Workers, databases or buckets, and uses no paid-only product (a SQLite-backed Durable Object works on the
 # Workers Free plan). Deploy: `npx wrangler deploy` from this folder. Secrets are set with `wrangler secret put`
-# and are never in this file: TESTER_KEYS (comma-separated SHA-256 hex of the keys testers type once) and
-# ADMIN_KEY_HASH (SHA-256 hex of the key for /v1/admin/metrics).
+# and are never in this file: ADMIN_KEY_HASH (SHA-256 hex of the key for /v1/admin/metrics).
 name = "equpdater-social"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
@@ -22,8 +21,7 @@ ALARM_S = "45"                # how often an object with connections wakes to ex
 DAILY_REQUEST_CAP = "40000"   # HTTP requests + connection attempts per UTC day; beyond it the service pauses (cost ceiling)
 MAX_ACCOUNTS = "500"
 MAX_CONNECTIONS = "400"
-REGISTER_PER_IP_HOUR = "20"   # sign-ups per address per hour
-RECOVER_PER_NAME_HOUR = "8"   # recovery-code guesses per username per hour
+REGISTER_PER_IP_HOUR = "20"   # sign-up attempts per address per hour
 WS_PER_ACCOUNT_10MIN = "40"   # connection attempts per account per 10 minutes
 FRIEND_ADDS_HOUR = "120"
 

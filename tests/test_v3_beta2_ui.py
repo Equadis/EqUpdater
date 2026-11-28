@@ -321,7 +321,7 @@ class TestSettingsStaysOpen(UI):
 
     def test_the_scroll_position_survives_a_skin_change(self):
         p = self.start()
-        self.win.setProperty("height", 600)                                         # the smallest supported window
+        self.win.setProperty("height", 520)                                         # short enough to scroll whatever fallback font the platform picks
         pump(150)
         self.open_settings()
         top = max(1.0, self.flick.property("contentHeight") - self.flick.property("height"))

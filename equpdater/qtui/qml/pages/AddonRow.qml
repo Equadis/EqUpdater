@@ -19,8 +19,7 @@ Item {
                 spacing: 4
                 SkinText { kind: "text.heading"; text: model.recommended ? "★" : " "
                            width: 14; font.pixelSize: 12 }
-                SkinText { textFormat: Text.RichText; font.bold: true
-                           text: model.titleHtml; width: 226; elide: Text.ElideRight }
+                SkinItemName { rich: true; text: model.titleHtml; modified: model.modified; maxWidth: 226 }
             }
             SkinText {
                 Layout.fillWidth: true
@@ -41,31 +40,19 @@ Item {
                     text: model.statusText
                     SkinToolTipArea { tip: model.statusTip }
                 }
-                SkinButton {
-                    visible: model.offersReplace
-                    kind: "button.link"; text: app.t("Replace…")
-                    onClicked: addons.forceReplace(model.id)
-                }
-                SkinButton {
-                    visible: model.statusKind === "button"
-                    kind: "button.link"
-                    text: model.statusText
-                    onClicked: addons.clickStatus(model.id, model.statusAction)
-                    SkinToolTipArea { tip: model.statusTip }
-                }
                 SkinIconButton { visible: model.switch; kind: "icon.update"
                                  tip: model.switchTip; onClicked: addons.switchSource(model.id) }
-                Item {                                              // the Download slot keeps its width
-                    implicitWidth: 28; implicitHeight: 28
-                    SkinIconButton { visible: !model.installed; anchors.centerIn: parent; kind: "icon.download"
-                                     tip: app.t("Download from repository")
-                                     onClicked: addons.install(model.id) }
-                }
                 SkinRowActions {
+                    primary: model.primary
+                    primaryDetail: model.primaryTip
+                    replaceVisible: model.offersReplace
                     folderEnabled: model.installed
                     linkEnabled: model.repoUrl !== ""
                     uninstallEnabled: model.installed
                     releaseEnabled: model.canRelease
+                    onPrimaryClicked: model.primary === "install" ? addons.install(model.id)
+                                                                   : addons.clickStatus(model.id, model.statusAction)
+                    onReplace: addons.forceReplace(model.id)
                     onFolder: addons.openFolder(model.id)
                     onLink: addons.openUrl(model.repoUrl)
                     onUninstall: addons.remove(model.id)

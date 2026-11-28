@@ -297,10 +297,12 @@ def build_battlenet():
     def tex(prefix):
         return {s: f"buttons/{prefix}-{s}.png" for s in ("normal", "hover", "pressed", "disabled")} | {
             "selected": f"buttons/{prefix}-hover.png"}
-    fonts = off.fonts("Segoe UI")
-    fonts["nav"] = {"family": "Segoe UI", "size": 14, "bold": True}
-    fonts["title"] = {"family": "Segoe UI", "size": 20, "bold": True}
+    # Open Sans (SIL OFL 1.1) ships in the skin's fonts/ folder: static Regular and Bold cut from Google's variable font
+    fonts = off.fonts("Open Sans")
+    fonts["nav"] = {"family": "Open Sans", "size": 14, "bold": True}
+    fonts["title"] = {"family": "Open Sans", "size": 20, "bold": True}
     theme = {
+        "fontFiles": ["fonts/OpenSans-Regular.ttf", "fonts/OpenSans-Bold.ttf"],
         "palette": palette, "fonts": fonts,
         "metrics": {"radius": 6, "spacing": 10, "panelPadding": 16, "scrollbarWidth": 8, "animationMs": 140},
         "background": {"color": "$bg", "static": "backgrounds/navy-glow.webp", "darken": 1.0, "fadeTop": 0, "fadeBottom": 0},
@@ -339,7 +341,7 @@ def build_battlenet():
                        "footerHeight": 108, "navAlign": "left", "navLeftMargin": 40, "navRight": 90,
                        "sidebarWidth": 272, "sidebarDefault": "expanded"}
     off.write_skin(folder, {
-        "id": "battle-net", "name": "Blizzard", "license": "Artwork: EqUpdater project (drawn for this skin)",
+        "id": "battle-net", "name": "Blizzard", "license": "Artwork: EqUpdater project (drawn for this skin). Font: Open Sans, SIL Open Font License 1.1 (fonts/OpenSans-OFL.txt)",
         "description": "Navy and charcoal with an electric-blue accent: modern type, navigation beside the logo, a large blue PLAY button, soft lighting and the social sidebar open."},
         theme)
 

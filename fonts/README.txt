@@ -9,6 +9,11 @@ Bundled in the installer
       next to these files. Reserved Font Name: OpenDyslexic.
       On Windows they are registered privately for the EqUpdater process only (nothing is installed system-wide).
 
+Bundled inside the Blizzard skin (not in this folder): skins/battle-net/fonts/OpenSans-Regular.ttf and -Bold.ttf
+      Open Sans (Google Fonts, SIL Open Font License 1.1 -- skins/battle-net/fonts/OpenSans-OFL.txt, kept beside them),
+      static Regular and Bold cut from the variable font. It is that skin's own default font (theme.json fonts and
+      fontFiles); Settings -> Font -> Skin default uses it there. No other skin uses it.
+
 Not bundled: Arial (the system's)
   Arial is Microsoft's and part of every Windows and macOS install, so EqUpdater uses the installed copy. On a system
   without it (some Linux installs) Qt substitutes a similar sans-serif such as Liberation Sans.

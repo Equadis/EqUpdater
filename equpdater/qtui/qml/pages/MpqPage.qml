@@ -69,8 +69,7 @@ SkinPanel {
                         RowLayout {
                             width: parent.width
                             spacing: 8
-                            SkinText { kind: "text.heading"; text: model.name
-                                       font.pixelSize: Style.theme.fonts.body.size + 1 }
+                            SkinItemName { kind: "text.heading"; text: model.name; modified: model.modified; maxWidth: 360 }
                             SkinText { kind: "text.dim"; visible: model.showFile; text: model.file }
                             Item { Layout.fillWidth: true; height: 1 }
                             SkinText { visible: model.busy !== ""; kind: "text.dim"; text: model.busy }
@@ -83,19 +82,15 @@ SkinPanel {
                                     text: model.stateText
                                     SkinToolTipArea { tip: model.stateTip }
                                 }
-                                SkinButton { visible: model.offersReplace; kind: "button.link"
-                                             text: app.t("Replace…"); onClicked: mpq.replace(model.file) }
-                                SkinButton {
-                                    visible: model.action !== ""
-                                    kind: "button.primary"
-                                    text: model.actionText
-                                    onClicked: mpq.click(model.file, model.action)
-                                }
                                 SkinRowActions {
+                                    primary: model.action
+                                    replaceVisible: model.offersReplace
                                     folderEnabled: model.installed
                                     linkEnabled: model.homepage !== ""
                                     uninstallEnabled: model.installed
                                     releaseEnabled: model.linked
+                                    onPrimaryClicked: mpq.click(model.file, model.action)
+                                    onReplace: mpq.replace(model.file)
                                     onFolder: mpq.openFolder(model.file)
                                     onLink: mpq.openUrl(model.homepage)
                                     onUninstall: mpq.uninstall(model.file)
@@ -116,7 +111,7 @@ SkinPanel {
                             spacing: 6
                             SkinText { kind: "text.dim"; text: model.sourceText }
                             SkinButton { visible: model.canLink && model.busy === ""; kind: "button.link"
-                                         text: app.t("Link source…"); onClicked: mpq.openLink(model.file)
+                                         text: app.t("Link source"); onClicked: mpq.openLink(model.file)
                                          SkinToolTipArea { tip: model.linkTip } }
                         }
                         Rectangle { width: parent.width; height: 1; opacity: 0.5

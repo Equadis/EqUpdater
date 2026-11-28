@@ -21,6 +21,8 @@ from .ops_host import OpsHost
 
 SECTIONS = ("MANAGED", "INSTALLED LOCALLY", "AVAILABLE")
 _TONE = {"#d4b43c": "warn", "#91a3bd": "dim"}
+#: status-button actions that become the row's icon (SkinRowActions' ``primary``): what a click does
+PRIMARY_ACTIONS = ("update", "manage", "retry")
 
 
 def title_html(toc_title: str, folder: str) -> str:
@@ -146,6 +148,13 @@ class AddonsService:
         toc = rec.get("toc") or {}
         warns = warnings_for(rec, installed, known)
         st = status_for(rec, installed, warns, states)
+        offers_replace = bool(st["kind"] == "info" and A.addon_offers_replace(rec))
+        modified = rec.get("status") == "modified"
+        if modified and st["kind"] == "info" and st["text"] == tr(states["modified"][0]):
+            st = {**st, "kind": "none", "text": ""}           # shown as an asterisk after the name, not as words
+        # the one icon action of the row (install / update / manage / check again): see SkinRowActions
+        primary = ("install" if not installed else
+                   st["action"] if st["kind"] == "button" and st["action"] in PRIMARY_ACTIONS else "")
         suggested = rec.get("suggested_git")
         switch = bool(installed and suggested and rec.get("git")
                       and not rec.get("custom")
@@ -172,10 +181,12 @@ class AddonsService:
                 "A different source is recommended for this addon:\n{source}\n\n"
                 "Switching forks is a choice, not an update, so nothing happens "
                 "until you ask.", source=suggested) if switch else ""),
+            "modified": modified, "primary": primary,
+            "primaryTip": st["tip"] if primary and primary != "install" else "",
             "statusKind": st["kind"], "statusText": st["text"],
             "statusAction": st["action"], "statusTone": st["tone"],
             "statusTip": st["tip"],
-            "offersReplace": bool(st["kind"] == "info" and A.addon_offers_replace(rec)),
+            "offersReplace": offers_replace,
             "problem": problem, "problemSeverity": severity,
             "repoUrl": (git[:-4] if git.endswith(".git") else git),
         }

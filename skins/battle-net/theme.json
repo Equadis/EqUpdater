@@ -1,4 +1,8 @@
 {
+  "fontFiles": [
+    "fonts/OpenSans-Regular.ttf",
+    "fonts/OpenSans-Bold.ttf"
+  ],
   "palette": {
     "bg": "#070b14",
     "panel": "#ee141b29",
@@ -23,30 +27,30 @@
   },
   "fonts": {
     "body": {
-      "family": "Segoe UI",
+      "family": "Open Sans",
       "size": 13
     },
     "dim": {
-      "family": "Segoe UI",
+      "family": "Open Sans",
       "size": 12
     },
     "heading": {
-      "family": "Segoe UI",
+      "family": "Open Sans",
       "size": 15,
       "bold": true
     },
     "title": {
-      "family": "Segoe UI",
+      "family": "Open Sans",
       "size": 20,
       "bold": true
     },
     "button": {
-      "family": "Segoe UI",
+      "family": "Open Sans",
       "size": 13,
       "bold": true
     },
     "nav": {
-      "family": "Segoe UI",
+      "family": "Open Sans",
       "size": 14,
       "bold": true
     }
@@ -334,6 +338,9 @@
     },
     "icon.wrench": {
       "icon": "icons/wrench.png"
+    },
+    "icon.up": {
+      "icon": "icons/up.png"
     }
   },
   "layout": {

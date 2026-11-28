@@ -105,6 +105,16 @@ def icon_download(color):
     return finish(im)
 
 
+def icon_up(color):
+    """Update: the download arrow turned the other way, over the same baseline."""
+    im, d = canvas()
+    c = S * K // 2
+    d.rectangle((c - 5 * K, 24 * K, c + 5 * K, 50 * K), fill=color)
+    d.polygon([(c - 16 * K, 26 * K), (c + 16 * K, 26 * K), (c, 8 * K)], fill=color)
+    d.rectangle((10 * K, 54 * K, 54 * K, 59 * K), fill=color)
+    return finish(im)
+
+
 def icon_remove(color):
     im, d = canvas()
     d.rectangle((14 * K, 14 * K, 50 * K, 19 * K), fill=color)
@@ -176,7 +186,7 @@ def write_icons(skin, color, extra=True):
              "arrow-down": icon_arrow_down, "download": icon_download,
              "remove": icon_remove, "release": icon_release, "link": icon_link,
              "check": icon_check, "swap": icon_swap,
-             "folder": icon_folder, "close": icon_close, "wrench": icon_wrench}
+             "folder": icon_folder, "close": icon_close, "wrench": icon_wrench, "up": icon_up}
     if extra:
         icons.update({"support": icon_support, "discord": icon_chat})
     for name, fn in icons.items():

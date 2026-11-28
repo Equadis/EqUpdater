@@ -134,6 +134,11 @@ def check_skins():
         m = json.load(open(os.path.join(ROOT, "skins", sid, "manifest.json"), encoding="utf-8"))
         if "confirm" in m.get("license", "").lower():
             add("WARN", f"skin {sid}: artwork rights unconfirmed", m["license"])
+    for sid in skins:                                              # a font a skin ships must ship with its licence
+        folder = os.path.join(ROOT, "skins", sid)
+        for rel in json.load(open(os.path.join(folder, "theme.json"), encoding="utf-8")).get("fontFiles", []):
+            if not any(n.lower().endswith("ofl.txt") or "license" in n.lower() for n in os.listdir(os.path.dirname(os.path.join(folder, rel)))):
+                add("FAIL", f"skin {sid}: font {rel} has no licence text beside it", "")
     from equpdater.core import devsocial
     if devsocial.DEFAULT_URL:
         add("WARN", "a test backend address is compiled in (devsocial.DEFAULT_URL)", "fine for the beta; clear it for a release")

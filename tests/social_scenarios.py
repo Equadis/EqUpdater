@@ -53,7 +53,7 @@ class AccountScenarios(Scenarios):
         self.assertTrue(c.login(name))
         self.assertEqual((c.account.state, c.account.username), (A.SIGNED_IN, name))
         self.assertTrue(c.link_up())
-        self.assertTrue(c.vault.get("session", name) and c.vault.get("recovery", name))       # the secrets are in the credential store
+        self.assertTrue(c.vault.get("session", name))                                         # the one secret is in the credential store
         self.assertNotIn(c.account.tokens.access, repr(c.settings))                           # ... and not in the settings
 
     def test_bad_names_are_refused_with_a_reason(self):
@@ -63,17 +63,16 @@ class AccountScenarios(Scenarios):
             self.assertEqual(c.account.state, A.SIGNED_OUT)
             self.assertIn("username", c.account.message.lower())
 
-    def test_the_tester_key_is_required_and_a_wrong_one_is_refused(self):
-        if not self.backend.key:
-            self.skipTest("this backend is open")
+    def test_nothing_but_a_username_is_asked_for(self):
+        """No key, password or code: the server's info names none, and a registration is the name alone."""
         c = self.make()
-        self.assertTrue(c.auth.requires_key())
-        self.assertFalse(c.login(uname(), key="not-the-key"))
-        self.assertIn("tester key", c.account.message)
-        self.assertFalse(c.login(uname(), key=""))
-        self.assertTrue(c.login(uname()))                                                    # the right key (the default)
-        self.assertEqual(c.vault.get("tester-key"), self.backend.key)                       # remembered, in the credential store
-        self.assertFalse(c.auth.requires_key())
+        status, info, _h = c.be.call("GET", "/v1/info")
+        self.assertEqual(status, 200)
+        self.assertNotIn("requires_key", info)
+        status, obj, _h = c.be.call("POST", "/v1/register", {"username": uname()})
+        self.assertEqual(status, 200)
+        self.assertEqual(sorted(obj), ["token", "username"])                                 # no recovery code is issued
+        self.assertEqual(c.be.call("POST", "/v1/recover", {"username": "abcde", "recovery": "y"})[0], 401)   # the endpoint is gone
 
     def test_a_username_belongs_to_its_owner_even_when_the_owner_is_offline(self):
         owner, thief = self.make(), self.make()
@@ -83,35 +82,19 @@ class AccountScenarios(Scenarios):
         for variant in (name, name.upper(), name.lower()):
             self.assertFalse(thief.login(variant), variant)
             self.assertIn("already registered", thief.account.message)
-        self.assertFalse(thief.login(name, recovery="guess-guess-guess"))
-        self.assertIn("recovery", thief.account.message.lower())
         self.assertEqual(thief.account.state, A.SIGNED_OUT)
+        self.assertTrue(owner.login(name.upper()))                                           # the owner, on this computer, is let back in
 
-    def test_a_stolen_username_cannot_be_used_with_another_accounts_credentials(self):
+    def test_one_accounts_credentials_do_not_act_as_another(self):
         a, b = self.make(), self.make()
         na, nb = uname("al"), uname("bo")
         a.login(na)
         b.login(nb)
-        # B's token does not act as A, and A's recovery code does not open B
-        status, _o, _h = a.be.call("GET", "/v1/me", token=b.account.tokens.access)
-        self.assertEqual(status, 200)
-        self.assertEqual(a.be.call("GET", "/v1/me", token=b.account.tokens.access)[1]["username"], nb)
-        victim_code = a.vault.get("recovery", na)
-        c = self.make()
-        self.assertFalse(c.login(nb, recovery=victim_code))
+        self.assertEqual(a.be.call("GET", "/v1/me", token=b.account.tokens.access)[1]["username"], nb)   # B's token is B
+        self.assertEqual(a.be.call("GET", "/v1/me", token=a.account.tokens.access)[1]["username"], na)
+        c = self.make(cred=b.cred)                                                           # a computer holding only B's secrets
+        self.assertFalse(c.login(na))                                                        # cannot be A
         self.assertEqual(c.account.state, A.SIGNED_OUT)
-
-    def test_recovery_attempts_are_limited(self):
-        c = self.make()
-        name = uname()
-        c.login(name)
-        c.logout()
-        codes = []
-        for i in range(10):
-            d = self.make()
-            d.login(name, recovery=f"wrong-{i}-{i}-{i}-{i}")
-            codes.append(d.account.message)
-        self.assertTrue(any("Too many" in m for m in codes), codes)                          # locked out after a few wrong guesses
 
     def test_the_session_survives_a_restart(self):
         a = self.make()
@@ -130,22 +113,21 @@ class AccountScenarios(Scenarios):
         a.logout()
         self.assertEqual(a.account.state, A.SIGNED_OUT)
         self.assertIsNone(a.cred.get(A.SERVICE, a.account.key))                              # the session is gone from the store
-        self.assertTrue(a.login(n2, key=""))                                                  # the tester key was remembered
+        self.assertTrue(a.login(n2))
         self.assertEqual(a.account.username, n2)
         a.logout()
-        self.assertTrue(a.login(n1.upper()))                                                  # back: the saved recovery code is used
+        self.assertTrue(a.login(n1.upper()))                                                  # back: this computer still holds its credentials
         self.assertEqual(a.account.username, n1)
 
-    def test_moving_an_account_to_another_computer_with_the_recovery_code(self):
-        old, new = self.make(), self.make()
+    def test_there_is_no_transfer_and_losing_the_local_credentials_loses_the_name(self):
+        old, new = self.make(), self.make()                                                  # two computers, two credential stores
         name = uname()
         old.login(name)
-        code = old.vault.get("recovery", name)
-        self.assertTrue(new.login(name, recovery=code))
-        self.assertEqual(new.account.username, name)
-        self.assertTrue(wait_for(new.link_up, 6))
-        self.assertTrue(wait_for(lambda: old.account.state == A.SIGNED_OUT, 6))              # the old computer is signed out
-        self.assertTrue(old.rejected and "another computer" in old.rejected[0])
+        self.assertFalse(new.login(name))                                                    # no recovery code, no way to move it
+        self.assertIn("already registered", new.account.message)
+        old.cred.delete(D.Vault.SERVICE, "session:" + name.lower())                          # ... and the owner losing the store
+        again = self.make(cred=old.cred)
+        self.assertFalse(again.login(name))
 
     def test_two_launchers_on_one_account_do_not_fight(self):
         a = self.make()
@@ -198,7 +180,7 @@ class FriendScenarios(Scenarios):
         self.assertEqual(a.svc.toggle_favourite(target.id), "")
         self.assertTrue(wait_for(lambda: not a.rows()[target.label]["favourite"], 6))
 
-    def test_the_list_follows_the_player_to_another_machine(self):
+    def test_the_list_is_kept_on_the_server_across_sign_out(self):
         a, b = self.make(), self.make()
         na, nb = uname("al"), uname("bo")
         a.login(na)
@@ -206,10 +188,9 @@ class FriendScenarios(Scenarios):
         a.svc.add_friend(nb)
         self.assertTrue(wait_for(lambda: a.names() == [nb], 6))
         a.svc.toggle_favourite(a.book.all()[0].id)
-        code = a.vault.get("recovery", na)
-        other = self.make()
-        self.assertTrue(other.login(na, recovery=code))
-        self.assertTrue(wait_for(lambda: other.names() == [nb] and other.rows()[nb]["favourite"], 6))
+        a.logout()
+        self.assertTrue(a.login(na))
+        self.assertTrue(wait_for(lambda: a.names() == [nb] and a.rows()[nb]["favourite"], 6))
 
     def test_nothing_is_shown_or_editable_when_signed_out(self):
         a, b = self.pair()[:2]
@@ -353,7 +334,7 @@ class PresenceScenarios(Scenarios):
         a, b, na, nb = self.pair()
         mute = self.make()
         nm = uname("mu")
-        mute.auth.username, mute.auth.key = nm, self.backend.key
+        mute.auth.username = nm
         self.assertTrue(mute.account.sign_in(lambda url: None))
         ws = mute.raw_ws()                                                                      # connected, but it never says a word
         self.addCleanup(ws.close)

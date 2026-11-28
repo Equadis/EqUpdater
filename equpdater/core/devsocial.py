@@ -2,12 +2,12 @@
 OctoWoW offers real authentication. Qt-free.
 
 **A development and testing system, not production authentication.** The experience stays "choose a username":
-no password, no email, no OctoWoW account. Behind it each username is a real account on the test backend
-(``tools/socialserver`` locally, ``cloudflare/social`` hosted): registering a name makes an account with a random
-session token and a random recovery code; nobody else can take the name afterwards, online or not; the recovery
-code moves the account to another computer. Secrets live only in the operating system's credential manager
-(``core/credstore``) and never in settings, source or the package. The hosted test environment also asks for a
-tester key at registration (given to authorised testers, never shipped).
+no password, no email, no code, no OctoWoW account. Behind it each username is a real account on the test
+backend (``tools/socialserver`` locally, ``cloudflare/social`` hosted): registering a name makes an account with a
+random session token that this computer keeps silently in the operating system's credential manager
+(``core/credstore``; never in settings, source or the package). Nobody else can take the name afterwards, online
+or not, and names are unique ignoring case. There is deliberately no recovery or transfer: a lost token loses
+the name, and all test accounts are wiped before real sign-in.
 
 Presence is event-driven: one WebSocket per signed-in player (``SocialLink``). Status changes are sent as they
 happen, the server pushes a friend's change only to that friend's watchers, the connection is kept alive by a
@@ -41,7 +41,7 @@ from . import presence as P
 from . import wsclient
 
 #: The hosted test backend (https): the Worker in cloudflare/social. It is a public address, not a secret: using it
-#: needs a tester key to register. Clear it (or set EQU3_SOCIAL_URL=off) to run without any test backend. A release
+#: Clear it (or set EQU3_SOCIAL_URL=off) to run without any test backend. A release
 #: build must not carry it (tools/beta_check.py warns while it is set).
 DEFAULT_URL = "https://equpdater-social.eqvoice.workers.dev"
 
@@ -125,8 +125,8 @@ class Backend:
 # ── secrets ──────────────────────────────────────────────────────────────────────────────
 
 class Vault:
-    """The account's secrets in the credential manager: a session token and a recovery code per username, and
-    the tester key. Nothing here is ever written to a file by EqUpdater."""
+    """The account's session token, per username, in the credential manager. Nothing here is ever written to a
+    file by EqUpdater."""
     SERVICE = "EqUpdater3-test"
 
     def __init__(self, store, profile=""):
@@ -157,8 +157,7 @@ class Vault:
 # ── sign-in ──────────────────────────────────────────────────────────────────────────────
 
 class DevAuthProvider(A.AuthProvider):
-    """Choosing a username is the whole experience. ``username`` (and, when asked for, ``key`` / ``recovery``)
-    are set by the interface before ``start``."""
+    """Choosing a username is the whole experience. ``username`` is set by the interface before ``start``."""
     id = "dev-username"
     name = "Test login"
     available = True
@@ -167,29 +166,15 @@ class DevAuthProvider(A.AuthProvider):
 
     def __init__(self, backend: Backend, vault: Vault):
         self.backend, self.vault = backend, vault
-        self.username = self.key = self.recovery = ""
-        self.new_recovery = ""                 # set when this sign-in created an account: shown once to the player
-        self._info = None
+        self.username = ""
 
-    def requires_key(self) -> bool:
-        """Does the backend want a tester key to register? (asked once, cached; unreachable counts as no)"""
-        if self._info is None:
-            try:
-                status, obj, _h = self.backend.call("GET", "/v1/info")
-                self._info = obj if status == 200 and isinstance(obj, dict) else {}
-            except BackendDown:
-                return False
-        return bool(self._info.get("requires_key")) and not self.vault.get("tester-key")
-
-    def _fail(self, status, obj, default=""):
+    def _fail(self, status, obj):
         msg = obj.get("error") if isinstance(obj, dict) else ""
-        text = {403: tr("A tester key is needed to create an account, and that one was not accepted."),
-                409: tr("That username is already registered. If it is yours, enter its recovery code."),
+        text = {409: tr("That username is already registered, and not from this computer."),
                 429: tr("Too many attempts. Please wait a while and try again."),
                 503: tr("The test service is full or paused.")}.get(status)
         raise A.AuthError("denied" if status in (401, 403, 409, 429) else "invalid",
-                          text or (tr("That recovery code does not match.") if status == 401 else
-                                   msg or default or tr("The test service answered unexpectedly ({status}).", status=status)))
+                          text or msg or tr("The test service answered unexpectedly ({status}).", status=status))
 
     def _call(self, method, path, body=None, token=""):
         try:
@@ -201,34 +186,18 @@ class DevAuthProvider(A.AuthProvider):
         name = (self.username or "").strip()
         if not valid_name(name):
             raise A.AuthError("invalid", tr("A username is 3 to 20 letters, numbers, dashes or underscores."))
-        self.new_recovery = ""
-        recovery = (self.recovery or "").strip()
-        self.recovery = ""
-        if not recovery:
-            saved = self.vault.get("session", name)                     # this computer already has the account
-            if saved:
-                status, obj, _h = self._call("GET", "/v1/me", token=saved)
-                if status == 200:
-                    return A.Tokens(saved)
-            recovery = self.vault.get("recovery", name) or ""            # ... or at least its recovery code
-        if recovery:
-            status, obj, _h = self._call("POST", "/v1/recover", {"username": name, "recovery": recovery})
-            if status == 200 and isinstance(obj, dict) and obj.get("token"):
-                self.vault.set("session", obj["token"], name)
-                self.vault.set("recovery", recovery, name)
-                return A.Tokens(obj["token"])
-            if (self.vault.get("recovery", name) or "") != recovery or status != 401:
+        saved = self.vault.get("session", name)                         # this computer already owns the name
+        if saved:
+            status, obj, _h = self._call("GET", "/v1/me", token=saved)
+            if status == 200:
+                return A.Tokens(saved)
+            if status not in (401, 403):
                 self._fail(status, obj)
-            self.vault.delete("recovery", name)                          # a stale saved code: fall through to register
-        key = (self.key or "").strip() or self.vault.get("tester-key") or ""
-        status, obj, _h = self._call("POST", "/v1/register", {"username": name, "key": key})
+            self.vault.delete("session", name)                          # a token the server no longer knows (a wiped test system)
+        status, obj, _h = self._call("POST", "/v1/register", {"username": name})
         if status != 200 or not isinstance(obj, dict) or not obj.get("token"):
             self._fail(status, obj)
         self.vault.set("session", obj["token"], name)
-        self.vault.set("recovery", obj["recovery"], name)
-        if key:
-            self.vault.set("tester-key", key)                            # accepted: remembered for later accounts
-        self.new_recovery = obj["recovery"]
         return A.Tokens(obj["token"])
 
     def refresh(self, tokens: A.Tokens) -> A.Tokens:
@@ -253,8 +222,8 @@ class DevAuthProvider(A.AuthProvider):
 
 class SocialLink:
     """One WebSocket, kept up. Runs on its own thread. Sends the player's state as it changes, pings when quiet,
-    and reconnects with exponential back-off and jitter. A refusal that retrying cannot fix (the session was
-    revoked, or another computer took over) stops it."""
+    and reconnects with exponential back-off and jitter. A refusal that retrying cannot fix (the session is
+    no longer known to the server) stops it."""
 
     def __init__(self, url, token_fn, on_message, on_link, on_rejected, connect=wsclient.connect,
                  ping_every=PING_EVERY, rng=random.random):
@@ -340,9 +309,6 @@ class SocialLink:
                 with self.lock:
                     self.ws = None
                 self._set(False)
-                if end == "recovered elsewhere":
-                    self.on_rejected(end)                            # the account moved to another computer
-                    return
                 if end in ("signed out", "replaced"):
                     return                                           # our own sign-out, or another launcher took over: do not fight
                 if time.monotonic() - started >= 10.0:
@@ -431,8 +397,7 @@ class DevPresenceProvider(P.PresenceProvider):
 
     def _rejected(self, why):
         self.link = None
-        self.on_rejected(tr("You were signed out: this account was opened on another computer.")
-                         if "recovered" in why else tr("Your sign-in has expired. Please sign in again."))
+        self.on_rejected(tr("Your sign-in has expired. Please sign in again."))
 
     def _on_link(self, connected: bool):
         if self.sink is None:

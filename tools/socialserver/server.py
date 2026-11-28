@@ -1,17 +1,16 @@
 """The EqUpdater social TEST backend, reference implementation (protocol v2): accounts, friends and real-time
 presence over WebSockets. Standard library only (sqlite3 + http.server).
 
-    python tools/socialserver/server.py --port 8787 [--host 0.0.0.0] [--db social-test.sqlite] [--tester-key KEY]
+    python tools/socialserver/server.py --port 8787 [--host 0.0.0.0] [--db social-test.sqlite]
 
 This is the local twin of the hosted Cloudflare Worker (cloudflare/social): the same protocol, the same rules,
 so one test suite runs against both (tests/test_v3_social_backend.py). It is for development and testing, not
 production authentication; see docs/v3/SOCIAL_TEST_BACKEND.md.
 
-Protocol v2 (JSON; ``Authorization: Bearer <session token>`` except info/register/recover)
-  GET    /v1/info                       -> {"protocol":2,"requires_key":bool}
-  POST   /v1/register {username,key?}   -> 200 {username,token,recovery} | 400 | 403 key | 409 taken | 429
-  POST   /v1/recover  {username,recovery} -> 200 {username,token} (the old session is revoked: a transfer) | 401 | 429
-  POST   /v1/logout                     -> 204 (this session ends; the account stays yours)
+Protocol v3 (JSON; ``Authorization: Bearer <session token>`` except info/register)
+  GET    /v1/info                       -> {"protocol":3}
+  POST   /v1/register {username}        -> 200 {username,token} | 400 | 409 taken | 429
+  POST   /v1/logout                     -> 204 (the connection ends; the account and its session stay yours)
   GET    /v1/me                         -> 200 {username}
   POST   /v1/friends {username}         -> 200 | 400 | 404 | 409
   PUT    /v1/friends/<name> {favourite} -> 204 | 404
@@ -24,9 +23,10 @@ WebSocket messages (text, JSON; the text "ping" is answered "pong" and is the he
                     {"t":"presence","u":name,"state","activity","realm"}                   (only to friends of the changer)
                     {"t":"bye","reason"}                                                   (replaced / lapsed / signed out)
   client -> server  {"t":"state","status":"online|away|dnd|invisible","activity":"launcher|in_game","realm":""}
-A name belongs to its account for good: nobody else can take it, online or not. The account's secrets are
-a session token and a recovery token (both random, both stored only as SHA-256 hashes); the recovery token is
-shown once and moves the account to another machine. Presence lives in memory: one connection per account (a new
+A name belongs to its account for good: nobody else can take it, online or not (names are unique ignoring
+case). The one secret is a random session token, made at registration, stored here only as a SHA-256 hash and kept
+by the launcher in the OS credential manager; there is no password, recovery or transfer (a lost token loses the
+name, which is fine for a test system that is wiped before real sign-in). Presence lives in memory: one connection per account (a new
 one replaces the old), offline the moment the connection closes or goes quiet for ``ttl`` seconds. An invisible
 player is reported to others as offline and their activity and realm are never kept or sent.
 """
@@ -118,13 +118,12 @@ class Conn:
 
 
 class Hub:
-    def __init__(self, path=":memory:", ttl=TTL, now=time.time, tester_keys=(), admin_key="", caps=None):
+    def __init__(self, path=":memory:", ttl=TTL, now=time.time, admin_key="", caps=None):
         self.db = sqlite3.connect(path, check_same_thread=False)
         self.lock = threading.RLock()
         self.ttl, self.now = ttl, now
-        self.tester_keys = {sha(k) for k in tester_keys if k}
         self.admin_hash = sha(admin_key) if admin_key else ""
-        self.caps = {"register_per_ip_hour": 20, "recover_per_name_hour": 8, "ws_per_account_10min": 40,
+        self.caps = {"register_per_ip_hour": 20, "ws_per_account_10min": 40,
                      "friend_adds_hour": 120, "accounts": 500, **(caps or {})}
         self.limits = Limiter(now)
         self.conns: dict = {}                       # account id -> Conn
@@ -133,7 +132,8 @@ class Hub:
         with self.lock:
             self.db.executescript("""
                 create table if not exists accounts (id text primary key, name text not null, key text not null unique,
-                    session_hash text not null, recovery_hash text not null, created real not null, last_day integer not null);
+                    session_hash text not null, recovery_hash text not null default '',   -- recovery_hash: unused, kept so older databases still load
+                    created real not null, last_day integer not null);
                 create index if not exists accounts_session on accounts(session_hash);
                 create table if not exists friends (owner text not null, friend text not null,
                     favourite integer not null default 0, primary key (owner, friend));
@@ -147,9 +147,6 @@ class Hub:
     def day(self) -> int:
         return int(self.now() // 86400)
 
-    def requires_key(self) -> bool:
-        return bool(self.tester_keys)
-
     def account_for_token(self, token: str):
         if not token:
             return None
@@ -161,46 +158,23 @@ class Hub:
         return row[:3] if row else None
 
     # -- accounts ----------------------------------------------------------------------------------
-    def register(self, name, key, ip):
+    def register(self, name, ip):
         if not isinstance(name, str) or not NAME_RE.match(name):
             return 400, {"error": "A username is 3 to 20 letters, numbers, dashes or underscores."}
         if not self.limits.hit("reg:" + ip, self.caps["register_per_ip_hour"], 3600):
-            return 429, {"error": "Too many sign-ups from here. Try again later."}
-        if self.tester_keys and sha(str(key or "")) not in self.tester_keys:
-            return 403, {"error": "A tester key is needed to create an account."}
+            return 429, {"error": "Too many attempts from here. Try again later."}
         with self.lock:
             if self.db.execute("select count(*) from accounts").fetchone()[0] >= self.caps["accounts"]:
                 return 503, {"error": "The test environment is full."}
             if self.db.execute("select 1 from accounts where key=?", (name.lower(),)).fetchone():
                 return 409, {"error": "That username is taken."}
-            token, recovery = secrets.token_urlsafe(32), secrets.token_urlsafe(24)
-            self.db.execute("insert into accounts values (?,?,?,?,?,?,?)",
-                            (uuid.uuid4().hex, name, name.lower(), sha(token), sha(recovery), self.now(), self.day()))
-            self.db.commit()
-        return 200, {"username": name, "token": token, "recovery": recovery}
-
-    def recover(self, name, recovery, ip):
-        if not isinstance(name, str) or not NAME_RE.match(name) or not isinstance(recovery, str):
-            return 400, {"error": "bad request"}
-        if not self.limits.hit("rec:" + name.lower(), self.caps["recover_per_name_hour"], 3600):
-            return 429, {"error": "Too many attempts. Try again later."}
-        with self.lock:
-            row = self.db.execute("select id, name, recovery_hash from accounts where key=?", (name.lower(),)).fetchone()
-            if not row or not hmac.compare_digest(sha(recovery), row[2]):
-                return 401, {"error": "That recovery code does not match."}
             token = secrets.token_urlsafe(32)
-            self.db.execute("update accounts set session_hash=? where id=?", (sha(token), row[0]))
+            self.db.execute("insert into accounts (id, name, key, session_hash, created, last_day) values (?,?,?,?,?,?)",
+                            (uuid.uuid4().hex, name, name.lower(), sha(token), self.now(), self.day()))
             self.db.commit()
-        conn = self.conns.get(row[0])
-        if conn:                                            # the old machine is signed out
-            conn.send({"t": "bye", "reason": "recovered elsewhere"})
-            conn.close(4001)
-        return 200, {"username": row[1], "token": token}
+        return 200, {"username": name, "token": token}
 
     def logout(self, account_id):
-        with self.lock:
-            self.db.execute("update accounts set session_hash=? where id=?", (sha(secrets.token_urlsafe(16)), account_id))
-            self.db.commit()
         conn = self.conns.get(account_id)
         if conn:
             conn.send({"t": "bye", "reason": "signed out"})
@@ -372,12 +346,9 @@ def make_handler(hub: Hub):
             except (ValueError, UnicodeDecodeError):
                 return self._send(400, {"error": "bad request"})
             if method == "GET" and path == "/v1/info":
-                return self._send(200, {"protocol": 2, "requires_key": hub.requires_key()})
+                return self._send(200, {"protocol": 3})
             if method == "POST" and path == "/v1/register":
-                code, out = hub.register(body.get("username"), body.get("key"), self.ip())
-                return self._send(code, out)
-            if method == "POST" and path == "/v1/recover":
-                code, out = hub.recover(body.get("username"), body.get("recovery"), self.ip())
+                code, out = hub.register(body.get("username"), self.ip())
                 return self._send(code, out)
             if method == "GET" and path == "/v1/admin/metrics":
                 if not hub.admin_hash or not hmac.compare_digest(sha(self._token()), hub.admin_hash):
@@ -526,10 +497,9 @@ def main():
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8787)
     ap.add_argument("--db", default="social-test.sqlite")
-    ap.add_argument("--tester-key", default="", help="require this key to register (default: open)")
     ap.add_argument("--admin-key", default="")
     a = ap.parse_args()
-    srv, _ = make_server(a.host, a.port, a.db, tester_keys=[a.tester_key], admin_key=a.admin_key)
+    srv, _ = make_server(a.host, a.port, a.db, admin_key=a.admin_key)
     print(f"EqUpdater social test backend on http://{a.host}:{srv.server_address[1]}  (db: {a.db})", flush=True)
     print("Development/testing only.", flush=True)
     try:

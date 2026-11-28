@@ -57,6 +57,32 @@ def action_for(mod: dict, state: dict, live, client: str, actions: dict,
     return {"text": text, "mode": mode, "tip": tip}
 
 
+def icon_actions(status, act, here: bool, errored: bool) -> tuple:
+    """(primary icon action, offers Replace, state word) for a row. The primary action is one of install,
+    reinstall, update, manage or retry (what SkinRowActions draws); Replace is the deliberate "install it anyway"
+    that used to be a right-click. A state that is only information keeps its word, except "modified", which the
+    row shows as an asterisk after the name."""
+    mode = (act or {}).get("mode", "")
+    primary, replace = "", False
+    if errored or mode == "retry":
+        primary = "retry"
+    elif mode == "adopt":
+        primary = "manage"
+    elif mode == "act":
+        primary = "reinstall" if status is Status.MISSING_FILES else "update"
+    elif mode == "recover":
+        if status is Status.VERSION_UNKNOWN:
+            replace = True
+        else:
+            primary = "reinstall"
+    elif mode == "info":
+        replace = status in (Status.LOCAL_NEWER, Status.MODIFIED, Status.UNVERIFIABLE)
+    if not primary and not replace and not here and mode != "info":
+        primary = "install"
+    word = (act or {}).get("text", "") if mode == "info" and status is not Status.MODIFIED else ""
+    return primary, replace, word
+
+
 def problem_line(state: dict) -> tuple:
     """(text, severity) for the line under a row; severity 'error'|'warn'|''."""
     if state.get("error"):
@@ -110,6 +136,7 @@ class ModsService:
         act = action_for(mod, state, live or {}, client, h._MOD_ACTIONS, plan)
         text, sev = problem_line(state)
         here = bool(client) and bool(M.mod_found_files(mod, client))
+        primary, replace, word = icon_actions(plan.status, act, here, bool(state.get("error")))
         pending = h._mod_pending_state.get(mod["id"], {})
         return {
             "key": "m:" + mod["id"], "kind": "mod", "id": mod["id"],
@@ -120,6 +147,9 @@ class ModsService:
             "installedGreen": M.mod_has_files(state),
             "hasError": bool(state.get("error")),
             "problem": text, "problemSeverity": sev,
+            "modified": plan.status is Status.MODIFIED,
+            "primary": primary, "offersReplace": replace,
+            "statusText": word,                      # only a state to read: an action is an icon (SkinRowActions)
             "actionText": (act or {}).get("text", ""),
             "actionMode": (act or {}).get("mode", ""),
             "actionTip": (act or {}).get("tip", ""),

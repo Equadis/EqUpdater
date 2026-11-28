@@ -125,7 +125,8 @@ class QtDialogs:
 
 _MOD_ROLES = ["key", "kind", "id", "section", "name", "essential", "description",
               "version", "installedGreen", "hasError", "problem",
-              "problemSeverity", "actionText", "actionMode", "actionTip",
+              "problemSeverity", "modified", "primary", "offersReplace", "statusText",
+              "actionText", "actionMode", "actionTip",
               "ignore", "enabled", "here", "managed", "custom", "repoUrl",
               "busy", "title", "count", "open", "manageAll"]
 
@@ -213,7 +214,8 @@ class ModsBridge(QObject):
 
 
 _ADDON_ROLES = ["key", "kind", "id", "section", "titleHtml", "description",
-                "recommended", "installed", "canRelease", "switch", "switchTip",
+                "recommended", "installed", "canRelease", "switch", "switchTip", "modified", "primary",
+                "primaryTip",
                 "statusKind", "statusText", "statusAction", "statusTone",
                 "statusTip", "offersReplace", "problem", "problemSeverity",
                 "repoUrl", "title", "count", "open"]
@@ -321,7 +323,7 @@ class AddonsBridge(QObject):
 
 
 _MPQ_ROLES = ["key", "kind", "section", "file", "name", "showFile", "description",
-              "installed", "linked", "busy", "action", "actionText", "stateText",
+              "installed", "linked", "busy", "action", "actionText", "modified", "stateText",
               "stateTone", "stateTip", "offersReplace", "sourceText", "canLink",
               "linkTip", "author", "homepage", "title", "count", "open"]
 
@@ -427,7 +429,8 @@ class MpqBridge(QObject):
 
 _FONT_DOWNLOAD_WORD = N_("download")        # shown in Settings > Font as "Friz Quadrata (download)": SettingsOverlay.qml
 # Text used by QML (SettingsOverlay.qml, TroubleshootingOverlay.qml, EqUi/SkinCloseButton.qml): registered so it is translated
-_QML_TEXT = (N_("Back"), N_("Launch history"), N_("Pause animated background on loss of focus"), N_("Troubleshooting"), N_("Close"), N_("Browse"), N_("Find"), N_("Login Doctor"), N_("Open logs folder"),
+_QML_TEXT = (N_("Install"), N_("Reinstall"), N_("Update"), N_("Manage"), N_("Check again"), N_("Replace"), N_("Modified locally"),
+             N_("Username"), N_("Sign in"), N_("Link source"), N_("Back"), N_("Launch history"), N_("Pause animated background on loss of focus"), N_("Troubleshooting"), N_("Close"), N_("Browse"), N_("Find"), N_("Login Doctor"), N_("Open logs folder"),
              N_("Compares each game file with the client manifest. It only reads: nothing is changed or downloaded."),
              N_("Checks for common login problems. It changes nothing unless you press Repair and confirm."),
              N_("Shows what happened on recent launches and can export a support report. It changes nothing."),

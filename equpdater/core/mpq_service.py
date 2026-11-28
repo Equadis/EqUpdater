@@ -30,7 +30,11 @@ def installed_row(row: dict, states: dict, busy_file, busy_text) -> dict:
     else:
         source_text, can_link = tr("Source: not linked"), True
     credit = entry if listed else None
+    modified = state == "modified"
+    if modified:
+        word, tip = "", ""                         # an asterisk after the name says it (tooltip: "Modified locally")
     return {
+        "modified": modified,
         "key": "i:" + fname, "kind": "pack", "section": "INSTALLED", "file": fname,
         "name": name, "showFile": bool(fname.lower() != name.lower()),
         "description": desc, "installed": True, "linked": bool(src),
@@ -50,6 +54,7 @@ def installed_row(row: dict, states: dict, busy_file, busy_text) -> dict:
 
 def available_row(entry: dict, busy_file, busy_text) -> dict:
     return {
+        "modified": False,
         "key": "a:" + entry["file"], "kind": "pack", "section": "AVAILABLE",
         "file": entry["file"], "name": entry["name"], "showFile": True,
         "description": tr(entry["description"]), "installed": False, "linked": False,

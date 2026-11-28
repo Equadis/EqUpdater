@@ -35,7 +35,6 @@ export class SocialHub extends DurableObject {
       accounts: Number(env.MAX_ACCOUNTS || 500),
       conns: Number(env.MAX_CONNECTIONS || 400),
       regPerIp: Number(env.REGISTER_PER_IP_HOUR || 20),
-      recPerName: Number(env.RECOVER_PER_NAME_HOUR || 8),
       wsPerAccount: Number(env.WS_PER_ACCOUNT_10MIN || 40),
       friendAdds: Number(env.FRIEND_ADDS_HOUR || 120),
     };
@@ -52,7 +51,7 @@ export class SocialHub extends DurableObject {
   migrate() {
     for (const s of [
       `CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, name TEXT NOT NULL, key TEXT NOT NULL UNIQUE,
-         session_hash TEXT NOT NULL, recovery_hash TEXT NOT NULL, created INTEGER NOT NULL, last_day INTEGER NOT NULL)`,
+         session_hash TEXT NOT NULL, recovery_hash TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL, last_day INTEGER NOT NULL)`,
       `CREATE INDEX IF NOT EXISTS accounts_session ON accounts(session_hash)`,
       `CREATE TABLE IF NOT EXISTS friends (owner TEXT NOT NULL, friend TEXT NOT NULL, favourite INTEGER NOT NULL DEFAULT 0,
          PRIMARY KEY (owner, friend))`,
@@ -146,18 +145,17 @@ export class SocialHub extends DurableObject {
     const ip = request.headers.get("cf-connecting-ip") || "unknown";
     if (path === "/v1/admin/metrics" && method === "GET") return this.metrics(request);
     if (this.paused()) return json(503, { error: "The test service is paused for today." });
-    if (method === "GET" && path === "/v1/info") return json(200, { protocol: 2, requires_key: !!this.env.TESTER_KEYS });
+    if (method === "GET" && path === "/v1/info") return json(200, { protocol: 3 });
     let body = {};
     if (method === "POST" || method === "PUT") {
       try { body = await this.body(request); } catch { return json(400, { error: "bad request" }); }
     }
     if (method === "POST" && path === "/v1/register") return this.register(body, ip);
-    if (method === "POST" && path === "/v1/recover") return this.recover(body);
     const me = await this.account(request);
     if (!me) return json(401, { error: "sign in again" });
     if (method === "GET" && path === "/v1/ws" && request.headers.get("upgrade") === "websocket") return this.websocket(me);
     if (method === "GET" && path === "/v1/me") return json(200, { username: me.name });
-    if (method === "POST" && path === "/v1/logout") return this.logout(me, request);
+    if (method === "POST" && path === "/v1/logout") return this.logout(me);
     if (method === "POST" && path === "/v1/friends") return this.addFriend(me, body.username);
     if (path.startsWith("/v1/friends/")) {
       const target = decodeURIComponent(path.slice("/v1/friends/".length));
@@ -170,38 +168,18 @@ export class SocialHub extends DurableObject {
   async register(body, ip) {
     const name = body.username;
     if (typeof name !== "string" || !NAME_RE.test(name)) return json(400, { error: "A username is 3 to 20 letters, numbers, dashes or underscores." });
-    if (!this.limiter.hit("reg:" + ip, this.cfg.regPerIp, 3600000)) return json(429, { error: "Too many sign-ups from here. Try again later." });
-    if (this.env.TESTER_KEYS) {
-      const ok = String(this.env.TESTER_KEYS).split(",").map((s) => s.trim()).filter(Boolean);
-      const given = await sha256hex(String(body.key || ""));
-      if (!ok.some((k) => timingSafeEqual(k, given))) return json(403, { error: "A tester key is needed to create an account." });
-    }
+    if (!this.limiter.hit("reg:" + ip, this.cfg.regPerIp, 3600000)) return json(429, { error: "Too many attempts from here. Try again later." });
     if (this.q("SELECT COUNT(*) AS n FROM accounts")[0].n >= this.cfg.accounts) return json(503, { error: "The test environment is full." });
-    const key = name.toLowerCase();
+    const key = name.toLowerCase();                                       // names are unique ignoring case
     if (this.q("SELECT 1 FROM accounts WHERE key = ?", key).length) return json(409, { error: "That username is taken." });
-    const token = randomToken(32), recovery = randomToken(24);
-    this.q("INSERT INTO accounts VALUES (?,?,?,?,?,?,?)", crypto.randomUUID(), name, key, await sha256hex(token),
-      await sha256hex(recovery), Date.now(), this.today());
-    return json(200, { username: name, token, recovery });
+    const token = randomToken(32);                                        // the one secret: kept by the launcher, stored here only as a hash
+    this.q("INSERT INTO accounts (id, name, key, session_hash, created, last_day) VALUES (?,?,?,?,?,?)", crypto.randomUUID(), name, key,
+      await sha256hex(token), Date.now(), this.today());
+    return json(200, { username: name, token });
   }
 
-  async recover(body) {
-    const name = body.username, recovery = body.recovery;
-    if (typeof name !== "string" || !NAME_RE.test(name) || typeof recovery !== "string") return json(400, { error: "bad request" });
-    if (!this.limiter.hit("rec:" + name.toLowerCase(), this.cfg.recPerName, 3600000)) return json(429, { error: "Too many attempts. Try again later." });
-    const row = this.q("SELECT id, name, recovery_hash FROM accounts WHERE key = ?", name.toLowerCase())[0];
-    if (!row || !timingSafeEqual(await sha256hex(recovery), row.recovery_hash)) return json(401, { error: "That recovery code does not match." });
-    const token = randomToken(32);
-    this.q("UPDATE accounts SET session_hash = ? WHERE id = ?", await sha256hex(token), row.id);
-    this.sessions.clear();
-    this.kick(row.id, "recovered elsewhere", 4001);                       // the old computer is signed out
-    return json(200, { username: row.name, token });
-  }
-
-  async logout(me, request) {
-    this.q("UPDATE accounts SET session_hash = ? WHERE id = ?", await sha256hex(randomToken(16)), me.id);
-    this.sessions.clear();
-    this.kick(me.id, "signed out", 1000);
+  async logout(me) {
+    this.kick(me.id, "signed out", 1000);                                 // ends the connection; the account and its session stay yours
     return json(204);
   }
 

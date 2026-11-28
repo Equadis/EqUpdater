@@ -2,7 +2,7 @@
 accounts on the hosted test environment (accounts are kept for good there) and uses its rate limits.
 
     set EQU3_TEST_LIVE_URL=https://equpdater-social.<subdomain>.workers.dev
-    set EQU3_TEST_LIVE_KEY=<a tester key>           (EQU3_TEST_LIVE_ADMIN=<admin key> adds the metrics check)
+    (set EQU3_TEST_LIVE_ADMIN=<admin key> to add the metrics check)
 
 It checks that the deployment behaves like the Worker tested locally. It is one computer talking to Cloudflare's
 network: it is NOT a cross-machine test, and what it proves is stated in docs/v3/SOCIAL_TEST_BACKEND.md."""
@@ -14,22 +14,19 @@ import unittest
 from tests.social_harness import Client, LiveBackend, wait_for
 from tests.social_scenarios import Scenarios, uname
 
-URL, KEY = os.environ.get("EQU3_TEST_LIVE_URL", ""), os.environ.get("EQU3_TEST_LIVE_KEY", "")
+URL = os.environ.get("EQU3_TEST_LIVE_URL", "")
 GREEN, YELLOW, RED = "#3ddc84", "#f2c744", "#ef5350"
 
 
-@unittest.skipUnless(URL and KEY, "set EQU3_TEST_LIVE_URL and EQU3_TEST_LIVE_KEY to smoke-test the deployed Worker")
+@unittest.skipUnless(URL, "set EQU3_TEST_LIVE_URL to smoke-test the deployed Worker")
 class TestDeployedWorker(Scenarios, unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.backend = LiveBackend(URL, KEY)
+        cls.backend = LiveBackend(URL)
 
-    def test_https_only_a_key_is_needed_and_names_are_kept(self):
+    def test_https_only_a_username_is_needed_and_names_are_kept(self):
         self.assertTrue(URL.startswith("https://"))
         c, thief = self.make(), self.make()
-        self.assertTrue(c.auth.requires_key())
-        self.assertFalse(c.login(uname("lv"), key="not-the-key"))
-        self.assertIn("tester key", c.account.message)
         name = uname("lv")
         self.assertTrue(c.login(name))
         c.logout()
@@ -56,16 +53,14 @@ class TestDeployedWorker(Scenarios, unittest.TestCase):
         time.sleep(3)
         self.assertEqual(len(a.http.log) + len(b.http.log), before)                       # nothing polls
 
-    def test_friends_and_the_recovery_transfer_work_on_the_deployment(self):
+    def test_friends_and_favourites_work_on_the_deployment(self):
         a, b, na, nb = self.pair()
         a.svc.toggle_favourite(a.book.all()[0].id)
         self.assertTrue(wait_for(lambda: a.rows()[nb]["favourite"], 5))
-        code = a.vault.get("recovery", na)
-        other = self.make()
-        self.assertTrue(other.login(na, recovery=code))
-        self.assertTrue(wait_for(lambda: other.names() == [nb] and other.rows()[nb]["favourite"], 6))
-        self.assertTrue(wait_for(lambda: a.account.state != "signed_in", 8))              # the first computer was signed out
-        self.assertIn("No user", other.svc.add_friend(uname("nobody")))
+        a.logout()
+        self.assertTrue(a.login(na))                                                      # no typing but the name
+        self.assertTrue(wait_for(lambda: a.names() == [nb] and a.rows()[nb]["favourite"], 6))
+        self.assertIn("No user", a.svc.add_friend(uname("nobody")))
 
     @unittest.skipUnless(os.environ.get("EQU3_TEST_LIVE_ADMIN"), "no admin key")
     def test_metrics_need_the_admin_key_and_hold_no_names(self):

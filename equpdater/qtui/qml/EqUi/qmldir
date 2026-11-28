@@ -20,3 +20,4 @@ SkinActionMenu 1.0 SkinActionMenu.qml
 SkinRowActions 1.0 SkinRowActions.qml
 SkinSelect 1.0 SkinSelect.qml
 SkinCloseButton 1.0 SkinCloseButton.qml
+SkinItemName 1.0 SkinItemName.qml

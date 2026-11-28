@@ -17,7 +17,7 @@ from equpdater.core import devsocial as D
 from equpdater.core import gamewatch as G
 from equpdater.core import presence as P
 from equpdater.core import wsclient
-from tests.social_harness import Client, PythonBackend, TESTER_KEY, wait_for
+from tests.social_harness import Client, PythonBackend, wait_for
 from tests.social_scenarios import AccountScenarios, FriendScenarios, MetricsScenarios, PresenceScenarios, uname
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -26,7 +26,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 class PythonBackendCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.backend = PythonBackend(ttl=3.0, recover_per_name_hour=5, ws_per_account_10min=25, register_per_ip_hour=1000,
+        cls.backend = PythonBackend(ttl=3.0, ws_per_account_10min=25, register_per_ip_hour=1000,
                                     friend_adds_hour=1000)
 
     @classmethod
@@ -161,12 +161,6 @@ class TestTheLink(unittest.TestCase):
         self.assertEqual(len(conns), 1)
         self.assertEqual(ev["rejected"], [])
 
-    def test_an_account_recovered_elsewhere_is_reported_and_stops(self):
-        lk, ev = self.link(lambda u, h: FakeWs(['{"t":"bye","reason":"recovered elsewhere"}']))
-        lk.start()
-        lk.thread.join(5)
-        self.assertEqual(ev["rejected"], ["recovered elsewhere"])
-
     def test_the_players_state_is_resent_on_every_reconnect(self):
         calls = {"n": 0}
         sockets = []
@@ -250,10 +244,10 @@ class TestIsolationAndSecrets(unittest.TestCase):
         self.assertIn("not _account.PROVIDER_CONFIG", main)                                   # OctoWoW's real sign-in always wins
 
     def test_no_secret_is_in_the_source_or_the_package_inputs(self):
-        """No tester key, admin key, token or recovery code in source: secrets are Cloudflare secrets and the
+        """No admin key or token in source: secrets are Cloudflare secrets and the
         credential manager. (The keys the tests use are made up and only ever start a local server.)"""
         import re
-        pat = re.compile(r"(ADMIN_KEY|TESTER_KEYS?|RECOVERY)\s*[:=]\s*[\"'][A-Za-z0-9_\-]{24,}[\"']")
+        pat = re.compile(r"(ADMIN_KEY|TESTER_KEYS?|RECOVERY|SESSION_TOKEN)\s*[:=]\s*[\"'][A-Za-z0-9_\-]{24,}[\"']")
         hits = []
         for base in ("equpdater", "cloudflare/social/src", "tools/socialserver"):
             for d, _s, files in os.walk(os.path.join(ROOT, base)):
@@ -275,11 +269,9 @@ class TestIsolationAndSecrets(unittest.TestCase):
         name = uname()
         c.login(name)
         blob = json.dumps(c.settings)
-        for secret in (c.account.tokens.access, c.vault.get("recovery", name), TESTER_KEY):
-            self.assertNotIn(secret, blob)
-        for kind in ("session", "recovery"):
-            self.assertTrue(c.vault.get(kind, name))
-        self.assertEqual(c.vault.get("tester-key"), TESTER_KEY)
+        self.assertNotIn(c.account.tokens.access, blob)
+        self.assertTrue(c.vault.get("session", name))                                        # the only secret there is, in the store
+        self.assertIsNone(c.vault.get("recovery", name))
 
     def test_an_early_builds_plaintext_tokens_are_removed_from_settings(self):
         from equpdater.core import settings as S

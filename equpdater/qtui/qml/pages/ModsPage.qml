@@ -92,15 +92,17 @@ SkinPanel {
                             spacing: 4
                             SkinText { kind: "text.heading"; text: model.essential ? "★" : " "
                                        width: 14; font.pixelSize: 12 }
-                            SkinText {
+                            SkinItemName {
+                                id: modName
                                 kind: model.hasError ? "text.error" : "text.body"
-                                font.bold: true
                                 text: model.name
-                                color: model.hasError ? Style.pick(Style.theme.components["text.error"].textColors, "normal", "#f66")
+                                modified: model.modified
+                                maxWidth: 230 - 18 - ver.implicitWidth
+                                nameColor: model.hasError ? Style.pick(Style.theme.components["text.error"].textColors, "normal", "#f66")
                                        : model.installedGreen ? Style.pick(Style.theme.components["text.ok"].textColors, "normal", "#6c6")
                                        : Style.pick(Style.theme.components["text.body"].textColors, "normal", "#fff")
                             }
-                            SkinText { kind: "text.dim"; text: " " + model.version }
+                            SkinText { id: ver; kind: "text.dim"; text: " " + model.version }
                         }
                         SkinText {
                             Layout.fillWidth: true
@@ -112,15 +114,10 @@ SkinPanel {
                         RowLayout {
                             Layout.alignment: Qt.AlignTop
                             spacing: 2
-                            SkinButton {
-                                visible: model.actionText !== ""
-                                kind: "button.link"
-                                text: model.actionText
-                                enabled: model.actionMode !== "info"
-                                onClicked: mods.clickAction(model.id, model.actionMode)
-                                // right-click is the deliberate "install anyway"
-                                TapHandler { acceptedButtons: Qt.RightButton
-                                             onTapped: mods.forceReplace(model.id) }
+                            SkinText {                                  // a state to read, not an action (those are icons)
+                                visible: model.statusText !== ""
+                                kind: "text.dim"
+                                text: model.statusText
                                 SkinToolTipArea { tip: model.actionTip }
                             }
                             SkinCheckBox {
@@ -128,19 +125,19 @@ SkinPanel {
                                 checked: model.ignore
                                 onToggled: mods.setIgnore(model.id, !model.ignore)
                             }
-                            Item {                                      // the Download slot keeps its width
-                                implicitWidth: 28; implicitHeight: 28
-                                SkinIconButton { visible: !model.here; anchors.centerIn: parent; kind: "icon.download"
-                                                 tip: app.t("Download from repository")
-                                                 onClicked: mods.install(model.id) }
-                            }
                             SkinRowActions {
+                                primary: model.primary
+                                primaryDetail: model.actionTip
+                                replaceVisible: model.offersReplace
                                 folderEnabled: model.here
                                 linkEnabled: model.repoUrl !== ""
                                 uninstallEnabled: model.here
                                 releaseEnabled: model.custom || (model.here && model.managed)
                                 releaseTip: model.custom ? app.t("Remove from the list")
                                                          : app.t("Stop managing. Your files are kept.")
+                                onPrimaryClicked: model.primary === "install" ? mods.install(model.id)
+                                                                               : mods.clickAction(model.id, model.actionMode)
+                                onReplace: mods.forceReplace(model.id)
                                 onFolder: mods.openFolder(model.id)
                                 onLink: mods.openUrl(model.repoUrl)
                                 onUninstall: mods.uninstall(model.id)

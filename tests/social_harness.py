@@ -26,7 +26,6 @@ from tools.socialserver import server as S
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORKER_DIR = os.path.join(ROOT, "cloudflare", "social")
-TESTER_KEY = "test-tester-key"
 ADMIN_KEY = "test-admin-key"
 
 
@@ -58,7 +57,7 @@ class PythonBackend:
     """The reference server on a real localhost port. ``ttl`` is short so expiry can be tested in seconds."""
     kind = "python"
     name = "the local Python backend"
-    key, admin = TESTER_KEY, ADMIN_KEY
+    admin = ADMIN_KEY
     has_outage = True
 
     def __init__(self, ttl=3.0, **caps):
@@ -70,7 +69,7 @@ class PythonBackend:
     def start(self):
         if self.hub is None:
             self.srv, self.hub = S.make_server("127.0.0.1", self.port, ":memory:", self.ttl,
-                                               tester_keys=[TESTER_KEY], admin_key=ADMIN_KEY, caps=self.caps)
+                                               admin_key=ADMIN_KEY, caps=self.caps)
         else:
             self.srv = S.QuietServer(("127.0.0.1", self.port), S.make_handler(self.hub))
             self.srv.daemon_threads = True
@@ -104,7 +103,7 @@ class WorkerBackend:
     """The Cloudflare Worker under workerd (``wrangler dev``), with a short TTL, started once and shared."""
     kind = "worker"
     name = "the Worker under workerd"
-    key, admin = TESTER_KEY, ADMIN_KEY
+    admin = ADMIN_KEY
     has_outage = False
 
     def __init__(self, port=8811, ttl=4, alarm=1):
@@ -114,9 +113,9 @@ class WorkerBackend:
         self.log = open(os.path.join(self.tmp, "dev.log"), "w")
         env = dict(os.environ)
         cmd = [wrangler, "dev", "--local", "--ip", "127.0.0.1", "--port", str(port), "--persist-to", os.path.join(self.tmp, "state"),
-               "--var", f"TESTER_KEYS:{sha(TESTER_KEY)}", "--var", f"ADMIN_KEY_HASH:{sha(ADMIN_KEY)}",
+               "--var", f"ADMIN_KEY_HASH:{sha(ADMIN_KEY)}",
                "--var", f"PRESENCE_TTL_S:{ttl}", "--var", f"ALARM_S:{alarm}", "--var", "EDGE_LIMITS_OFF:1",
-               "--var", "REGISTER_PER_IP_HOUR:1000", "--var", "RECOVER_PER_NAME_HOUR:5", "--var", "WS_PER_ACCOUNT_10MIN:25",
+               "--var", "REGISTER_PER_IP_HOUR:1000", "--var", "WS_PER_ACCOUNT_10MIN:25",
                "--var", "FRIEND_ADDS_HOUR:1000"]
         self.proc = subprocess.Popen(cmd, cwd=WORKER_DIR, stdout=self.log, stderr=subprocess.STDOUT, env=env)
         ok = wait_for(self._ready, 90, 0.5)
@@ -144,13 +143,13 @@ class WorkerBackend:
 
 
 class LiveBackend:
-    """The deployed Worker, for a small smoke test. Needs EQU3_TEST_LIVE_URL and EQU3_TEST_LIVE_KEY."""
+    """The deployed Worker, for a small smoke test. Needs EQU3_TEST_LIVE_URL."""
     kind = "live"
     name = "the deployed Worker"
     has_outage = False
 
-    def __init__(self, url, key):
-        self.url, self.key, self.admin = url.rstrip("/"), key, os.environ.get("EQU3_TEST_LIVE_ADMIN", "")
+    def __init__(self, url):
+        self.url, self.admin = url.rstrip("/"), os.environ.get("EQU3_TEST_LIVE_ADMIN", "")
 
     def stop(self):
         pass
@@ -214,10 +213,8 @@ class Client:
         self.account.message = message
 
     # -- actions ------------------------------------------------------------------------------
-    def login(self, name, key=None, recovery=""):
+    def login(self, name):
         self.auth.username = name
-        self.auth.key = self.backend.key if key is None else key
-        self.auth.recovery = recovery
         ok = self.account.sign_in(lambda url: None)
         if ok:
             self.svc.sync_link()

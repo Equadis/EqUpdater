@@ -7,7 +7,7 @@ import { MAX_BODY, json } from "./logic.js";
 
 export { SocialHub };
 
-const PUBLIC = new Set(["/v1/info", "/v1/register", "/v1/recover", "/v1/admin/metrics"]);
+const PUBLIC = new Set(["/v1/info", "/v1/register", "/v1/admin/metrics"]);
 const METHODS = new Set(["GET", "POST", "PUT", "DELETE"]);
 
 export default {
