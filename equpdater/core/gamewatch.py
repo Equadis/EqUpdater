@@ -225,9 +225,11 @@ class GameWatcher:
 
     def read(self) -> Activity:
         folder = self.game_dir()
-        if not self.running(folder) or not self.connected(folder):
-            return Activity(LAUNCHER)                                # closed, or open at the login screen: not playing
-        return Activity(IN_GAME, self.realm(folder, self.realms()))
+        if not self.running(folder):
+            return Activity(LAUNCHER)                                # closed: back to Online (launcher open) or Offline
+        if not self.connected(folder):
+            return Activity(IN_GAME)                                 # running, at the login screen: In-game, no realm
+        return Activity(IN_GAME, self.realm(folder, self.realms()))  # connected: the realm only if it can be told
 
 
 class SimulatedActivity:

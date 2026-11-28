@@ -39,8 +39,7 @@ class Scenarios:
         na, nb = uname("al"), uname("bo")
         self.assertTrue(a.login(na))
         self.assertTrue(b.login(nb))
-        self.assertEqual(a.svc.add_friend(nb), "")
-        self.assertEqual(b.svc.add_friend(na), "")
+        a.befriend(b)
         self.assertTrue(wait_for(lambda: a.names() == [nb] and b.names() == [na], 6))
         self.assertTrue(a.sees(nb, "Online") and b.sees(na, "Online"))
         return a, b, na, nb
@@ -148,15 +147,60 @@ class FriendScenarios(Scenarios):
         na, nb = uname("al"), uname("bo")
         a.login(na)
         b.login(nb)
-        self.assertEqual(a.svc.add_friend(nb), "")
-        self.assertIn("already", a.svc.add_friend(nb.upper()))
+        self.assertEqual(a.svc.add_friend(nb), "")                                            # a request, not a friendship
+        self.assertIn("already", a.svc.add_friend(nb.upper()))                               # no duplicate request
         self.assertIn("No user", a.svc.add_friend(uname("nobody")))
-        self.assertNotEqual(a.svc.add_friend(na), "")
+        self.assertNotEqual(a.svc.add_friend(na), "")                                        # not yourself
         self.assertNotEqual(a.svc.add_friend("x"), "")
-        self.assertTrue(wait_for(lambda: a.names() == [nb], 6))
-        self.assertEqual(a.svc.remove_friend(a.book.all()[0].id), "")
-        self.assertTrue(wait_for(lambda: a.names() == [], 6))
+        self.assertTrue(wait_for(lambda: a.svc.requests["outgoing"] == [nb] and b.svc.requests["incoming"] == [na], 6))
+        self.assertEqual(a.names(), [])
+        self.assertEqual(b.svc.answer_request(na, True), "")
+        self.assertTrue(wait_for(lambda: a.names() == [nb] and b.names() == [na], 6))        # mutual, pushed to both
+        self.assertIn("already", a.svc.add_friend(nb))                                       # already friends
+        self.assertEqual(a.svc.remove_friend(a.book.all()[0].id), "")                        # removing ends it for both
+        self.assertTrue(wait_for(lambda: a.names() == [] and b.names() == [], 6))
         self.assertEqual(a.svc.add_friend(nb), "")
+
+    def test_requests_accept_decline_withdraw_and_crossing_requests(self):
+        a, b, c = self.make(), self.make(), self.make()
+        na, nb, nc = uname("al"), uname("bo"), uname("ca")
+        for cl, n in ((a, na), (b, nb), (c, nc)):
+            cl.login(n)
+        self.assertEqual(a.svc.add_friend(nb), "")
+        self.assertEqual(c.svc.add_friend(nb), "")
+        self.assertTrue(wait_for(lambda: sorted(b.svc.requests["incoming"]) == sorted([na, nc]), 6))
+        rows = [r for r in b.svc.rows() if r["kind"] in ("header", "request")]
+        self.assertEqual([r["title"] for r in rows if r["kind"] == "header"], ["Friend Requests"])
+        self.assertEqual(rows[0]["count"], 2)
+        self.assertEqual(b.svc.answer_request(nc, False), "")                                # decline: nothing becomes of it
+        self.assertTrue(wait_for(lambda: c.svc.requests["outgoing"] == [] and b.svc.requests["incoming"] == [na], 6))
+        self.assertEqual(c.names(), [])
+        self.assertEqual(c.svc.add_friend(nb), "")                                           # may ask again after a decline
+        self.assertEqual(c.svc.withdraw_request(nb), "")                                     # withdrawn: gone from both sides
+        self.assertTrue(wait_for(lambda: c.svc.requests["outgoing"] == [] and b.svc.requests["incoming"] == [na], 6))
+        self.assertNotEqual(b.svc.answer_request(nc, True), "")                              # nothing to accept any more
+        self.assertEqual(b.svc.answer_request(na, True), "")
+        self.assertTrue(wait_for(lambda: a.names() == [nb] and b.svc.requests["incoming"] == [], 6))
+        # crossing requests: each asked the other, so the second ask is an acceptance
+        d, e = self.make(), self.make()
+        nd, ne = uname("di"), uname("ev")
+        d.login(nd)
+        e.login(ne)
+        self.assertEqual(d.svc.add_friend(ne), "")
+        self.assertEqual(e.svc.add_friend(nd), "")
+        self.assertTrue(wait_for(lambda: d.names() == [ne] and e.names() == [nd], 6))
+
+    def test_a_stranger_sees_nothing_of_a_pending_request_and_cannot_answer_it(self):
+        a, b, x = self.make(), self.make(), self.make()
+        na, nb, nx = uname("al"), uname("bo"), uname("xx")
+        a.login(na)
+        b.login(nb)
+        x.login(nx)
+        a.svc.add_friend(nb)
+        self.assertTrue(wait_for(lambda: b.svc.requests["incoming"] == [na], 6))
+        self.assertEqual(x.svc.requests, {"incoming": [], "outgoing": []})
+        self.assertNotEqual(x.svc.answer_request(na, True), "")                              # a request is for its addressee only
+        self.assertEqual([m for m in x.messages if m.get("t") == "requests" and (m.get("incoming") or m.get("outgoing"))], [])
 
     def test_favourites_search_and_ordering(self):
         a = self.make()
@@ -168,6 +212,7 @@ class FriendScenarios(Scenarios):
             c.login(n)
             friends.append(n)
             self.assertEqual(a.svc.add_friend(n), "")
+            self.assertEqual(c.svc.answer_request(a.account.username, True), "")
         self.assertTrue(wait_for(lambda: len(a.names()) == 3, 6))
         target = a.book.all()[1]
         self.assertEqual(a.svc.toggle_favourite(target.id), "")
@@ -185,7 +230,7 @@ class FriendScenarios(Scenarios):
         na, nb = uname("al"), uname("bo")
         a.login(na)
         b.login(nb)
-        a.svc.add_friend(nb)
+        a.befriend(b)
         self.assertTrue(wait_for(lambda: a.names() == [nb], 6))
         a.svc.toggle_favourite(a.book.all()[0].id)
         a.logout()
@@ -239,9 +284,13 @@ class PresenceScenarios(Scenarios):
         c = self.make()
         nc = uname("one")
         c.login(nc)
-        a.svc.add_friend(nc)
-        self.assertTrue(a.sees(nc, "Online", 4))
+        a.svc.add_friend(nc)                                                                 # asked, not yet accepted
+        self.assertTrue(wait_for(lambda: c.svc.requests["incoming"] == [na], 6))
+        time.sleep(0.4)
+        self.assertNotIn(nc, a.names())                                                      # neither sees the other's presence
         self.assertEqual(c.names(), [])
+        c.svc.answer_request(na, True)
+        self.assertTrue(a.sees(nc, "Online", 4))
 
     def test_invisible_users_appear_offline_and_leak_nothing_but_still_see_everything(self):
         a = self.make()
@@ -251,8 +300,7 @@ class PresenceScenarios(Scenarios):
         na, nb = uname("al"), uname("bo")
         a.login(na)
         b.login(nb)
-        a.svc.add_friend(nb)
-        b.svc.add_friend(na)
+        a.befriend(b)
         sim.set("in_game", "nzoth")
         b.svc.refresh_activity()
         self.assertTrue(a.sees(nb, "In-game · N'Zoth", 4))
@@ -299,7 +347,7 @@ class PresenceScenarios(Scenarios):
         na, nb = uname("al"), uname("bo")
         a.login(na)
         b.login(nb)
-        a.svc.add_friend(nb)
+        a.befriend(b)
         self.assertTrue(a.sees(nb, "Online", 4))
         for realm, label in (("nzoth", "N'Zoth"), ("yshaarj", "Y'Shaarj"), ("cthun", "C'Thun")):
             sim.set("in_game", realm)
@@ -339,6 +387,7 @@ class PresenceScenarios(Scenarios):
         ws = mute.raw_ws()                                                                      # connected, but it never says a word
         self.addCleanup(ws.close)
         self.assertEqual(a.svc.add_friend(nm), "")
+        self.assertEqual(mute.svc.answer_request(a.account.username, True), "")
         self.assertTrue(a.sees(nm, "Online", 4))
         self.assertTrue(a.sees(nm, "Offline", 15), "a connection that stops pinging must expire")
 

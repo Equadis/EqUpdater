@@ -18,7 +18,7 @@ from ..core.social_service import SocialService
 from ..i18n import tr
 from .models import KeyedListModel
 
-_ROLES = ["key", "kind", "group", "title", "count", "id", "name", "favourite", "state", "stale", "dot", "statusLine", "statusName", "status", "realm"]
+_ROLES = ["key", "kind", "group", "title", "count", "id", "name", "favourite", "state", "stale", "dot", "statusLine", "statusName", "status", "realm", "direction", "avatarUrl"]
 
 
 def _open_url(url: str) -> bool:
@@ -195,7 +195,9 @@ class AccountBridge(QObject):
 
     @Slot()
     def createAccount(self):
-        _open_url(A.SIGN_UP_URL)
+        from ..core import octobot_account
+        base = octobot_account.accounts_url()
+        _open_url(base + "/account" if base else A.SIGN_UP_URL)
 
     @Slot()
     def viewProfile(self):
@@ -336,6 +338,26 @@ class SocialBridge(QObject):
     @Slot(str)
     def toggleFavourite(self, friend_id):
         self._edit("social:favourite", lambda: self.service.toggle_favourite(friend_id))
+
+    @Slot(str)
+    def acceptRequest(self, name):
+        self._edit("social:request", lambda: self.service.answer_request(name, True))
+
+    @Slot(str)
+    def declineRequest(self, name):
+        self._edit("social:request", lambda: self.service.answer_request(name, False))
+
+    @Slot(str)
+    def withdrawRequest(self, name):
+        self._edit("social:request", lambda: self.service.withdraw_request(name))
+
+    @Property(bool, notify=changed)
+    def needsVerification(self):
+        return self.service.needs_verification
+
+    @Property(int, notify=changed)
+    def requestCount(self):
+        return self.service.request_count()
 
     @Slot(str, result=str)
     def copyText(self, friend_id):

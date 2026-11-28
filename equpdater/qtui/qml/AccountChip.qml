@@ -23,7 +23,7 @@ Item {
             text: app.t("Sign In")
             onClicked: account.signIn()
             SkinToolTipArea { tip: account.usernameLogin ? app.t("Choose a username (test login)")
-                                                     : account.available ? app.t("Sign in with your OctoWoW forum account in your browser. Optional: nothing needs it.")
+                                                     : account.available ? app.t("Sign in with your OctoBot account in your browser. Optional: nothing needs it.")
                                                      : app.t("Sign-in is not available yet. Click to see why.") }
         }
         SkinText {
@@ -113,7 +113,7 @@ Item {
                  ? [ { id: "switch", label: app.t("Switch account") },
                      { separator: true },
                      { id: "signout", label: app.t("Sign Out"), tone: "danger" } ]
-                 : [ { id: "profile", label: app.t("View Profile") },
+                 : [ { id: "profile", label: app.t("Manage account") },
                      { separator: true },
                      { id: "signout", label: app.t("Sign Out"), tone: "danger" } ]
         onChosen: function (id) {

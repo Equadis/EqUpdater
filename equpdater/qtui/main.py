@@ -182,8 +182,16 @@ def build(argv=None):
     # The temporary username login and shared test backend: only when a test backend address is configured
     # and OctoWoW's real sign-in is not (core/devsocial.py is the one module that knows about it).
     from ..core import devsocial
+    from ..core import octobot_account
+    accounts_url = octobot_account.accounts_url()
     test_url = devsocial.backend_url()
-    if test_url and not _account.PROVIDER_CONFIG and not auth_cfg:
+    if accounts_url and not _account.PROVIDER_CONFIG and not auth_cfg:
+        # OctoBot accounts: sign in on OctoBot's page in the player's browser (PKCE); the session token is the
+        # WebSocket's Bearer token. EqUpdater never sees a password.
+        backend = devsocial.Backend(accounts_url)
+        auth_provider = _account.OAuthProvider(octobot_account.provider_config(accounts_url))
+        presence_provider = devsocial.DevPresenceProvider(backend, friend_book)
+    elif test_url and not _account.PROVIDER_CONFIG and not auth_cfg:
         backend = devsocial.Backend(test_url)
         auth_provider = devsocial.DevAuthProvider(backend, devsocial.Vault(cred_store, os.environ.get("EQU3_PROFILE", "")))
         presence_provider = devsocial.DevPresenceProvider(backend, friend_book)
@@ -208,6 +216,8 @@ def build(argv=None):
     activity = gamewatch.make_source(lambda: settings.get("game_dir") or "", realm_list.all,
                                      known_path=os.path.join(data or core_settings.data_dir(), "realm_endpoints.json"))
     social_service = SocialService(settings, friend_book, presence_service, account_service, realm_list, activity=activity)
+    if hasattr(presence_provider, "on_requests"):
+        presence_provider.on_requests = social_service.set_requests
     social_bridge = SocialBridge(social_service, tasks)
     account_bridge = AccountBridge(account_service, social_service, tasks, dialog_bridge, dispatcher)
     if os.environ.get("EQU3_DEV_LOGIN") and not getattr(sys, "frozen", False):
@@ -440,7 +450,22 @@ def _run(argv=None) -> int:
     for key in ("settings", "cache", "social_store", "server_cache"):
         p[key].flush()
     p["tasks"].shutdown()
+    _hand_presence_to_the_background(p)
     return code
+
+
+def _hand_presence_to_the_background(p):
+    """The window is closed. If the game is still running and a player is signed in, a small background process keeps
+    their presence going until the game closes (core/presence_daemon.py); otherwise nothing is left running."""
+    try:
+        from ..core import presence_daemon
+        data = os.environ.get("EQU3_DATA_DIR") or core_settings.data_dir()
+        prov = p["presence_service"].provider
+        if hasattr(prov, "ensure_link"):
+            prov.ensure_link(False)                       # this process's connection ends; the daemon opens its own
+        presence_daemon.handoff(data, p["settings"], p["account_service"])
+    except Exception:                                     # noqa: BLE001 - closing must never fail because of presence
+        pass
 
 
 if __name__ == "__main__":

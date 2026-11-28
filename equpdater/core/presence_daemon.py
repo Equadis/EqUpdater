@@ -1,0 +1,177 @@
+"""Presence while the game runs and the launcher window is closed. Qt-free; no window, no animation, no news.
+
+When the player closes EqUpdater while WoW.exe is still running, the launcher starts this program and exits. It keeps
+the one WebSocket to the social service up and reports what the game is doing (in the game, and the realm when it can
+be told reliably), so friends do not see the player drop to Offline in the middle of a session. Then it goes away:
+
+=========================  ==============================================================================
+the daemon stops when      why
+=========================  ==============================================================================
+WoW.exe is no longer there  nothing left to report: the account is Offline
+EqUpdater is opened again   the launcher takes the connection over (a new connection replaces the old one)
+the player signed out       presence is published only for a signed-in player
+the session was rejected    the service no longer knows the sign-in
+=========================  ==============================================================================
+
+One daemon at a time (an operating-system file lock, released by the system if the process dies). It is not a
+Windows service, does not start with Windows, does not touch the game process or its memory (the same read-only
+process and connection list the launcher uses) and runs only while the game does. A player who chose Invisible stays
+invisible: the chosen status is read from the same settings and published unchanged.
+
+    python -m equpdater.core.presence_daemon            (a packaged build: EqUpdater3.exe --presence-daemon)
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import time
+
+from . import gamewatch, settings as core_settings
+from .single import SingleInstance
+
+POLL_S = 3.0                      # how often the game and the launcher are looked at: a process list, nothing else
+START_WAIT_S = 10.0              # how long a fresh daemon waits for the closing launcher to let go
+LOCK_NAME = "presence.lock"
+LAUNCHER_LOCK = "instance.lock"   # held by the launcher window for as long as it is open (core/single.py)
+
+
+def launcher_running(data_dir: str) -> bool:
+    """Is the launcher window open for this data folder? Asked by trying to take its lock."""
+    probe = SingleInstance(data_dir, LAUNCHER_LOCK)
+    if probe.acquire(wait=0.0):
+        probe.release()
+        return False
+    return True
+
+
+def daemon_running(data_dir: str) -> bool:
+    probe = SingleInstance(data_dir, LOCK_NAME)
+    if probe.acquire(wait=0.0):
+        probe.release()
+        return False
+    return True
+
+
+def build(data_dir: str):
+    """The same Qt-free social stack the launcher uses, over the same settings, credentials and friends cache."""
+    from . import account as _account, credstore, devsocial, presence as _presence, realms as _realms
+    from .friends import FriendBook
+    from .server import http_fetch
+    from .social_service import SocialService
+    settings = core_settings.open_settings(data_dir)
+    social_store = core_settings.open_social_store(data_dir)
+    test_url = devsocial.backend_url()
+    if not test_url:
+        return None
+    cred_store = credstore.open_store()
+    realm_list = _realms.RealmList(social_store, fetch=http_fetch)
+    book = FriendBook(social_store, realms=realm_list.ids)
+    backend = devsocial.Backend(test_url)
+    auth = devsocial.DevAuthProvider(backend, devsocial.Vault(cred_store, os.environ.get("EQU3_PROFILE", "")))
+    provider = devsocial.DevPresenceProvider(backend, book)
+    account = _account.AccountService(auth, cred_store, settings)
+    presence = _presence.PresenceService(book, provider, account)
+    provider.on_friends = book.sync_from
+    provider.attach(presence, account.valid_access)
+    rejected = []
+    provider.on_rejected = lambda why: rejected.append(why)
+    activity = gamewatch.make_source(lambda: settings.get("game_dir") or "", realm_list.all,
+                                     known_path=os.path.join(data_dir, "realm_endpoints.json"))
+    service = SocialService(settings, book, presence, account, realm_list, activity=activity)
+    return settings, account, provider, service, rejected
+
+
+def run(data_dir: str | None = None, *, poll=POLL_S, sleep=time.sleep, max_loops=None, stack=None,
+        game_running=gamewatch.game_running, launcher_open=launcher_running) -> int:
+    """Report presence until the game closes, the launcher opens or the player signs out. Returns 0."""
+    data_dir = data_dir or core_settings.data_dir()
+    lock = SingleInstance(data_dir, LOCK_NAME)
+    if not lock.acquire(wait=0.0):
+        return 0                                                          # one is already running: never two
+    try:
+        built = stack or build(data_dir)
+        if built is None:
+            return 0
+        settings, account, provider, service, rejected = built
+        game_dir = settings.get("game_dir") or ""
+        # The launcher that started this is still finishing (it releases its lock a moment after it spawns us).
+        for _ in range(int(START_WAIT_S / 0.3)):
+            if not launcher_open(data_dir):
+                break
+            sleep(0.3)
+        if not game_running(game_dir) or launcher_open(data_dir):
+            return 0
+        account.restore()
+        if account.state != "signed_in":
+            return 0                                                      # signed out: nothing is reported
+        loops = 0
+        try:
+            while True:
+                if launcher_open(data_dir) or not game_running(game_dir):
+                    break
+                if rejected or account.state != "signed_in":
+                    break
+                service.sync_link()
+                service.refresh_activity()
+                service.publish()
+                loops += 1
+                if max_loops is not None and loops >= max_loops:
+                    break
+                sleep(poll)
+        finally:
+            try:
+                provider.ensure_link(False)                               # the connection ends with the game
+            except Exception:                                             # noqa: BLE001
+                pass
+        return 0
+    finally:
+        lock.release()
+
+
+def command() -> list:
+    """How to start this program again, detached (a packaged build is its own executable)."""
+    if getattr(sys, "frozen", False):
+        return [sys.executable, "--presence-daemon"]
+    exe = sys.executable
+    if os.name == "nt" and exe.lower().endswith("python.exe"):
+        pyw = exe[:-len("python.exe")] + "pythonw.exe"
+        exe = pyw if os.path.exists(pyw) else exe
+    return [exe, "-m", "equpdater.core.presence_daemon"]
+
+
+def spawn(data_dir: str, popen=subprocess.Popen) -> bool:
+    """Called as the launcher closes: start the background process if there is one to start, never a second.
+    Returns whether a process was started."""
+    if daemon_running(data_dir):
+        return False
+    flags = 0
+    kw = {}
+    if os.name == "nt":
+        flags = 0x00000008 | 0x08000000 | 0x00000200                      # DETACHED_PROCESS | CREATE_NO_WINDOW | NEW_PROCESS_GROUP
+        kw["creationflags"] = flags
+    else:
+        kw["start_new_session"] = True
+    env = dict(os.environ)
+    env["EQU3_DATA_DIR"] = data_dir
+    try:
+        popen(command(), cwd=os.path.expanduser("~"), env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+              stderr=subprocess.DEVNULL, close_fds=True, **kw)
+    except OSError:
+        return False
+    return True
+
+
+def handoff(data_dir: str, settings, account, game_running=gamewatch.game_running, spawner=spawn) -> bool:
+    """The launcher is closing: keep presence going only if there is something to report (a signed-in player and a
+    running game). Returns whether the background process was started."""
+    if account is None or account.state != "signed_in":
+        return False
+    if not game_running(settings.get("game_dir") or ""):
+        return False
+    return spawner(data_dir)
+
+
+if __name__ == "__main__":
+    sys.exit(run(os.environ.get("EQU3_DATA_DIR") or None))

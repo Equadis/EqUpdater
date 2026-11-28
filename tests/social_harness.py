@@ -200,6 +200,7 @@ class Client:
         self.svc = SocialService(self.settings, self.book, self.presence, self.account, R.RealmList(self.social_store),
                                  now=clock, activity=activity)
         self.presence.before_poll = self.svc.refresh_activity
+        self.provider.on_requests = self.svc.set_requests
         self.changes = 0
         self.presence.on_change = self._changed
         self.provider.tap = self.messages.append
@@ -221,6 +222,11 @@ class Client:
             self.svc.publish()
             wait_for(lambda: self.link_up(), 6)
         return ok
+
+    def befriend(self, other):
+        """This launcher asks, the other accepts: the only way two accounts become friends."""
+        assert self.svc.add_friend(other.account.username) == ""
+        assert other.svc.answer_request(self.account.username, True) == ""
 
     def link_up(self):
         return bool(self.provider.link and self.provider.link.connected)

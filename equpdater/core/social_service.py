@@ -34,6 +34,7 @@ class SocialService:
         self.auto_away = False
         self.last_activity = now()
         self._published = None
+        self.requests = {"incoming": [], "outgoing": []}       # pending friend requests: names, pushed by the service
 
     # -- own status ------------------------------------------------------------------------------
     @property
@@ -128,6 +129,25 @@ class SocialService:
         """The service keeps the list and nobody is signed in: there is no list to show."""
         return self._held() and not (self.account and self.account.state == "signed_in")
 
+    def avatar_of(self, name: str) -> str:
+        """The address of a friend's picture ("" for none): their own choice, shown beside the name."""
+        fn = getattr(self.presence.provider, "avatar_url", None)
+        return fn(name) if fn else ""
+
+    @property
+    def needs_verification(self) -> bool:
+        return bool(getattr(self.presence.provider, "needs_verification", False)) and not self._signed_out_held()
+
+    def set_requests(self, incoming: list, outgoing: list):
+        """The service pushed the pending requests (on connecting, and at once when either side changes one)."""
+        new = {"incoming": list(incoming), "outgoing": list(outgoing)}
+        if new != self.requests:
+            self.requests = new
+            self.on_change()
+
+    def request_count(self) -> int:
+        return 0 if self._signed_out_held() else len(self.requests["incoming"])
+
     def friend_count(self) -> int:
         return 0 if self._signed_out_held() else len(self.book)
 
@@ -145,7 +165,7 @@ class SocialService:
         for f in sorted(shown, key=F.sort_key(state_of)):
             buckets[F.group_of(f, state_of(f))].append(f)
         out = []
-        titles = {"favourites": tr("Favourites"), "online": tr("Online"), "offline": tr("Offline")}
+        titles = {"favourites": tr("Favorites"), "online": tr("Online"), "offline": tr("Offline")}
         for g in F.GROUPS:
             if not buckets[g]:
                 continue
@@ -155,6 +175,26 @@ class SocialService:
             out.append({"key": "h:" + g, "kind": "header", "group": g, "title": title, "count": len(buckets[g])})
             for f in buckets[g]:
                 out.append(self._row(f))
+        out += self._request_rows()
+        return out
+
+    def _request_rows(self) -> list:
+        """The last section, "Friend Requests": incoming ones first (accept or decline), then the ones you sent
+        (pending, withdraw). Searched by name like the friends."""
+        if self._signed_out_held():
+            return []
+        needle = (self.search or "").strip().casefold()
+        rows = [("incoming", n) for n in self.requests["incoming"]] + [("outgoing", n) for n in self.requests["outgoing"]]
+        rows = [(d, n) for d, n in rows if needle in n.casefold()]
+        if not rows:
+            return []
+        out = [{"key": "h:requests", "kind": "header", "group": "requests", "title": tr("Friend Requests"),
+                "count": sum(1 for d, _n in rows if d == "incoming")}]
+        for direction, name in rows:
+            out.append({"key": "r:%s:%s" % (direction, name.casefold()), "kind": "request", "group": "requests",
+                        "direction": direction, "id": name, "avatarUrl": self.avatar_of(name), "name": name, "dot": "#7d8590", "state": "offline",
+                        "statusLine": tr("Wants to be your friend") if direction == "incoming" else tr("Request sent"),
+                        "statusName": "", "status": "", "realm": "", "stale": False, "favourite": False, "title": "", "count": 0})
         return out
 
     def _row(self, f: F.Friend) -> dict:
@@ -168,7 +208,7 @@ class SocialService:
         if state in (P.IN_GAME, P.LAUNCHER) and obs and obs.launcher in ("away", "dnd"):
             dot = P.COLOURS[P.AWAY if obs.launcher == "away" else P.DND]       # Away and Do Not Disturb show in the dot
         status = P.AWAY if (obs and obs.launcher == "away" and state != P.OFFLINE) else             P.DND if (obs and obs.launcher == "dnd" and state != P.OFFLINE) else state
-        return {"key": "f:" + f.id, "kind": "friend", "group": F.group_of(f, state), "id": f.id,
+        return {"key": "f:" + f.id, "kind": "friend", "group": F.group_of(f, state), "id": f.id, "avatarUrl": self.avatar_of(f.label),
                 "name": f.label, "favourite": f.favourite, "state": state, "stale": stale,
                 "dot": dot, "statusLine": P.status_line(state, realm), "statusName": P.status_name(status),
                 "status": P.label(state), "realm": realm, "title": "", "count": 0}
@@ -200,6 +240,23 @@ class SocialService:
             return str(e)
         self.on_change()
         return ""
+
+    def answer_request(self, name: str, accept: bool) -> str:
+        """Accept or decline an incoming request. Blocking: run it on a worker."""
+        token = self._token()
+        if not token:
+            return tr("Sign in to change your friends.")
+        err = self.presence.provider.answer_request(token, name, accept)
+        if not err:
+            self.presence.not_before = 0.0
+        return err
+
+    def withdraw_request(self, name: str) -> str:
+        """Withdraw a request you sent. Blocking: run it on a worker."""
+        token = self._token()
+        if not token:
+            return tr("Sign in to change your friends.")
+        return self.presence.provider.withdraw_request(token, name)
 
     def remove_friend(self, friend_id: str) -> str:
         f = self.book.get(friend_id)

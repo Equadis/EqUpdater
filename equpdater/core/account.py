@@ -150,6 +150,9 @@ def default_http(method: str, url: str, data: dict | None = None, headers: dict 
                                  headers={"Accept": "application/json", **(headers or {}),
                                           **({"Content-Type": "application/x-www-form-urlencoded"} if body else {})})
     try:
+        if url.startswith("http://") and host in ("127.0.0.1", "localhost"):      # a local test server only; everything else is https
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.status, r.read(256 * 1024)
         with secure_urlopen(req, timeout=timeout, allowed_hosts={host}) as r:
             return r.status, r.read(256 * 1024)
     except urllib.error.HTTPError as e:
@@ -167,7 +170,9 @@ class OAuthProvider(AuthProvider):
             if not config.get(key):
                 raise ValueError(f"the sign-in configuration has no {key}")
         for key in ("authorize_url", "token_url", "userinfo_url", "revoke_url"):
-            if config.get(key) and not config[key].startswith("https://"):
+            url = config.get(key) or ""
+            if url and not (url.startswith("https://") or urllib.parse.urlsplit(url).hostname in ("127.0.0.1", "localhost")
+                            and url.startswith("http://")):
                 raise ValueError(f"{key} must be an https address")
         self.cfg, self.http, self.now = config, http, now
         self.capabilities = frozenset(config.get("capabilities") or ())

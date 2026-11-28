@@ -229,6 +229,7 @@ class SocialLink:
                  ping_every=PING_EVERY, rng=random.random):
         self.url, self.token_fn, self.connect_fn = url, token_fn, connect
         self.on_message, self.on_link, self.on_rejected = on_message, on_link, on_rejected
+        self.on_unverified = lambda value: None
         self.ping_every, self.rng = ping_every, rng
         self.ws = None
         self.state = None                     # the last own-state message, resent on every reconnect
@@ -295,13 +296,18 @@ class SocialLink:
             try:
                 ws = self.connect_fn(self.url, {"Authorization": "Bearer " + token, "User-Agent": "EqUpdater3"})
             except wsclient.WebSocketError as e:
-                if e.status in (401, 403):
+                if e.status == 428:                                   # signed in, but the email address is not verified yet
+                    self.on_unverified(True)
+                    retry_after = 20.0
+                elif e.status in (401, 403):
                     self.on_rejected("rejected")
                     return
-                retry_after = e.retry_after
+                else:
+                    retry_after = e.retry_after
             else:
                 with self.lock:
                     self.ws = ws
+                self.on_unverified(False)
                 self._set(True)
                 if self.state:
                     self._send(ws, self.state)                       # restore: say who and what we are again
@@ -373,6 +379,9 @@ class DevPresenceProvider(P.PresenceProvider):
         self.own = P.OwnStatus()
         self.sink = None                       # the PresenceService whose cache we fill
         self.on_friends = lambda entries: None
+        self.avatars = {}                       # lower-case name -> avatar reference ("preset:orc_male", "u:<id>.<version>", "")
+        self.needs_verification = False
+        self.on_requests = lambda incoming, outgoing: None
         self.on_rejected = lambda why: None
         self.tap = lambda msg: None            # sees every message the server pushes (diagnostics and tests)
         self.link: SocialLink | None = None
@@ -389,11 +398,27 @@ class DevPresenceProvider(P.PresenceProvider):
             if self.link is None or not self.link.running():
                 self.link = self.link_factory(ws_url(self.backend.base), self.token_fn, self._on_message, self._on_link,
                                               self._rejected, self.connect)
+                self.link.on_unverified = self._unverified
                 self.link.send_state(self.own)
                 self.link.start()
         elif self.link is not None:
             self.link.stop()
             self.link = None
+
+    def avatar_url(self, name: str) -> str:
+        """The picture of a friend: a preset served by the account service, or the uploaded one. "" when there is none."""
+        ref = self.avatars.get(str(name).casefold(), "")
+        base = self.backend.base
+        if ref.startswith("preset:") and re.fullmatch(r"[a-z_]{3,24}", ref[7:]):
+            return f"{base}/avatars/{ref[7:]}.png"
+        m = re.fullmatch(r"u:([A-Za-z0-9_-]{6,16})\.(\d{1,9})", ref)
+        return f"{base}/v1/avatar/{m.group(1)}/{m.group(2)}" if m else ""
+
+    def _unverified(self, value: bool):
+        if value != self.needs_verification:
+            self.needs_verification = value
+            if self.sink is not None:
+                self.sink.on_change()
 
     def _rejected(self, why):
         self.link = None
@@ -425,6 +450,7 @@ class DevPresenceProvider(P.PresenceProvider):
         if t == "friends" and isinstance(msg.get("friends"), list):
             entries = [e for e in msg["friends"] if isinstance(e, dict) and valid_name(str(e.get("username") or ""))]
             self.on_friends(entries)
+            self.avatars = {str(e["username"]).casefold(): str(e.get("avatar") or "") for e in entries}
             by_name = {f.label.casefold(): f.id for f in self.book.all()}
             fresh = {}
             for e in entries:
@@ -435,7 +461,12 @@ class DevPresenceProvider(P.PresenceProvider):
             self.sink.cache.clear()
             self.sink.cache.update(fresh)
             self.sink.on_change()
+        elif t == "requests":
+            def names(v):
+                return [str(n) for n in (v if isinstance(v, list) else []) if valid_name(str(n))]
+            self.on_requests(names(msg.get("incoming")), names(msg.get("outgoing")))
         elif t == "presence" and valid_name(str(msg.get("u") or "")):
+            self.avatars[str(msg["u"]).casefold()] = str(msg.get("avatar") or "")
             fid = next((f.id for f in self.book.all() if f.label.casefold() == str(msg["u"]).casefold()), None)
             if fid:
                 self.sink.cache[fid] = self._observation(fid, str(msg.get("state") or "offline"), str(msg.get("activity") or ""),
@@ -463,10 +494,13 @@ class DevPresenceProvider(P.PresenceProvider):
             return tr("The test service could not be reached.")
         if status in (200, 204):
             return ""
+        msg = obj.get("error") if isinstance(obj, dict) else ""
+        if status == 403 and "Verify your email" in (msg or ""):
+            return tr("Verify your email address first. We sent you a link.")
         if status in (401, 403):
             return tr("Your sign-in has expired. Please sign in again.")
-        msg = obj.get("error") if isinstance(obj, dict) else ""
-        return {404: tr("No user has that name."), 409: tr("{name} is already in your friends list.", name=path.rsplit("/", 1)[-1]),
+        return {404: tr("No user has that name."),
+                409: tr("You are already friends.") if "already friends" in (msg or "") else tr("You already sent a friend request to this user."),
                 429: tr("Too many attempts. Please wait a while and try again.")}.get(
             status, msg or tr("The test service answered unexpectedly ({status}).", status=status))
 
@@ -475,6 +509,12 @@ class DevPresenceProvider(P.PresenceProvider):
 
     def remove_friend(self, token, name) -> str:
         return self._edit("DELETE", "/v1/friends/" + urllib.parse.quote(name), token)
+
+    def answer_request(self, token, name, accept) -> str:
+        return self._edit("POST", "/v1/requests/%s/%s" % (urllib.parse.quote(name), "accept" if accept else "decline"), token)
+
+    def withdraw_request(self, token, name) -> str:
+        return self._edit("DELETE", "/v1/requests/" + urllib.parse.quote(name), token)
 
     def set_favourite(self, token, name, value) -> str:
         return self._edit("PUT", "/v1/friends/" + urllib.parse.quote(name), token, {"favourite": bool(value)})

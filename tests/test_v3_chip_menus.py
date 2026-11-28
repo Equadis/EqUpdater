@@ -2,6 +2,7 @@
 first click opens, the same button closes, outside click / Escape / a choice close, opening another closes the
 previous, always inside the window, flips up and scrolls when short of room, all six skins at the minimum size."""
 
+import os
 import unittest
 
 from tests.test_v3_beta2_ui import SKIN_IDS
@@ -129,6 +130,56 @@ class Menus(Social):
         self.assertTrue(self.open(m))
         self.inside(m)
         self.assertTrue(m.property("contentItem").property("interactive"))     # more entries than room: it scrolls
+
+
+@unittest.skipUnless(HAVE_QT, "PySide6 not installed")
+class TestSettingsTooltip(Social):
+    """The Settings gear has the same tooltip as the Troubleshooting wrench: same component, same delay, same look, every skin."""
+
+    def hover(self, item):
+        pt = item.mapToScene(QPointF(item.width() / 2, item.height() / 2))
+        QTest.mouseMove(self.win, QPoint(int(pt.x()), int(pt.y())))
+        pump(900)                                                   # past the 450 ms delay
+
+    def tip_texts(self):
+        from tests.test_v3_qt import walk
+        from PySide6.QtCore import QObject
+        out = []
+        for o in self.win.findChildren(QObject):
+            if o.metaObject().className().startswith("QQuickToolTip") or "ToolTip" in o.metaObject().className():
+                if o.property("visible") and o.property("text"):
+                    out.append(str(o.property("text")))
+        return out
+
+    def test_gear_and_wrench_show_their_names_the_same_way_in_every_skin(self):
+        for sid in SKIN_IDS:
+            self.skin = sid
+            self.start()
+            self.win.setProperty("width", 860)
+            self.win.setProperty("height", 600)
+            pump(150)
+            gear, wrench = find(self.win, "settingsGear"), find(self.win, "troubleshootingWrench")
+            self.hover(wrench)
+            self.assertIn("Troubleshooting", self.tip_texts(), sid)
+            QTest.mouseMove(self.win, QPoint(5, 300))
+            pump(300)
+            self.hover(gear)
+            self.assertIn("Settings", self.tip_texts(), sid)
+            QTest.mouseMove(self.win, QPoint(5, 300))
+            pump(300)
+            self.assertNotIn("Settings", self.tip_texts(), sid)       # gone when the pointer leaves
+            self.stop()
+
+    def stop(self):
+        try:
+            super().stop()
+        except RuntimeError:
+            pass
+
+    def test_gear_and_wrench_use_the_same_tooltip_component(self):
+        main = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "equpdater", "qtui", "qml", "Main.qml"), encoding="utf-8").read()
+        self.assertIn('SkinToolTipArea { tip: app.t("Troubleshooting") }', main)
+        self.assertIn('SkinToolTipArea { tip: app.t("Settings") }', main)
 
 
 if __name__ == "__main__":

@@ -11,6 +11,12 @@ Honest list, most serious first. "Not verified" means the code exists and its lo
 6. **HiDPI and screen readers.** Qt scales automatically and controls carry accessibility roles and names, but nothing has been checked at 150-200 % scaling or with Narrator/NVDA.
 7. **Long runs.** A 5-minute scripted soak is flat; hours have not been run.
 
+## OctoBot accounts (revision 6; `ACCOUNTS_DESIGN.md`)
+* **Not public yet.** Real email delivery (Resend) has not been run: it needs an API key and a verified sender domain. Until then the staging service captures mail for testing only.
+* **Realm names are not shown** while playing (only "In-game"): the connection to the world server is detected, but OctoWoW publishes no address-to-realm list, and the last realm in Config.wtf is deliberately not used. Needs OctoWoW (or OctoBot) to publish world-server addresses.
+* **Avatar art rights unverified:** the 20 race icons come from OctoBot's Dressing Room assets and the two flags from Wowhead's icon library; confirm distribution rights before a public release.
+* The old username-only test service (`equpdater-social`) is untouched and still the default; its accounts are not wiped.
+
 ## Account and friends (beta 1 addition; `SOCIAL.md`)
 * **Sign-in does not work, because there is nothing to sign in to.** OctoWoW has published no OAuth/OIDC service or API; the Sign In button says so. EqUpdater will not ask for your forum password or scrape the site. The sign-in code (OAuth with PKCE) is tested against a fake server only.
 * **Friend statuses are unavailable**, because OctoWoW offers no character-presence service. The list is local; every friend shows a hollow "?" and the sidebar says why. Nothing is shared about you; the Social privacy settings are saved for when a service exists.

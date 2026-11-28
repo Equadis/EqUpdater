@@ -35,3 +35,51 @@ simple = { limit = 120, period = 60 }
 name = "WS_LIMIT"
 namespace_id = "1702"
 simple = { limit = 20, period = 60 }
+
+# ── OctoBot accounts (staging) ───────────────────────────────────────────────────────────────────────────
+# The account service is this same code with accounts switched on (INTERNAL_KEY set), deployed as its OWN Worker with its OWN
+# Durable Object storage, so the public OctoBot tools and the existing test service are untouched while it is tried out:
+#   npx wrangler deploy --env staging
+# Secrets (never in this file): INTERNAL_KEY (random, edge <-> object), ADMIN_KEY_HASH, RESEND_API_KEY.
+# Workers Paid is required: password hashing (scrypt) needs more than the Free plan's 10 ms CPU per request.
+[env.staging]
+name = "octobot-accounts-staging"
+workers_dev = true
+
+[env.staging.limits]
+cpu_ms = 5000                  # one scrypt hash is ~0.3-1 s of CPU; this is a ceiling, not a typical cost
+
+[env.staging.assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[env.staging.durable_objects.bindings]]
+name = "HUB"
+class_name = "SocialHub"
+
+[[env.staging.migrations]]
+tag = "v1"
+new_sqlite_classes = ["SocialHub"]
+
+[env.staging.vars]
+PRESENCE_TTL_S = "100"
+ALARM_S = "45"
+DAILY_REQUEST_CAP = "40000"
+MAX_ACCOUNTS = "50"            # a restricted trial: raised only when registration is opened to everyone
+MAX_CONNECTIONS = "400"
+REGISTER_PER_IP_HOUR = "10"
+WS_PER_ACCOUNT_10MIN = "40"
+FRIEND_ADDS_HOUR = "120"
+MAIL_MODE = "off"              # "resend" once RESEND_API_KEY and a verified sender domain exist
+MAIL_DAILY_CAP = "80"          # stays under Resend's free 100 a day
+MAIL_FROM = "OctoBot <onboarding@resend.dev>"
+
+[[env.staging.ratelimits]]
+name = "HTTP_LIMIT"
+namespace_id = "1711"
+simple = { limit = 120, period = 60 }
+
+[[env.staging.ratelimits]]
+name = "WS_LIMIT"
+namespace_id = "1712"
+simple = { limit = 20, period = 60 }

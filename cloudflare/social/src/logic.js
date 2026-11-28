@@ -5,7 +5,22 @@ export const STATUSES = ["online", "away", "dnd", "invisible"];
 export const ACTIVITIES = ["launcher", "in_game"];
 export const REALMS = ["nzoth", "yshaarj", "cthun"];
 export const MAX_BODY = 4096;
+export const MAX_AVATAR_BODY = 160 * 1024;
 export const MAX_FRIENDS = 200;
+export const PRESETS = [
+  "human_male", "human_female", "dwarf_male", "dwarf_female", "nightelf_male", "nightelf_female", "gnome_male", "gnome_female",
+  "highelf_male", "highelf_female", "orc_male", "orc_female", "undead_male", "undead_female", "tauren_male", "tauren_female",
+  "troll_male", "troll_female", "goblin_male", "goblin_female", "alliance_flag", "horde_flag",
+];                                                       // the 22 profile pictures to choose from, by faction in the pages
+export const RESERVED_NAMES = new Set(["admin", "administrator", "octobot", "octowow", "octo", "moderator", "mod", "support", "system",
+  "staff", "gm", "root", "equpdater", "official", "help", "security", "null", "undefined"]);
+export const EMAIL_RE = /^[^\s@<>()\[\]\,;:"]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
+export const validEmail = (s) => typeof s === "string" && s.length <= 254 && EMAIL_RE.test(s);
+
+/** What a name looks like at a glance: case, 0/o, 1/l/i and separators ignored, so "Adm1n" and "ADMIN" are the same name. */
+export function skeleton(name) {
+  return String(name).toLowerCase().replace(/[-_]/g, "").replace(/0/g, "o").replace(/[1i]/g, "l").replace(/5/g, "s").replace(/rn/g, "m").replace(/vv/g, "w");
+}
 export const MAX_REQUESTS = 50;                          // pending outgoing friend requests per account
 
 export async function sha256hex(text) {

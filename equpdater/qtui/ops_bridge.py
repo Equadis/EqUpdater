@@ -425,7 +425,9 @@ class MpqBridge(QObject):
 
 _FONT_DOWNLOAD_WORD = N_("download")        # shown in Settings > Font as "Friz Quadrata (download)": SettingsOverlay.qml
 # Text used by QML (SettingsOverlay.qml, TroubleshootingOverlay.qml, EqUi/SkinCloseButton.qml): registered so it is translated
-_QML_TEXT = (N_("Install"), N_("Reinstall"), N_("Update"), N_("Manage"), N_("Check again"), N_("Replace"), N_("Modified locally"),
+_QML_TEXT = (N_("Sign in with your OctoBot account in your browser. Optional: nothing needs it."), N_("Manage account"),
+             N_("Verify your email address to use friends. Check your inbox."), N_("Accept"), N_("Decline"), N_("Withdraw request"), N_("Send Friend Request"), N_("Friend request sent."),
+             N_("Favorite"), N_("Unfavorite"), N_("Install"), N_("Reinstall"), N_("Update"), N_("Manage"), N_("Check again"), N_("Replace"), N_("Modified locally"),
              N_("Username"), N_("Sign in"), N_("Link source"), N_("Back"), N_("Launch history"), N_("Pause animated background on loss of focus"), N_("Troubleshooting"), N_("Close"), N_("Browse"), N_("Find"), N_("Login Doctor"), N_("Open logs folder"),
              N_("Compares each game file with the client manifest. It only reads: nothing is changed or downloaded."),
              N_("Checks for common login problems. It changes nothing unless you press Repair and confirm."),

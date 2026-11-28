@@ -91,7 +91,7 @@ class TestPresence(PresenceScenarios, PythonBackendCase):
         na, nb = uname("al"), uname("bo")
         a.login(na)
         b.login(nb)
-        a.svc.add_friend(nb)
+        a.befriend(b)
         self.assertTrue(a.sees(nb, "Online", 4))
         local.outage()
         self.assertTrue(wait_for(lambda: not a.link_up(), 5))
@@ -226,6 +226,7 @@ class TestWebSocketClient(unittest.TestCase):
         ws = c.raw_ws()
         self.addCleanup(ws.close)
         self.assertIn('"t":"friends"', ws.recv(3))
+        self.assertIn('"t":"requests"', ws.recv(3))                                          # then the pending requests
         ws.send_text("ping")
         self.assertEqual(ws.recv(3), "pong")
         with self.assertRaises(socket.timeout):
@@ -257,7 +258,8 @@ class TestIsolationAndSecrets(unittest.TestCase):
                     p = os.path.join(d, f)
                     if "devsocial" in open(p, encoding="utf-8", errors="ignore").read():
                         users.append(os.path.relpath(p, ROOT).replace("\\", "/"))
-        self.assertEqual(sorted(users), ["equpdater/qtui/main.py"])                          # the one place that picks the providers
+        self.assertEqual(sorted(users), ["equpdater/core/octobot_account.py", "equpdater/core/presence_daemon.py",   # where the service is; the background copy
+                                         "equpdater/qtui/main.py"])                          # the one place that picks the providers
         main = open(os.path.join(ROOT, "equpdater", "qtui", "main.py"), encoding="utf-8").read()
         self.assertIn("not _account.PROVIDER_CONFIG", main)                                   # OctoWoW's real sign-in always wins
 
@@ -339,19 +341,19 @@ class TestPresenceProviderUnit(unittest.TestCase):
 
 
 class TestActivityDetection(unittest.TestCase):
-    def test_a_launcher_alone_is_launcher_an_open_game_is_not_in_game_and_a_realm_connection_is(self):
+    def test_a_launcher_alone_is_online_a_running_game_is_in_game_and_the_realm_only_when_it_is_known(self):
         state = {"running": False, "connected": False}
         w = G.GameWatcher(lambda: "C:/g", lambda: [], running=lambda d: state["running"],
                           connected=lambda d: state["connected"], realm=lambda d, r: "")
-        self.assertEqual(w.read(), G.Activity("launcher"))
+        self.assertEqual(w.read(), G.Activity("launcher"))                                   # no game: Online (launcher open)
         state["running"] = True                                                              # the game is open (login screen)
-        self.assertEqual(w.read(), G.Activity("launcher"))
+        self.assertEqual(w.read(), G.Activity("in_game", ""))                                # In-game, no realm
         state["connected"] = True                                                            # connected to a realm
-        self.assertEqual(w.read(), G.Activity("in_game", ""))                                # connected, realm unknown: no guess
+        self.assertEqual(w.read(), G.Activity("in_game", ""))                                # realm unknown: no guess
         state["connected"] = False
-        self.assertEqual(w.read(), G.Activity("launcher"))
+        self.assertEqual(w.read(), G.Activity("in_game", ""))
         state["running"] = False
-        self.assertEqual(w.read(), G.Activity("launcher"))
+        self.assertEqual(w.read(), G.Activity("launcher"))                                   # the game closed: back to Online
 
     def test_the_realm_comes_only_from_a_known_world_server_never_from_config_wtf_alone(self):
         from equpdater.core import realms as R

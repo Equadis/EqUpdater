@@ -10,6 +10,7 @@
 // object hibernates: heartbeats ("ping") are answered by the runtime without waking it (setWebSocketAutoResponse).
 // An alarm every ALARM_S seconds (only while sockets exist) drops sockets that have been silent past the TTL.
 import { DurableObject } from "cloudflare:workers";
+import { installAccounts } from "./accounts.js";
 import {
   Limiter, MAX_BODY, MAX_FRIENDS, MAX_REQUESTS, NAME_RE, bucket, cleanState, estimate, json, randomToken, sha256hex, shown,
   timingSafeEqual,
@@ -24,7 +25,6 @@ export class SocialHub extends DurableObject {
     this.sql = ctx.storage.sql;
     this.limiter = new Limiter();
     this.buckets = new Map();           // account id -> message token bucket (memory only)
-    this.sessions = new Map();          // session hash -> {id, name} (memory only, short-lived)
     this.dirty = 0;
     this.c = this.fresh();
     this.dayHttp = 0;                   // today's request total, kept apart from the counters because those are flushed and reset
@@ -62,6 +62,7 @@ export class SocialHub extends DurableObject {
       `CREATE TABLE IF NOT EXISTS daily (day INTEGER PRIMARY KEY, http INTEGER, errors INTEGER, ws_connects INTEGER,
          ws_in INTEGER, ws_out INTEGER, alarms INTEGER, rows_read INTEGER, rows_written INTEGER, peak_conn INTEGER, peak_game INTEGER)`,
     ]) this.sql.exec(s);
+    this.accountsMigrate();
     // Protocol v4: a friendship is mutual. A one-way row from an earlier test version is not one: it becomes a pending
     // request from its owner, which the other side may accept.
     this.sql.exec(`INSERT OR IGNORE INTO requests (from_id, to_id, created) SELECT owner, friend, ? FROM friends f
@@ -132,35 +133,25 @@ export class SocialHub extends DurableObject {
 
   paused() { return this.dayHttp >= this.cfg.cap; }
 
-  async account(request) {
-    const h = request.headers.get("authorization") || "";
-    const token = h.startsWith("Bearer ") ? h.slice(7) : "";
-    if (!token) return null;
-    const hash = await sha256hex(token);
-    let a = this.sessions.get(hash);
-    if (!a) {
-      const r = this.q("SELECT id, name, last_day FROM accounts WHERE session_hash = ?", hash)[0];
-      if (!r) return null;
-      a = { id: r.id, name: r.name };
-      this.sessions.set(hash, a);
-      if (this.sessions.size > 2000) this.sessions.clear();
-      if (r.last_day !== this.today()) this.q("UPDATE accounts SET last_day = ? WHERE id = ?", this.today(), r.id);   // one write per account per day
-    }
-    return a;
-  }
-
   async route(request, path, method) {
     const ip = request.headers.get("cf-connecting-ip") || "unknown";
     if (path === "/v1/admin/metrics" && method === "GET") return this.metrics(request);
     if (this.paused()) return json(503, { error: "The test service is paused for today." });
-    if (method === "GET" && path === "/v1/info") return json(200, { protocol: 4 });
+    if (method === "GET" && path === "/v1/info") return json(200, { protocol: 4, accounts: this.env.LEGACY_REGISTER !== "1" });
+    if (path === "/v1/admin/outbox" && method === "GET") return this.adminOutbox(request);
+    const handled = await this.routeAccounts(request, path, method, ip);
+    if (handled) return handled;
     let body = {};
     if (method === "POST" || method === "PUT") {
       try { body = await this.body(request); } catch { return json(400, { error: "bad request" }); }
     }
-    if (method === "POST" && path === "/v1/register") return this.register(body, ip);
+    if (method === "POST" && path === "/v1/register" && this.env.LEGACY_REGISTER === "1") return this.register(body, ip);
     const me = await this.account(request);
     if (!me) return json(401, { error: "sign in again" });
+    if (!me.verified && path === "/v1/ws") return json(428, { error: "Verify your email address first." });   // no presence until then
+    if (!me.verified && (path.startsWith("/v1/friends") || path.startsWith("/v1/requests"))) {
+      return json(403, { error: "Verify your email address first. We sent you a link." });          // no friends or requests either
+    }
     if (method === "GET" && path === "/v1/ws" && request.headers.get("upgrade") === "websocket") return this.websocket(me);
     if (method === "GET" && path === "/v1/me") return json(200, { username: me.name });
     if (method === "POST" && path === "/v1/logout") return this.logout(me);
@@ -217,7 +208,7 @@ export class SocialHub extends DurableObject {
     if (typeof name !== "string" || !NAME_RE.test(name)) return json(400, { error: "That is not a valid username." });
     if (!this.limiter.hit("add:" + me.id, this.cfg.friendAdds, 3600000)) return json(429, { error: "Too many friend requests. Try again later." });
     const row = this.account_(name);
-    if (!row) return json(404, { error: "No user has that name." });
+    if (!row || !this.q("SELECT verified FROM accounts WHERE id = ?", row.id)[0].verified) return json(404, { error: "No user has that name." });   // an unverified account cannot be asked
     if (row.id === me.id) return json(400, { error: "You cannot add yourself." });
     if (this.q("SELECT 1 FROM friends WHERE owner = ? AND friend = ?", me.id, row.id).length) return json(409, { error: "You are already friends." });
     if (this.q("SELECT 1 FROM requests WHERE from_id = ? AND to_id = ?", me.id, row.id).length) return json(409, { error: "You already sent a friend request to this user." });
@@ -307,8 +298,8 @@ export class SocialHub extends DurableObject {
   }
 
   friendsView(owner) {
-    return this.q(`SELECT a.id, a.name, f.favourite FROM friends f JOIN accounts a ON a.id = f.friend WHERE f.owner = ? ORDER BY a.name`, owner)
-      .map((r) => ({ username: r.name, favourite: !!r.favourite, ...this.presenceOf(r.id) }));
+    return this.q(`SELECT a.id, a.name, a.avatar, a.avatar_ver, a.pid, f.favourite FROM friends f JOIN accounts a ON a.id = f.friend WHERE f.owner = ? ORDER BY a.name`, owner)
+      .map((r) => ({ username: r.name, favourite: !!r.favourite, avatar: this.avatarRef(r), ...this.presenceOf(r.id) }));
   }
 
   pushFriends(owner) {
@@ -320,9 +311,9 @@ export class SocialHub extends DurableObject {
 
   /** Tell exactly the accounts that have this one as a friend, and only if they are connected. */
   broadcast(accountId) {
-    const name = (this.q("SELECT name FROM accounts WHERE id = ?", accountId)[0] || {}).name;
-    if (!name) return;
-    const msg = JSON.stringify({ t: "presence", u: name, ...this.presenceOf(accountId) });
+    const row = this.q("SELECT name, avatar, avatar_ver, pid FROM accounts WHERE id = ?", accountId)[0];
+    if (!row) return;
+    const msg = JSON.stringify({ t: "presence", u: row.name, avatar: this.avatarRef(row), ...this.presenceOf(accountId) });
     for (const r of this.q("SELECT owner FROM friends WHERE friend = ?", accountId)) {
       for (const w of this.live(r.owner)) this.send(w, msg);
     }
@@ -341,7 +332,7 @@ export class SocialHub extends DurableObject {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server, [me.id]);
-    server.serializeAttachment({ a: me.id, n: me.name, st: "online", ac: "launcher", rm: "", t: Date.now() });
+    server.serializeAttachment({ a: me.id, n: me.name, s: me.sid, st: "online", ac: "launcher", rm: "", t: Date.now() });
     this.c.peak_conn = Math.max(this.c.peak_conn, this.ctx.getWebSockets().length);
     this.dirty += 1;
     this.send(server, { t: "friends", friends: this.friendsView(me.id) });    // restored on every (re)connect
@@ -437,3 +428,5 @@ export class SocialHub extends DurableObject {
     });
   }
 }
+
+installAccounts(SocialHub);

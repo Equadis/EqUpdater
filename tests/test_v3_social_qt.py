@@ -290,11 +290,11 @@ class TestFriendActions(Social):
         p["social"].toggleFavourite(jaina["id"])
         pump(100)
         rows = self.rows(p)
-        self.assertEqual(rows[0]["title"], "Favourites")
+        self.assertEqual(rows[0]["title"], "Favorites")
         self.assertEqual(rows[1]["name"], "Jaina")
         self.assertTrue(rows[1]["favourite"])
         p["social"].toggleFavourite(jaina["id"])
-        self.assertNotIn("Favourites", [r["title"] for r in self.rows(p) if r["kind"] == "header"])
+        self.assertNotIn("Favorites", [r["title"] for r in self.rows(p) if r["kind"] == "header"])
         p["social"].removeFriend(jaina["id"])
         self.assertEqual(sorted(r["name"] for r in self.rows(p) if r["kind"] == "friend"), ["Arthas", "Thrall"])
         self.assertEqual(p["social"].copyText(next(r["id"] for r in self.rows(p) if r.get("name") == "Arthas")), "Arthas")
@@ -306,7 +306,7 @@ class TestFriendActions(Social):
         entries = menu.property("entries")
         entries = entries.toVariant() if hasattr(entries, "toVariant") else entries
         self.assertEqual([e.get("label") for e in entries if not e.get("separator")],
-                         ["Favourite", "Copy Name", "Remove Friend"])
+                         ["Favorite", "Copy Name", "Remove Friend"])
 
     def test_friend_rows_and_dialogs_render_in_every_skin(self):
         p = self.start()
@@ -558,8 +558,12 @@ class TestTemporaryLoginAndSharedFriends(Social):
         added = []
         p["social"].addFinished.connect(added.append)
         p["social"].addFriendAsync("jainaprb")                                            # any case finds the user
-        pump(until=lambda: p["social"].friendCount == 1 and added, limit=8000)        # the push may beat the HTTP answer
-        self.assertEqual(added, [""])
+        pump(until=lambda: bool(added), limit=8000)
+        self.assertEqual(added, [""])                                                     # a request is sent, not a friend added
+        self.assertEqual(p["social"].friendCount, 0)
+        pump(until=lambda: friend.svc.requests["incoming"] == ["Thrallfan"], limit=6000)
+        self.assertEqual(friend.svc.answer_request("Thrallfan", True), "")               # the friend accepts
+        pump(until=lambda: p["social"].friendCount == 1, limit=6000)
         pump(until=lambda: any(r.get("statusLine") == "Online" for r in self.rows(p) if r["kind"] == "friend"), limit=6000)
         before = len(friend.http.log)
         sim.set("in_game", "yshaarj")
@@ -572,8 +576,7 @@ class TestTemporaryLoginAndSharedFriends(Social):
         self.assertEqual(p["social"].onlineText, "1 online")
         self.assertEqual(len(friend.http.log), before)                                    # pushed: the friend made no request for it
         # and the other direction: this player changes status, the friend sees it
-        friend.svc.add_friend("Thrallfan")
-        pump(until=lambda: friend.names() == ["Thrallfan"], limit=5000)
+        pump(until=lambda: friend.names() == ["Thrallfan"], limit=5000)                  # mutual: they see each other
         p["account"].setStatus("dnd")
         self.assertTrue(wait_for_ui(lambda: friend.dot("Thrallfan") == "#ef5350", p))
 
@@ -596,6 +599,8 @@ class TestTemporaryLoginAndSharedFriends(Social):
         self.open_login(p)
         self.sign_in(p, "Thrallfan")
         self.assertEqual(p["social_service"].add_friend("Jainaprb"), "")
+        pump(until=lambda: friend.svc.requests["incoming"] == ["Thrallfan"], limit=6000)
+        self.assertEqual(friend.svc.answer_request("Thrallfan", True), "")
         pump(until=lambda: p["social"].friendCount == 1, limit=6000)
         self.server.outage()
         pump(until=lambda: not p["presence_service"].provider.link.connected, limit=6000)
