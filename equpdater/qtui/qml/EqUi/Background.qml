@@ -22,6 +22,7 @@ Item {
     Rectangle { anchors.fill: parent; color: root.bg.color }
 
     Image {
+        objectName: "backgroundStill"      // the skin's still: shown when the animation is off or not ready yet
         anchors.fill: parent
         visible: root.bg.static !== ""
         source: root.bg.static

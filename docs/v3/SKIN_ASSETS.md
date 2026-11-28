@@ -13,13 +13,13 @@ The Minimal skins are the proof that a skin can be colours and icons only. Their
 
 ## Classic (2004) assets
 
-Source art lives in `tools/skins/source/classic/` (`border.png` 652×471, `button_border.png` 885×167, `blue.png`, `grey.png` 1920×1080, `wow2004.gif` 800×450). The builder:
+Source art lives in `tools/skins/source/classic/` (`border.png` 652×471, `button_border.png` 885×167, `grey.png` 1920×1080, `wow2004.gif` 800×450). The builder:
 
 | Output | From | Treatment |
 |---|---|---|
 | `panels/frame.png` 326×235 | `border.png` | the flat grey middle (flood-filled from the centre) becomes a translucent dark fill (`#0914 18` alpha 226); halved so a nine-slice pixel is a logical pixel; `slice` 56 on every side keeps the corner ornaments whole |
 | `buttons/normal-<state>.png`, `play-<state>.png` 221×41 | `button_border.png` | the white inside (flood-filled) becomes a vertical gradient per state; hover gets a gold tint, pressed is darker, disabled is desaturated and dimmed; quartered; `slice` 10 |
-| `backgrounds/stone-blue.webp` | `blue.png` | 1600×900, WebP q86, the still shown while the animation loads or is off |
+| `backgrounds/login-2004-still.webp` | `wow2004.gif` frame 99 | 800×450, WebP q95, the frame shown while the animation loads or is off: the same scene, so position, scale and colours match |
 | `backgrounds/login-2004.webp` | `wow2004.gif` | animated WebP q78, frame timings kept (GIF to WebP, same method as Bubbles), about 5 MB |
 | `icons/*.png` | drawn by `build_poc_assets.py` in gold; Discord and coffee from the files 2.x ships | |
 

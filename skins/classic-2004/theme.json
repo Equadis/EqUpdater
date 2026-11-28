@@ -53,7 +53,7 @@
   },
   "background": {
     "color": "$bg",
-    "static": "backgrounds/stone-blue.webp",
+    "static": "backgrounds/login-2004-still.webp",
     "animation": "backgrounds/login-2004.webp",
     "darken": 0.55,
     "fadeTop": 0,

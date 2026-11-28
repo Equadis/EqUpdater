@@ -427,7 +427,7 @@ class MpqBridge(QObject):
 
 _FONT_DOWNLOAD_WORD = N_("download")        # shown in Settings > Font as "Friz Quadrata (download)": SettingsOverlay.qml
 # Text used by QML (SettingsOverlay.qml, TroubleshootingOverlay.qml, EqUi/SkinCloseButton.qml): registered so it is translated
-_QML_TEXT = (N_("Troubleshooting"), N_("Close"), N_("Browse"), N_("Find"), N_("Login Doctor"), N_("Open logs folder"),
+_QML_TEXT = (N_("Back"), N_("Launch history"), N_("Pause animated background on loss of focus"), N_("Troubleshooting"), N_("Close"), N_("Browse"), N_("Find"), N_("Login Doctor"), N_("Open logs folder"),
              N_("Compares each game file with the client manifest. It only reads: nothing is changed or downloaded."),
              N_("Checks for common login problems. It changes nothing unless you press Repair and confirm."),
              N_("Shows what happened on recent launches and can export a support report. It changes nothing."),
@@ -721,7 +721,10 @@ class DiagnosticsBridge(QObject):
     def openView(self, view):
         self._open, self._view = True, view
         self.openChanged.emit()
-        if view == "doctor":
+        if view in ("overview", "session"):
+            self._lines = []
+            self.changed.emit()
+        elif view == "doctor":
             self._lines = []
             self.service.doctor_run(self._doctor_changed)
         elif view == "scan":
@@ -798,7 +801,7 @@ class DiagnosticsBridge(QObject):
         if not self._selected:
             return False
         text, self._plan = self.service.export_preview(self._selected)
-        return bool(self.host.dialogs.ask_ok_cancel(tr("Export support ZIP…"), text))
+        return bool(self.host.dialogs.ask_ok_cancel(tr("Export support ZIP"), text))
 
     @Slot(str)
     def exportTo(self, dest):

@@ -96,15 +96,14 @@ class UI(Base):
         return as_list(find(self.win, name).property("options"))
 
     def popup_rows(self, name):
-        """The visible row labels of an open drop-down, in order, as (item, label)."""
-        sel = find(self.win, name)
-        bottom = rect(sel)[3]
+        """The visible row labels of an open drop-down, top to bottom: its Text items."""
         labels = [o["label"] for o in self.options(name)]
         rows = []
-        for it in walk(self.win.property("contentItem")):
-            if it.metaObject().className().startswith("QQuickText") and it.isVisible() and it.property("text") in labels \
-                    and rect(it)[1] > bottom - 1:
-                rows.append(it)
+        for lst in walk(self.win.property("contentItem")):
+            if lst.objectName() == "selectList" and lst.isVisible() and lst.parentItem() is not None:
+                for it in walk(lst):
+                    if it.metaObject().className().startswith("QQuickText") and it.isVisible()                             and it.property("text") in labels:
+                        rows.append(it)
         rows.sort(key=lambda i: rect(i)[1])
         return rows
 
@@ -317,7 +316,7 @@ class TestSettingsStaysOpen(UI):
         self.click(box)
         self.assertTrue(self.overlay.property("visible"))
         self.assertNotEqual(p["settings_bridge"].animatedBackground, before)
-        self.click(item_with_text(self.overlay, "Pause animation when the window is not focused"))
+        self.click(item_with_text(self.overlay, "Pause animated background on loss of focus"))
         self.assertTrue(self.overlay.property("visible"))
 
     def test_the_scroll_position_survives_a_skin_change(self):

@@ -892,7 +892,8 @@ class TestDiagnosticsService(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertTrue(rows[0]["outcomeText"])
         lines = self.svc.attempt_detail(rows[0]["id"])
-        self.assertEqual(lines[0], ("Last launch", "head"))
+        self.assertEqual(lines[0], ("Launch outcome", "head"))
+        self.assertTrue(any(t == "Summary" for t, _x in lines))
         self.assertTrue(any("Timeline" in t for t, _x in lines))
 
     def test_no_record_says_so(self):

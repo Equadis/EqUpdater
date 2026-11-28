@@ -267,8 +267,7 @@ Window {
 
     // Overlays are built the first time they are wanted, not at start-up.
     LazyOverlay { id: settingsL; z: 90; source: "SettingsOverlay.qml" }      // above the friends list (z 20)
-    LazyOverlay { id: troubleL; z: 90; source: "TroubleshootingOverlay.qml" }
-    LazyOverlay { z: 90; source: "DiagnosticsOverlay.qml"; wanted: diag.isOpen }
+    LazyOverlay { id: troubleL; z: 90; source: "TroubleshootingOverlay.qml"; wanted: diag.isOpen }   // all troubleshooting tools: one window
     LazyOverlay { z: 90; source: "CustomOverlay.qml"; wanted: customSrc.isOpen }
     LazyOverlay { z: 90; source: "SetupOverlay.qml"; wanted: setup.isOpen }
     LazyOverlay { z: 95; source: "LanguageOverlay.qml"; wanted: general.languagePromptOpen }
@@ -282,7 +281,6 @@ Window {
         if (settingsL.item) settingsL.item.open()
     }
     function openTroubleshooting() {
-        troubleL.seen = true
-        if (troubleL.item) troubleL.item.open()
+        diag.openView("overview")
     }
 }

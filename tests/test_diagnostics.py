@@ -199,6 +199,49 @@ class TestBlocked(Base):
         self.assertIn("cannot be read", check["detail"])
         self.assertEqual(check["code"], 13)
 
+    def _pre(self, name, data):
+        path = self.write(name, data)
+        plan = type("Plan", (), {"cwd": self.client, "argv": ["cmd.exe", "/c", name]})
+        a = self.attempt()
+        d.preflight(a, self.client, path, plan)
+        return next(p for p in a.data["preflight"] if p["check"] == "executable")
+
+    def test_valid_batch_script_is_not_called_a_damaged_program(self):
+        # regression: Launch_Stock.bat was judged as a PE file and reported as damaged
+        for name in ("Launch_Stock.bat", "start.CMD"):
+            check = self._pre(name, b"@echo off\r\nstart \"\" WoW.exe\r\n")
+            self.assertTrue(check["ok"], check)
+            self.assertNotIn("valid Windows program", check["detail"])
+            self.assertIn("launcher script", check["detail"])
+
+    def test_broken_batch_script_is_named_as_a_script(self):
+        empty = self._pre("Launch_Stock.bat", b"")
+        self.assertFalse(empty["ok"])
+        self.assertIn("launcher script", empty["detail"])
+        self.assertIn("empty", empty["detail"])
+        binary = self._pre("Launch_Stock.bat", b"\x00\x01\x02binary\x00")
+        self.assertFalse(binary["ok"])
+        self.assertIn("launcher script", binary["detail"])
+        self.assertNotIn("valid Windows program", binary["detail"])
+
+    def test_executables_are_still_validated_as_programs(self):
+        bad = self._pre("WoW.exe", b"@echo off\r\n")
+        self.assertFalse(bad["ok"])
+        self.assertIn("not a valid Windows program", bad["detail"])
+        pe = bytearray(64) + b"PE\0\0" + (0x14c).to_bytes(2, "little")
+        pe[:2] = b"MZ"
+        pe[0x3c:0x40] = (64).to_bytes(4, "little")
+        good = self._pre("VanillaFixes.exe", bytes(pe))
+        self.assertTrue(good["ok"])
+        self.assertIn("x86", good["detail"])
+
+    def test_script_route_failure_names_the_script_not_the_game(self):
+        a = self.attempt()
+        a.data["route"] = {"target": "Launch_Stock.bat", "runner": "windows"}
+        self.assertEqual(d.script_problem(self.write("x.bat", b"echo hi")), None)
+        out, text = d.classify(a.data)
+        self.assertNotIn("WoW.exe was observed", text)
+
     def test_preflight_missing_folder(self):
         plan = type("Plan", (), {"cwd": "", "argv": []})
         a = self.attempt()
@@ -676,6 +719,13 @@ class TestRedaction(Base):
             ("User:     Alice\nComputer: BOX", "BOX", "<removed>"),
             (r"WTF\Account\MYACCOUNT\Realm\Character\x", "MYACCOUNT", "<account>"),
             ("mail me@example.org now", "me@example.org", "<email>"),
+            ("recovery code: ABCD-EFGH-1234", "ABCD-EFGH", "<removed>"),
+            ("Recovery_Code=ABCD-EFGH-1234 next", "ABCD-EFGH", "next"),
+            ("session token: s3ss10nvalue", "s3ss10nvalue", "<removed>"),
+            ("refresh_token=r3fr35h", "r3fr35h", "<removed>"),
+            ("got eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.sig_nature here",
+             "eyJhbGci", "<token>"),
+            ("otp=123456 ok", "123456", "ok"),
         ]
         for text, gone, kept in cases:
             out = red.text(text)

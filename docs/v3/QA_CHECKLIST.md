@@ -40,7 +40,7 @@ Automated: 1,190+ tests (core logic, every page and overlay in all six skins, in
 ## 5. Tweaks, Settings, Diagnostics
 - [ ] Apply and Reset tweaks; open `Config.wtf` and check; a language change offers the restart.
 - [ ] Settings: every toggle persists across restart; Low-memory rendering restarts and applies.
-- [ ] Verify game files (read-only: nothing in the game folder changes), Login Doctor (repair asks first, keeps `.octobak`), Game Diagnostics, Export support ZIP (open it: no user name or paths).
+- [ ] Troubleshooting is one window: choosing a tool switches the view, Back returns, only X or Escape closes; Verify game files (read-only: nothing in the game folder changes), Login Doctor (repair asks first, keeps `.octobak`), Game Diagnostics, Export support ZIP (open it: no user name or paths).
 - [ ] Open logs folder; force a crash report if possible.
 
 ## 6. Look and feel
@@ -79,3 +79,4 @@ Automated: 1,190+ tests (core logic, every page and overlay in all six skins, in
 - [ ] Hosted test backend (needs a tester key): sign in by username, copy the recovery code, sign out and back in, move the account to a second computer with the recovery code (the first is signed out), a taken name is refused, add a friend on each computer, change status and watch it arrive within a second or two on the other computer, close one launcher and watch it go offline, pull a network cable and watch it reconnect, switch to Invisible and check the friend sees "Offline".
 - [ ] With a real game: log in to a realm and check the friend sees "In-game" (the realm is shown only if its world-server address is known: run `tools/qa/realm_probe.py` to look, `--learn <realm>` to record it); at the login screen the friend sees "Launcher open".
 - [ ] Wrench beside Settings in every skin: tooltip "Troubleshooting", opens the panel; each of the five actions does what its one-line description says (Verify and Diagnostics read only; Login Doctor edits only after Repair and a yes); X and Escape close every window; Font order is Default, Arial, Friz Quadrata, Object Sans, OpenDyslexic.
+- [ ] Drop-downs (Skin, Font, Language): second click closes, outside click and Escape close, opening another closes the first; the Language list near the bottom opens upwards inside the window at 860x600. Classic with the animation off shows the Dark Portal still; focus loss keeps the frame, focus resumes it. A Launch_Stock.bat route is not called a damaged program.

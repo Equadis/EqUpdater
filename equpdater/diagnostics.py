@@ -93,6 +93,17 @@ OUTCOMES = {
     "unavailable":    N_("Final outcome unavailable"),
 }
 
+#: One or two words for the launch history list; the headline above is for the detail.
+OUTCOME_SHORT = {
+    "in_progress": N_("In progress"), "blocked": N_("Blocked"),
+    "launcher_error": N_("Launcher error"), "launcher_says": N_("Launcher problem"),
+    "no_game": N_("Game not seen"), "launcher_stuck": N_("Launcher stuck"),
+    "handed_off": N_("Handed off"), "running": N_("Running"),
+    "early_exit": N_("Early exit"), "crash": N_("Crashed"),
+    "exit_error": N_("Exit error"), "exit_normal": N_("Successful"),
+    "exit_unknown": N_("Closed"), "unavailable": N_("Unavailable"),
+}
+
 #: Environment variables worth recording about a launch. Never the whole
 #: environment: this is the list, and everything else is not looked at.
 ENV_ALLOWLIST = (
@@ -107,7 +118,10 @@ ENV_ALLOWLIST = (
 _SECRET_ARG = re.compile(
     r"(?i)^(--?)?(pass(word|wd)?|pwd|token|secret|auth|api[-_]?key|session|cookie)$")
 _SECRET_WORD = (r"(?:pass(?:word|wd)?|pwd|token|secret|auth(?:orization)?|"
-                r"api[-_]?key|session(?:id)?|cookie|access[-_]?key)")
+                r"api[-_]?key|session(?:id)?|cookie|access[-_]?key|"
+                r"(?:refresh|access|id|bearer|session|auth)[-_]token|"
+                r"(?:recovery|backup|verification|login|auth)[-_ ]?codes?|recovery[-_ ]?keys?|"
+                r"otp|totp|credentials?|(?:private|signing)[-_]?key)")
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -127,6 +141,8 @@ class Redactor:
         (re.compile(r"(?i)\b(https?://[^\s?#\"']+)[?#][^\s\"']*"), r"\1?<removed>"),
         # Secrets written as name=value, name: value, or Bearer xxx.
         (re.compile(r"(?i)\b(bearer)\s+[a-z0-9._~+/=-]+"), r"\1 <removed>"),
+        # A signed token (JWT) wherever it appears, named or not.
+        (re.compile(r"\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]*"), "<token>"),
         (re.compile(r"(?i)(\b" + _SECRET_WORD + r"\b[\"']?\s*[:=]\s*)[^\s,;&\"']+"),
          r"\1<removed>"),
         (re.compile(r"(?i)(--?" + _SECRET_WORD + r"\s+)\S+"), r"\1<removed>"),
@@ -252,6 +268,21 @@ def pe_machine(path: str) -> str | None:
         return None
     machine = struct.unpack_from("<H", pe, 4)[0]
     return MACHINES.get(machine, hex(machine))
+
+
+def script_problem(path: str) -> str | None:
+    """Why a .bat/.cmd cannot be run as a script, or None when it can. A script is
+    plain text: empty, or holding binary data (a program renamed, a damaged copy), is
+    the only way it is not one. Raises OSError when it cannot be read."""
+    with open(path, "rb") as f:
+        head = f.read(4096)
+    if not head:
+        return "is empty."
+    if b"\0" in head and not head.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return "does not look like a text script (it holds binary data)."
+    if head[:2] == b"MZ":
+        return "is a Windows program with a script name."
+    return None
 
 
 def sha256_file(path: str, cancel=None, limit: int | None = None) -> str | None:
@@ -901,14 +932,23 @@ def preflight(attempt: Attempt, client_dir: str, exe: str, plan) -> None:
         return
     attempt.preflight("client_folder", True, client_dir)
     try:
-        machine = pe_machine(exe)
-        if machine is None:
-            attempt.preflight("executable", False,
-                              f"{os.path.basename(exe)} is not a valid Windows "
-                              f"program (a damaged or partial file)")
+        name = os.path.basename(exe)
+        if platforms.is_launch_script(exe):
+            # A launcher script is text that cmd.exe (or Wine) reads: it has no PE header,
+            # so judge it as a script, never as a damaged program.
+            problem = script_problem(exe)
+            if problem:
+                attempt.preflight("executable", False, f"The launcher script {name} {problem}")
+            else:
+                attempt.preflight("executable", True, f"{name} (launcher script)")
         else:
-            attempt.preflight("executable", True,
-                              f"{os.path.basename(exe)} ({machine})")
+            machine = pe_machine(exe)
+            if machine is None:
+                attempt.preflight("executable", False,
+                                  f"{name} is not a valid Windows "
+                                  f"program (a damaged or partial file)")
+            else:
+                attempt.preflight("executable", True, f"{name} ({machine})")
     except OSError as e:
         attempt.preflight("executable", False,
                           f"{os.path.basename(exe)} cannot be read: {e}",

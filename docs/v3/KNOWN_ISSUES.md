@@ -44,7 +44,7 @@ Honest list, most serious first. "Not verified" means the code exists and its lo
 * Whether the beta may use a new User-Agent string with OctoWoW's protection.
 
 ## Reporting
-See `BETA.md`. Please include the support ZIP (Settings > Troubleshooting) and your skin.
+See `BETA.md`. Please include the support ZIP (the wrench beside Settings > Troubleshooting) and your skin.
 
 ## Added in beta prep (see `QA_REPORT.md` for what was and was not verified)
 * The OctoBot snapshot endpoint is not deployed; the footer chip uses the static feed, which is often hours old, and says so.

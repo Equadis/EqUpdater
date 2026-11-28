@@ -10,6 +10,10 @@ QtObject {
     // switching), so everything reads this instead.
     readonly property var theme: skin.theme
 
+    // The drop-down that is open, if any: opening another closes it (see SkinSelect).
+    property var openSelect: null
+    property var selects: []          // every SkinSelect that exists, so a press on one can open it while another is open
+
     function pick(map, state, fallback) {
         if (!map) return fallback
         var v = map[state]

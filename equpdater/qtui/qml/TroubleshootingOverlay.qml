@@ -1,20 +1,29 @@
 import QtQuick
+import QtQuick.Dialogs
 import QtQuick.Controls.Basic as C
 import EqUi
 
-// Troubleshooting: the tools for when something is wrong, one row each (button, then what it does).
-// Opened from the wrench beside Settings. Every action closes this panel first, as it did in Settings.
+// Troubleshooting: ONE window for every tool. The overview lists them (a button and what it does);
+// choosing one shows it here, with Back to the overview. Which view is shown is `diag.view` (shared
+// state, one container: tools never stack). Only the X or Escape closes the window.
 Item {
     id: root
     objectName: "troubleshootingOverlay"
-    visible: false
-    property bool showLog: false
-    onShowLogChanged: forceActiveFocus()                  // the button that was clicked is hidden now: keep Escape working
-    function open() { visible = true; showLog = false }
-    function close() { if (visible) visible = false }
+    visible: diag.isOpen
+    readonly property string view: diag.view
+    function open() { diag.openView("overview") }
+    function close() { diag.close() }
+    function showTool(id) {
+        if (id === "logs") { general.openLogsFolder(); return }
+        if (id === "session") general.refreshLog()
+        diag.openView(id)
+    }
     focus: visible
     onVisibleChanged: if (visible) forceActiveFocus()          // so Escape reaches this window
-    Keys.onEscapePressed: if (showLog) showLog = false; else close()
+    onViewChanged: if (visible) forceActiveFocus()             // the button that was clicked may be hidden now
+    Keys.onEscapePressed: close()
+    property bool deep: true
+    property bool mpq: false
 
     // what each action does, read from its implementation: see docs/v3/QA_CHECKLIST.md
     readonly property var actions: [
@@ -29,17 +38,15 @@ Item {
         { id: "session", name: "Show Session Log",
           what: "Shows what EqUpdater has done since it started. It is read-only." }
     ]
-    function run(id) {
-        if (id === "logs") { general.openLogsFolder(); return }
-        if (id === "session") { general.refreshLog(); root.showLog = true; return }
-        root.close()
-        diag.openView(id)
-    }
+    readonly property string title: view === "doctor" ? app.t("Login Doctor")
+        : view === "scan" ? app.t("Verify game files")
+        : view === "attempt" ? app.t("Game Diagnostics")
+        : view === "session" ? app.t("Show Session Log") : app.t("Troubleshooting")
 
     Rectangle {
         anchors.fill: parent
         color: Style.pick(Style.theme.components["scrim"].colors, "normal", "#99000000")
-        // as Settings: close only for a tap that really landed outside the window
+        // close only for a tap that really landed outside the window
         TapHandler {
             onTapped: function (ep) {
                 var l = box.mapFromItem(null, ep.scenePosition.x, ep.scenePosition.y)
@@ -49,9 +56,10 @@ Item {
     }
     SkinPanel {
         id: box
+        objectName: "troubleshootingBox"
         kind: "dialog"
-        width: Math.min(720, parent.width - 40)
-        height: Math.min(420, parent.height - 40)          // one height for both views: a click on Back must stay inside the window
+        width: Math.min(900, parent.width - 30)
+        height: Math.min(620, parent.height - 30)          // one size for every view
         anchors.centerIn: parent
         TapHandler { }                                    // swallow clicks
 
@@ -59,35 +67,38 @@ Item {
             id: head
             anchors { left: parent.left; right: parent.right; top: parent.top }
             height: 30
-            SkinText { kind: "panel.header"; text: root.showLog ? app.t("Show Session Log") : app.t("Troubleshooting")
-                       anchors.verticalCenter: parent.verticalCenter }
             Row {
-                spacing: 6
-                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                SkinButton { visible: root.showLog; kind: "button.small"; text: app.t("Back")
-                             anchors.verticalCenter: parent.verticalCenter; onClicked: root.showLog = false }
-                SkinCloseButton { onClicked: root.close() }
+                spacing: 10
+                anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                SkinButton { objectName: "troubleBack"; visible: root.view !== "overview"; kind: "button.small"
+                             text: app.t("Back"); anchors.verticalCenter: parent.verticalCenter
+                             onClicked: diag.openView("overview") }
+                SkinText { objectName: "troubleTitle"; kind: "panel.header"; text: root.title
+                           anchors.verticalCenter: parent.verticalCenter }
             }
+            SkinCloseButton { anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                              onClicked: root.close() }
         }
 
+        // ── overview ───────────────────────────────────────────────────────────────
         Column {
             id: rows
             objectName: "troubleshootingRows"
-            visible: !root.showLog
+            visible: root.view === "overview"
             anchors { left: parent.left; right: parent.right; top: head.bottom; topMargin: 14 }
             spacing: 12
             Repeater {
                 model: root.actions
                 Item {
                     width: rows.width
-                    height: Math.max(30, what.implicitHeight)
+                    height: Math.max(54, what.implicitHeight)          // one pitch for every row
                     SkinButton {
                         objectName: "trouble_" + modelData.id
                         kind: "button.small"
                         width: 190
                         anchors.verticalCenter: parent.verticalCenter
                         text: app.t(modelData.name)
-                        onClicked: root.run(modelData.id)
+                        onClicked: root.showTool(modelData.id)
                     }
                     SkinText {
                         id: what
@@ -101,8 +112,149 @@ Item {
             }
         }
 
+        // ── Game Diagnostics ───────────────────────────────────────────────────────────
         Item {
-            visible: root.showLog
+            id: attemptView
+            objectName: "attemptView"
+            visible: root.view === "attempt"
+            anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: parent.bottom; topMargin: 10 }
+
+            SkinButton {
+                id: exportBtn
+                objectName: "exportZip"
+                kind: "button.primary"
+                text: app.t("Export support ZIP")
+                width: Math.max(280, implicitWidth)
+                height: 34
+                enabled: diag.hasAttempts && !diag.exporting
+                onClicked: if (diag.confirmExport()) exportDialog.open()
+            }
+            Row {
+                id: attemptTools
+                anchors { left: parent.left; top: exportBtn.bottom; topMargin: 8 }
+                spacing: 8
+                SkinButton { objectName: "recheckButton"; kind: "button.small"; text: app.t("Check again")
+                             enabled: diag.hasAttempts; onClicked: diag.recheck() }
+                SkinButton { objectName: "launchDiagButton"; kind: "button.small"; text: app.t("Launch with diagnostics")
+                             enabled: diag.canLaunch; onClicked: diag.launchWithDiagnostics() }
+                SkinText { anchors.verticalCenter: parent.verticalCenter; kind: "text.dim"; text: diag.statusText
+                           width: attemptView.width - x - 8; elide: Text.ElideRight }
+            }
+            FileDialog {
+                id: exportDialog
+                fileMode: FileDialog.SaveFile
+                nameFilters: ["ZIP (*.zip)"]
+                defaultSuffix: "zip"
+                currentFile: "file:///" + diag.exportDefaultName()
+                onAccepted: diag.exportTo(selectedFile.toString().replace(/^file:\/\/\//, ""))
+            }
+
+            // Launch history: timestamp and a short outcome per row, one height, scrolls
+            SkinText { id: histHead; kind: "text.heading"; text: app.t("Launch history")
+                       anchors { left: parent.left; top: attemptTools.bottom; topMargin: 12 } }
+            ListView {
+                id: attempts
+                objectName: "attemptsList"
+                anchors { left: parent.left; top: histHead.bottom; bottom: parent.bottom; topMargin: 6 }
+                width: 240
+                clip: true
+                model: diag.model
+                boundsBehavior: Flickable.StopAtBounds
+                C.ScrollBar.vertical: SkinScrollBar {}
+                delegate: Item {
+                    id: rowItem
+                    objectName: "attemptRow"
+                    readonly property bool current: model.id === diag.selectedId
+                    width: attempts.width - 12
+                    height: Math.max(44, rowText.implicitHeight + 14)       // the same for every row: it follows the font
+                    Rectangle {
+                        anchors.fill: parent
+                        color: Style.pick(Style.theme.components["menu.item"].colors,
+                                          rowItem.current || rowMa.containsMouse ? "hover" : "normal", "transparent")
+                        border.width: rowItem.current ? 1 : 0
+                        border.color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff")
+                    }
+                    Column {
+                        id: rowText
+                        anchors { left: parent.left; leftMargin: 10; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                        spacing: 2
+                        SkinText { width: parent.width; kind: "text.body"; text: model.when; elide: Text.ElideRight
+                                   font.bold: rowItem.current }
+                        SkinText { width: parent.width; elide: Text.ElideRight; text: model.outcomeText
+                                   kind: model.tone === "err" ? "text.error" : model.tone === "ok" ? "text.ok"
+                                       : model.tone === "warn" ? "text.link" : "text.dim" }
+                    }
+                    MouseArea { id: rowMa; anchors.fill: parent; hoverEnabled: true; onClicked: diag.select(model.id) }
+                }
+            }
+            Rectangle {      // divider between the list and the detail
+                id: split
+                anchors { left: attempts.right; leftMargin: 6; top: histHead.top; bottom: parent.bottom }
+                width: 1
+                color: Style.pick(Style.theme.components["divider"].colors, "normal", "#444")
+            }
+            DiagText {
+                objectName: "attemptDetail"
+                anchors { left: split.right; leftMargin: 12; right: parent.right; top: histHead.top; bottom: parent.bottom }
+                lines: root.view === "attempt" ? diag.lines : []
+            }
+        }
+
+        // ── Verify game files ──────────────────────────────────────────────────────────
+        Item {
+            objectName: "scanView"
+            visible: root.view === "scan"
+            anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: parent.bottom; topMargin: 10 }
+            Row {
+                id: scanTools
+                spacing: 8
+                height: 30
+                SkinButton { kind: "button.primary"; text: app.t("Scan"); enabled: !diag.scanning
+                             onClicked: diag.startScan(root.deep, root.mpq) }
+                SkinButton { kind: "button.small"; text: app.t("Cancel"); enabled: diag.scanning; onClicked: diag.cancelScan() }
+                SkinCheckBox { text: app.t("Check every file's contents"); checked: root.deep; onToggled: root.deep = !root.deep }
+                SkinCheckBox { text: app.t("Include MPQ archives"); checked: root.mpq; onToggled: root.mpq = !root.mpq }
+            }
+            SkinText { id: scanStatus; anchors { left: parent.left; right: parent.right; top: scanTools.bottom; topMargin: 6 }
+                       kind: "text.dim"; elide: Text.ElideRight; text: diag.statusText }
+            DiagText {
+                anchors { left: parent.left; right: parent.right; top: scanStatus.bottom; bottom: parent.bottom; topMargin: 6 }
+                lines: root.view === "scan" ? diag.lines : []
+            }
+        }
+
+        // ── Login Doctor ─────────────────────────────────────────────────────────────────
+        Item {
+            objectName: "doctorView"
+            visible: root.view === "doctor"
+            anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: parent.bottom; topMargin: 10 }
+            Row {
+                id: doctorTools
+                spacing: 8
+                height: 30
+                SkinButton { kind: "button.primary"; text: app.t("Repair login configuration")
+                             enabled: diag.canRepair; onClicked: diag.repairLogin() }
+                SkinButton { kind: "button.small"; text: "⟳  " + app.t("Run again"); onClicked: diag.doctorAgain() }
+            }
+            SkinText { id: doctorStatus; anchors { left: parent.left; right: parent.right; top: doctorTools.bottom; topMargin: 6 }
+                       kind: "text.dim"; elide: Text.ElideRight; text: diag.statusText }
+            SkinText {
+                id: note
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                kind: "text.dim"
+                wrapMode: Text.Wrap
+                text: app.t("Priority Sign In") + "\n" + diag.priorityNote
+            }
+            DiagText {
+                anchors { left: parent.left; right: parent.right; top: doctorStatus.bottom; bottom: note.top; topMargin: 6; bottomMargin: 6 }
+                lines: root.view === "doctor" ? diag.lines : []
+            }
+        }
+
+        // ── Session log ────────────────────────────────────────────────────────────────────
+        Item {
+            objectName: "sessionView"
+            visible: root.view === "session"
             anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: parent.bottom; topMargin: 8 }
             Flickable {
                 id: logFlick

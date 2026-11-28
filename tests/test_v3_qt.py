@@ -1093,7 +1093,7 @@ class TestLazyOverlays(Base):
     def test_nothing_is_built_until_it_is_wanted_and_a_real_question_still_shows(self):
         p = self.start()
         built = lambda n: self.win.findChild(QObject, n) is not None
-        for name in ("settingsOverlay", "troubleshootingOverlay", "diagnosticsOverlay", "customOverlay", "setupOverlay",
+        for name in ("settingsOverlay", "troubleshootingOverlay", "customOverlay", "setupOverlay",
                      "languageOverlay", "dialogHost"):
             self.assertFalse(built(name), name)
         # a real question (not the test shortcut) must build the dialog host and be answerable
@@ -1103,10 +1103,10 @@ class TestLazyOverlays(Base):
         self.assertTrue(p["dialog"].ask("yes_no", "Title", "Body"))
         p["diag"].openView("doctor")
         pump(120)
-        self.assertTrue(built("diagnosticsOverlay"))
+        self.assertTrue(built("troubleshootingOverlay"))
         p["diag"].close()
         pump(60)
-        self.assertTrue(built("diagnosticsOverlay"))          # stays built once built
+        self.assertTrue(built("troubleshootingOverlay"))          # stays built once built
         QMetaObject.invokeMethod(self.win, "openSettings")
         pump(150)
         self.assertTrue(self.win.findChild(QObject, "settingsOverlay").property("visible"))

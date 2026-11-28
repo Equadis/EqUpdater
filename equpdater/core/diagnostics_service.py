@@ -49,37 +49,51 @@ def when(epoch) -> str:
     return datetime.fromtimestamp(epoch).strftime("%Y-%m-%d %H:%M:%S")
 
 
+def _kv(label: str, value) -> tuple:
+    """A label and its value on one line of the detail pane (tab-separated)."""
+    return (f"{label}	{value}", "kv")
+
+
 def attempt_lines(data: dict, is_last: bool) -> list:
-    """The detail of one recorded launch (``View.show_attempt``)."""
+    """The detail of one recorded launch: outcome first, then the facts, then
+    what went wrong, then the timeline. Each line is (text, tone); "kv" lines are
+    "label<TAB>value", "mono" lines are drawn in a fixed-width face."""
     outcome, explanation = diagnostics.classify(data)
     route = data.get("route") or {}
-    out = [(tr("Last launch") if is_last else tr("Launch"), "head"),
-           (when(data.get("started_at")), "dim"),
-           (tr(diagnostics.OUTCOMES.get(outcome, outcome)),
-            OUTCOME_TONE.get(outcome, "dim")),
-           (explanation, ""), ("", "")]
+    out = [(tr("Launch outcome"), "head"),
+           (tr(diagnostics.OUTCOMES.get(outcome, outcome)), OUTCOME_TONE.get(outcome, "dim")),
+           (explanation, ""), ("", ""),
+           (tr("Summary"), "head"),
+           _kv(tr("Started"), when(data.get("started_at")))]
     ended = [e.get("t") for e in data.get("events", []) if e.get("t") is not None]
     if ended:
-        out.append((f"{tr('Duration')}: {ended[-1]:.1f} s", "dim"))
+        out.append(_kv(tr("Duration"), f"{ended[-1]:.1f} s"))
     if route:
-        out.append((f"{tr('Route')}: {route.get('runner')}  "
-                    f"{route.get('target') or ''}", "dim"))
-        out.append((" ".join(route.get("argv") or []), "dim"))
+        out.append(_kv(tr("Launch route"), f"{route.get('runner')}  {route.get('target') or ''}".strip()))
+        if route.get("argv"):
+            out.append(_kv(tr("Command"), " ".join(route.get("argv") or [])))
+    problems = []
     for p in [p for p in data.get("preflight", []) if not p.get("ok")]:
-        out.append((f"✕ {p['check']}: {p['detail']}", "err"))
+        problems.append((f"{p['check']}: {p['detail']}", "err"))
     for line in diagnostics.component_findings(data.get("components") or [],
                                                route.get("target") or ""):
-        out.append((f"! {line}", "warn"))
+        problems.append((line, "warn"))
     crash = data.get("crash") or {}
     for r in crash.get("reports") or []:
-        out.append((f"{tr('Crash report')}: {r.get('file')}  "
-                    f"{r.get('exception_code') or ''} {r.get('module') or ''}", "err"))
+        problems.append((f"{tr('Crash report')}: {r.get('file')}  "
+                         f"{r.get('exception_code') or ''} {r.get('module') or ''}".strip(), "err"))
     for ev in crash.get("events") or []:
-        out.append((f"{ev.get('provider')}: {ev.get('application')} "
-                    f"{ev.get('exception_code')} {ev.get('module')} "
-                    f"{ev.get('offset')}", "err"))
-    for r in crash.get("older_reports") or []:
-        out.append((f"{r.get('file')}: {r.get('why_excluded') or ''}", "dim"))
+        problems.append((f"{ev.get('provider')}: {ev.get('application')} "
+                         f"{ev.get('exception_code')} {ev.get('module')} "
+                         f"{ev.get('offset')}", "err"))
+    for line in data.get("limits") or []:
+        problems.append((line, "warn"))
+    if problems:
+        out += [("", ""), (tr("Errors and warnings"), "head")] + problems
+    older = crash.get("older_reports") or []
+    if older:
+        out += [("", ""), (tr("Crash reports not linked to this launch"), "head")]
+        out += [(f"{r.get('file')}: {r.get('why_excluded') or ''}", "dim") for r in older]
     if data.get("loaded_modules"):
         out += [("", ""), (tr("Observed loaded"), "head")]
         out += [(m, "dim") for m in data["loaded_modules"][:30]]
@@ -88,11 +102,9 @@ def attempt_lines(data: dict, is_last: bool) -> list:
     out += [("", ""), (tr("Timeline"), "head")]
     for e in data.get("events", []):
         at = "    ?" if e.get("t") is None else f"{e['t']:6.1f}s"
-        out.append((f"{at}  {e.get('kind')}  {diagnostics.event_details(e)}", "dim"))
+        out.append((f"{at}  {e.get('kind')}  {diagnostics.event_details(e)}", "mono"))
         if e.get("output_tail"):
-            out.append((e["output_tail"], "dim"))
-    for line in data.get("limits") or []:
-        out.append((f"· {line}", "warn"))
+            out.append((e["output_tail"], "mono"))
     return out
 
 
@@ -194,9 +206,10 @@ class DiagnosticsService:
             outcome = data.get("outcome") or "unavailable"
             rows.append({"key": data.get("id"), "id": data.get("id"),
                          "outcome": outcome,
-                         "outcomeText": tr(diagnostics.OUTCOMES.get(outcome, outcome)),
+                         "outcomeText": tr(diagnostics.OUTCOME_SHORT.get(
+                             outcome, diagnostics.OUTCOMES.get(outcome, outcome))),
                          "tone": OUTCOME_TONE.get(outcome, "dim"),
-                         "when": when(data.get("started_at"))[5:]})
+                         "when": when(data.get("started_at"))[5:16]})
         return rows
 
     def attempt_detail(self, attempt_id) -> list:

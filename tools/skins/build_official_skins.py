@@ -142,12 +142,12 @@ def classic_button(top, bottom, tint=None, dim=1.0):
     return im.resize((w // 4, h // 4), Image.Resampling.LANCZOS)
 
 
+STILL_FRAME = 99          # chosen by edge detail over all 288 frames: the Dark Portal, both statues and fires lit
+
+
 def classic_backgrounds():
     d = poc.out("classic-2004", "backgrounds", "x")
     d = os.path.dirname(d)
-    blue = Image.open(os.path.join(SRC, "blue.png")).convert("RGB")
-    blue.resize((1600, 900), Image.Resampling.LANCZOS).save(
-        os.path.join(d, "stone-blue.webp"), quality=86, method=4)
     gif = Image.open(os.path.join(SRC, "wow2004.gif"))
     frames, durations = [], []
     for i in range(gif.n_frames):
@@ -156,6 +156,8 @@ def classic_backgrounds():
         durations.append(gif.info.get("duration", 40) or 40)
     frames[0].save(os.path.join(d, "login-2004.webp"), save_all=True,
                    append_images=frames[1:], duration=durations, loop=0, quality=78, method=4)
+    # the still shown when the animation is off: the sharpest frame of the same scene, same size
+    frames[STILL_FRAME].save(os.path.join(d, "login-2004-still.webp"), quality=95, method=6)
 
 
 STATES = {"normal": ("#3a4452", "#1c222c", None, 1.0),
@@ -187,7 +189,7 @@ def build_classic():
     theme = {
         "palette": palette,
         "fonts": fonts("Friz Quadrata"),
-        "background": {"color": "$bg", "static": "backgrounds/stone-blue.webp",
+        "background": {"color": "$bg", "static": "backgrounds/login-2004-still.webp",
                        "animation": "backgrounds/login-2004.webp", "darken": 0.55,
                        "fadeTop": 0, "fadeBottom": 0},
         "components": {

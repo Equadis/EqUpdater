@@ -14,7 +14,7 @@ if HAVE_QT:
     from PySide6.QtTest import QTest
 
 ACTIONS = ("scan", "doctor", "attempt", "logs", "session")
-OVERLAYS = ("settingsOverlay", "troubleshootingOverlay", "diagnosticsOverlay", "customOverlay", "setupOverlay")
+OVERLAYS = ("settingsOverlay", "troubleshootingOverlay", "customOverlay", "setupOverlay")
 
 
 class T(UI):
@@ -81,10 +81,9 @@ class TestCloseButtons(T):
         self.overlay.setProperty("visible", False)
         self.open_trouble()
         yield "troubleshootingOverlay"
-        self.tov.setProperty("visible", False)
-        p["diag"].openView("attempt")
+        p["diag"].openView("attempt")                          # a tool inside the same window: still one X
         pump(250)
-        yield "diagnosticsOverlay"
+        yield "troubleshootingOverlay"
         p["diag"].close()
         p["custom"].open("mod")
         pump(250)
@@ -122,7 +121,6 @@ class TestCloseButtons(T):
             for how in ("x", "escape"):
                 {"settingsOverlay": self.open_settings,
                  "troubleshootingOverlay": self.open_trouble,
-                 "diagnosticsOverlay": lambda: (p["diag"].openView("attempt"), pump(250)),
                  "customOverlay": lambda: (p["custom"].open("addon"), pump(250)),
                  "setupOverlay": lambda: (p["setup"].open(), pump(250))}[name]()
                 self.assertTrue(self.visible(name), (name, how))
@@ -278,38 +276,80 @@ class TestTroubleshootingPanel(T):
         self.assertIn("ask_yes_no(tr(\"Repair login configuration\")", bridge.replace("\n                                            ", ""))
         self.assertIn("ask_ok_cancel(tr(\"Launch with diagnostics\")", bridge.replace("\n                                               ", ""))
 
-    def test_the_actions_work_and_close_the_panel_first(self):
+    def test_choosing_a_tool_switches_the_one_window_and_never_closes_or_stacks_it(self):
         p = self.start()
-        for aid, view in (("scan", "scan"), ("doctor", "doctor"), ("attempt", "attempt")):
+        for aid, view in (("scan", "scan"), ("doctor", "doctor"), ("attempt", "attempt"), ("session", "session")):
             self.open_trouble()
             self.click_at(find(self.win, "trouble_" + aid))
-            self.assertFalse(self.visible("troubleshootingOverlay"), aid)
-            self.assertTrue(p["diag"].property("isOpen"), aid)
+            self.assertTrue(self.visible("troubleshootingOverlay"), aid)             # the window stays
             self.assertEqual(p["diag"].property("view"), view)
-            self.assertTrue(self.visible("diagnosticsOverlay"), aid)
-            p["diag"].close()
-            pump(120)
+            self.assertEqual(self.tov.property("view"), view)
+            self.assertFalse(find(self.win, "trouble_scan").isVisible(), aid)        # the overview made way for the tool
+            self.assertEqual(len([o for o in self.win.findChildren(QObject, "troubleshootingOverlay")]), 1)
+            self.assertIsNone(find(self.win, "diagnosticsOverlay"))                  # there is no second overlay
+            self.click_at(find(self.win, "troubleBack"))                             # Back: the overview, same window
+            self.assertTrue(self.visible("troubleshootingOverlay"), aid)
+            self.assertEqual(p["diag"].property("view"), "overview")
+            self.assertTrue(find(self.win, "trouble_scan").isVisible(), aid)
+            self.assertFalse(find(self.win, "troubleBack").isVisible())              # no Back on the overview itself
+            self.key(Qt.Key_Escape)
+            self.assertFalse(self.visible("troubleshootingOverlay"), aid)
 
-    def test_open_logs_folder_and_the_session_log_with_back(self):
+    def test_opening_a_tool_never_starts_the_game_and_the_title_follows_the_tool(self):
+        from unittest import mock
+        from equpdater import platforms
+        p = self.start()
+        p["diag_service"]._fetch = lambda url, timeout: 200
+        titles = {"scan": "Verify game files", "doctor": "Login Doctor", "attempt": "Game Diagnostics",
+                  "session": "Show Session Log", "overview": "Troubleshooting"}
+        with mock.patch.object(platforms, "spawn_detached", side_effect=AssertionError("started")):
+            self.open_trouble()
+            for view, title in titles.items():
+                p["diag"].openView(view)
+                pump(200)
+                self.assertEqual(find(self.win, "troubleTitle").property("text"), title, view)
+        self.assertEqual(self.qml_errors(), [])
+
+    def test_repeated_clicks_on_a_tool_or_the_wrench_never_close_the_window(self):
+        p = self.start()
+        self.open_trouble()
+        for _ in range(3):
+            self.click_at(find(self.win, "trouble_attempt"))                           # the overview row is hidden after the first
+        self.assertTrue(self.visible("troubleshootingOverlay"))
+        self.assertEqual(p["diag"].property("view"), "attempt")
+        for _ in range(3):
+            self.click_at(find(self.win, "troubleshootingWrench"))                     # the wrench is behind the scrim: tap outside box
+        # a click outside the box closes it (as always); reopen and check the wrench re-opens the overview
+        self.open_trouble()
+        self.assertEqual(p["diag"].property("view"), "overview")
+        for aid in ("scan", "doctor", "attempt"):                                      # switching tools one after another
+            self.click_at(find(self.win, "trouble_" + aid))
+            self.assertTrue(self.visible("troubleshootingOverlay"), aid)
+            p["diag"].openView("overview")                                             # Back
+            pump(150)
+        p["diag"].openView("scan")
+        p["diag"].openView("scan")                                                     # the selected tool again
+        pump(200)
+        self.assertTrue(self.visible("troubleshootingOverlay"))
+        self.assertEqual(p["diag"].property("view"), "scan")
+
+    def test_open_logs_folder_opens_it_and_keeps_the_window(self):
         p = self.start()
         opened = []
         p["general"].openLogsFolder = lambda: opened.append(1) or True
         self.open_trouble()
         self.click_at(find(self.win, "trouble_logs"))
-        self.assertTrue(self.visible("troubleshootingOverlay"))                              # the panel stays; a folder opened
-        self.assertEqual(len(opened) + 0, len(opened))
-        self.click_at(find(self.win, "trouble_session"))
-        log = find(self.win, "sessionLogText")
-        self.assertTrue(log.isVisible())
-        self.assertFalse(find(self.win, "trouble_scan").isVisible())
-        back = item_with_text(self.tov, "Back")
-        self.assertIsNotNone(back)
-        self.key(Qt.Key_Escape)                                                              # Escape goes back first
         self.assertTrue(self.visible("troubleshootingOverlay"))
+        self.assertEqual(p["diag"].property("view"), "overview")
+
+    def test_the_session_log_view_has_back_and_escape_and_x_close(self):
+        p = self.start()
+        self.open_trouble()
+        self.click_at(find(self.win, "trouble_session"))
+        self.assertTrue(find(self.win, "sessionLogText").isVisible())
+        self.click_at(find(self.win, "troubleBack"))
         self.assertTrue(find(self.win, "trouble_scan").isVisible())
         self.click_at(find(self.win, "trouble_session"))
-        self.click_at(item_with_text(self.tov, "Back"))
-        self.assertTrue(find(self.win, "trouble_scan").isVisible())
         self.click_at(next(i for i in walk(self.tov) if i.objectName() == "closeButton"))
         self.assertFalse(self.visible("troubleshootingOverlay"))
 

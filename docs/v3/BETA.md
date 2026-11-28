@@ -22,11 +22,11 @@ The things automated tests cannot prove are in `QA_CHECKLIST.md`. The most valua
 2. **Mods and Addons**: install, update, remove, "Update all", a custom git mod/addon, anything 2.x did that you rely on.
 3. **Tweaks**: Apply and check the game's `Config.wtf` and behaviour; Auto Loot.
 4. **Skins**: try all five (Settings). Anything unreadable, cut off or ugly.
-5. **Settings > Troubleshooting**: Verify game files (read-only), Login Doctor, Game Diagnostics.
+5. **Troubleshooting (the wrench beside Settings)**: Verify game files (read-only), Login Doctor, Game Diagnostics.
 6. **Leave it open for a few hours**, switch pages and skins, and tell us if the memory (Task Manager) keeps climbing.
 
 ## Reporting a problem
-* **Settings > Troubleshooting > Game Diagnostics > Export support ZIP**, or **Open logs folder** for crash reports (`crash-*.txt`).
+* **Troubleshooting (wrench) > Game Diagnostics > Export support ZIP**, or **Open logs folder** for crash reports (`crash-*.txt`).
 * Both remove your user name, folder paths and passwords, and **nothing is sent anywhere**: you choose who receives the file. Look inside before sending if you like.
 * Say what you did, what you expected, and what happened. A screenshot helps.
 

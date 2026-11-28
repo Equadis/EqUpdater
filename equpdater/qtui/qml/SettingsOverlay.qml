@@ -177,7 +177,7 @@ Item {
                 SkinCheckBox { text: app.t("Animated background")
                                checked: settings.animatedBackground
                                onToggled: settings.animatedBackground = !settings.animatedBackground }
-                SkinCheckBox { text: app.t("Pause animation when the window is not focused")
+                SkinCheckBox { text: app.t("Pause animated background on loss of focus")
                                checked: settings.pauseWhenUnfocused
                                onToggled: settings.pauseWhenUnfocused = !settings.pauseWhenUnfocused }
                 Rectangle { width: parent.width; height: 1
