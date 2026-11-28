@@ -35,6 +35,7 @@ from ..hashing import files_hash, folder_hash
 from ..planner import CAUSE_LOOKUP, Component, plan, skipped_notably, updatable
 from ..states import Action, Plan, Status
 from . import atomic as _atomic
+from . import fileops
 from .logsink import log
 from .net import ALLOWED_DOWNLOAD_HOSTS, secure_urlopen
 from .errors import (DDOS_CHECK, DdosCheckError, _api_json,
@@ -207,7 +208,6 @@ def addon_component(folder: str, saved: dict | None, *,
     return Component(
         id=folder, kind="addon", name=folder,
         installed=installed, managed=managed, enabled=True,
-        ignore_updates=bool(saved.get("ignore_updates", False)),
         files_present=installed,
         installed_sha=saved.get("sha"), remote_sha=remote_sha,
         ancestry=ancestry_result,
@@ -235,7 +235,6 @@ ADDON_STATUS_NAMES = {
     Status.DIVERGED:         "diverged",
     Status.UNVERIFIABLE:     "unverifiable",
     Status.VERSION_UNKNOWN:  "unverifiable",
-    Status.IGNORED:          "ignored",
     Status.ERROR:            "invalid",
     Status.MISSING_FILES:    "invalid",
     Status.NOT_INSTALLED:    "available",
@@ -626,10 +625,11 @@ def addon_failure(e: BaseException, url: str | None = None) -> tuple:
         code = getattr(first, "errno", None)
         if code == _errno.ENOSPC:
             return out("no_space")
-        if platforms.WINDOWS and code in (2, 13, 22):
+        cause = fileops.classify(first, getattr(first, "path", "") or getattr(first, "filename", "") or "")
+        if cause == fileops.ANTIVIRUS:
             return out("antivirus")
-        if code in (_errno.EACCES, _errno.EPERM, _errno.EROFS):
-            return out("permission")
+        if cause != fileops.OTHER:
+            return out("write", error=fileops.describe(first))        # the real cause, in words
         return out("write", error=first.strerror or text)
     if any(isinstance(x, (ValueError, KeyError, IndexError, TypeError))
            for x in chain[1:]) and len(chain) > 1:
@@ -781,17 +781,8 @@ def addon_zip_url(git_url: str, sha: str) -> str:
 
 
 def _rmtree_force(path):
-    """Like shutil.rmtree, but also removes read-only files. Plain rmtree
-    raises PermissionError on Windows when it meets a read-only file (e.g. a
-    .git object store from a manual clone, or a read-only addon shipped in an
-    old zip); this clears the read-only bit and retries."""
-    def handler(func, p, _exc):
-        os.chmod(p, stat.S_IWRITE)
-        func(p)
-    if sys.version_info >= (3, 12):
-        shutil.rmtree(path, onexc=handler)      # onerror deprecated in 3.12
-    else:
-        shutil.rmtree(path, onerror=handler)
+    """Remove a folder tree, read-only files included (the shared file operation)."""
+    fileops.rmtree(path)
 
 
 @oplock.guarded(0, "installing an addon")
@@ -842,12 +833,12 @@ def install_addon_files(client_dir: str, folder: str, git_url: str, sha: str):
             _rmtree_force(old_root)
         had_old = os.path.isdir(dest_root)
         if had_old:
-            os.replace(dest_root, old_root)
+            fileops.replace(dest_root, old_root)
         try:
-            os.replace(tmp_root, dest_root)
+            fileops.replace(tmp_root, dest_root)
         except BaseException:
             if had_old:
-                os.replace(old_root, dest_root)
+                fileops.replace(old_root, dest_root)
             raise
         if had_old:
             try:

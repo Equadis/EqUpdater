@@ -241,7 +241,7 @@ class TestFriendActions(Social):
         self.assertNotEqual(p["social"].addFriend("x"), "")
         self.assertEqual(p["social"].friendCount, 1)
 
-    def test_the_dialog_asks_only_for_a_forum_name_and_reports_errors(self):
+    def test_the_dialog_asks_only_for_a_username_and_reports_errors(self):
         p = self.start()
         p["social"].openAdd()
         pump(150)
@@ -258,7 +258,30 @@ class TestFriendActions(Social):
         QMetaObject.invokeMethod(confirm, "clicked")
         pump(150)
         self.assertEqual(p["social"].friendCount, 1)
-        self.assertFalse(find(self.win, "addFriendOverlay").property("visible"))
+        self.assertTrue(find(self.win, "addFriendSent").property("visible"))               # concise feedback; the dialog stays
+        self.assertEqual(field.property("text"), "")
+        self.assertTrue(find(self.win, "addFriendOverlay").property("visible"))
+
+    def test_the_dialog_has_an_x_a_username_field_and_one_button_and_no_cancel(self):
+        from PySide6.QtCore import QMetaObject, Qt
+        from PySide6.QtTest import QTest
+        p = self.start()
+        p["social"].openAdd()
+        pump(150)
+        ov = find(self.win, "addFriendOverlay")
+        self.assertEqual(find(self.win, "friendNameField").property("placeholder"), "Username")
+        self.assertEqual(find(self.win, "addFriendConfirm").property("text"), "Send Friend Request")
+        texts = [b.property("text") for b in ov.findChildren(QObject) if b.property("text") is not None]
+        self.assertNotIn("Cancel", texts)
+        self.assertFalse(find(self.win, "addFriendConfirm").property("enabled"))              # nothing typed yet
+        QMetaObject.invokeMethod(find(self.win, "addFriendClose"), "clicked")
+        pump(100)
+        self.assertFalse(ov.property("visible"))
+        p["social"].openAdd()
+        pump(150)
+        QTest.keyClick(self.win, Qt.Key_Escape)
+        pump(100)
+        self.assertFalse(ov.property("visible"))
 
     def test_favourite_and_unfavourite_and_remove(self):
         p = self.start()
@@ -329,9 +352,9 @@ class TestPresenceInTheInterface(Social):
         self.assertEqual(by["Thrall"]["statusLine"], "In-game · N'Zoth")
         self.assertEqual(by["Thrall"]["dot"].lower(), "#3ddc84")
         self.assertEqual(by["Jaina"]["dot"].lower(), "#f2c744")
-        self.assertEqual(by["Illidan"]["statusLine"], "Launcher open")
+        self.assertEqual(by["Illidan"]["statusLine"], "Online")
         self.assertEqual(by["Illidan"]["dot"].lower(), "#ef5350")
-        self.assertEqual(by["Tyrande"]["statusLine"], "Launcher open")
+        self.assertEqual(by["Tyrande"]["statusLine"], "Online")
         self.assertEqual(by["Arthas"]["statusLine"], "Offline")
         self.assertEqual(p["social"].onlineText, "4 online")
         for r in by.values():
@@ -373,7 +396,7 @@ class TestPresenceInTheInterface(Social):
         self.assertEqual((sent.status, sent.activity, sent.realm), ("invisible", "launcher", ""))
         p["presence_service"].poll()                                                       # friends still load
         pump(100)
-        self.assertEqual(next(r for r in self.rows(p) if r["kind"] == "friend")["statusLine"], "Launcher open")
+        self.assertEqual(next(r for r in self.rows(p) if r["kind"] == "friend")["statusLine"], "Online")
         self.assertEqual(p["social_service"].status, "invisible")
 
     def test_a_service_outage_keeps_the_last_data(self):
@@ -537,7 +560,7 @@ class TestTemporaryLoginAndSharedFriends(Social):
         p["social"].addFriendAsync("jainaprb")                                            # any case finds the user
         pump(until=lambda: p["social"].friendCount == 1 and added, limit=8000)        # the push may beat the HTTP answer
         self.assertEqual(added, [""])
-        pump(until=lambda: any(r.get("statusLine") == "Launcher open" for r in self.rows(p) if r["kind"] == "friend"), limit=6000)
+        pump(until=lambda: any(r.get("statusLine") == "Online" for r in self.rows(p) if r["kind"] == "friend"), limit=6000)
         before = len(friend.http.log)
         sim.set("in_game", "yshaarj")
         friend.svc.refresh_activity()

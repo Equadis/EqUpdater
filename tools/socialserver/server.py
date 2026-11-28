@@ -1,4 +1,4 @@
-"""The EqUpdater social TEST backend, reference implementation (protocol v2): accounts, friends and real-time
+"""The EqUpdater social TEST backend, reference implementation (protocol v4): accounts, friends and real-time
 presence over WebSockets. Standard library only (sqlite3 + http.server).
 
     python tools/socialserver/server.py --port 8787 [--host 0.0.0.0] [--db social-test.sqlite]
@@ -7,19 +7,24 @@ This is the local twin of the hosted Cloudflare Worker (cloudflare/social): the 
 so one test suite runs against both (tests/test_v3_social_backend.py). It is for development and testing, not
 production authentication; see docs/v3/SOCIAL_TEST_BACKEND.md.
 
-Protocol v3 (JSON; ``Authorization: Bearer <session token>`` except info/register)
-  GET    /v1/info                       -> {"protocol":3}
+Protocol v4 (JSON; ``Authorization: Bearer <session token>`` except info/register)
+  GET    /v1/info                       -> {"protocol":4}
   POST   /v1/register {username}        -> 200 {username,token} | 400 | 409 taken | 429
   POST   /v1/logout                     -> 204 (the connection ends; the account and its session stay yours)
   GET    /v1/me                         -> 200 {username}
-  POST   /v1/friends {username}         -> 200 | 400 | 404 | 409
-  PUT    /v1/friends/<name> {favourite} -> 204 | 404
-  DELETE /v1/friends/<name>             -> 204 | 404
+  POST   /v1/friends {username}         -> 200 {username,state:"requested"|"friends"} | 400 | 404 | 409
+                                           (a friend REQUEST; if that user already asked you it is an acceptance)
+  POST   /v1/requests/<name>/accept     -> 204 | 404   (an incoming request)
+  POST   /v1/requests/<name>/decline    -> 204 | 404
+  DELETE /v1/requests/<name>            -> 204 | 404   (withdraw one you sent)
+  PUT    /v1/friends/<name> {favourite} -> 204 | 404   (a personal preference, never shown to the other side)
+  DELETE /v1/friends/<name>             -> 204 | 404   (ends the friendship for both)
   GET    /v1/ws  (Upgrade: websocket)   -> presence stream, below
   GET    /v1/admin/metrics (admin key)  -> private counters
 
 WebSocket messages (text, JSON; the text "ping" is answered "pong" and is the heartbeat):
   server -> client  {"t":"friends","friends":[{username,favourite,state,activity,realm}]}   (on connect and on edits)
+                    {"t":"requests","incoming":[name],"outgoing":[name]}                    (on connect; at once to both sides on a change)
                     {"t":"presence","u":name,"state","activity","realm"}                   (only to friends of the changer)
                     {"t":"bye","reason"}                                                   (replaced / lapsed / signed out)
   client -> server  {"t":"state","status":"online|away|dnd|invisible","activity":"launcher|in_game","realm":""}
@@ -57,6 +62,7 @@ TTL = 120.0                    # seconds of silence before a connection is dropp
 MAX_BODY = 4096
 MAX_FRAME = 1024
 MAX_FRIENDS = 200
+MAX_REQUESTS = 50                # pending outgoing friend requests per account
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 
@@ -138,7 +144,15 @@ class Hub:
                 create table if not exists friends (owner text not null, friend text not null,
                     favourite integer not null default 0, primary key (owner, friend));
                 create index if not exists friends_friend on friends(friend);
+                create table if not exists requests (from_id text not null, to_id text not null, created real not null,
+                    primary key (from_id, to_id));
+                create index if not exists requests_to on requests(to_id);
             """)
+            # Protocol v4: a friendship is mutual. A one-way row from an earlier test version is not one: it becomes
+            # a pending request from its owner, which the other side may accept.
+            self.db.execute("insert or ignore into requests (from_id, to_id, created) select owner, friend, ? from friends f "
+                            "where not exists (select 1 from friends g where g.owner=f.friend and g.friend=f.owner)", (self.now(),))
+            self.db.execute("delete from friends where not exists (select 1 from friends g where g.owner=friends.friend and g.friend=friends.owner)")
             self.db.commit()
         self.stop_reaper = threading.Event()
         threading.Thread(target=self._reaper, daemon=True).start()
@@ -180,26 +194,69 @@ class Hub:
             conn.send({"t": "bye", "reason": "signed out"})
             conn.close(1000)
 
-    # -- friends -------------------------------------------------------------------------------------
+    # -- friends and friend requests -----------------------------------------------------------------
+    def _account(self, name):
+        return self.db.execute("select id, name from accounts where key=?", ((name or "").lower(),)).fetchone()
+
     def add_friend(self, owner, name):
+        """Send a friend request (or accept the one that is waiting from the other side)."""
         if not isinstance(name, str) or not NAME_RE.match(name):
             return 400, {"error": "That is not a valid username."}
         if not self.limits.hit("add:" + owner, self.caps["friend_adds_hour"], 3600):
             return 429, {"error": "Too many friend requests. Try again later."}
         with self.lock:
-            row = self.db.execute("select id, name from accounts where key=?", (name.lower(),)).fetchone()
+            row = self._account(name)
             if not row:
                 return 404, {"error": "No user has that name."}
-            if row[0] == owner:
+            other = row[0]
+            if other == owner:
                 return 400, {"error": "You cannot add yourself."}
-            if self.db.execute("select 1 from friends where owner=? and friend=?", (owner, row[0])).fetchone():
-                return 409, {"error": "Already in your friends list."}
+            if self.db.execute("select 1 from friends where owner=? and friend=?", (owner, other)).fetchone():
+                return 409, {"error": "You are already friends."}
+            if self.db.execute("select 1 from requests where from_id=? and to_id=?", (owner, other)).fetchone():
+                return 409, {"error": "You already sent a friend request to this user."}
             if self.db.execute("select count(*) from friends where owner=?", (owner,)).fetchone()[0] >= MAX_FRIENDS:
                 return 400, {"error": "The friends list is full."}
-            self.db.execute("insert into friends(owner, friend) values (?,?)", (owner, row[0]))
+            if self.db.execute("select count(*) from requests where from_id=?", (owner,)).fetchone()[0] >= MAX_REQUESTS:
+                return 400, {"error": "Too many pending friend requests. Withdraw one first."}
+            if self.db.execute("select 1 from requests where from_id=? and to_id=?", (other, owner)).fetchone():
+                self._befriend(owner, other)                                   # both asked: that is an acceptance
+                state = "friends"
+            else:
+                self.db.execute("insert into requests (from_id, to_id, created) values (?,?,?)", (owner, other, self.now()))
+                state = "requested"
             self.db.commit()
-        self.push_friends(owner)
-        return 200, {"username": row[1]}
+        self.push_social(owner, other)
+        return 200, {"username": row[1], "state": state}
+
+    def _befriend(self, a, b):
+        self.db.execute("delete from requests where (from_id=? and to_id=?) or (from_id=? and to_id=?)", (a, b, b, a))
+        self.db.execute("insert or ignore into friends(owner, friend) values (?,?)", (a, b))
+        self.db.execute("insert or ignore into friends(owner, friend) values (?,?)", (b, a))
+
+    def answer_request(self, me, name, accept):
+        """Accept or decline an incoming request."""
+        with self.lock:
+            row = self._account(name)
+            n = self.db.execute("select 1 from requests where from_id=? and to_id=?", (row[0] if row else "", me)).fetchone()
+            if not n:
+                return 404
+            if accept:
+                self._befriend(me, row[0])
+            else:
+                self.db.execute("delete from requests where from_id=? and to_id=?", (row[0], me))
+            self.db.commit()
+        self.push_social(me, row[0])
+        return 204
+
+    def withdraw_request(self, me, name):
+        with self.lock:
+            row = self._account(name)
+            cur = self.db.execute("delete from requests where from_id=? and to_id=?", (me, row[0] if row else ""))
+            self.db.commit()
+        if cur.rowcount:
+            self.push_social(me, row[0])
+        return 204 if cur.rowcount else 404
 
     def set_favourite(self, owner, name, value):
         with self.lock:
@@ -212,13 +269,33 @@ class Hub:
         return 204 if cur.rowcount else 404
 
     def remove_friend(self, owner, name):
+        """Ending a friendship ends it for both."""
         with self.lock:
             row = self.db.execute("select id from accounts where key=?", ((name or "").lower(),)).fetchone()
-            cur = self.db.execute("delete from friends where owner=? and friend=?", (owner, row[0] if row else ""))
+            other = row[0] if row else ""
+            cur = self.db.execute("delete from friends where owner=? and friend=?", (owner, other))
+            self.db.execute("delete from friends where owner=? and friend=?", (other, owner))
             self.db.commit()
         if cur.rowcount:
-            self.push_friends(owner)
+            self.push_social(owner, other)
         return 204 if cur.rowcount else 404
+
+    def requests_view(self, me):
+        with self.lock:
+            inc = self.db.execute("select a.name from requests r join accounts a on a.id=r.from_id where r.to_id=? order by r.created", (me,)).fetchall()
+            out = self.db.execute("select a.name from requests r join accounts a on a.id=r.to_id where r.from_id=? order by r.created", (me,)).fetchall()
+        return {"incoming": [r[0] for r in inc], "outgoing": [r[0] for r in out]}
+
+    def push_requests(self, me):
+        c = self.conns.get(me)
+        if c and c.open:
+            self.send(c, {"t": "requests", **self.requests_view(me)})
+
+    def push_social(self, *accounts):
+        """After a request or a friendship changed: tell each side, at once, its own lists."""
+        for acct in dict.fromkeys(accounts):
+            self.push_friends(acct)
+            self.push_requests(acct)
 
     # -- presence ---------------------------------------------------------------------------------------
     @staticmethod
@@ -263,6 +340,7 @@ class Hub:
         self.counters["ws_connects"] += 1
         self.peak["conn"] = max(self.peak["conn"], sum(1 for c in self.conns.values() if c.open))
         self.send(conn, {"t": "friends", "friends": self.friends_view(conn.account)})     # restore on every (re)connect
+        self.send(conn, {"t": "requests", **self.requests_view(conn.account)})
         self.broadcast_presence(conn, conn.name)
 
     def state(self, conn: Conn, msg: dict):
@@ -346,7 +424,7 @@ def make_handler(hub: Hub):
             except (ValueError, UnicodeDecodeError):
                 return self._send(400, {"error": "bad request"})
             if method == "GET" and path == "/v1/info":
-                return self._send(200, {"protocol": 3})
+                return self._send(200, {"protocol": 4})
             if method == "POST" and path == "/v1/register":
                 code, out = hub.register(body.get("username"), self.ip())
                 return self._send(code, out)
@@ -370,6 +448,13 @@ def make_handler(hub: Hub):
             if method == "POST" and path == "/v1/friends":
                 code, out = hub.add_friend(acct, body.get("username"))
                 return self._send(code, out)
+            if path.startswith("/v1/requests/"):                                  # /v1/requests/<name>[/accept|/decline]
+                rest = unquote(path[len("/v1/requests/"):])
+                name, _, action = rest.partition("/")
+                if method == "POST" and action in ("accept", "decline"):
+                    return self._send(hub.answer_request(acct, name, action == "accept"))
+                if method == "DELETE" and not action:
+                    return self._send(hub.withdraw_request(acct, name))
             if path.startswith("/v1/friends/"):
                 target = unquote(path[len("/v1/friends/"):])
                 if method == "DELETE":

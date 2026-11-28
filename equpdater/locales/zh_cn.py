@@ -77,7 +77,6 @@ STRINGS = {
     "Every tweak goes back to its default value.": "所有优化项都将恢复默认值。",
     "Everything up to date": "全部为最新",
     "Everything up to date!": "全部为最新！",
-    "Excluded from updates at your request.": "已按你的要求排除在更新之外。",
     "Expands the addon API with functions from later WoW versions.": "用后续 WoW 版本中的函数扩展插件 API。",
     "FONT": "字体",
     "Feb": "2月",
@@ -99,8 +98,6 @@ STRINGS = {
     "INSTALLED": "已安装",
     "Iceland": "冰岛",
     "Ignore speech.mpq": "忽略 speech.mpq",
-    "Ignore updates": "忽略更新",
-    "Ignored": "已忽略",
     "Ignores verification and updates for speech.mpq, allowing custom speech sounds.": "跳过 speech.mpq 的校验和更新，以便使用自定义语音",
     "Increases the maximum supported texture resolution and improves memory allocation.":
         "提高支持的最大纹理分辨率，并改进内存分配。",
@@ -374,7 +371,6 @@ STRINGS = {
     "up to date": "已是最新",
     "update": "更新",
     "update to {version}": "更新到 {version}",
-    "updates ignored": "已忽略更新",
     "{app} can install these client mods:\n\n{mods}\n\nThey are DLLs the game loads at start-up, downloaded from each mod's own release page. Nothing is installed unless you say yes.\n\nYou can change this later in Settings → Install essential mods, or pick mods one at a time on the MODS tab.\n\nInstall them now?":
         "{app} 可以安装以下客户端模组：\n\n{mods}\n\n它们是游戏启动时加载的 DLL，从各模组自己的发布页面下载。除非你同意，否则不会安装任何内容。\n\n你之后可以在 设置 → 安装核心模组 中更改，或在模组标签页中逐个选择。\n\n现在安装吗？",
     "{app} downloads the game with aria2c, the same tool the official launcher uses.\n\nYou may be asked to allow aria2c through the firewall. You can safely reject the request, but download speeds may be slightly lower.\n\nThis message is shown only once.":
@@ -1007,7 +1003,6 @@ STRINGS = {
     "Unavailable": "不可用",
     "A username is 3 to 20 letters, numbers, dashes or underscores.": "用户名为 3 到 20 个字母、数字、连字符或下划线。",
     "In-game": "游戏中",
-    "Launcher open": "启动器已打开",
     "No user has that name.": "没有该名称的用户。",
     "Sign in to add friends.": "登录后才能添加好友。",
     "Sign in to change your friends.": "登录后才能修改好友。",

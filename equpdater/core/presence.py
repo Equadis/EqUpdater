@@ -38,8 +38,8 @@ LAUNCHER_CHANNEL = ("online", "away", "dnd", "offline", "unknown")
 
 def label(state: str) -> str:
     """The second line of a friend: what they are doing. The dot colour carries Away and Do Not Disturb."""
-    return {IN_GAME: tr("In-game"), LAUNCHER: tr("Launcher open"), AWAY: tr("Launcher open"),
-            DND: tr("Launcher open"), OFFLINE: tr("Offline"), UNKNOWN: tr("Unavailable")}.get(state, "")
+    return {IN_GAME: tr("In-game"), LAUNCHER: tr("Online"), AWAY: tr("Online"),
+            DND: tr("Online"), OFFLINE: tr("Offline"), UNKNOWN: tr("Unavailable")}.get(state, "")
 
 
 def status_name(state: str) -> str:
@@ -49,7 +49,7 @@ def status_name(state: str) -> str:
 
 
 def status_line(state: str, realm: str = "") -> str:
-    """"In-game · N'Zoth", "In-game", "Launcher open", "Offline", ...: the realm only while in the game,
+    """"In-game · N'Zoth", "In-game", "Online", "Offline", ...: the realm only while in the game,
     never an empty separator."""
     text = label(state)
     return f"{text} · {realm}" if state == IN_GAME and realm else text

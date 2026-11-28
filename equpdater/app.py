@@ -4221,7 +4221,7 @@ class EqUpdaterApp(LaunchOps, SettingsOps, MpqPageOps, ModsRows, AddonsOps, Mods
         mods_win = canvas.create_window((0, 0), window=self._mods_inner,
                                         anchor="nw")
         # Stretch rows to the full canvas width so right-side controls
-        # (Ignore updates) sit flush against the scrollbar.
+        # (the row icons) sit flush against the scrollbar.
         canvas.bind("<Configure>", self._list_stretch(canvas, lambda: mods_win))
         canvas.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")
@@ -4290,8 +4290,6 @@ class EqUpdaterApp(LaunchOps, SettingsOps, MpqPageOps, ModsRows, AddonsOps, Mods
                 if mid not in self._mod_pending_state:
                     if "enabled" in refs:
                         refs["enabled"].set(state.get("enabled", False))
-                    if "ignore" in refs:
-                        refs["ignore"].set(state.get("ignore_updates", False))
 
                 has_error = bool(state.get("error"))
                 installed = mod_has_files(state)
@@ -4336,7 +4334,6 @@ class EqUpdaterApp(LaunchOps, SettingsOps, MpqPageOps, ModsRows, AddonsOps, Mods
             # a registry default. Pending (not-yet-applied) UI changes still
             # win so an in-progress toggle survives a background re-render.
             enabled     = self._mod_pending_state.get(mid, {}).get("enabled", state.get("enabled", False))
-            ignore_upd  = state.get("ignore_updates", False)
             essential   = mod.get("essential", False)
             installed   = mod_has_files(state)
             # Installed mods are highlighted green; the name is neutral text
@@ -4376,19 +4373,6 @@ class EqUpdaterApp(LaunchOps, SettingsOps, MpqPageOps, ModsRows, AddonsOps, Mods
 
             # Right-side widgets are packed first so they stay pinned to the
             # panel's right edge; the description then fills the middle.
-            ignore_var = tk.BooleanVar(value=ignore_upd)
-            ig_f = tk.Frame(row, bg=C_PANEL)
-            ig_f.pack(side="right", padx=(self._px(8), 0))
-            tk.Checkbutton(ig_f, variable=ignore_var,
-                           bg=C_PANEL, activebackground=C_PANEL,
-                           fg=C_TEXT, selectcolor=C_PANEL,
-                           highlightthickness=0, bd=0,
-                           relief="flat", cursor="hand2",
-                           command=lambda m=mid, v=ignore_var: self._set_ignore(m, v)
-                           ).pack(side="left")
-            tk.Label(ig_f, text=tr("Ignore updates"),
-                     font=self._font(9), fg=C_TEXT_DIM, bg=C_PANEL).pack(side="left")
-
             # Uninstall, stop managing, then the repository: in that order
             # from the right edge, as on an addon row.
             client = self._game_path.get().strip()
@@ -4461,7 +4445,6 @@ class EqUpdaterApp(LaunchOps, SettingsOps, MpqPageOps, ModsRows, AddonsOps, Mods
 
             self._mod_row_vars[mid] = {
                 "enabled":      enabled_var,
-                "ignore":       ignore_var,
                 "ver_label":    ver_label,
                 "name_label":   name_label,
                 "desc_label":   desc_label,
@@ -4745,7 +4728,6 @@ class EqUpdaterApp(LaunchOps, SettingsOps, MpqPageOps, ModsRows, AddonsOps, Mods
 
             if mid not in self._mod_pending_state:
                 refs["enabled"].set(state.get("enabled", False))
-                refs["ignore"].set(state.get("ignore_updates", False))
 
             live = next((m for m in self._mods_state if m["id"] == mid), {})
             if "ver_label" in refs:

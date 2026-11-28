@@ -50,8 +50,8 @@ Item {
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
             Accessible.name: account.username
-            Keys.onReturnPressed: menu.open()
-            Keys.onSpacePressed: menu.open()
+            Keys.onReturnPressed: menu.toggleFrom(me)
+            Keys.onSpacePressed: menu.toggleFrom(me)
             Row {
                 id: meRow
                 anchors.verticalCenter: parent.verticalCenter
@@ -86,7 +86,7 @@ Item {
             TapHandler {
                 onTapped: function (ep) {
                     var l = dotHit.mapFromItem(null, ep.scenePosition.x, ep.scenePosition.y)
-                    if (l.x < 0 || l.y < 0 || l.x > dotHit.width || l.y > dotHit.height) menu.open()
+                    if (l.x < 0 || l.y < 0 || l.x > dotHit.width || l.y > dotHit.height) menu.toggleFrom(me)
                 }
             }
             // The presence dot is its own, larger click target: it opens the status menu.
@@ -98,16 +98,17 @@ Item {
                 Accessible.role: Accessible.Button
                 Accessible.name: account.statusText
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: statusMenu.open() }
+                TapHandler { onTapped: statusMenu.toggleFrom(dotHit) }
             }
         }
     }
 
-    function openMenu() { menu.open() }
+    function openMenu() { menu.toggleFrom(me) }
 
     SkinActionMenu {
         id: menu
-        parent: C.Overlay.overlay
+        objectName: "accountMenu"
+        alignRight: true
         entries: account.usernameLogin
                  ? [ { id: "switch", label: app.t("Switch account") },
                      { separator: true },
@@ -115,11 +116,6 @@ Item {
                  : [ { id: "profile", label: app.t("View Profile") },
                      { separator: true },
                      { id: "signout", label: app.t("Sign Out"), tone: "danger" } ]
-        onAboutToShow: {
-            var o = me.mapToItem(C.Overlay.overlay, 0, me.height + 4)
-            x = Math.max(6, Math.min(o.x + me.width - width, C.Overlay.overlay.width - width - 6))
-            y = o.y
-        }
         onChosen: function (id) {
             if (id === "profile") account.viewProfile()
             else if (id === "switch") account.openLogin()
@@ -131,17 +127,12 @@ Item {
     SkinActionMenu {
         id: statusMenu
         objectName: "statusMenu"
-        parent: C.Overlay.overlay
+        alignOffset: -10
         entries: {
             var out = [], ch = account.statusChoices
             for (var i = 0; i < ch.length; i++)
                 out.push({ id: ch[i].id, label: ch[i].label, dot: ch[i].dot, checked: account.status === ch[i].id })
             return out
-        }
-        onAboutToShow: {
-            var o = dotHit.mapToItem(C.Overlay.overlay, 0, dotHit.height + 4)
-            x = Math.max(6, Math.min(o.x - 10, C.Overlay.overlay.width - width - 6))
-            y = o.y
         }
         onChosen: function (id) { account.setStatus(id) }
     }

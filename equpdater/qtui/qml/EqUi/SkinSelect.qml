@@ -23,11 +23,8 @@ Item {
     }
     readonly property bool opened: pop.opened
     readonly property bool openUp: pop.y < 0
-    property double closedAt: 0            // when a press elsewhere (not our own close) closed it
-    property bool closingByUs: false
     function toggle() {
         if (pop.opened) root.close()
-        else if (Date.now() - closedAt < 250) { }       // this very click's press just closed it
         else root.open()
     }
     function open() {
@@ -36,7 +33,7 @@ Item {
         place()
         pop.open()
     }
-    function close() { closingByUs = true; pop.close() }
+    function close() { pop.close() }
     // Choose the side with more room and a height that fits it, in window coordinates.
     function place() {
         var ov = C.Overlay.overlay
@@ -105,11 +102,11 @@ Item {
         width: Math.max(button.width, 180)
         padding: Style.theme.components["menu"].padding[0]
         focus: true
-        // Qt closes it on a press anywhere else, including on the button itself: that press has already
-        // closed it when the click arrives, so the click must not open it again (see toggle()).
-        closePolicy: C.Popup.CloseOnEscape | C.Popup.CloseOnPressOutside
+        // A press on the button itself is not "outside" (the popup is the button's child), so the click that
+        // follows toggles it; a press anywhere else closes it.
+        closePolicy: C.Popup.CloseOnEscape | C.Popup.CloseOnPressOutsideParent
         modal: false
-        onClosed: { root.closedAt = root.closingByUs ? 0 : Date.now(); root.closingByUs = false; if (Style.openSelect === root) Style.openSelect = null }
+        onClosed: { if (Style.openSelect === root) Style.openSelect = null }
         background: Rectangle {
             color: Style.pick(Style.theme.components["menu"].colors, "normal", "#222")
             border.color: Style.pick(Style.theme.components["menu"].borderColors, "normal", "#444")

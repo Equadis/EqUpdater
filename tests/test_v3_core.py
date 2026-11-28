@@ -434,11 +434,9 @@ class TestModsService(unittest.TestCase):
         self.assertIn("download blocked", row["problem"])
         self.assertEqual(row["problemSeverity"], "error")
 
-    def test_ignore_updates_is_saved_and_shown(self):
-        self.svc.set_ignore("dxvk", True)
-        from equpdater import config
-        self.assertTrue(config.load_config()["mods"]["dxvk"]["ignore_updates"])
-        self.assertTrue(next(i for i in self.items() if i.get("id") == "dxvk")["ignore"])
+    def test_ignore_updates_is_gone(self):
+        self.assertFalse(hasattr(self.svc, "set_ignore"))
+        self.assertNotIn("ignore", next(i for i in self.items() if i.get("id") == "dxvk"))
 
     def test_clicks_route_to_the_lifted_methods(self):
         from unittest import mock

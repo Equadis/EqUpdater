@@ -322,6 +322,26 @@ class OpsHost(AntivirusOps, LaunchOps, SettingsOps, MpqPageOps, ModsRows, Addons
     def _ask_yes_no(self, title, body, **kw):
         return self.dialogs.ask_yes_no(title, body, **kw)
 
+    _elevation_asked = False
+
+    def _offer_elevation(self, e) -> bool:
+        """After a failed file operation: when the cause is missing administrator rights, offer once per run to
+        restart EqUpdater with them (the standard Windows UAC prompt, only on a yes). True when the elevated copy
+        has started and this one is closing."""
+        from . import fileops
+        if self._elevation_asked or not fileops.needs_elevation(e):
+            return False
+        self._elevation_asked = True
+        if not self.dialogs.ask_yes_no(
+                tr("Administrator rights needed"),
+                tr("Windows does not let EqUpdater change files in the game folder without administrator rights.\n\n"
+                   "Restart EqUpdater as administrator now? Windows will ask you to confirm.")):
+            return False
+        if fileops.relaunch_elevated():
+            self.events("quit_requested")
+            return True
+        return False
+
     def _ask_ok_cancel(self, title, body, **kw):
         return self.dialogs.ask_ok_cancel(title, body, **kw)
 

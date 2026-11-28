@@ -34,7 +34,7 @@ from ..gitcompare import (GIT_HOSTS, Ancestry, ancestry, canonical_repo_url,
 from ..hashing import files_hash, folder_hash
 from ..planner import CAUSE_LOOKUP, Component, plan, skipped_notably, updatable
 from ..states import Action, Plan, Status
-from . import atomic
+from . import atomic, fileops
 from . import oplock
 from .logsink import log
 from .net import ALLOWED_DOWNLOAD_HOSTS, secure_urlopen
@@ -693,7 +693,7 @@ def _stash_mod_files(client_dir: str, rels: list) -> str:
     for rel in rels:
         dest = os.path.join(stash, rel)
         os.makedirs(os.path.dirname(dest), exist_ok=True)
-        shutil.copy2(os.path.join(client_dir, rel), dest)
+        fileops.copy_file(os.path.join(client_dir, rel), dest)
     return stash
 
 
@@ -702,12 +702,20 @@ def _restore_mod_files(client_dir: str, stash: str, rels: list) -> bool:
         for rel in rels:
             dest = os.path.join(client_dir, rel)
             os.makedirs(os.path.dirname(dest) or client_dir, exist_ok=True)
-            shutil.copy2(os.path.join(stash, rel), dest)
+            fileops.copy_file(os.path.join(stash, rel), dest)
         return True
     except OSError as e:
         log(f"  Could not put the previous files back: {e}. "
             f"A copy is in {stash}")
         return False
+
+
+def _scratch_zip(mod_id: str) -> str:
+    """Where a downloaded archive is unpacked from: the app's own staging folder, never the game folder, which
+    is the one place an antivirus or Controlled Folder Access may refuse a stray file."""
+    staging = os.path.join(APP_DATA_DIR, "staging")
+    ensure_dir(staging)
+    return os.path.join(staging, f"_mod_tmp_{mod_id}.zip")
 
 
 def _write_whole(dest: str, data: bytes):
@@ -721,7 +729,7 @@ def _write_whole(dest: str, data: bytes):
             f.write(data)
             f.flush()
             os.fsync(f.fileno())
-        os.replace(tmp, dest)
+        fileops.replace(tmp, dest)
     except BaseException:
         try:
             os.remove(tmp)
@@ -770,7 +778,7 @@ def install_mod(mod: dict, client_dir: str, release: dict | None = None) -> list
             log(f"  Installed {dest_rel}")
         else:
             import zipfile
-            tmp_path = os.path.join(client_dir, f"_mod_tmp_{mod['id']}.zip")
+            tmp_path = _scratch_zip(mod["id"])
             try:
                 with open(tmp_path, "wb") as f:
                     f.write(data)
@@ -840,7 +848,7 @@ def install_mod(mod: dict, client_dir: str, release: dict | None = None) -> list
                     log(f"  Installed {dest_rel}")
         else:
             import zipfile
-            tmp_path = os.path.join(client_dir, f"_mod_tmp_{mod['id']}.zip")
+            tmp_path = _scratch_zip(mod["id"])
             try:
                 with open(tmp_path, "wb") as f:
                     f.write(data)
@@ -923,7 +931,7 @@ def install_mod(mod: dict, client_dir: str, release: dict | None = None) -> list
                     log(f"  Installed {dest_rel}")
         else:
             import zipfile
-            tmp_path = os.path.join(client_dir, f"_mod_tmp_{mod['id']}.zip")
+            tmp_path = _scratch_zip(mod["id"])
             try:
                 with open(tmp_path, "wb") as f:
                     f.write(data)
@@ -962,7 +970,7 @@ def uninstall_mod(mod: dict, client_dir: str):
     for rel in files:
         full = os.path.join(client_dir, rel)
         if os.path.exists(full):
-            os.remove(full)
+            fileops.remove(full)
             log(f"  Removed {rel}")
     if mod.get("source", {}).get("extract_all"):
         # A ZIP mod's folders, emptied: gone too, deepest first. Never the
@@ -1617,7 +1625,6 @@ def mod_component(mod: dict, state: dict, live: dict | None,
         # when first-run discovery had not recorded them. Not managed is the
         # truth, and it comes with the way in.
         enabled=bool(state.get("enabled", False)) or (installed and not managed),
-        ignore_updates=bool(state.get("ignore_updates", False)),
         files_present=present,
         installed_version=installed_ver,
         # A pinned source has no newer release to offer: a known copy is

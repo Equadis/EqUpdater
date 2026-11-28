@@ -58,11 +58,11 @@ def describe_install_error(e: Exception) -> str:
     import urllib.error
     if isinstance(e, (urllib.error.HTTPError, urllib.error.URLError)):
         return _describe_net_error(e)
-    if (platforms.WINDOWS and isinstance(e, OSError)
-            and getattr(e, "errno", None) in (2, 13, 22)):
-        # The archive/file vanished or got locked mid-operation — on Windows
-        # that's almost always the antivirus quarantining the download.
-        return N_("Blocked by antivirus – open Settings (⚙) → 'Exclude from Defender', then retry")
+    if isinstance(e, OSError) and not isinstance(e, zipfile.BadZipFile):
+        # The real cause (a file in use, a read-only file, a folder that needs administrator rights, Controlled
+        # Folder Access, a file that vanished after it was written...), not a guess that it was the antivirus.
+        from . import fileops
+        return fileops.describe(e)
     if isinstance(e, zipfile.BadZipFile):
         return N_("Downloaded archive is corrupted (possibly blocked by antivirus) – retry, or use Settings (⚙) → 'Exclude from Defender'")
     return str(e)

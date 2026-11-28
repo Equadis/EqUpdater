@@ -42,7 +42,7 @@ class Scenarios:
         self.assertEqual(a.svc.add_friend(nb), "")
         self.assertEqual(b.svc.add_friend(na), "")
         self.assertTrue(wait_for(lambda: a.names() == [nb] and b.names() == [na], 6))
-        self.assertTrue(a.sees(nb, "Launcher open") and b.sees(na, "Launcher open"))
+        self.assertTrue(a.sees(nb, "Online") and b.sees(na, "Online"))
         return a, b, na, nb
 
 
@@ -211,7 +211,7 @@ class PresenceScenarios(Scenarios):
 
     def test_all_five_states_as_a_friend_sees_them(self):
         a, b, na, nb = self.pair()
-        expect = {"online": ("Launcher open", GREEN), "away": ("Launcher open", YELLOW), "dnd": ("Launcher open", RED),
+        expect = {"online": ("Online", GREEN), "away": ("Online", YELLOW), "dnd": ("Online", RED),
                   "invisible": ("Offline", GREY)}
         for status, (line, dot) in expect.items():
             b.svc.set_status(status)
@@ -240,7 +240,7 @@ class PresenceScenarios(Scenarios):
         nc = uname("one")
         c.login(nc)
         a.svc.add_friend(nc)
-        self.assertTrue(a.sees(nc, "Launcher open", 4))
+        self.assertTrue(a.sees(nc, "Online", 4))
         self.assertEqual(c.names(), [])
 
     def test_invisible_users_appear_offline_and_leak_nothing_but_still_see_everything(self):
@@ -268,7 +268,7 @@ class PresenceScenarios(Scenarios):
         self.assertNotIn("in_game", later)
         self.assertEqual(a.line(nb), "Offline")
         self.assertEqual(b.provider.own.realm, "")                                             # not even sent from this side
-        self.assertTrue(b.sees(na, "Launcher open", 3))                                        # and b still sees friends
+        self.assertTrue(b.sees(na, "Online", 3))                                        # and b still sees friends
         self.assertEqual(b.svc.add_friend(uname("zz")) != "", True)                           # editing still works
         self.assertEqual(b.account.state, A.SIGNED_IN)
         b.svc.set_status("online")
@@ -300,7 +300,7 @@ class PresenceScenarios(Scenarios):
         a.login(na)
         b.login(nb)
         a.svc.add_friend(nb)
-        self.assertTrue(a.sees(nb, "Launcher open", 4))
+        self.assertTrue(a.sees(nb, "Online", 4))
         for realm, label in (("nzoth", "N'Zoth"), ("yshaarj", "Y'Shaarj"), ("cthun", "C'Thun")):
             sim.set("in_game", realm)
             b.svc.refresh_activity()
@@ -310,7 +310,7 @@ class PresenceScenarios(Scenarios):
         self.assertTrue(a.sees(nb, "In-game", 3))
         sim.set("launcher")                                                                     # the game closes, the launcher stays
         b.svc.refresh_activity()
-        self.assertTrue(a.sees(nb, "Launcher open", 3))
+        self.assertTrue(a.sees(nb, "Online", 3))
         self.assertTrue(b.link_up())
 
     def test_closing_the_launcher_is_offline_at_once(self):
@@ -328,7 +328,7 @@ class PresenceScenarios(Scenarios):
         self.assertTrue(wait_for(lambda: b.link_up() and b.provider.link is link, 12))          # back by itself, same link object
         self.assertTrue(wait_for(lambda: a.dot(nb) == RED, 4))                                  # and its state was restored
         self.assertEqual(b.names(), [na])                                                       # and its friends
-        self.assertEqual(b.line(na), "Launcher open")
+        self.assertEqual(b.line(na), "Online")
 
     def test_a_silent_connection_expires(self):
         a, b, na, nb = self.pair()
@@ -339,7 +339,7 @@ class PresenceScenarios(Scenarios):
         ws = mute.raw_ws()                                                                      # connected, but it never says a word
         self.addCleanup(ws.close)
         self.assertEqual(a.svc.add_friend(nm), "")
-        self.assertTrue(a.sees(nm, "Launcher open", 4))
+        self.assertTrue(a.sees(nm, "Online", 4))
         self.assertTrue(a.sees(nm, "Offline", 15), "a connection that stops pinging must expire")
 
     def test_the_server_pushes_the_friends_list_on_every_connection(self):

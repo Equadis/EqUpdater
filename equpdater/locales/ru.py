@@ -76,7 +76,6 @@ STRINGS = {
     "Every tweak goes back to its default value.": "Все твики вернутся к значениям по умолчанию.",
     "Everything up to date": "Всё актуально",
     "Everything up to date!": "Всё актуально!",
-    "Excluded from updates at your request.": "Исключено из обновлений по вашему желанию.",
     "Expands the addon API with functions from later WoW versions.": "Расширяет API аддонов функциями из более поздних версий WoW.",
     "FONT": "ШРИФТ",
     "Feb": "февр.",
@@ -98,8 +97,6 @@ STRINGS = {
     "INSTALLED": "УСТАНОВЛЕНО",
     "Iceland": "Исландия",
     "Ignore speech.mpq": "Игнорировать speech.mpq",
-    "Ignore updates": "Не обновлять",
-    "Ignored": "Игнорируется",
     "Ignores verification and updates for speech.mpq, allowing custom speech sounds.": "Пропускает проверку и обновление speech.mpq, чтобы можно было использовать свою озвучку",
     "Increases the maximum supported texture resolution and improves memory allocation.":
         "Увеличивает максимальное разрешение текстур и улучшает распределение памяти.",
@@ -373,7 +370,6 @@ STRINGS = {
     "up to date": "актуально",
     "update": "обновить",
     "update to {version}": "обновить до {version}",
-    "updates ignored": "обновления отключены",
     "{app} can install these client mods:\n\n{mods}\n\nThey are DLLs the game loads at start-up, downloaded from each mod's own release page. Nothing is installed unless you say yes.\n\nYou can change this later in Settings → Install essential mods, or pick mods one at a time on the MODS tab.\n\nInstall them now?":
         "{app} может установить эти моды клиента:\n\n{mods}\n\nЭто DLL, которые игра загружает при запуске; они скачиваются со страницы релизов каждого мода. Без вашего согласия ничего не устанавливается.\n\nПозже это можно изменить в Настройки → Устанавливать основные моды или выбрать моды по одному на вкладке МОДЫ.\n\nУстановить их сейчас?",
     "{app} downloads the game with aria2c, the same tool the official launcher uses.\n\nYou may be asked to allow aria2c through the firewall. You can safely reject the request, but download speeds may be slightly lower.\n\nThis message is shown only once.":
@@ -1006,7 +1002,6 @@ STRINGS = {
     "Unavailable": "Недоступно",
     "A username is 3 to 20 letters, numbers, dashes or underscores.": "Имя пользователя — от 3 до 20 букв, цифр, дефисов или подчёркиваний.",
     "In-game": "В игре",
-    "Launcher open": "Лаунчер открыт",
     "No user has that name.": "Пользователя с таким именем нет.",
     "Sign in to add friends.": "Войдите, чтобы добавлять друзей.",
     "Sign in to change your friends.": "Войдите, чтобы изменять список друзей.",

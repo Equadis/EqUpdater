@@ -92,16 +92,16 @@ class TestPresence(PresenceScenarios, PythonBackendCase):
         a.login(na)
         b.login(nb)
         a.svc.add_friend(nb)
-        self.assertTrue(a.sees(nb, "Launcher open", 4))
+        self.assertTrue(a.sees(nb, "Online", 4))
         local.outage()
         self.assertTrue(wait_for(lambda: not a.link_up(), 5))
-        self.assertEqual(a.line(nb), "Launcher open")                                  # the last known value is kept ...
+        self.assertEqual(a.line(nb), "Online")                                  # the last known value is kept ...
         self.assertTrue(a.rows()[nb]["stale"])                                         # ... and shown as old
         self.assertIn("could not be reached", a.svc.add_friend(uname("zz")))
         self.assertEqual(a.account.state, A.SIGNED_IN)                                 # still signed in
         local.start()
         self.assertTrue(wait_for(lambda: a.link_up() and b.link_up(), 20), "both reconnect by themselves")
-        self.assertTrue(wait_for(lambda: a.line(nb) == "Launcher open" and not a.rows()[nb]["stale"], 6))
+        self.assertTrue(wait_for(lambda: a.line(nb) == "Online" and not a.rows()[nb]["stale"], 6))
 
 
 class TestMetrics(MetricsScenarios, PythonBackendCase):

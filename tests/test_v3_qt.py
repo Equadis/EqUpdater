@@ -320,7 +320,7 @@ class TestModsPage(Base):
         lm = p["mods"].model
         before = dict(lm.stats)
         config.update_config(lambda c: c.setdefault("mods", {}).setdefault(
-            "dxvk", {}).__setitem__("ignore_updates", True))
+            "dxvk", {}).__setitem__("error", "boom"))
         p["mods_service"].rebuild()
         pump(until=lambda: lm.stats["changed"] > before["changed"], limit=4000)
         pump(100)
@@ -336,7 +336,7 @@ class TestModsPage(Base):
         lv.setProperty("contentY", 120)
         pump(100)
         config.update_config(lambda c: c.setdefault("mods", {}).setdefault(
-            "nampower", {}).__setitem__("ignore_updates", True))
+            "nampower", {}).__setitem__("enabled", False))
         p["mods_service"].rebuild()
         pump(400)
         self.assertAlmostEqual(lv.property("contentY"), 120, delta=1)

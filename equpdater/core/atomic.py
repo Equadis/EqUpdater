@@ -16,6 +16,8 @@ from __future__ import annotations
 import os
 from contextlib import contextmanager
 
+from . import fileops
+
 TMP_SUFFIX = ".equpdater-new"
 
 
@@ -33,7 +35,7 @@ def replacing(path: str, mode: str = "wb", **open_kw):
             yield f
             f.flush()
             os.fsync(f.fileno())
-        os.replace(tmp, path)
+        fileops.replace(tmp, path)
     except BaseException:
         try:
             os.remove(tmp)

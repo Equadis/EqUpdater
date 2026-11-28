@@ -76,7 +76,6 @@ STRINGS = {
     "Every tweak goes back to its default value.": "Alle Tweaks werden auf ihre Standardwerte zurückgesetzt.",
     "Everything up to date": "Alles aktuell",
     "Everything up to date!": "Alles aktuell!",
-    "Excluded from updates at your request.": "Auf deinen Wunsch von Updates ausgenommen.",
     "Expands the addon API with functions from later WoW versions.": "Erweitert die Addon-API um Funktionen aus späteren WoW-Versionen.",
     "FONT": "SCHRIFT",
     "Feb": "Feb.",
@@ -98,8 +97,6 @@ STRINGS = {
     "INSTALLED": "INSTALLIERT",
     "Iceland": "Island",
     "Ignore speech.mpq": "speech.mpq ignorieren",
-    "Ignore updates": "Updates ignorieren",
-    "Ignored": "Ignoriert",
     "Ignores verification and updates for speech.mpq, allowing custom speech sounds.": "Überspringt Prüfung und Updates von speech.mpq, damit eigene Sprachausgaben möglich sind",
     "Increases the maximum supported texture resolution and improves memory allocation.":
         "Erhöht die maximal unterstützte Texturauflösung und verbessert die Speicherverwaltung.",
@@ -373,7 +370,6 @@ STRINGS = {
     "up to date": "aktuell",
     "update": "aktualisieren",
     "update to {version}": "auf {version} aktualisieren",
-    "updates ignored": "Updates ignoriert",
     "{app} can install these client mods:\n\n{mods}\n\nThey are DLLs the game loads at start-up, downloaded from each mod's own release page. Nothing is installed unless you say yes.\n\nYou can change this later in Settings → Install essential mods, or pick mods one at a time on the MODS tab.\n\nInstall them now?":
         "{app} kann diese Client-Mods installieren:\n\n{mods}\n\nEs sind DLLs, die das Spiel beim Start lädt, heruntergeladen von der Release-Seite der jeweiligen Mod. Es wird nichts installiert, solange du nicht zustimmst.\n\nDu kannst das später unter Einstellungen → Wichtige Mods installieren ändern oder Mods einzeln auf dem Tab MODS auswählen.\n\nJetzt installieren?",
     "{app} downloads the game with aria2c, the same tool the official launcher uses.\n\nYou may be asked to allow aria2c through the firewall. You can safely reject the request, but download speeds may be slightly lower.\n\nThis message is shown only once.":
@@ -1006,7 +1002,6 @@ STRINGS = {
     "Unavailable": "Nicht verfügbar",
     "A username is 3 to 20 letters, numbers, dashes or underscores.": "Ein Benutzername hat 3 bis 20 Buchstaben, Ziffern, Bindestriche oder Unterstriche.",
     "In-game": "Im Spiel",
-    "Launcher open": "Launcher geöffnet",
     "No user has that name.": "Kein Benutzer hat diesen Namen.",
     "Sign in to add friends.": "Melde dich an, um Freunde hinzuzufügen.",
     "Sign in to change your friends.": "Melde dich an, um deine Freunde zu ändern.",

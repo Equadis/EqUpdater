@@ -1019,7 +1019,6 @@ class TestAppStarts(unittest.TestCase):
         self.assertEqual(sections[tr("MANAGED")], ["VanillaFixes"])
         self.assertEqual(sections[tr("INSTALLED LOCALLY")], ["nampower"])
         self.assertIn("ClassicAPI", sections[tr("AVAILABLE")])
-        # The only checkbox left on a row is Ignore updates.
         for refs in self.app._mod_row_vars.values():
             row = refs["name_label"].master.master
             boxes = [w for w in row.winfo_children()
@@ -1061,17 +1060,6 @@ class TestAppStarts(unittest.TestCase):
             self.app._mod_install("no1600x1200")
         apply.assert_not_called()
         self.app._mod_pending_state.clear()
-
-    def test_ignore_updates_is_saved_at_once(self):
-        m = self.app_mod
-        self.mods_folder("nampower.dll", records={
-            "nampower": m.new_mod_record(managed=True, installed_version="v1",
-                                         installed_files=["nampower.dll"])})
-        var = m.tk.BooleanVar(master=self.app, value=True)
-        self.app._set_ignore("nampower", var)
-        self.assertTrue(m.load_config()["mods"]["nampower"]["ignore_updates"])
-        self.assertNotIn("nampower", self.app._mod_pending_state)
-        self.assertFalse(self.app._apply_btn.winfo_ismapped())
 
     def test_play_stops_on_a_damaged_loader_and_offers_to_reinstall(self):
         """An empty or cut-off VanillaFixes.exe is what Windows answers with
@@ -1300,7 +1288,7 @@ class TestPlannerReachesTheUI(unittest.TestCase):
     def test_every_mod_status_is_drawable_or_deliberately_silent(self):
         from equpdater.states import Status
         silent = {Status.UP_TO_DATE, Status.NOT_INSTALLED, Status.DISABLED,
-                  Status.IGNORED, Status.ERROR, Status.DIVERGED}
+                  Status.ERROR, Status.DIVERGED}
         for status in Status:
             with self.subTest(status=status):
                 self.assertTrue(

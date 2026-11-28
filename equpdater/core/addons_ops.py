@@ -36,7 +36,7 @@ from .tweaks import *            # noqa: F401,F403  (constants and functions)
 from .errors import *            # noqa: F401,F403
 from .mods import *              # noqa: F401,F403
 from .addons import *            # noqa: F401,F403
-from . import tweaks as _tw, errors as _er, mods as _md, addons as _ad
+from . import tweaks as _tw, errors as _er, mods as _md, addons as _ad, fileops
 
 # names starting with an underscore are not carried by import *
 globals().update({k: v for m in (_tw, _er, _md, _ad)
@@ -67,8 +67,6 @@ class AddonsOps:
         "unverifiable":    (N_("Unable to verify"), "#91a3bd",
                             N_("Which side is newer could not be established, "
                             "so nothing is replaced.")),
-        "ignored":         (N_("Ignored"), "#91a3bd",
-                            N_("Excluded from updates at your request.")),
         "unknown":         (N_("Not versioned"), "#91a3bd", ""),
     }
 
@@ -486,10 +484,6 @@ class AddonsOps:
                         content_hash=folder_hash(
                             os.path.join(addons_path(client), rec["folder"])),
                         custom_source=bool(rec.get("custom")))
-                    old_rec = load_config().get("addons", {}).get(
-                        rec["folder"]) or {}
-                    record["ignore_updates"] = bool(
-                        old_rec.get("ignore_updates", False))
                     update_config(lambda c, f=rec["folder"], r=record:
                                   c.setdefault("addons", {}).__setitem__(f, r))
                     self._addon_errors.pop(rec["folder"], None)
@@ -497,6 +491,7 @@ class AddonsOps:
                     log(f"  ✓ Addon {rec['folder']} installed.")
                 except Exception as e:
                     _cat, template, values = addon_failure(e, rec.get("git"))
+                    fileops.offer_elevation(self, e)
                     op = "update" if updating else "install"
                     log(f"  ✗ Addon {rec['folder']} ({op} failed): "
                         f"{template.format(**values)}", "err")

@@ -18,7 +18,7 @@ from ..i18n import N_, tr
 from ..config import ensure_dir, load_config, update_config
 from .logsink import log
 from .net import ALLOWED_DOWNLOAD_HOSTS, secure_urlopen
-from . import oplock
+from . import fileops, oplock
 from ..gitcompare import forge_named
 from .mods import _codeberg_latest, _gitea_latest, _github_latest
 
@@ -159,7 +159,7 @@ def download_mpq(remote: mpq.Remote, data_dir: str, filename: str,
     dest = os.path.join(data_dir, filename)
     if keep_existing and os.path.exists(dest):
         kept = "%s.%s.bak" % (dest, time.strftime("%Y%m%d-%H%M%S"))
-        os.replace(dest, kept)
+        fileops.replace(dest, kept)
         log("  Kept your previous copy as %s" % os.path.basename(kept), "dim")
-    os.replace(tmp, dest)
+    fileops.replace(tmp, dest)
     return got

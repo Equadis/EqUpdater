@@ -127,6 +127,7 @@ Window {
                        opacity: gh.hovered ? 1 : 0.7 }
             HoverHandler { id: gh; cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: win.openSettings() }
+            SkinToolTipArea { tip: app.t("Settings") }
         }
     }
 

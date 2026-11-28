@@ -11,7 +11,7 @@
 | `game_launcher` (Linux command / env) | same key, same `platforms.launch_plan` | carried; UI in Phase 3 |
 | `news_seen` (NEW! marks) | same | built |
 | `news_cache`, `news_first_posts` | **not imported**: 3.0 has its own `cache/news.json` and refills it on first run (cache, not user data) | by design |
-| `mods`, `addons`, `custom_mods`, tweaks, MPQ records, `ignore_updates`, provenance | still read by the *backend modules that own them* in Phase 3 from the same `config.json` schema v2 (planner/ownership rules unchanged). Moving them to a 3.0 store is a later, separate decision, because it would break running 2.x beside 3.0 | Phase 3 |
+| `mods`, `addons`, `custom_mods`, tweaks, MPQ records, provenance (the retired `ignore_updates` flag is dropped on load) | still read by the *backend modules that own them* in Phase 3 from the same `config.json` schema v2 (planner/ownership rules unchanged). Moving them to a 3.0 store is a later, separate decision, because it would break running 2.x beside 3.0 | Phase 3 |
 | fonts choice, language | read from 2.x config in Phase 3 | Phase 3 |
 | `%LOCALAPPDATA%\EqUpdater\fonts` | unchanged location | Phase 3 |
 

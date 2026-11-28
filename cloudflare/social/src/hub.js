@@ -11,7 +11,7 @@
 // An alarm every ALARM_S seconds (only while sockets exist) drops sockets that have been silent past the TTL.
 import { DurableObject } from "cloudflare:workers";
 import {
-  Limiter, MAX_BODY, MAX_FRIENDS, NAME_RE, bucket, cleanState, estimate, json, randomToken, sha256hex, shown,
+  Limiter, MAX_BODY, MAX_FRIENDS, MAX_REQUESTS, NAME_RE, bucket, cleanState, estimate, json, randomToken, sha256hex, shown,
   timingSafeEqual,
 } from "./logic.js";
 
@@ -56,9 +56,17 @@ export class SocialHub extends DurableObject {
       `CREATE TABLE IF NOT EXISTS friends (owner TEXT NOT NULL, friend TEXT NOT NULL, favourite INTEGER NOT NULL DEFAULT 0,
          PRIMARY KEY (owner, friend))`,
       `CREATE INDEX IF NOT EXISTS friends_friend ON friends(friend)`,
+      `CREATE TABLE IF NOT EXISTS requests (from_id TEXT NOT NULL, to_id TEXT NOT NULL, created INTEGER NOT NULL,
+         PRIMARY KEY (from_id, to_id))`,
+      `CREATE INDEX IF NOT EXISTS requests_to ON requests(to_id)`,
       `CREATE TABLE IF NOT EXISTS daily (day INTEGER PRIMARY KEY, http INTEGER, errors INTEGER, ws_connects INTEGER,
          ws_in INTEGER, ws_out INTEGER, alarms INTEGER, rows_read INTEGER, rows_written INTEGER, peak_conn INTEGER, peak_game INTEGER)`,
     ]) this.sql.exec(s);
+    // Protocol v4: a friendship is mutual. A one-way row from an earlier test version is not one: it becomes a pending
+    // request from its owner, which the other side may accept.
+    this.sql.exec(`INSERT OR IGNORE INTO requests (from_id, to_id, created) SELECT owner, friend, ? FROM friends f
+                   WHERE NOT EXISTS (SELECT 1 FROM friends g WHERE g.owner = f.friend AND g.friend = f.owner)`, Date.now());
+    this.sql.exec(`DELETE FROM friends WHERE NOT EXISTS (SELECT 1 FROM friends g WHERE g.owner = friends.friend AND g.friend = friends.owner)`);
   }
 
   /** Run SQL, count the rows it touched (the unit of storage billing), return the rows. */
@@ -145,7 +153,7 @@ export class SocialHub extends DurableObject {
     const ip = request.headers.get("cf-connecting-ip") || "unknown";
     if (path === "/v1/admin/metrics" && method === "GET") return this.metrics(request);
     if (this.paused()) return json(503, { error: "The test service is paused for today." });
-    if (method === "GET" && path === "/v1/info") return json(200, { protocol: 3 });
+    if (method === "GET" && path === "/v1/info") return json(200, { protocol: 4 });
     let body = {};
     if (method === "POST" || method === "PUT") {
       try { body = await this.body(request); } catch { return json(400, { error: "bad request" }); }
@@ -157,6 +165,14 @@ export class SocialHub extends DurableObject {
     if (method === "GET" && path === "/v1/me") return json(200, { username: me.name });
     if (method === "POST" && path === "/v1/logout") return this.logout(me);
     if (method === "POST" && path === "/v1/friends") return this.addFriend(me, body.username);
+    if (path.startsWith("/v1/requests/")) {                               // /v1/requests/<name>[/accept|/decline]
+      const rest = decodeURIComponent(path.slice("/v1/requests/".length));
+      const slash = rest.indexOf("/");
+      const name = slash < 0 ? rest : rest.slice(0, slash);
+      const action = slash < 0 ? "" : rest.slice(slash + 1);
+      if (method === "POST" && (action === "accept" || action === "decline")) return this.answerRequest(me, name, action === "accept");
+      if (method === "DELETE" && !action) return this.withdrawRequest(me, name);
+    }
     if (path.startsWith("/v1/friends/")) {
       const target = decodeURIComponent(path.slice("/v1/friends/".length));
       if (method === "DELETE") return this.removeFriend(me, target);
@@ -193,32 +209,87 @@ export class SocialHub extends DurableObject {
     this.broadcast(accountId);
   }
 
-  // ── friends ─────────────────────────────────────────────────────────────────────────────────────
+  // ── friends and friend requests ──────────────────────────────────────────────────────────────────
+  account_(name) { return this.q("SELECT id, name FROM accounts WHERE key = ?", String(name || "").toLowerCase())[0]; }
+
+  /** Send a friend request (or accept the one that is waiting from the other side). */
   addFriend(me, name) {
     if (typeof name !== "string" || !NAME_RE.test(name)) return json(400, { error: "That is not a valid username." });
     if (!this.limiter.hit("add:" + me.id, this.cfg.friendAdds, 3600000)) return json(429, { error: "Too many friend requests. Try again later." });
-    const row = this.q("SELECT id, name FROM accounts WHERE key = ?", name.toLowerCase())[0];
+    const row = this.account_(name);
     if (!row) return json(404, { error: "No user has that name." });
     if (row.id === me.id) return json(400, { error: "You cannot add yourself." });
-    if (this.q("SELECT 1 FROM friends WHERE owner = ? AND friend = ?", me.id, row.id).length) return json(409, { error: "Already in your friends list." });
+    if (this.q("SELECT 1 FROM friends WHERE owner = ? AND friend = ?", me.id, row.id).length) return json(409, { error: "You are already friends." });
+    if (this.q("SELECT 1 FROM requests WHERE from_id = ? AND to_id = ?", me.id, row.id).length) return json(409, { error: "You already sent a friend request to this user." });
     if (this.q("SELECT COUNT(*) AS n FROM friends WHERE owner = ?", me.id)[0].n >= MAX_FRIENDS) return json(400, { error: "The friends list is full." });
-    this.q("INSERT INTO friends(owner, friend) VALUES (?,?)", me.id, row.id);
-    this.pushFriends(me.id);
-    return json(200, { username: row.name });
+    if (this.q("SELECT COUNT(*) AS n FROM requests WHERE from_id = ?", me.id)[0].n >= MAX_REQUESTS) return json(400, { error: "Too many pending friend requests. Withdraw one first." });
+    let state = "requested";
+    if (this.q("SELECT 1 FROM requests WHERE from_id = ? AND to_id = ?", row.id, me.id).length) {
+      this.befriend(me.id, row.id);                                       // both asked: that is an acceptance
+      state = "friends";
+    } else {
+      this.q("INSERT INTO requests (from_id, to_id, created) VALUES (?,?,?)", me.id, row.id, Date.now());
+    }
+    this.pushSocial(me.id, row.id);
+    return json(200, { username: row.name, state });
+  }
+
+  befriend(a, b) {
+    this.q("DELETE FROM requests WHERE (from_id = ? AND to_id = ?) OR (from_id = ? AND to_id = ?)", a, b, b, a);
+    this.q("INSERT OR IGNORE INTO friends(owner, friend) VALUES (?,?)", a, b);
+    this.q("INSERT OR IGNORE INTO friends(owner, friend) VALUES (?,?)", b, a);
+  }
+
+  answerRequest(me, name, accept) {
+    const row = this.account_(name);
+    if (!row || !this.q("SELECT 1 FROM requests WHERE from_id = ? AND to_id = ?", row.id, me.id).length) return json(404);
+    if (accept) this.befriend(me.id, row.id);
+    else this.q("DELETE FROM requests WHERE from_id = ? AND to_id = ?", row.id, me.id);
+    this.pushSocial(me.id, row.id);
+    return json(204);
+  }
+
+  withdrawRequest(me, name) {
+    const row = this.account_(name);
+    const n = row ? this.q("DELETE FROM requests WHERE from_id = ? AND to_id = ? RETURNING 1", me.id, row.id).length : 0;
+    if (n) this.pushSocial(me.id, row.id);
+    return json(n ? 204 : 404);
   }
 
   favourite(me, name, value) {
-    const row = this.q("SELECT id FROM accounts WHERE key = ?", String(name).toLowerCase())[0];
+    const row = this.account_(name);
     const n = row ? this.q("UPDATE friends SET favourite = ? WHERE owner = ? AND friend = ? RETURNING 1", value ? 1 : 0, me.id, row.id).length : 0;
     if (n) this.pushFriends(me.id);
     return json(n ? 204 : 404);
   }
 
+  /** Ending a friendship ends it for both. */
   removeFriend(me, name) {
-    const row = this.q("SELECT id FROM accounts WHERE key = ?", String(name).toLowerCase())[0];
+    const row = this.account_(name);
     const n = row ? this.q("DELETE FROM friends WHERE owner = ? AND friend = ? RETURNING 1", me.id, row.id).length : 0;
-    if (n) this.pushFriends(me.id);
+    if (row) this.q("DELETE FROM friends WHERE owner = ? AND friend = ?", row.id, me.id);
+    if (n) this.pushSocial(me.id, row.id);
     return json(n ? 204 : 404);
+  }
+
+  requestsView(me) {
+    const names = (sql) => this.q(sql, me).map((r) => r.name);
+    return {
+      incoming: names("SELECT a.name AS name FROM requests r JOIN accounts a ON a.id = r.from_id WHERE r.to_id = ? ORDER BY r.created"),
+      outgoing: names("SELECT a.name AS name FROM requests r JOIN accounts a ON a.id = r.to_id WHERE r.from_id = ? ORDER BY r.created"),
+    };
+  }
+
+  pushRequests(me) {
+    const socks = this.live(me);
+    if (!socks.length) return;
+    const msg = JSON.stringify({ t: "requests", ...this.requestsView(me) });
+    for (const w of socks) this.send(w, msg);
+  }
+
+  /** After a request or a friendship changed: tell each side, at once, its own lists. */
+  pushSocial(...accounts) {
+    for (const a of new Set(accounts)) { this.pushFriends(a); this.pushRequests(a); }
   }
 
   // ── presence ─────────────────────────────────────────────────────────────────────────────────────
@@ -274,6 +345,7 @@ export class SocialHub extends DurableObject {
     this.c.peak_conn = Math.max(this.c.peak_conn, this.ctx.getWebSockets().length);
     this.dirty += 1;
     this.send(server, { t: "friends", friends: this.friendsView(me.id) });    // restored on every (re)connect
+    this.send(server, { t: "requests", ...this.requestsView(me.id) });
     this.broadcast(me.id);
     await this.ensureAlarm();
     return new Response(null, { status: 101, webSocket: client });

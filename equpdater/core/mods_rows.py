@@ -201,19 +201,6 @@ class ModsRows:
                 other_var.set(False)
         return True
 
-    def _set_ignore(self, mod_id: str, var):
-        """Saved at once: with no on/off boxes left, there is no Apply to
-        wait for."""
-        value = bool(var.get())
-        self._cfg = update_config(lambda c: c.setdefault("mods", {}).setdefault(
-            mod_id, {}).__setitem__("ignore_updates", value))
-        self._mod_pending_state.get(mod_id, {}).pop("ignore_updates", None)
-        if not self._mod_pending_state.get(mod_id, True):
-            self._mod_pending_state.pop(mod_id, None)
-        self._render_mod_rows()
-        self._refresh_mods_badge()
-        self._refresh_apply_btn_visibility()
-
     def _found_mods(self) -> list:
         """Mods here that EqUpdater does not manage."""
         client = self._game_path.get().strip()
@@ -375,8 +362,6 @@ class ModsRows:
         def _merge(c):
             mods = c.setdefault("mods", {})
             rec = new_mod_record(managed=False, enabled=False)
-            rec["ignore_updates"] = bool((mods.get(mod_id) or {}).get(
-                "ignore_updates", False))
             mods[mod_id] = rec
         self._cfg = update_config(_merge)
         self._mod_pending_state.pop(mod_id, None)

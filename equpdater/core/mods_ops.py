@@ -37,7 +37,7 @@ from .tweaks import *            # noqa: F401,F403  (constants and functions)
 from .errors import *            # noqa: F401,F403
 from .mods import *              # noqa: F401,F403
 from .addons import *            # noqa: F401,F403
-from . import tweaks as _tw, errors as _er, mods as _md, addons as _ad
+from . import tweaks as _tw, errors as _er, mods as _md, addons as _ad, fileops
 
 # names starting with an underscore are not carried by import *
 globals().update({k: v for m in (_tw, _er, _md, _ad)
@@ -290,8 +290,6 @@ class ModsOps:
                 installed_files=files,
                 content_hash=files_hash(client, files),
                 enabled=True))
-            rec["ignore_updates"] = bool(
-                (mods.get(mod_id) or {}).get("ignore_updates", False))
             rec.pop("released", None)
             mods[mod_id] = rec
         self._cfg = update_config(_merge)
@@ -457,7 +455,6 @@ class ModsOps:
             # ever "enabled" because the user (or the one-time default-mods
             # seed in _maybe_install_essential_mods) explicitly said so.
             enabled    = pending.get(mid, {}).get("enabled",        state.get("enabled", False))
-            ignore_upd = pending.get(mid, {}).get("ignore_updates", state.get("ignore_updates", False))
 
             # A targeted single-mod update/retry always means "install this
             # mod". Without this, retrying a failed install is a no-op: the
@@ -507,7 +504,7 @@ class ModsOps:
                         f"{branding.APP_NAME}, so it was left alone. Click "
                         f"\"not managed\" on its row to manage it.")
 
-            needs_version_lookup = needs_install or (enabled and is_installed and not ignore_upd)
+            needs_version_lookup = needs_install or (enabled and is_installed)
             latest_ver  = None
             mod_release = None
             if needs_version_lookup:
@@ -529,7 +526,7 @@ class ModsOps:
             # The old line here was `latest_ver != installed_ver`, which is
             # how V90 became V89.
             mod_state = dict(state)
-            mod_state.update({"enabled": enabled, "ignore_updates": ignore_upd})
+            mod_state.update({"enabled": enabled})
             decision = mod_plan(
                 mod, mod_state,
                 {"latest_version": latest_ver} if latest_ver else None,
@@ -564,7 +561,6 @@ class ModsOps:
                 if mid in pending:
                     mods_cfg.setdefault(mid, {}).update({
                         "enabled":        enabled,
-                        "ignore_updates": ignore_upd,
                     })
                 # A previously failed mod that the user leaves disabled on a
                 # later Apply counts as dismissed — clear the error so it
@@ -620,7 +616,6 @@ class ModsOps:
                         installed_files=written,
                         content_hash=files_hash(client_dir, written),
                         source_url=mod.get("repo_url"))
-                    mods_cfg[mid]["ignore_updates"] = ignore_upd
                     if mid == "dxvk":
                         set_dxvk_notice = True
                     log(f"  \u2713 {mod['name']} installed.")
@@ -637,7 +632,6 @@ class ModsOps:
                     # would then be offered for adoption seconds after the
                     # user asked for it to be removed.
                     mods_cfg[mid] = new_mod_record(managed=False, enabled=False)
-                    mods_cfg[mid]["ignore_updates"] = ignore_upd
                     log(f"  \u2713 {mod['name']} uninstalled.")
 
                 elif needs_update:
@@ -656,13 +650,13 @@ class ModsOps:
                         installed_files=written,
                         content_hash=files_hash(client_dir, written),
                         source_url=mod.get("repo_url"))
-                    mods_cfg[mid]["ignore_updates"] = ignore_upd
                     if mid == "dxvk":
                         set_dxvk_notice = True
                     log(f"  \u2713 {mod['name']} updated.")
 
             except Exception as e:
                 err = describe_install_error(e)
+                fileops.offer_elevation(self, e)
                 log(f"  \u2717 {mod['name']}: {err}")
                 kept = bool(on_disk) and not needs_uninstall and (
                     not touched or (stash is not None and
@@ -673,8 +667,7 @@ class ModsOps:
                     # failure noted beside it -- the mod still works, so this
                     # does not hold PLAY back.
                     rec = dict(state)
-                    rec.update(enabled=enabled, ignore_updates=ignore_upd,
-                               update_error=err)
+                    rec.update(enabled=enabled, update_error=err)
                     mods_cfg[mid] = rec
                     log(f"  Your previous {mod['name']} files were kept.")
                 elif on_disk:
@@ -688,7 +681,6 @@ class ModsOps:
                     keep_stash = True
                 else:
                     mods_cfg[mid] = new_mod_record(managed=False, enabled=False)
-                    mods_cfg[mid]["ignore_updates"] = ignore_upd
                     mods_cfg[mid]["error"] = err
             finally:
                 if stash is not None and not keep_stash:

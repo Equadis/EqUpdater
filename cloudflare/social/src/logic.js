@@ -6,6 +6,7 @@ export const ACTIVITIES = ["launcher", "in_game"];
 export const REALMS = ["nzoth", "yshaarj", "cthun"];
 export const MAX_BODY = 4096;
 export const MAX_FRIENDS = 200;
+export const MAX_REQUESTS = 50;                          // pending outgoing friend requests per account
 
 export async function sha256hex(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));

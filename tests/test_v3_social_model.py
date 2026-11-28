@@ -157,7 +157,7 @@ class TestRowsAndPresenceText(Tmp):
         self.assertEqual(lines["Jaina"], "In-game \u00b7 Y'Shaarj")
         self.assertEqual(lines["Arthas"], "In-game \u00b7 C'Thun")
         for who in ("Sylvanas", "Illidan", "Tyrande"):                    # launcher open, whatever the status
-            self.assertEqual(lines[who], "Launcher open")
+            self.assertEqual(lines[who], "Online")
         self.assertEqual(lines["Malfurion"], "Offline")
         dots = {r["name"]: r["dot"].lower() for r in svc.rows() if r["kind"] == "friend"}
         self.assertEqual((dots["Sylvanas"], dots["Illidan"], dots["Tyrande"], dots["Malfurion"]),
@@ -169,7 +169,7 @@ class TestRowsAndPresenceText(Tmp):
         svc, fr = self.serve(self.d, Thrall=dict(game="in_game"), Jaina=dict(launcher="online", realm="nzoth"))
         rows = {r["name"]: r for r in svc.rows() if r["kind"] == "friend"}
         self.assertEqual(rows["Thrall"]["statusLine"], "In-game")          # in game, realm not given: no separator
-        self.assertEqual(rows["Jaina"]["statusLine"], "Launcher open")     # a realm is only shown while in game
+        self.assertEqual(rows["Jaina"]["statusLine"], "Online")     # a realm is only shown while in game
         for r in rows.values():
             self.assertNotIn("\u00b7", r["statusLine"] if not r["realm"] else "")
             self.assertFalse(r["statusLine"].endswith(("\u00b7", " ")))

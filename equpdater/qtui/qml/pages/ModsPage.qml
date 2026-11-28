@@ -120,11 +120,6 @@ SkinPanel {
                                 text: model.statusText
                                 SkinToolTipArea { tip: model.actionTip }
                             }
-                            SkinCheckBox {
-                                text: app.t("Ignore updates")
-                                checked: model.ignore
-                                onToggled: mods.setIgnore(model.id, !model.ignore)
-                            }
                             SkinRowActions {
                                 primary: model.primary
                                 primaryDetail: model.actionTip

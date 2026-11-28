@@ -77,7 +77,6 @@ STRINGS = {
     "Every tweak goes back to its default value.": "Todos os ajustes voltam ao valor padrão.",
     "Everything up to date": "Tudo atualizado",
     "Everything up to date!": "Tudo atualizado!",
-    "Excluded from updates at your request.": "Excluído das atualizações a seu pedido.",
     "Expands the addon API with functions from later WoW versions.": "Expande a API de addons com funções de versões posteriores do WoW.",
     "FONT": "FONTE",
     "Feb": "fev.",
@@ -99,8 +98,6 @@ STRINGS = {
     "INSTALLED": "INSTALADOS",
     "Iceland": "Islândia",
     "Ignore speech.mpq": "Ignorar speech.mpq",
-    "Ignore updates": "Ignorar atualizações",
-    "Ignored": "Ignorado",
     "Ignores verification and updates for speech.mpq, allowing custom speech sounds.": "Ignora a verificação e as atualizações do speech.mpq, permitindo vozes personalizadas",
     "Increases the maximum supported texture resolution and improves memory allocation.":
         "Aumenta a resolução máxima de texturas suportada e melhora o uso da memória.",
@@ -374,7 +371,6 @@ STRINGS = {
     "up to date": "atualizado",
     "update": "atualizar",
     "update to {version}": "atualizar para {version}",
-    "updates ignored": "atualizações ignoradas",
     "{app} can install these client mods:\n\n{mods}\n\nThey are DLLs the game loads at start-up, downloaded from each mod's own release page. Nothing is installed unless you say yes.\n\nYou can change this later in Settings → Install essential mods, or pick mods one at a time on the MODS tab.\n\nInstall them now?":
         "O {app} pode instalar estes mods do cliente:\n\n{mods}\n\nSão DLLs que o jogo carrega ao iniciar, baixadas da página de versões de cada mod. Nada é instalado sem o seu sim.\n\nVocê pode mudar isso depois em Configurações → Instalar mods essenciais, ou escolher os mods um a um na aba MODS.\n\nInstalar agora?",
     "{app} downloads the game with aria2c, the same tool the official launcher uses.\n\nYou may be asked to allow aria2c through the firewall. You can safely reject the request, but download speeds may be slightly lower.\n\nThis message is shown only once.":
@@ -1007,7 +1003,6 @@ STRINGS = {
     "Unavailable": "Indisponível",
     "A username is 3 to 20 letters, numbers, dashes or underscores.": "Um nome de usuário tem de 3 a 20 letras, números, hifens ou sublinhados.",
     "In-game": "No jogo",
-    "Launcher open": "Launcher aberto",
     "No user has that name.": "Nenhum usuário tem esse nome.",
     "Sign in to add friends.": "Entre para adicionar amigos.",
     "Sign in to change your friends.": "Entre para alterar seus amigos.",

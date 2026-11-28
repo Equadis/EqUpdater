@@ -21,6 +21,7 @@ from urllib.parse import urlsplit
 from .. import (branding, gamepaths, gitlocal, i18n, lootgate, mpq, platforms,
                 diagnostics)
 from ..i18n import N_, tr
+from . import fileops
 from ..config import (APP_DATA_DIR, BACKUP_DIR, CONFIG_FILE, ensure_dir,
                       load_config, new_addon_record, new_mod_record,
                       update_config)
@@ -225,7 +226,8 @@ class MpqPageOps:
                     sha=sha, source=source, remote=remote,
                     installed_by=branding.APP_NAME))
             except Exception as e:
-                err = str(e)
+                err = fileops.describe(e) if isinstance(e, OSError) else str(e)
+                fileops.offer_elevation(self, e)
 
             def done():
                 if err:
@@ -262,7 +264,7 @@ class MpqPageOps:
                    file=filename)):
             return
         try:
-            os.remove(os.path.join(gamepaths.game_path(out, "Data"), filename))
+            fileops.remove(os.path.join(gamepaths.game_path(out, "Data"), filename))
         except FileNotFoundError:
             pass
         except OSError as e:
@@ -302,7 +304,8 @@ class MpqPageOps:
                 rec = mpq.linked_record(sha=local, source=source, remote=remote)
                 self._mpq_save_record(filename, rec)
             except Exception as e:
-                err = str(e)
+                err = fileops.describe(e) if isinstance(e, OSError) else str(e)
+                fileops.offer_elevation(self, e)
 
             def done():
                 if err:

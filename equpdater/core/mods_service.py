@@ -153,7 +153,6 @@ class ModsService:
             "actionText": (act or {}).get("text", ""),
             "actionMode": (act or {}).get("mode", ""),
             "actionTip": (act or {}).get("tip", ""),
-            "ignore": bool(state.get("ignore_updates", False)),
             "enabled": bool(pending.get("enabled", state.get("enabled", False))),
             "here": here, "managed": bool(state.get("managed")),
             "custom": bool(mod.get("custom")),
@@ -178,10 +177,6 @@ class ModsService:
     # -- clicks ---------------------------------------------------------------
     def toggle_section(self, title):
         self.open_sections[title] = not self.open_sections.get(title, True)
-        self.rebuild()
-
-    def set_ignore(self, mod_id, value):
-        self.host._set_ignore(mod_id, self.host._new_bool_var(bool(value)))
         self.rebuild()
 
     def install(self, mod_id):

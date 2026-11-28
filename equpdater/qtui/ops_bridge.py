@@ -127,7 +127,7 @@ _MOD_ROLES = ["key", "kind", "id", "section", "name", "essential", "description"
               "version", "installedGreen", "hasError", "problem",
               "problemSeverity", "modified", "primary", "offersReplace", "statusText",
               "actionText", "actionMode", "actionTip",
-              "ignore", "enabled", "here", "managed", "custom", "repoUrl",
+              "enabled", "here", "managed", "custom", "repoUrl",
               "busy", "title", "count", "open", "manageAll"]
 
 
@@ -174,10 +174,6 @@ class ModsBridge(QObject):
     @Slot(str)
     def toggleSection(self, title):
         self.service.toggle_section(title)
-
-    @Slot(str, bool)
-    def setIgnore(self, mod_id, value):
-        self.service.set_ignore(mod_id, value)
 
     @Slot(str)
     def install(self, mod_id):
@@ -1051,6 +1047,9 @@ def make_host(settings, dialogs_bridge: DialogBridge, app_bridge, dispatcher):
     gui = QCoreApplication.instance().thread()
 
     def events(name, **kw):
+        if name == "quit_requested":                       # the elevated copy has started: close this one
+            dispatcher.post(lambda: QCoreApplication.instance().quit())
+            return
         h = holder.get("handler")
         if not h:
             return

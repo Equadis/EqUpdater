@@ -2,24 +2,84 @@ import QtQuick
 import QtQuick.Controls.Basic as C
 import EqUi
 
-// A skinned popup of plain actions (the account menu, a friend's context menu).
+// A skinned popup of plain actions (the account menu, the status menu, a friend's context menu).
 // entries: [{id, label, checked?, enabled?, separator?, heading?, tone?, dot?}]  (dot: a colour, drawn before the label)
+//
+// Opened from a button it behaves as the one shared drop-down (like SkinSelect):
+//   toggleFrom(button): the button opens it, the same button closes it, a press anywhere else, Escape or a
+//   choice closes it, opening another menu or select closes this one, it opens downwards or upwards (more
+//   room), is never taller than the window allows, scrolls inside when the entries do not fit, and follows
+//   window resizes. The popup is a child of the button and closes on a press outside that button, so the
+//   press that starts a click on the button never closes the menu before the click toggles it: no timers.
+// A context menu (the friend menu) opens at the pointer with open() and sets x and y itself.
 C.Popup {
     id: root
     property var entries: []
+    property Item anchorItem: null           // set by toggleFrom
+    property real alignOffset: 0             // shift of the menu's left edge from the button's left edge
+    property bool alignRight: false          // line the right edges up instead (the account chip)
     signal chosen(string id)
     readonly property var spec: Style.theme.components["menu"]
+    readonly property bool openUp: anchorItem !== null && y < 0
     padding: spec.padding[0]
-    closePolicy: C.Popup.CloseOnEscape | C.Popup.CloseOnPressOutside
+    closePolicy: anchorItem ? (C.Popup.CloseOnEscape | C.Popup.CloseOnPressOutsideParent)
+                            : (C.Popup.CloseOnEscape | C.Popup.CloseOnPressOutside)
     modal: false
     focus: true
+    function toggleFrom(item) {
+        if (opened && anchorItem === item) { close(); return }
+        if (Style.openSelect && Style.openSelect !== root) Style.openSelect.close()
+        anchorItem = item
+        parent = item
+        place()
+        open()
+    }
+    // Side with more room, height that fits it, kept inside the window, in the button's coordinates.
+    function place() {
+        var ov = C.Overlay.overlay
+        if (!ov || !anchorItem) return
+        var top = anchorItem.mapToItem(ov, 0, 0).y
+        var margin = 8, gap = 4
+        var below = ov.height - (top + anchorItem.height) - gap - margin
+        var above = top - gap - margin
+        var natural = col.implicitHeight + topPadding + bottomPadding
+        var up = natural > below && above > below
+        var room = Math.max(60, up ? above : below)
+        height = Math.min(natural, room)
+        var w = Math.max(col.implicitWidth + leftPadding + rightPadding, 190)
+        width = w
+        var left = anchorItem.mapToItem(ov, 0, 0).x + (alignRight ? anchorItem.width - w : 0) + alignOffset
+        left = Math.max(6, Math.min(left, ov.width - w - 6))
+        x = left - anchorItem.mapToItem(ov, 0, 0).x
+        y = up ? -height - gap : anchorItem.height + gap
+    }
+    onOpened: Style.openSelect = root
+    onClosed: if (Style.openSelect === root) Style.openSelect = null
+    Connections {
+        target: C.Overlay.overlay
+        enabled: root.opened && root.anchorItem !== null
+        function onHeightChanged() { Qt.callLater(root.place) }
+        function onWidthChanged() { Qt.callLater(root.place) }
+    }
+    Timer { interval: 100; repeat: true; running: root.opened && root.anchorItem !== null; onTriggered: root.place() }
     background: Rectangle {
         color: Style.pick(root.spec.colors, "normal", "#222")
         border.color: Style.pick(root.spec.borderColors, "normal", "#444")
         border.width: root.spec.borderWidth
         radius: root.spec.radius
     }
-    contentItem: Column {
+    contentItem: Flickable {
+        id: scroller
+        clip: true
+        contentWidth: col.implicitWidth
+        contentHeight: col.implicitHeight
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
+        implicitWidth: col.implicitWidth
+        implicitHeight: col.implicitHeight
+        C.ScrollBar.vertical: SkinScrollBar {}
+        Column {
+        id: col
         spacing: 0
         Repeater {
             model: root.entries
@@ -59,9 +119,10 @@ C.Popup {
                     anchors.fill: parent
                     hoverEnabled: true
                     enabled: parent.actionable
-                    onClicked: { root.chosen(modelData.id); root.close() }
+                    onClicked: { var id = modelData.id; root.close(); root.chosen(id) }
                 }
             }
+        }
         }
     }
 }
