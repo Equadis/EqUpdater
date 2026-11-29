@@ -10,9 +10,8 @@ export const MAX_FRIENDS = 200;
 export const PRESETS = [
   "human_male", "human_female", "dwarf_male", "dwarf_female", "nightelf_male", "nightelf_female", "gnome_male", "gnome_female",
   "highelf_male", "highelf_female", "orc_male", "orc_female", "undead_male", "undead_female", "tauren_male", "tauren_female",
-  "troll_male", "troll_female", "goblin_male", "goblin_female", "alliance_flag", "horde_flag",
-  "inky", "thrall", "eye_of_nzoth", "varian",
-];                                                       // the 26 profile pictures to choose from (22 by faction, 4 more)
+  "troll_male", "troll_female", "goblin_male", "goblin_female", "alliance_flag", "horde_flag", "nzoth", "cthun", "yshaarj",
+];                                                       // the 25 profile pictures: five rows of five (see pages.js)
 export const RESERVED_NAMES = new Set(["admin", "administrator", "octobot", "octowow", "octo", "moderator", "mod", "support", "system",
   "staff", "gm", "root", "equpdater", "official", "help", "security", "null", "undefined"]);
 export const EMAIL_RE = /^[^\s@<>()\[\]\,;:"]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;

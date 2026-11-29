@@ -21,7 +21,7 @@ One account service on Cloudflare, shared by octobot and EqUpdater. It replaces 
 | Sessions | random 256-bit tokens, stored hashed, with expiry, revocation list and device names | "Manage active sessions" |
 | EqUpdater sign-in | system browser to octobot, authorization-code flow with PKCE, loopback redirect `127.0.0.1:<random port>`; the launcher stores only a revocable session token in the OS credential manager | no password in the launcher; no re-login on each start |
 | Email | transactional provider, API key held as a Worker secret | verification, password reset, new-address confirmation |
-| Avatars | square 256x256 WebP/PNG, re-encoded server-side, metadata stripped, original discarded; 22 presets are static files, not uploads | small, safe |
+| Avatars | square 256x256 WebP/PNG, re-encoded server-side, metadata stripped, original discarded; 25 presets are static files, not uploads | small, safe |
 | Privacy | e-mail never leaves the account service; public APIs return username and avatar id only | |
 | Unverified accounts | cannot send or receive requests or publish presence (enforced in the hub) | |
 

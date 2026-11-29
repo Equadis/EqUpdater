@@ -18,7 +18,7 @@ button,.btn{background:#3b82f6;color:#fff;border:0;border-radius:6px;padding:10p
 button.alt{background:#2a3340;color:#e8ecf1}button.danger{background:#b3261e}button:disabled{opacity:.5;cursor:default}
 a{color:#7db4ff}.msg{margin-top:12px;min-height:1.2em}.bad{color:#ff8a80}.ok{color:#7ee0a0}.dim{color:#9aa5b1;font-size:13px}
 .tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{margin:0;flex:1;background:#2a3340}.tabs button.on{background:#3b82f6}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}.grid button{background:#0f1419;border:2px solid #2a3340;padding:4px;margin:0;border-radius:50%;aspect-ratio:1}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:380px}.grid button{background:#0f1419;border:2px solid #2a3340;padding:4px;margin:0;border-radius:50%;aspect-ratio:1}
 .grid button.sel{border-color:#3b82f6}.grid img{width:100%;height:100%;border-radius:50%;display:block;object-fit:cover}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #2a3340}.row:first-child{border-top:0}
 #me{display:flex;align-items:center;gap:12px;margin-bottom:6px}#me img{width:56px;height:56px;border-radius:50%;background:#0f1419}
@@ -80,11 +80,14 @@ $('#f-forgot').onsubmit=async(e)=>{e.preventDefault();const r=await api('POST','
 
 export function accountPage() {
   const n = nonce();
-  const presets = Object.entries(FACTIONS).map(([f, races]) => `<h2>${f}</h2><div class="grid">` + races.flatMap((r) => ["male", "female"].map((g) =>
-    `<button data-p="${r}_${g}" title="${LABELS[r]} ${g === "male" ? "male" : "female"}"><img alt="${LABELS[r]} ${g}" src="/avatars/${r}_${g}.png"></button>`)).join("")
-    + (f === "Alliance" ? `<button data-p="alliance_flag" title="Alliance flag"><img alt="Alliance flag" src="/avatars/alliance_flag.png"></button>` : `<button data-p="horde_flag" title="Horde flag"><img alt="Horde flag" src="/avatars/horde_flag.png"></button>`) + `</div>`).join("");
-  const more = `<h2>More</h2><div class="grid">` + [["inky", "Inky"], ["thrall", "Thrall"], ["eye_of_nzoth", "Eye of N'Zoth"], ["varian", "King Varian Wrynn"]].map(([id, t]) =>
-    `<button data-p="${id}" title="${t}"><img alt="${t}" src="/avatars/${id}.png"></button>`).join("") + `</div>`;
+  // Five rows of five: Alliance men, Alliance women, Horde men, Horde women, then the two flags and the three realms.
+  const A = FACTIONS.Alliance, H = FACTIONS.Horde;
+  const rows = [A.map((r) => `${r}_male`), A.map((r) => `${r}_female`), H.map((r) => `${r}_male`), H.map((r) => `${r}_female`),
+    ["alliance_flag", "horde_flag", "nzoth", "cthun", "yshaarj"]];
+  const TITLES = { alliance_flag: "Alliance flag", horde_flag: "Horde flag", nzoth: "N'Zoth", cthun: "C'Thun", yshaarj: "Y'Shaarj" };
+  const title = (id) => TITLES[id] || `${LABELS[id.split("_")[0]]} ${id.endsWith("_male") ? "male" : "female"}`;
+  const presets = `<div class="grid">` + rows.flat().map((id) => `<button data-p="${id}" title="${title(id)}"><img alt="${title(id)}" src="/avatars/${id}.png"></button>`).join("") + `</div>`;
+  const more = "";
   const body = `${AUTH_FORMS}
 <div id="dash" hidden>
   <div class="card"><div id="me"><img id="me-img" alt=""><div><h1 id="me-name"></h1><div class="dim" id="me-mail"></div></div></div>
