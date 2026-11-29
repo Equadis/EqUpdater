@@ -152,7 +152,7 @@ export class SocialHub extends DurableObject {
     if (!me.verified && (path.startsWith("/v1/friends") || path.startsWith("/v1/requests"))) {
       return json(403, { error: "Verify your email address first. We sent you a link." });          // no friends or requests either
     }
-    if (method === "GET" && path === "/v1/ws" && request.headers.get("upgrade") === "websocket") return this.websocket(me);
+    if (method === "GET" && path === "/v1/ws" && request.headers.get("upgrade") === "websocket") return this.websocket(me, this.publicOrigin(request));
     if (method === "GET" && path === "/v1/me") return json(200, { username: me.name });
     if (method === "POST" && path === "/v1/logout") return this.logout(me);
     if (method === "POST" && path === "/v1/friends") return this.addFriend(me, body.username);
@@ -319,7 +319,14 @@ export class SocialHub extends DurableObject {
     }
   }
 
-  async websocket(me) {
+  selfPicture(id, origin) {
+    const a = this.q("SELECT avatar, avatar_ver, pid FROM accounts WHERE id = ?", id)[0];
+    if (!a) return {};
+    const ref = this.avatarRef(a);
+    return { avatar: ref, picture: this.pictureUrl(ref, origin) };
+  }
+
+  async websocket(me, origin) {
     if (this.ctx.getWebSockets().length >= this.cfg.conns) return json(503, { error: "The test service is full right now." });
     if (!this.limiter.hit("ws:" + me.id, this.cfg.wsPerAccount, 600000)) return json(429, { error: "Too many reconnections. Slow down." }, { "retry-after": "30" });
     this.count("ws_connects");
@@ -337,6 +344,7 @@ export class SocialHub extends DurableObject {
     this.dirty += 1;
     this.send(server, { t: "friends", friends: this.friendsView(me.id) });    // restored on every (re)connect
     this.send(server, { t: "requests", ...this.requestsView(me.id) });
+    this.send(server, { t: "me", avatar: "", picture: "", ...this.selfPicture(me.id, origin) });
     this.broadcast(me.id);
     await this.ensureAlarm();
     return new Response(null, { status: 101, webSocket: client });

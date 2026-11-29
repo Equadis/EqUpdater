@@ -218,6 +218,8 @@ def build(argv=None):
     social_service = SocialService(settings, friend_book, presence_service, account_service, realm_list, activity=activity)
     if hasattr(presence_provider, "on_requests"):
         presence_provider.on_requests = social_service.set_requests
+    if hasattr(presence_provider, "on_me"):
+        presence_provider.on_me = account_service.set_avatar
     social_bridge = SocialBridge(social_service, tasks)
     account_bridge = AccountBridge(account_service, social_service, tasks, dialog_bridge, dispatcher)
     if os.environ.get("EQU3_DEV_LOGIN") and not getattr(sys, "frozen", False):

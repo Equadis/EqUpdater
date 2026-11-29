@@ -330,6 +330,7 @@ export function installAccounts(Hub) {
     } else return json(415, { error: "Send a PNG picture or choose a preset." });
     const friends = this.q("SELECT owner FROM friends WHERE friend = ?", me.id).map((r) => r.owner);
     this.pushSocial(me.id, ...friends);                                  // the new picture reaches every friend's sidebar at once
+    this.pushSelf(me.id, this.publicOrigin(request));                    // ... and the account's own launcher
     const a = this.q("SELECT avatar, avatar_ver, pid FROM accounts WHERE id = ?", me.id)[0];
     return json(200, { avatar: this.avatarRef(a) });
   };
@@ -429,11 +430,25 @@ export function installAccounts(Hub) {
     return json(200, {});
   };
 
-  P.userinfo = function (me) {
+  /** The address of a picture reference, on this service's own origin. */
+  P.pictureUrl = function (ref, origin) {
+    if (ref.startsWith("preset:")) return `${origin}/avatars/${ref.slice(7)}.png`;
+    if (ref.startsWith("u:")) { const [pid, ver] = ref.slice(2).split("."); return `${origin}/v1/avatar/${pid}/${ver}`; }
+    return "";
+  };
+
+  P.userinfo = function (request, me) {
     const a = this.q("SELECT name, pid, verified, avatar, avatar_ver FROM accounts WHERE id = ?", me.id)[0];
-    const ref = this.avatarRef(a), origin = this.env.PUBLIC_ORIGIN || "";
-    const picture = ref.startsWith("preset:") ? `${origin}/avatars/${ref.slice(7)}.png` : ref.startsWith("u:") ? `${origin}/v1/avatar/${ref.slice(2).split(".")[0]}/${ref.slice(2).split(".")[1]}` : "";
-    return json(200, { sub: a.pid, preferred_username: a.name, email_verified: !!a.verified, avatar: ref, picture: origin ? picture : "" });
+    const ref = this.avatarRef(a);
+    return json(200, { sub: a.pid, preferred_username: a.name, email_verified: !!a.verified, avatar: ref, picture: this.pictureUrl(ref, this.publicOrigin(request)) });
+  };
+
+  /** Tell the account's own connections what its picture is now (the launcher's account button follows it at once). */
+  P.pushSelf = function (accountId, origin) {
+    const a = this.q("SELECT avatar, avatar_ver, pid FROM accounts WHERE id = ?", accountId)[0];
+    if (!a) return;
+    const ref = this.avatarRef(a), msg = JSON.stringify({ t: "me", avatar: ref, picture: this.pictureUrl(ref, origin) });
+    for (const w of this.live(accountId)) this.send(w, msg);
   };
 
   // ── routing ────────────────────────────────────────────────────────────────────────────────────────
@@ -464,7 +479,7 @@ export function installAccounts(Hub) {
     if (path === "/oauth/login" && method === "POST") return this.oauthLogin(request, body, ip, me);
     if (!me) return json(401, { error: "sign in again" });
     if (!this.csrfOk(request, me)) return json(403, { error: "no" });
-    if (path === "/oauth/userinfo" && method === "GET") return this.userinfo(me);
+    if (path === "/oauth/userinfo" && method === "GET") return this.userinfo(request, me);
     if (path === "/v1/auth/logout" && method === "POST") return this.authLogout(request, me);
     if (path === "/v1/auth/resend" && method === "POST") return this.authResend(request, me, ip);
     if (path === "/v1/account" && method === "GET") return this.accountView(me);

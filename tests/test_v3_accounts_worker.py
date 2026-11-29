@@ -581,6 +581,7 @@ class TestLauncherSignsInThroughOctoBot(Base):
                 me.svc = SocialService(me.settings, me.book, me.presence, me.account, R.RealmList(me.social_store), activity=None)
                 me.presence.before_poll = me.svc.refresh_activity
                 me.provider.on_requests = me.svc.set_requests
+                me.provider.on_me = me.account.set_avatar
                 me.changes = 0
                 me.presence.on_change = me._changed
                 me.provider.tap = me.messages.append
@@ -617,6 +618,10 @@ class TestLauncherSignsInThroughOctoBot(Base):
         self.assertTrue(ca.sees(b, "Online", 4))
         self.assertEqual(wb.go("PUT", "/v1/account/avatar", {"preset": "tauren_male"}).status, 200)       # changed on the website ...
         self.assertTrue(wait_for(lambda: ca.rows()[b]["avatarUrl"].endswith("/avatars/tauren_male.png"), 6))   # ... shown in the friend's sidebar
+        # the account's OWN button follows the picture too (the username dropdown), without signing in again
+        self.assertEqual(ca.account.avatar_url, "")
+        self.assertEqual(wa.go("PUT", "/v1/account/avatar", {"preset": "gnome_female"}).status, 200)
+        self.assertTrue(wait_for(lambda: ca.account.avatar_url == "http://127.0.0.1:%d/avatars/gnome_female.png" % PORT, 6), ca.account.avatar_url)
         # a session revoked on the website ends the launcher's link
         sessions = wb.go("GET", "/v1/account/sessions").j["sessions"]
         app = next(s for s in sessions if s["device"] == "EqUpdater")

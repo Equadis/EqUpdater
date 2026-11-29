@@ -379,6 +379,7 @@ class DevPresenceProvider(P.PresenceProvider):
         self.own = P.OwnStatus()
         self.sink = None                       # the PresenceService whose cache we fill
         self.on_friends = lambda entries: None
+        self.on_me = lambda picture: None       # the account's own picture address, pushed by the service
         self.avatars = {}                       # lower-case name -> avatar reference ("preset:orc_male", "u:<id>.<version>", "")
         self.needs_verification = False
         self.on_requests = lambda incoming, outgoing: None
@@ -461,6 +462,8 @@ class DevPresenceProvider(P.PresenceProvider):
             self.sink.cache.clear()
             self.sink.cache.update(fresh)
             self.sink.on_change()
+        elif t == "me":
+            self.on_me(str(msg.get("picture") or ""))
         elif t == "requests":
             def names(v):
                 return [str(n) for n in (v if isinstance(v, list) else []) if valid_name(str(n))]

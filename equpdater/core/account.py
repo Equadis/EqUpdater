@@ -365,6 +365,13 @@ class AccountService:
         except Exception:                                              # noqa: BLE001
             pass
 
+    def set_avatar(self, url: str) -> None:
+        """The service says the account's picture is now ``url`` ("" for none)."""
+        if self.profile and self.profile.avatar_url != url:
+            self.profile.avatar_url = url
+            self.settings.set("account_avatar_url", url)
+            self._changed()
+
     def _save(self):
         if self.tokens:
             self._store_set(self.tokens.dumps())
