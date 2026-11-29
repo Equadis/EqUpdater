@@ -83,13 +83,15 @@ export function accountPage() {
   const presets = Object.entries(FACTIONS).map(([f, races]) => `<h2>${f}</h2><div class="grid">` + races.flatMap((r) => ["male", "female"].map((g) =>
     `<button data-p="${r}_${g}" title="${LABELS[r]} ${g === "male" ? "male" : "female"}"><img alt="${LABELS[r]} ${g}" src="/avatars/${r}_${g}.png"></button>`)).join("")
     + (f === "Alliance" ? `<button data-p="alliance_flag" title="Alliance flag"><img alt="Alliance flag" src="/avatars/alliance_flag.png"></button>` : `<button data-p="horde_flag" title="Horde flag"><img alt="Horde flag" src="/avatars/horde_flag.png"></button>`) + `</div>`).join("");
+  const more = `<h2>More</h2><div class="grid">` + [["inky", "Inky"], ["thrall", "Thrall"], ["eye_of_nzoth", "Eye of N'Zoth"], ["varian", "King Varian Wrynn"]].map(([id, t]) =>
+    `<button data-p="${id}" title="${t}"><img alt="${t}" src="/avatars/${id}.png"></button>`).join("") + `</div>`;
   const body = `${AUTH_FORMS}
 <div id="dash" hidden>
   <div class="card"><div id="me"><img id="me-img" alt=""><div><h1 id="me-name"></h1><div class="dim" id="me-mail"></div></div></div>
     <div id="unv" class="bad" hidden>Your email address is not verified yet. Friends and presence are off until it is.
       <br><button id="resend" class="alt">Resend verification email</button><div class="msg" id="m-resend"></div></div>
     <button class="alt" id="signout">Sign out</button></div>
-  <h2>Profile picture</h2><div class="card">${presets}
+  <h2>Profile picture</h2><div class="card">${presets}${more}
     <p><button class="alt" id="upload-btn">Upload your own picture…</button><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
     <button class="alt" id="clear-pic">Remove picture</button></p><div class="msg" id="m-pic"></div></div>
   <h2>Username</h2><div class="card"><input type="text" id="u-new" maxlength="20"><button id="u-save">Change username</button><div class="msg" id="m-user"></div></div>

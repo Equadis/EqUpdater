@@ -474,11 +474,11 @@ class TestOAuthPkce(Base):
 
 
 class TestAvatars(Base):
-    def test_there_are_22_presets_and_each_can_be_chosen_and_is_served(self):
+    def test_there_are_26_presets_and_each_can_be_chosen_and_is_served(self):
         from tests.social_harness import ROOT
         pdir = os.path.join(ROOT, "cloudflare", "social", "public", "avatars")
         files = sorted(f[:-4] for f in os.listdir(pdir) if f.endswith(".png"))
-        self.assertEqual(len(files), 22)
+        self.assertEqual(len(files), 26)
         name, email, w = self.account()
         for preset in files:
             r = w.go("PUT", "/v1/account/avatar", {"preset": preset})
