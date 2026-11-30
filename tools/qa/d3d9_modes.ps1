@@ -2,7 +2,6 @@
 # and whether the ultrawide ones are there. Run it with the 32-bit PowerShell and the d3d9.dll to measure:
 #   C:\Windows\SysWOW64\WindowsPowerShell\v1.0\powershell.exe -File d3d9_modes.ps1 -dll C:\Windows\SysWOW64\d3d9.dll
 #   ... -dll D:\Game\d3d9.dll        (a DXVK build)
-#   ... -dll D:\Game\d3d9.dll        (a DXVK build)
 # Read only: it creates a Direct3D 9 object, asks, and exits. See docs/v3/ULTRAWIDE.md.
 param([string]$dll)
 Add-Type -TypeDefinition @"
