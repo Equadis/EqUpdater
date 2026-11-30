@@ -97,12 +97,21 @@ SkinPanel {
                                 kind: model.hasError ? "text.error" : "text.body"
                                 text: model.name
                                 modified: model.modified
-                                maxWidth: 230 - 18 - ver.implicitWidth
+                                maxWidth: 230 - 18 - ver.implicitWidth - inl.width
                                 nameColor: model.hasError ? Style.pick(Style.theme.components["text.error"].textColors, "normal", "#f66")
                                        : model.installedGreen ? Style.pick(Style.theme.components["text.ok"].textColors, "normal", "#6c6")
                                        : Style.pick(Style.theme.components["text.body"].textColors, "normal", "#fff")
                             }
                             SkinText { id: ver; kind: "text.dim"; text: " " + model.version }
+                            SkinInlineActions {                            // the update icon sits right after the name and version
+                                id: inl
+                                primary: model.primary
+                                primaryDetail: model.actionTip
+                                replaceVisible: model.offersReplace
+                                onPrimaryClicked: model.primary === "install" ? mods.install(model.id)
+                                                                               : mods.clickAction(model.id, model.actionMode)
+                                onReplace: mods.forceReplace(model.id)
+                            }
                         }
                         SkinText {
                             Layout.fillWidth: true
@@ -121,18 +130,13 @@ SkinPanel {
                                 SkinToolTipArea { tip: model.actionTip }
                             }
                             SkinRowActions {
-                                primary: model.primary
-                                primaryDetail: model.actionTip
-                                replaceVisible: model.offersReplace
+                                showPrimary: false
                                 folderEnabled: model.here
                                 linkEnabled: model.repoUrl !== ""
                                 uninstallEnabled: model.here
                                 releaseEnabled: model.custom || (model.here && model.managed)
                                 releaseTip: model.custom ? app.t("Remove from the list")
                                                          : app.t("Stop managing. Your files are kept.")
-                                onPrimaryClicked: model.primary === "install" ? mods.install(model.id)
-                                                                               : mods.clickAction(model.id, model.actionMode)
-                                onReplace: mods.forceReplace(model.id)
                                 onFolder: mods.openFolder(model.id)
                                 onLink: mods.openUrl(model.repoUrl)
                                 onUninstall: mods.uninstall(model.id)

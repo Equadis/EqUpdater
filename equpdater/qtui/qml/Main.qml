@@ -111,8 +111,7 @@ Window {
                 opacity: wh.hovered ? 1 : 0.7
             }
             HoverHandler { id: wh; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: win.openTroubleshooting() }
-            SkinToolTipArea { tip: app.t("Troubleshooting") }
+            TapHandler { onTapped: win.openTroubleshooting() }      // no tooltip: it sat on top of the button and got in the way of clicking
         }
         Item {
             id: gear
@@ -126,8 +125,7 @@ Window {
             SkinIcon { kind: "icon.settings"; size: 18; anchors.centerIn: parent
                        opacity: gh.hovered ? 1 : 0.7 }
             HoverHandler { id: gh; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: win.openSettings() }
-            SkinToolTipArea { tip: app.t("Settings") }
+            TapHandler { onTapped: win.openSettings() }             // no tooltip, for the same reason
         }
     }
 
