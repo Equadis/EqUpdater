@@ -58,7 +58,6 @@ STRINGS = {
     "Different source": "Другой источник",
     "Differs from source": "Отличается от источника",
     "Distance at which nameplates are visible. [0–41]": "Расстояние, на котором видны индикаторы здоровья. [0 – 41]",
-    "Downloaded archive is corrupted (possibly blocked by antivirus) – retry, or use Settings (⚙) → 'Exclude from Defender'": "Загруженный архив повреждён (возможно, заблокирован антивирусом) – повторите попытку или используйте Настройки (⚙) → «Исключить из Defender»",
     "Downloading addons…": "Загрузка аддонов…",
     "Downloading mods…": "Загрузка модов…",
     "Downloading the game": "Загрузка игры",
@@ -533,7 +532,6 @@ STRINGS = {
         'Адрес аддона не относится к разрешённому git-хостингу.',
     'The file from {host} is not a valid addon archive. Try again later.':
         'Файл с {host} не является корректным архивом аддона. Повторите попытку позже.',
-    "The files were blocked or removed while being written – usually antivirus. Open Settings (⚙) → 'Exclude from Defender', then retry.": "Файлы были заблокированы или удалены во время записи – обычно это антивирус. Откройте Настройки (⚙) → «Исключить из Defender» и повторите попытку.",
     'The installed copy was left as it was.':
         'Установленная копия осталась без изменений.',
     'The other {n} finished.':
@@ -1081,11 +1079,17 @@ STRINGS = {
     "Windows does not let EqUpdater change files in this folder without administrator rights. Restart EqUpdater as administrator, or move the game to a folder you own.": "Windows не позволяет EqUpdater менять файлы в этой папке без прав администратора. Перезапустите EqUpdater от имени администратора или перенесите игру в свою папку.",
     "Windows (Controlled Folder Access) blocked the change to {name}. Allow EqUpdater in Windows Security, or move the game to a folder it does not protect.": "Windows (контролируемый доступ к папкам) заблокировал изменение {name}. Разрешите EqUpdater в «Безопасности Windows» или перенесите игру в незащищённую папку.",
     "EqUpdater does not have permission to change {name}. Check the file's permissions.": "У EqUpdater нет разрешения изменять {name}. Проверьте права доступа к файлу.",
-    "{name} disappeared right after it was written, which is what antivirus software does when it quarantines a file. Add the game folder to your antivirus exclusions (Settings), then retry.": "{name} исчез сразу после записи — так поступает антивирус, помещая файл в карантин. Добавьте папку игры в исключения антивируса (Настройки) и повторите.",
     "{name} or its folder was not found. Check the game folder in Settings.": "{name} или его папка не найдены. Проверьте папку игры в настройках.",
     "The path to {name} is too long for Windows. Move the game folder closer to the drive root.": "Путь к {name} слишком длинный для Windows. Перенесите папку игры ближе к корню диска.",
     "There is not enough disk space to write {name}.": "Недостаточно места на диске для записи {name}.",
     "The file": "Файл",
     "The file could not be changed.": "Не удалось изменить файл.",
     "Windows does not let EqUpdater change files in the game folder without administrator rights.\n\nRestart EqUpdater as administrator now? Windows will ask you to confirm.": "Windows не позволяет EqUpdater менять файлы в папке игры без прав администратора.\n\nПерезапустить EqUpdater от имени администратора? Windows попросит подтверждение.",
+    "Windows Defender recorded a detection for these files and removed them. Open Settings (⚙) → 'Exclude from Defender', then retry.": "Windows Defender зафиксировал обнаружение в этих файлах и удалил их. Откройте Настройки (⚙) → «Исключить из Defender» и повторите.",
+    "The downloaded archive is damaged (the download was probably cut short). Retry.": "Скачанный архив повреждён (загрузка, вероятно, прервалась). Повторите.",
+    "Windows Defender recorded a detection for {name} and removed it. Add the game folder to your Defender exclusions (Settings), then retry.": "Windows Defender зафиксировал обнаружение в {name} и удалил файл. Добавьте папку игры в исключения Defender (Настройки) и повторите.",
+    "{name} disappeared right after it was written, and the cause is not known. Retry; if it keeps happening, security software or another program may be removing it.": "{name} исчез сразу после записи, причина неизвестна. Повторите; если повторится, файл может удалять антивирус или другая программа.",
+    "Defender exclusion not applied": "Исключение Defender не применено",
+    "Windows did not confirm the exclusion for {folder}: {why}\n\nAnother antivirus, Tamper Protection or a policy may control Defender here.": "Windows не подтвердил исключение для {folder}: {why}\n\nЗдесь Defender может управляться другим антивирусом, защитой от подделки или политикой.",
+    "Windows did not confirm the exclusion.": "Windows не подтвердил исключение.",
 }

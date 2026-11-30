@@ -664,9 +664,7 @@ def identify_installed_release(mod: dict, files: list, client_dir: str,
             and (src.get("dest") or asset["name"]).lower() == files[0].lower()):
         return digest[7:].lower() == local[files[0].lower()]
     import tempfile
-    staging = os.path.join(APP_DATA_DIR, "staging")
-    ensure_dir(staging)
-    scratch = tempfile.mkdtemp(prefix="identify-", dir=staging)
+    scratch = tempfile.mkdtemp(prefix="identify-", dir=staging_dir(client_dir))
     try:
         log(f"  Comparing {mod['name']} with its published files...")
         written = install_mod(dict(mod), scratch, release=rel)
@@ -687,9 +685,7 @@ def _stash_mod_files(client_dir: str, rels: list) -> str:
     """Copy a mod's files aside before they are replaced, so a download or
     install that fails part-way can put them back."""
     import tempfile
-    staging = os.path.join(APP_DATA_DIR, "staging")
-    ensure_dir(staging)
-    stash = tempfile.mkdtemp(prefix="replace-", dir=staging)
+    stash = tempfile.mkdtemp(prefix="replace-", dir=staging_dir(client_dir))
     for rel in rels:
         dest = os.path.join(stash, rel)
         os.makedirs(os.path.dirname(dest), exist_ok=True)
@@ -710,12 +706,28 @@ def _restore_mod_files(client_dir: str, stash: str, rels: list) -> bool:
         return False
 
 
-def _scratch_zip(mod_id: str) -> str:
-    """Where a downloaded archive is unpacked from: the app's own staging folder, never the game folder, which
-    is the one place an antivirus or Controlled Folder Access may refuse a stray file."""
-    staging = os.path.join(APP_DATA_DIR, "staging")
-    ensure_dir(staging)
-    return os.path.join(staging, f"_mod_tmp_{mod_id}.zip")
+STAGING_NAME = ".equpdater-staging"
+
+
+def staging_dir(client_dir: str) -> str:
+    """Where downloads are unpacked from and replaced files are kept aside while a mod installs: a hidden folder INSIDE
+    the game folder. The one Defender exclusion EqUpdater asks for is the game folder, so it covers every file this
+    program writes; a staging folder anywhere else would be scanned although the player did what was asked."""
+    folder = os.path.join(client_dir, STAGING_NAME)
+    ensure_dir(folder)
+    return folder
+
+
+def clean_staging(client_dir: str) -> None:
+    """Remove the staging folder once nothing is in it (it is only ever a place to work)."""
+    try:
+        os.rmdir(os.path.join(client_dir, STAGING_NAME))
+    except OSError:
+        pass
+
+
+def _scratch_zip(mod_id: str, client_dir: str) -> str:
+    return os.path.join(staging_dir(client_dir), f"_mod_tmp_{mod_id}.zip")
 
 
 def _write_whole(dest: str, data: bytes):
@@ -778,7 +790,7 @@ def install_mod(mod: dict, client_dir: str, release: dict | None = None) -> list
             log(f"  Installed {dest_rel}")
         else:
             import zipfile
-            tmp_path = _scratch_zip(mod["id"])
+            tmp_path = _scratch_zip(mod["id"], client_dir)
             try:
                 with open(tmp_path, "wb") as f:
                     f.write(data)
@@ -848,7 +860,7 @@ def install_mod(mod: dict, client_dir: str, release: dict | None = None) -> list
                     log(f"  Installed {dest_rel}")
         else:
             import zipfile
-            tmp_path = _scratch_zip(mod["id"])
+            tmp_path = _scratch_zip(mod["id"], client_dir)
             try:
                 with open(tmp_path, "wb") as f:
                     f.write(data)
@@ -931,7 +943,7 @@ def install_mod(mod: dict, client_dir: str, release: dict | None = None) -> list
                     log(f"  Installed {dest_rel}")
         else:
             import zipfile
-            tmp_path = _scratch_zip(mod["id"])
+            tmp_path = _scratch_zip(mod["id"], client_dir)
             try:
                 with open(tmp_path, "wb") as f:
                     f.write(data)

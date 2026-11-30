@@ -58,7 +58,6 @@ STRINGS = {
     "Different source": "Fuente distinta",
     "Differs from source": "Distinto de la fuente",
     "Distance at which nameplates are visible. [0–41]": "Distancia a la que se ven las placas de nombre. [0 – 41]",
-    "Downloaded archive is corrupted (possibly blocked by antivirus) – retry, or use Settings (⚙) → 'Exclude from Defender'": "El archivo descargado está dañado (quizá lo bloqueó el antivirus): vuelve a intentarlo o usa Configuración (⚙) → «Excluir de Defender»",
     "Downloading addons…": "Descargando addons…",
     "Downloading mods…": "Descargando mods…",
     "Downloading the game": "Descarga del juego",
@@ -533,7 +532,6 @@ STRINGS = {
         'La dirección del addon no está en un host git permitido.',
     'The file from {host} is not a valid addon archive. Try again later.':
         'El archivo de {host} no es un archivo de addon válido. Inténtalo más tarde.',
-    "The files were blocked or removed while being written – usually antivirus. Open Settings (⚙) → 'Exclude from Defender', then retry.": "Los archivos se bloquearon o eliminaron mientras se escribían, normalmente por el antivirus. Abre Ajustes (⚙) → «Excluir de Defender» y vuelve a intentarlo.",
     'The installed copy was left as it was.':
         'La copia instalada no se ha modificado.',
     'The other {n} finished.':
@@ -1081,11 +1079,17 @@ STRINGS = {
     "Windows does not let EqUpdater change files in this folder without administrator rights. Restart EqUpdater as administrator, or move the game to a folder you own.": "Windows no permite que EqUpdater cambie archivos en esta carpeta sin derechos de administrador. Reinicia EqUpdater como administrador o mueve el juego a una carpeta tuya.",
     "Windows (Controlled Folder Access) blocked the change to {name}. Allow EqUpdater in Windows Security, or move the game to a folder it does not protect.": "Windows (Acceso controlado a carpetas) bloqueó el cambio en {name}. Permite EqUpdater en Seguridad de Windows o mueve el juego a una carpeta no protegida.",
     "EqUpdater does not have permission to change {name}. Check the file's permissions.": "EqUpdater no tiene permiso para cambiar {name}. Revisa los permisos del archivo.",
-    "{name} disappeared right after it was written, which is what antivirus software does when it quarantines a file. Add the game folder to your antivirus exclusions (Settings), then retry.": "{name} desapareció justo después de escribirse, como hace un antivirus al poner un archivo en cuarentena. Añade la carpeta del juego a las exclusiones del antivirus (Ajustes) y reintenta.",
     "{name} or its folder was not found. Check the game folder in Settings.": "No se encontró {name} o su carpeta. Revisa la carpeta del juego en Ajustes.",
     "The path to {name} is too long for Windows. Move the game folder closer to the drive root.": "La ruta a {name} es demasiado larga para Windows. Mueve la carpeta del juego más cerca de la raíz de la unidad.",
     "There is not enough disk space to write {name}.": "No hay espacio suficiente en disco para escribir {name}.",
     "The file": "El archivo",
     "The file could not be changed.": "No se pudo cambiar el archivo.",
     "Windows does not let EqUpdater change files in the game folder without administrator rights.\n\nRestart EqUpdater as administrator now? Windows will ask you to confirm.": "Windows no permite que EqUpdater cambie archivos en la carpeta del juego sin derechos de administrador.\n\n¿Reiniciar EqUpdater como administrador ahora? Windows te pedirá confirmación.",
+    "Windows Defender recorded a detection for these files and removed them. Open Settings (⚙) → 'Exclude from Defender', then retry.": "Windows Defender registró una detección para estos archivos y los eliminó. Abre Ajustes (⚙) → 'Excluir de Defender' y reintenta.",
+    "The downloaded archive is damaged (the download was probably cut short). Retry.": "El archivo descargado está dañado (la descarga probablemente se cortó). Reintenta.",
+    "Windows Defender recorded a detection for {name} and removed it. Add the game folder to your Defender exclusions (Settings), then retry.": "Windows Defender registró una detección para {name} y lo eliminó. Añade la carpeta del juego a las exclusiones de Defender (Ajustes) y reintenta.",
+    "{name} disappeared right after it was written, and the cause is not known. Retry; if it keeps happening, security software or another program may be removing it.": "{name} desapareció justo después de escribirse y se desconoce la causa. Reintenta; si se repite, puede que un programa de seguridad u otro programa la esté eliminando.",
+    "Defender exclusion not applied": "Exclusión de Defender no aplicada",
+    "Windows did not confirm the exclusion for {folder}: {why}\n\nAnother antivirus, Tamper Protection or a policy may control Defender here.": "Windows no confirmó la exclusión de {folder}: {why}\n\nOtro antivirus, la Protección contra alteraciones o una directiva puede controlar Defender aquí.",
+    "Windows did not confirm the exclusion.": "Windows no confirmó la exclusión.",
 }

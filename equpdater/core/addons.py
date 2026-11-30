@@ -548,7 +548,7 @@ ADDON_FAILURES = {
     "source": N_("The addon's address is not on an allowed git host."),
     "no_space": N_("Not enough disk space to write the addon files."),
     "permission": N_("No permission to write to the AddOns folder."),
-    "antivirus": N_("The files were blocked or removed while being written – usually antivirus. Open Settings (⚙) → 'Exclude from Defender', then retry."),
+    "antivirus": N_("Windows Defender recorded a detection for these files and removed them. Open Settings (⚙) → 'Exclude from Defender', then retry."),
     "write": N_("Could not write the addon files ({error})."),
     "unknown": N_("Unexpected error ({error})."),
 }

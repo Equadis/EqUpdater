@@ -1827,6 +1827,18 @@ def _runner_logs(store: Store, attempt_id: str) -> list:
         return []
 
 
+def file_operations_report(client_dir: str) -> dict:
+    """Why file operations failed, in numbers (no player name: the caller redacts paths), and whether Defender excludes
+    the game folder right now, read from Defender's own log without administrator rights."""
+    try:
+        from .core import defender, fileops
+        return {"recent_failures": list(fileops.RECENT_FAILURES), "administrator": fileops.is_elevated(),
+                "controlled_folder_access": fileops.controlled_folder_access_on(),
+                "defender_exclusion_of_game_folder": defender.state(client_dir) if client_dir else "no game folder"}
+    except Exception as e:                                                # noqa: BLE001 - a report must never fail the export
+        return {"error": type(e).__name__}
+
+
 def plan_bundle(data: dict, scan: dict | None, store: Store,
                 session_lines=None) -> tuple:
     """(what will be included, what will not and why): the preview. No file is
@@ -1861,6 +1873,7 @@ def plan_bundle(data: dict, scan: dict | None, store: Store,
         include.append(("session-log.txt", "End of this session's EqUpdater log, filtered"))
     else:
         omitted.append(("session-log.txt", "not available"))
+    include.append(("file-operations.json", "Recent failed file operations (cause, error numbers) and Defender exclusion state"))
     omitted.append(("Errors/*.dmp", "memory dumps are never included"))
     omitted.append(("WTF, SavedVariables, chat logs, game files", "never included"))
     return include, omitted
@@ -1945,6 +1958,7 @@ def export_bundle(dest: str, data: dict, scan: dict | None, store: Store,
                     omitted.append((name, f"unreadable: {e}"))
             if session_lines:
                 add(zf, "session-log.txt", red.text("".join(session_lines[-500:])))
+            add(zf, "file-operations.json", red.text(json.dumps(file_operations_report(client), indent=2)))
             add(zf, "omitted.txt", red.text("\n".join(
                 f"{name}: {why}" for name, why in omitted) + "\n"))
         os.replace(tmp, dest)

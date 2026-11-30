@@ -64,7 +64,7 @@ def describe_install_error(e: Exception) -> str:
         from . import fileops
         return fileops.describe(e)
     if isinstance(e, zipfile.BadZipFile):
-        return N_("Downloaded archive is corrupted (possibly blocked by antivirus) – retry, or use Settings (⚙) → 'Exclude from Defender'")
+        return N_("The downloaded archive is damaged (the download was probably cut short). Retry.")
     return str(e)
 
 
