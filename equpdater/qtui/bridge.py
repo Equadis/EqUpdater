@@ -876,6 +876,20 @@ class AppBridge(QObject):
         return f"{min(done + 1, total)} / {total}  {label}" if total else ""
     update_all_hook = None                  # set by the shell: runs the lifted _update_all
     update_all_state = lambda self: (False, False)   # (running, can start)
+    update_all_failed_hook = None           # set by the shell: did the last run leave anything failed?
+    _update_all_failed = False
+    _update_all_was_running = False
+
+    @Property(bool, notify=busyChanged)
+    def updateAllFailed(self):
+        """True after a run that left an error, until the next run starts (the footer says so in a tooltip)."""
+        running = bool(self.update_all_state()[0])
+        if running:
+            self._update_all_failed = False
+        elif self._update_all_was_running and self.update_all_failed_hook:
+            self._update_all_failed = bool(self.update_all_failed_hook())
+        self._update_all_was_running = running
+        return self._update_all_failed
 
     @Property(int, notify=countsChanged)
     def updateAllCount(self):
@@ -887,6 +901,8 @@ class AppBridge(QObject):
 
     @Slot()
     def updateAll(self):
+        if self.update_all_state()[0]:
+            return                              # one update at a time: a second click while it runs does nothing
         if self.update_all_hook:
             self.update_all_hook()
             self.busyChanged.emit()

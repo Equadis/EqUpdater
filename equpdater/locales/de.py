@@ -1092,4 +1092,5 @@ STRINGS = {
     "Defender exclusion not applied": "Defender-Ausnahme nicht angewendet",
     "Windows did not confirm the exclusion for {folder}: {why}\n\nAnother antivirus, Tamper Protection or a policy may control Defender here.": "Windows hat die Ausnahme für {folder} nicht bestätigt: {why}\n\nEin anderes Antivirenprogramm, der Manipulationsschutz oder eine Richtlinie steuert Defender hier möglicherweise.",
     "Windows did not confirm the exclusion.": "Windows hat die Ausnahme nicht bestätigt.",
+    "The last update did not finish. See the log.": "Das letzte Update wurde nicht abgeschlossen. Siehe Protokoll.",
 }

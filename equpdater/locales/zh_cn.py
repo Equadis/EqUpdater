@@ -1093,4 +1093,5 @@ STRINGS = {
     "Defender exclusion not applied": "未应用 Defender 排除项",
     "Windows did not confirm the exclusion for {folder}: {why}\n\nAnother antivirus, Tamper Protection or a policy may control Defender here.": "Windows 未确认对 {folder} 的排除：{why}\n\n此处的 Defender 可能受其他杀毒软件、篡改防护或策略控制。",
     "Windows did not confirm the exclusion.": "Windows 未确认该排除项。",
+    "The last update did not finish. See the log.": "上次更新未完成。请查看日志。",
 }

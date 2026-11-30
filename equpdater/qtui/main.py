@@ -279,6 +279,12 @@ def build(argv=None):
             app_bridge.setStatus(kw["text"], True)
     app_bridge.update_all_hook = lambda: host._update_all()
     app_bridge.update_all_state = lambda: (host._update_all_running, True)
+
+    def update_all_failed():
+        from ..config import load_config
+        return bool(getattr(host, "_addon_errors", None)) or any(
+            isinstance(r, dict) and r.get("error") for r in (load_config().get("mods") or {}).values())
+    app_bridge.update_all_failed_hook = update_all_failed
     holder["handler"] = on_event
     if os.environ.get("EQU3_FAKE_ADDONS"):
         from .testing import fake_addon_status

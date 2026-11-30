@@ -292,5 +292,12 @@
   "pt_br": "O Windows não confirmou a exclusão.",
   "ru": "Windows не подтвердил исключение.",
   "zh_cn": "Windows 未确认该排除项。"
+ },
+ "The last update did not finish. See the log.": {
+  "de": "Das letzte Update wurde nicht abgeschlossen. Siehe Protokoll.",
+  "es": "La última actualización no terminó. Consulta el registro.",
+  "pt_br": "A última atualização não terminou. Veja o registro.",
+  "ru": "Последнее обновление не завершилось. Смотрите журнал.",
+  "zh_cn": "上次更新未完成。请查看日志。"
  }
 }
