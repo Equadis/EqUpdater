@@ -627,9 +627,11 @@ def addon_failure(e: BaseException, url: str | None = None) -> tuple:
             return out("no_space")
         cause = fileops.classify(first, getattr(first, "path", "") or getattr(first, "filename", "") or "")
         if cause == fileops.ANTIVIRUS:
-            return out("antivirus")
+            return out("antivirus")                                    # only with Defender's own detection record
+        if cause in (fileops.PERMISSIONS, fileops.READ_ONLY, fileops.NEEDS_ADMIN, fileops.PROTECTED):
+            return out("permission")
         if cause != fileops.OTHER:
-            return out("write", error=fileops.describe(first))        # the real cause, in words
+            return out("write", error=fileops.describe(first))        # in use, vanished, missing, too long, ...: the real cause
         return out("write", error=first.strerror or text)
     if any(isinstance(x, (ValueError, KeyError, IndexError, TypeError))
            for x in chain[1:]) and len(chain) > 1:

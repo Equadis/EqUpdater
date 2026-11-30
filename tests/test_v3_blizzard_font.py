@@ -28,7 +28,10 @@ class TestOpenSansFiles(unittest.TestCase):
             self.assertIn("Open Sans", json.load(f)["license"])
 
     def test_the_files_are_static_open_sans_regular_and_bold(self):
-        from fontTools.ttLib import TTFont
+        try:
+            from fontTools.ttLib import TTFont
+        except ImportError:
+            self.skipTest("fontTools is not installed")
         for name, weight in (("Regular", 400), ("Bold", 700)):
             f = TTFont(os.path.join(SKINS, "battle-net", "fonts", f"OpenSans-{name}.ttf"))
             self.assertEqual(f["name"].getDebugName(1), "Open Sans")

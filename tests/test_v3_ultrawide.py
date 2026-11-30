@@ -92,11 +92,12 @@ class TestDxvkConfIsMergedNotReplaced(unittest.TestCase):
         with open(path, "w", encoding="utf-8") as f:
             f.write("d3d9.maxFrameLatency = 3\n")
         from unittest import mock
-        with mock.patch.object(displays, "query", return_value=self.DESK):
-            mods._write_dxvk_conf(d)
+        live_displays, live_mods = sys.modules["equpdater.core.displays"], sys.modules["equpdater.core.mods"]
+        with mock.patch.object(live_displays, "query", return_value=self.DESK):
+            live_mods._write_dxvk_conf(d)
             first = open(path, encoding="utf-8").read()
             mtime = os.path.getmtime(path)
-            mods._write_dxvk_conf(d)
+            live_mods._write_dxvk_conf(d)
         self.assertIn("d3d9.maxFrameLatency = 3", first)
         self.assertIn("d3d9.enumerateByDisplays = False", first)
         self.assertEqual(open(path, encoding="utf-8").read(), first)

@@ -30,12 +30,12 @@ PRESENT, REMOVED, UNKNOWN, NEVER = "present", "removed", "unknown", "never"
 
 
 def _norm(p: str) -> str:
-    return os.path.normcase(os.path.normpath(p)).rstrip("\\/")
+    return str(p).replace("\\", "/").rstrip("/").lower()
 
 
 def _covers(excluded: str, path: str) -> bool:
     e, p = _norm(excluded), _norm(path)
-    return p == e or p.startswith(e + os.sep)
+    return p == e or p.startswith(e + "/")
 
 
 def parse_events(messages: list, path: str) -> str:

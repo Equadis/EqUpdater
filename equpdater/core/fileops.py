@@ -44,6 +44,7 @@ from ..i18n import N_, tr
 LOCKED, READ_ONLY, NEEDS_ADMIN, PROTECTED, PERMISSIONS = "locked", "read_only", "needs_admin", "protected", "permissions"
 ANTIVIRUS, MISSING, TOO_LONG, NO_SPACE, OTHER = "antivirus", "missing", "too_long", "no_space", "other"
 VANISHED = "vanished"
+_CAUSES = frozenset((LOCKED, READ_ONLY, NEEDS_ADMIN, PROTECTED, PERMISSIONS, ANTIVIRUS, MISSING, TOO_LONG, NO_SPACE, OTHER, VANISHED))
 
 #: attribution to antivirus is only honest for a file we wrote a moment ago that is now gone
 JUST_WRITTEN_SUFFIXES = (".equpdater-new", ".part")
@@ -103,6 +104,11 @@ def _wrap(cause: str, path: str, original: BaseException) -> FileOpError:
     cls = (FilePermissionError if isinstance(original, PermissionError)
            else FileMissingError if isinstance(original, FileNotFoundError) else FileOpError)
     return cls(cause, path, original)
+
+
+def is_fileop_error(e) -> bool:
+    """A FileOpError, recognised by what it carries (it survives a module reload, which makes a second class of the same name)."""
+    return isinstance(e, FileOpError) or (isinstance(e, OSError) and getattr(e, "cause", None) in _CAUSES and hasattr(e, "path"))
 
 
 def is_elevated() -> bool:
@@ -225,7 +231,7 @@ def controlled_folder_access_on() -> bool:
 def classify(e: BaseException, path: str = "") -> str:
     """The cause of a failed file operation. Asks the file system (read-only flag, folder writable, Controlled
     Folder Access) only when the error alone is not enough."""
-    if isinstance(e, FileOpError):
+    if is_fileop_error(e):
         return e.cause
     code, win = getattr(e, "errno", None), _winerror(e)
     if code == errno.ENOSPC or win == 112:
@@ -271,7 +277,7 @@ def describe(e: BaseException, path: str = "") -> str:
     problem)."""
     if not isinstance(e, OSError):
         return str(e)
-    if isinstance(e, FileOpError):
+    if is_fileop_error(e):
         return str(e)
     cause = classify(e, path or getattr(e, "path", "") or getattr(e, "filename", "") or "")
     return describe_cause(cause, path or getattr(e, "filename", "") or "", e)
@@ -279,7 +285,7 @@ def describe(e: BaseException, path: str = "") -> str:
 
 def needs_elevation(e: BaseException) -> bool:
     """True when running EqUpdater as administrator is what would fix this failure."""
-    return isinstance(e, FileOpError) and e.cause == NEEDS_ADMIN
+    return is_fileop_error(e) and e.cause == NEEDS_ADMIN
 
 
 def clear_readonly(path: str) -> bool:

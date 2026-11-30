@@ -167,14 +167,15 @@ class TestClassification(unittest.TestCase):
         shutil.copy(os.path.join(os.environ["WINDIR"], "System32", "d3d9.dll"), dll)
         keep = ctypes.WinDLL(dll)                                              # what WoW.exe does at start-up
         self.assertEqual(fileops.in_use_error(dll), 32)
-        with self.assertRaises(fileops.FileOpError) as ctx:
-            mods._write_whole(dll, b"new bytes")                               # the last step of every single-file mod install
-        self.assertEqual(ctx.exception.cause, fileops.LOCKED)
+        live = sys.modules["equpdater.core.mods"]
+        with self.assertRaises(OSError) as ctx:
+            live._write_whole(dll, b"new bytes")                               # the last step of every single-file mod install
+        self.assertEqual(ctx.exception.cause, "locked")
         text = describe_install_error(ctx.exception)
         self.assertIn("in use", text)
         self.assertNotIn("antivirus", text.lower())
         self.assertIn("d3d9.dll", text)
-        d = fileops.RECENT_FAILURES[-1]
+        d = sys.modules["equpdater.core.fileops"].RECENT_FAILURES[-1]
         self.assertEqual((d["cause"], d["winerror"], d["in_use_probe"]), ("locked", 5, 32))   # the numbers behind the sentence
         del keep
 
@@ -215,12 +216,13 @@ class TestClassification(unittest.TestCase):
 
 class TestDiagnostics(unittest.TestCase):
     def test_a_failure_leaves_numbers_in_the_log_and_the_support_report(self):
-        fileops.RECENT_FAILURES.clear()
-        e = fileops.FileOpError(fileops.LOCKED, os.path.join("C:/Users/Someone/Game", "d3d9.dll"), PermissionError(errno.EACCES, "denied"))
+        live = sys.modules["equpdater.core.fileops"]            # another test module may have reloaded it: use the one in use
+        live.RECENT_FAILURES.clear()
+        e = live.FileOpError(live.LOCKED, os.path.join("C:/Users/Someone/Game", "d3d9.dll"), PermissionError(errno.EACCES, "denied"))
         e.probes = {"in_use_probe": 32}
-        fileops.remember(e)
-        self.assertEqual(len(fileops.RECENT_FAILURES), 1)
-        d = fileops.RECENT_FAILURES[0]
+        live.remember(e)
+        self.assertEqual(len(live.RECENT_FAILURES), 1)
+        d = live.RECENT_FAILURES[0]
         self.assertEqual((d["cause"], d["file"], d["errno"]), ("locked", "d3d9.dll", errno.EACCES))
         from equpdater import diagnostics
         report = diagnostics.file_operations_report("")
