@@ -1,6 +1,6 @@
 # EqUpdater 3 beta on Linux
 
-**Status: the Linux build is written and its non-Linux parts are tested; it has not been built or run on Linux.** The environment this work was done in is Windows 10 with no Linux, no WSL distribution and no Docker. Everything below says which it is: *tested here*, *tested here only in simulation*, or *not tested*.
+**Status: the AppImage was built on Ubuntu 22.04 in CI on 2026-12-02 (160 MB; its packaged self-test loads every page and every skin with no QML errors); not yet run on a real desktop, and the game through Wine, UMU or Proton is untested.** The first build attempt failed on dangling links left after pruning Qt libraries; fixed in the same change. The environment this work was done in is Windows 10 with no Linux, no WSL distribution and no Docker. Everything below says which it is: *tested here*, *tested here only in simulation*, or *not tested*.
 
 ## What was done
 * `tools/build_appimage_v3.py` builds `dist/EqUpdater3-v<version>-Linux-x86_64.AppImage`: the folder build from `tools/build_v3.py` (PyInstaller, pruned), an AppDir (`AppRun`, desktop entry, icon) and the pinned, checksum-verified `appimagetool` shared with the 2.x build. **No `aria2c`** (3.0 does not download the game).

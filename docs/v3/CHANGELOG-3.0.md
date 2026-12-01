@@ -23,7 +23,7 @@
 ## Removed or different
 * **No base-client download or repair** (the aria2/torrent downloader is gone). Bring your own client.
 * No in-app update notice yet; install the new installer.
-* Linux AppImage not built yet.
+* Linux AppImage: built and self-tested in CI (headless); not yet tried on a real desktop or with Wine, UMU or Proton.
 * Memory use is higher (graphics device): see `KNOWN_ISSUES.md`.
 
 ## Unchanged on purpose

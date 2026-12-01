@@ -58,7 +58,7 @@ See `BETA.md`. Please include the support ZIP (the wrench beside Settings > Trou
 
 ## Added in beta prep (see `QA_REPORT.md` for what was and was not verified)
 * The OctoBot snapshot endpoint is not deployed; the footer chip uses the static feed, which is often hours old, and says so.
-* The Linux AppImage has never been built or run. Starting the game through Wine, UMU or Proton is untested.
+* The Linux AppImage is built and self-tested headless in CI, but has not been run on a real desktop. Starting the game through Wine, UMU or Proton is untested.
 * The installer is unsigned (SmartScreen may warn).
 * **Friz Quadrata and Object Sans are not bundled** (2026-11-28): Settings > Font offers them as "(download)"; a click fetches them from font.download into the app-data fonts folder. Their licences are the foundries' own (Object Sans: free trial, personal use only). The download has been tested against a fake network only; **the real font.download addresses have not been contacted**, and a site that blocks automated clients (a bot check) would make the download fail with a message.
 * At the smallest window (860 px) the friends list is 210 px wide and long status lines are cut with an ellipsis.
