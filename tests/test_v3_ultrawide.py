@@ -1,8 +1,10 @@
-"""Ultrawide resolutions: nothing EqUpdater writes may take them away, and the one case where the DXVK version changes what the
-game is offered (several monitors, the main one the widest) is detected and handled without ever hardcoding a resolution.
+"""Which monitor's resolutions the game is offered, and what EqUpdater does about it before every launch.
 
-The measured facts behind this (real 32-bit DXVK 3.1.1, 3.2 and Windows' own Direct3D 9 on a 3440x1440 + 1920x1080 +
-1080x1920 desk) are in docs/v3/ULTRAWIDE.md; tools/qa/d3d9_modes.ps1 repeats the measurement on any PC."""
+The WoW 1.12 client lists the modes of display device number 0 (EnumDisplayDevices). With several monitors that is not
+necessarily the main one, so a 3440x1440 main monitor beside a 1920x1080 numbered first gets nothing above 1920x1080.
+VanillaMultiMonitorFix answers that call with the monitor named in VMMFix_preferred_monitor.txt. EqUpdater checks that file
+(and whether the mod is there) before the game starts, writes it only when it is missing, unreadable or names a display that
+is not attached, and never touches a valid choice. docs/v3/ULTRAWIDE.md has the measurements."""
 
 import os
 import shutil
@@ -10,98 +12,203 @@ import sys
 import tempfile
 import unittest
 
-from equpdater.core import displays, mods, tweaks
+from equpdater.core import display_compat as DC
+from equpdater.core import mods, tweaks
 
 WIN = sys.platform == "win32"
 
 
-def mon(w, h, primary=False, widest=None):
-    return {"name": "\\\\.\\DISPLAY%d" % (w % 7), "primary": primary, "width": w, "height": h, "widest": widest or w,
-            "widest_resolution": "%dx%d" % (widest or w, h), "modes": 100, "resolutions": 20}
+def dev(index, w, h, widest=None, primary=False, attached=True, gpu="GPU A"):
+    return {"index": index, "name": "\\\\.\\DISPLAY%d" % (index + 2), "gpu": gpu, "attached": attached, "primary": primary,
+            "width": w if attached else 0, "height": h if attached else 0, "widest": (widest or w) if attached else 0}
 
 
-class TestWhichDesksNeedOneAdapter(unittest.TestCase):
-    """16:9, 21:9 and 32:9, alone and together."""
+# the desk this was found on: Windows numbers the 1080p first, the 3440x1440 main monitor second
+DESK = [dev(0, 1920, 1080), dev(1, 3440, 1440, primary=True), dev(2, 1080, 1920, widest=1920), dev(3, 0, 0, attached=False)]
 
-    def test_a_single_monitor_of_any_shape_needs_nothing(self):
-        for w, h in ((1920, 1080), (2560, 1440), (2560, 1080), (3440, 1440), (5120, 1440), (3840, 1080)):
-            self.assertFalse(displays.single_adapter_helps([mon(w, h, True)]), (w, h))
 
-    def test_the_main_monitor_wider_than_the_others_does(self):
-        self.assertTrue(displays.single_adapter_helps([mon(3440, 1440, True), mon(1920, 1080)]))                  # 21:9 + 16:9
-        self.assertTrue(displays.single_adapter_helps([mon(5120, 1440, True), mon(1920, 1080), mon(1080, 1920, widest=1920)]))   # 32:9 + two
-        self.assertTrue(displays.single_adapter_helps([mon(5120, 1440, True), mon(3440, 1440)]))                  # 32:9 + 21:9
+class Folder(unittest.TestCase):
+    def setUp(self):
+        self.d = tempfile.mkdtemp(prefix="equ-dc-")
+        self.addCleanup(shutil.rmtree, self.d, True)
 
-    def test_equal_or_smaller_main_monitors_and_unknowns_do_not(self):
-        self.assertFalse(displays.single_adapter_helps([mon(3440, 1440, True), mon(3440, 1440)]))
-        self.assertFalse(displays.single_adapter_helps([mon(1920, 1080, True), mon(3440, 1440)]))                  # the other one is wider
-        self.assertFalse(displays.single_adapter_helps([mon(3440, 1440), mon(1920, 1080)]))                       # no primary known
-        self.assertFalse(displays.single_adapter_helps([]))
-        self.assertFalse(displays.single_adapter_helps([mon(3440, 1440, True), dict(mon(1920, 1080), widest=0)])) # an unreadable one
+    def mod(self, installed=True, listed=True, preferred=None):
+        if installed:
+            open(os.path.join(self.d, DC.MOD_DLL), "wb").write(b"MZ")
+        with open(os.path.join(self.d, "dlls.txt"), "w") as f:
+            f.write("ClassicAPI.dll\n" + (DC.MOD_DLL + "\n" if listed else ""))
+        if preferred is not None:
+            with open(os.path.join(self.d, DC.PREFERRED_FILE), "w") as f:
+                f.write(preferred)
 
-    def test_the_label_is_a_name_never_a_choice(self):
-        self.assertEqual([displays.aspect_name(*r) for r in ((1920, 1080), (2560, 1080), (3440, 1440), (5120, 1440), (1680, 1050), (1024, 768))],
-                         ["16:9", "21:9", "21:9", "32:9", "16:10", "4:3"])
+    def pref(self):
+        p = os.path.join(self.d, DC.PREFERRED_FILE)
+        return open(p).read() if os.path.exists(p) else None
 
-    @unittest.skipUnless(WIN, "asks Windows for this PC's displays")
-    def test_the_real_displays_are_read_with_their_own_mode_lists(self):
-        found = displays.query()
-        self.assertTrue(found)
-        self.assertEqual(sum(1 for d in found if d["primary"]), 1)
-        for d in found:
-            self.assertGreater(d["modes"], 0)
-            self.assertGreaterEqual(d["resolutions"], 1)
-            self.assertGreaterEqual(d["widest"], d["width"] if d["width"] <= d["widest"] else 0)               # the current mode is on its own list
+
+class TestEveryKindOfDesk(Folder):
+    """16:9, 21:9 and 32:9, alone and together, with and without the mod."""
+
+    def test_a_single_monitor_of_any_shape_needs_nothing_and_nothing_is_written(self):
+        for w, h in ((1920, 1080), (2560, 1440), (2560, 1080), (3440, 1440), (5120, 1440)):
+            self.mod(installed=True, preferred=None)
+            self.assertEqual(DC.analyse(self.d, [dev(0, w, h, primary=True)])["verdict"], "single", (w, h))
+            self.assertEqual(DC.ensure(self.d, [dev(0, w, h, primary=True)]), [])
+            self.assertIsNone(self.pref(), (w, h))                                       # not even created
+
+    def test_the_main_monitor_numbered_first_needs_nothing(self):
+        desk = [dev(0, 3440, 1440, primary=True), dev(1, 1920, 1080)]
+        self.mod(installed=False)
+        self.assertEqual(DC.analyse(self.d, desk)["verdict"], "ok")
+        self.assertFalse(DC.analyse(self.d, desk)["affected"])
+        self.assertEqual(DC.ensure(self.d, desk), [])
+
+    def test_the_affected_desk_with_a_correct_setting_is_left_alone(self):
+        self.mod(preferred="1")
+        a = DC.analyse(self.d, DESK)
+        self.assertEqual((a["verdict"], a["game_asks"], a["game_gets_widest"]), ("ok", "\\\\.\\DISPLAY3", 3440))
+        self.assertEqual(DC.ensure(self.d, DESK), [])
+        self.assertEqual(self.pref(), "1")
+
+    def test_a_32_9_main_monitor_beside_21_9_and_16_9(self):
+        desk = [dev(0, 1920, 1080), dev(1, 3440, 1440), dev(2, 5120, 1440, primary=True)]
+        self.mod(preferred="x")
+        notes = DC.ensure(self.d, desk)
+        self.assertEqual(self.pref(), "2")                                               # the 5120x1440 main display
+        self.assertEqual(len(notes), 1)
+        self.assertIn("5120x1440", notes[0])
+
+    def test_without_the_mod_an_affected_player_is_told_once_per_launch_and_nothing_is_installed(self):
+        self.mod(installed=False)
+        notes = DC.ensure(self.d, DESK)
+        self.assertEqual(DC.analyse(self.d, DESK)["verdict"], "needs_mod")
+        self.assertEqual(len(notes), 1)
+        self.assertIn("VanillaMultiMonitorFix", notes[0])
+        self.assertEqual(sorted(os.listdir(self.d)), ["dlls.txt"])                       # nothing written, nothing installed
+
+    def test_a_mod_that_is_installed_but_not_loaded_counts_as_absent(self):
+        self.mod(installed=True, listed=False, preferred="1")
+        self.assertEqual(DC.analyse(self.d, DESK)["verdict"], "needs_mod")
+
+
+class TestTheStaleSetting(Folder):
+    """Windows renumbers displays; the number in the file stops naming the monitor it did."""
+
+    def test_missing_unreadable_and_out_of_range_settings_are_repaired_to_the_main_display(self):
+        for label, text in (("missing", None), ("empty", ""), ("words", "main"), ("too big", "9"), ("negative", "-1"), ("not attached", "3")):
+            with self.subTest(label):
+                shutil.rmtree(self.d, True)
+                os.makedirs(self.d)
+                self.mod(preferred=text)
+                notes = DC.ensure(self.d, DESK)
+                self.assertEqual(self.pref(), "1", label)
+                self.assertEqual(len(notes), 1, label)
+                self.assertIn("main display", notes[0])
+
+    def test_a_valid_choice_of_a_smaller_monitor_is_never_overwritten(self):
+        self.mod(preferred="0")                                                         # the 1080p: maybe on purpose
+        notes = DC.ensure(self.d, DESK)
+        self.assertEqual(self.pref(), "0")
+        self.assertEqual(DC.analyse(self.d, DESK)["verdict"], "smaller_monitor_chosen")
+        self.assertEqual(len(notes), 1)
+        self.assertIn("change the number", notes[0])
+
+    def test_repeated_launches_are_idempotent(self):
+        self.mod(preferred="junk")
+        DC.ensure(self.d, DESK)
+        path = os.path.join(self.d, DC.PREFERRED_FILE)
+        first, mtime = open(path).read(), os.path.getmtime(path)
+        for _ in range(5):
+            self.assertEqual(DC.ensure(self.d, DESK), [])                               # quiet once it is right
+        self.assertEqual((open(path).read(), os.path.getmtime(path)), (first, mtime))   # and not even rewritten
+        self.assertEqual(first, "1")                                                    # one number, no duplicate lines
+
+    def test_several_graphics_cards_use_the_same_numbering(self):
+        desk = [dev(0, 1920, 1080, gpu="Integrated"), dev(1, 3440, 1440, primary=True, gpu="NVIDIA GeForce RTX 3080")]
+        self.mod(preferred=None)
+        DC.ensure(self.d, desk)
+        self.assertEqual(self.pref(), "1")                                              # EnumDisplayDevices counts every card's outputs
+
+    def test_nothing_else_in_the_game_folder_is_touched(self):
+        for name, data in (("Config.wtf", 'SET gxResolution "3440x1440"\n'), ("dxvk.conf", "d3d9.maxFrameLatency = 3\n"), ("ReShade.ini", "x=1\n")):
+            open(os.path.join(self.d, name), "w").write(data)
+        self.mod(preferred="junk")
+        DC.ensure(self.d, DESK)
+        for name, data in (("Config.wtf", 'SET gxResolution "3440x1440"\n'), ("dxvk.conf", "d3d9.maxFrameLatency = 3\n"), ("ReShade.ini", "x=1\n")):
+            self.assertEqual(open(os.path.join(self.d, name)).read(), data, name)
+
+    def test_a_failure_never_stops_a_launch(self):
+        self.mod(preferred="junk")
+        os.chmod(os.path.join(self.d, DC.PREFERRED_FILE), 0o444)
+        notes = DC.ensure(self.d, DESK)                                                  # a read-only file: reported, not raised
+        self.assertTrue(notes)
+
+
+class TestBeforeEveryLaunch(unittest.TestCase):
+    def test_the_check_runs_in_the_launch_pipeline_before_the_game_starts(self):
+        src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "equpdater", "core", "launch_ops.py"), encoding="utf-8").read()
+        i, j = src.index("display_compat.ensure"), src.index("spawn_detached")
+        self.assertLess(i, j)
+        self.assertIn("Could not check the display setup before launch", src)
+
+
+@unittest.skipUnless(WIN, "reads this PC's displays")
+class TestThisPc(unittest.TestCase):
+    def test_the_device_list_is_in_windows_numbering_with_one_main_display(self):
+        devs = DC.devices()
+        self.assertTrue(devs)
+        self.assertEqual([d["index"] for d in devs], list(range(len(devs))))
+        self.assertEqual(sum(1 for d in devs if d["attached"] and d["primary"]), 1)
+        for d in devs:
+            if d["attached"]:
+                self.assertGreater(d["widest"], 0)
+
+    @unittest.skipUnless(os.environ.get("EQU3_TEST_REAL_DISPLAY") == "1", "set EQU3_TEST_REAL_DISPLAY=1: loads the real mod into a 32-bit process")
+    def test_the_real_mod_answers_the_games_first_question_with_the_chosen_monitor(self):
+        import subprocess
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        game = os.environ.get("EQU3_TEST_GAME_DIR", r"D:\Octowow")
+        if not os.path.isfile(os.path.join(game, DC.MOD_DLL)):
+            self.skipTest("no VanillaMultiMonitorFix in " + game)
+        ps = os.path.join(os.environ["WINDIR"], "SysWOW64", "WindowsPowerShell", "v1.0", "powershell.exe")
+        out = subprocess.run([ps, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", os.path.join(root, "tools", "qa", "vmm_probe.ps1"),
+                              "-dll", os.path.join(game, DC.MOD_DLL), "-dir", game], capture_output=True, text=True, timeout=60).stdout
+        a = DC.analyse(game)
+        self.assertIn("after the mod  : device 0 = " + a["game_asks"], out)
 
 
 class TestDxvkConfIsMergedNotReplaced(unittest.TestCase):
-    DESK = [mon(3440, 1440, True), mon(1920, 1080)]
-    ONE = [mon(3440, 1440, True)]
+    """dxvk.conf: the player's own lines and values survive every install, update and refresh."""
 
-    def test_a_new_file_is_the_template_plus_the_option_only_when_it_helps(self):
-        plain = mods.merge_dxvk_conf(None, self.ONE)
-        self.assertEqual(plain, mods.DXVK_CONF_CONTENT)
-        desk = mods.merge_dxvk_conf(None, self.DESK)
-        self.assertTrue(desk.startswith(mods.DXVK_CONF_CONTENT))
-        self.assertIn("d3d9.enumerateByDisplays = False", desk)
+    def test_a_new_file_is_the_template(self):
+        self.assertEqual(mods.merge_dxvk_conf(None), mods.DXVK_CONF_CONTENT)
 
     def test_the_players_own_lines_and_values_survive(self):
         mine = "# my settings\nd3d9.maxFrameLatency = 3\ndxvk.logLevel = info\nd3d9.dpiAware = True\nd3d9.forceRefreshRate = 144\n"
-        out = mods.merge_dxvk_conf(mine, self.ONE)
+        out = mods.merge_dxvk_conf(mine)
         for line in mine.splitlines():
             self.assertIn(line, out.splitlines())
-        self.assertNotIn("d3d9.dpiAware = False", out)                                  # their True is not put back to False
+        self.assertNotIn("d3d9.dpiAware = False", out)
         self.assertEqual(out.count("d3d9.maxFrameLatency"), 1)
-        self.assertIn("dxvk.numCompilerThreads = 2", out)                               # an option they never set is added
+        self.assertIn("dxvk.numCompilerThreads = 2", out)
 
-    def test_their_own_choice_about_adapters_is_never_overridden_or_duplicated(self):
-        for val in ("True", "False"):
-            mine = "d3d9.enumerateByDisplays = %s\n" % val
-            out = mods.merge_dxvk_conf(mine, self.DESK)
-            self.assertEqual(out.count("enumerateByDisplays"), 1)
-            self.assertIn("d3d9.enumerateByDisplays = %s" % val, out)
-
-    def test_merging_twice_changes_nothing(self):
-        once = mods.merge_dxvk_conf("d3d9.maxFrameLatency = 3\n", self.DESK)
-        self.assertEqual(mods.merge_dxvk_conf(once, self.DESK), once)
-
-    def test_writing_to_a_real_folder_keeps_the_file_and_is_quiet_when_nothing_changes(self):
+    def test_merging_twice_changes_nothing_and_a_real_file_is_not_rewritten(self):
+        once = mods.merge_dxvk_conf("d3d9.maxFrameLatency = 3\n")
+        self.assertEqual(mods.merge_dxvk_conf(once), once)
         d = tempfile.mkdtemp(prefix="equ-dxvkconf-")
         self.addCleanup(shutil.rmtree, d, True)
         path = os.path.join(d, "dxvk.conf")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("d3d9.maxFrameLatency = 3\n")
-        from unittest import mock
-        live_displays, live_mods = sys.modules["equpdater.core.displays"], sys.modules["equpdater.core.mods"]
-        with mock.patch.object(live_displays, "query", return_value=self.DESK):
-            live_mods._write_dxvk_conf(d)
-            first = open(path, encoding="utf-8").read()
-            mtime = os.path.getmtime(path)
-            live_mods._write_dxvk_conf(d)
-        self.assertIn("d3d9.maxFrameLatency = 3", first)
-        self.assertIn("d3d9.enumerateByDisplays = False", first)
-        self.assertEqual(open(path, encoding="utf-8").read(), first)
-        self.assertEqual(os.path.getmtime(path), mtime)                                 # an unchanged file is not rewritten
+        open(path, "w").write("d3d9.maxFrameLatency = 3\n")
+        live = sys.modules["equpdater.core.mods"]
+        live._write_dxvk_conf(d)
+        first, mtime = open(path).read(), os.path.getmtime(path)
+        live._write_dxvk_conf(d)
+        self.assertEqual((open(path).read(), os.path.getmtime(path)), (first, mtime))
+
+    def test_no_resolution_or_adapter_option_is_ever_added(self):
+        text = mods.merge_dxvk_conf("")
+        for word in ("enumerateByDisplays", "forceAspectRatio", "forceRefreshRate", "modeCountCompatibility"):
+            self.assertNotIn(word, text)
 
 
 class TestConfigWtfKeepsTheDisplaySettings(unittest.TestCase):
@@ -124,10 +231,10 @@ class TestConfigWtfKeepsTheDisplaySettings(unittest.TestCase):
 
     def test_every_resolution_and_window_mode_the_player_chose_is_kept_when_the_game_is_repaired(self):
         for res in ("1920x1080", "2560x1080", "3440x1440", "5120x1440", "2560x1440"):
-            for window, maximize in (("1", "1"), ("1", "0"), ("0", "0")):                    # maximised, windowed, full screen
+            for window, maximize in (("1", "1"), ("1", "0"), ("0", "0")):                # maximised, windowed, full screen
                 with open(self.path, "w", encoding="utf-8") as f:
                     f.write(self.PLAYER % (res, window, maximize))
-                tweaks.write_config_wtf(self.d, dict(tweaks.TWEAKS_DEFAULTS))                # what a repair / reconcile calls
+                tweaks.write_config_wtf(self.d, dict(tweaks.TWEAKS_DEFAULTS))
                 v = self.values()
                 self.assertEqual((v["gxResolution"], v["gxWindow"], v["gxMaximize"]), (res, window, maximize), (res, window, maximize))
                 self.assertEqual((v["gxRefresh"], v["uiScale"], v["useUiScale"], v["specular"], v["lastCharacterGuid"]),
@@ -140,7 +247,6 @@ class TestConfigWtfKeepsTheDisplaySettings(unittest.TestCase):
         self.assertEqual(self.values()["farClip"], "777")
 
     def test_a_fresh_install_still_gets_a_complete_file_for_this_display(self):
-        self.assertFalse(os.path.exists(self.path))
         tweaks.write_config_wtf(self.d, dict(tweaks.TWEAKS_DEFAULTS))
         v = self.values()
         for key in ("gxResolution", "gxWindow", "gxMaximize", "gxRefresh", "farClip", "FoV", "SoundMaxHardwareChannels"):
@@ -163,53 +269,22 @@ class TestConfigWtfKeepsTheDisplaySettings(unittest.TestCase):
         self.assertEqual((v["gxResolution"], v["farClip"]), ("3440x1440", "555"))
 
 
-class TestTheDiagnosticsShowTheCause(unittest.TestCase):
-    """The support report names what decides the list: the monitors, the Direct3D 9 layer, the display settings, the mods."""
-
-    def folder(self, dxvk=True, classicapi=True, conf=None, res="1920x1080"):
-        d = tempfile.mkdtemp(prefix="equ-disp-")
-        self.addCleanup(shutil.rmtree, d, True)
-        if dxvk:
-            with open(os.path.join(d, "d3d9.dll"), "wb") as f:
-                f.write(b"MZ" + b"d3d9.allowDirectBufferMapping" + b"\0" * 200)
-        if conf is not None:
-            with open(os.path.join(d, "dxvk.conf"), "w") as f:
-                f.write(conf)
-        os.makedirs(os.path.join(d, "WTF"))
-        with open(os.path.join(d, "WTF", "Config.wtf"), "w") as f:
-            f.write('SET gxResolution "%s"\nSET gxWindow "1"\nSET password "not-this"\n' % res)
-        with open(os.path.join(d, "dlls.txt"), "w") as f:
-            f.write("VanillaMultiMonitorFix.dll\n" + ("ClassicAPI.dll\n" if classicapi else ""))
-        return d
-
-    def test_with_and_without_dxvk_and_classicapi(self):
+class TestTheDiagnosticsShowTheCause(Folder):
+    def test_the_report_names_the_monitors_the_mod_and_its_setting(self):
         from equpdater import diagnostics
-        for dxvk in (True, False):
-            for api in (True, False):
-                r = diagnostics.display_report(self.folder(dxvk, api, conf="d3d9.enumerateByDisplays = False\nd3d9.dpiAware = False\n"))
-                self.assertEqual(r["d3d9_dll"]["kind"].startswith("DXVK"), dxvk, (dxvk, api))
-                self.assertEqual("ClassicAPI.dll" in r["dlls_txt"], api, (dxvk, api))
-                self.assertEqual(r["dxvk_conf"]["d3d9.enumerateByDisplays"], "False")
-                self.assertEqual(r["config_wtf"]["gxResolution"], "1920x1080")
-                self.assertNotIn("password", str(r))                                         # only the display lines are ever read
-                self.assertIn("monitors", r)
+        self.mod(preferred="1")
+        open(os.path.join(self.d, "d3d9.dll"), "wb").write(b"MZ" + b"d3d9.allowDirectBufferMapping" + b"\0" * 100)
+        os.makedirs(os.path.join(self.d, "WTF"))
+        open(os.path.join(self.d, "WTF", "Config.wtf"), "w").write('SET gxResolution "1920x1080"\nSET password "not-this"\n')
+        r = diagnostics.display_report(self.d)
+        self.assertEqual(r["vmmfix_preferred_monitor"], "1")
+        self.assertIn("analysis", r)
+        self.assertEqual(r["config_wtf"]["gxResolution"], "1920x1080")
+        self.assertNotIn("password", str(r))
 
     def test_the_report_is_part_of_the_support_zip(self):
         src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "equpdater", "diagnostics.py"), encoding="utf-8").read()
         self.assertEqual(src.count("display-modes.json"), 2)
-
-
-@unittest.skipUnless(WIN and os.environ.get("EQU3_TEST_REAL_DISPLAY") == "1", "set EQU3_TEST_REAL_DISPLAY=1: needs a GPU and the 32-bit PowerShell")
-class TestRealDirect3D(unittest.TestCase):
-    def test_the_main_monitors_adapter_lists_its_widest_resolution_through_windows_own_direct3d9(self):
-        import subprocess
-        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        ps = os.path.join(os.environ["WINDIR"], "SysWOW64", "WindowsPowerShell", "v1.0", "powershell.exe")
-        out = subprocess.run([ps, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", os.path.join(root, "tools", "qa", "d3d9_modes.ps1"),
-                              "-dll", os.path.join(os.environ["WINDIR"], "SysWOW64", "d3d9.dll")], capture_output=True, text=True, timeout=90).stdout
-        main = max((d for d in displays.query() if d["primary"]), key=lambda d: d["widest"])
-        self.assertIn("adapter 0:", out)
-        self.assertIn("widest %d" % main["widest"], out.split("adapter 1")[0])
 
 
 if __name__ == "__main__":

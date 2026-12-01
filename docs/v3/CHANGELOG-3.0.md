@@ -76,7 +76,7 @@ Automated tests: 1,200 (2.x branch: 881), all passing; see `TESTING.md`. Measure
 
 ## Beta 1 revision 7 (2026-11-30)
 * **Mod install errors say what happened.** A DLL the game has loaded now reads "in use by another program" (it was "Blocked by antivirus"); "antivirus" is shown only when Defender itself recorded a detection. A Defender exclusion is reported as applied only after Defender's own list contains the folder. Downloads are unpacked inside the game folder, so the one exclusion covers every write. A retry starts with a clean error. The support ZIP gains `file-operations.json` and `display-modes.json`.
-* **Ultrawide**: `dxvk.conf` and `Config.wtf` are merged, never overwritten (a repair no longer resets resolution or window mode); on a desk where the main monitor is the widest of several, DXVK 3.2 is told to give the game that monitor's complete list. See `ULTRAWIDE.md`.
+* **Ultrawide**: before every launch EqUpdater checks which monitor's resolutions the game will be offered (several monitors) and, if VanillaMultiMonitorFix is installed but its monitor number is missing or stale, points it at the main display; a valid choice is never changed. `dxvk.conf` and `Config.wtf` are merged, never overwritten (a repair no longer resets resolution or window mode). See `ULTRAWIDE.md` (not yet confirmed in the game window).
 * Server status drop-down toggles like the Font and Skin selectors; the Settings gear and Troubleshooting wrench have no tooltip; the update icon sits beside a mod's or addon's name and version; Update All shows a turning refresh arrow while it runs.
 
 ## Beta 1 revision 6 (2026-11-29)
