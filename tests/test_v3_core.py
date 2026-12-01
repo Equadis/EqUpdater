@@ -1251,6 +1251,21 @@ class TestBatchProgress(unittest.TestCase):
         self.assertEqual(self.progress(), [])
 
 
+def _fake_wow(size=5_000_000, laa=False):
+    """A minimal 32-bit Windows program image: a real PE header, then filler (what the LAA and patch code read)."""
+    import struct
+    b = bytearray(size)
+    b[0:2] = b"MZ"
+    struct.pack_into("<I", b, 0x3C, 0x110)
+    b[0x110:0x114] = b"PE" + bytes(2)
+    struct.pack_into("<H", b, 0x114, 0x14C)                  # machine: i386
+    struct.pack_into("<H", b, 0x124, 0xE0)                   # size of the optional header
+    struct.pack_into("<H", b, 0x126, 0x010F | (0x20 if laa else 0))   # characteristics
+    struct.pack_into("<H", b, 0x128, 0x10B)                  # PE32
+    b[0x1B2115] = 0xA1                                       # the pristine locale marker
+    return bytes(b)
+
+
 class TestPatchExeSafety(unittest.TestCase):
     """The 0-byte WoW.exe found on a dev machine: a bad cached base must never
     be written over the game."""
@@ -1282,7 +1297,7 @@ class TestPatchExeSafety(unittest.TestCase):
         from unittest import mock
         before = open(self.exe, "rb").read()
         with mock.patch.object(self.t, "read_pristine_wow",
-                               lambda d: b"MZ" + b"z" * 2_000_000),                 mock.patch.object(self.t, "build_tweaks",
+                               lambda d: _fake_wow(2_000_000)),                 mock.patch.object(self.t, "build_tweaks",
                                   lambda buf, tw=None: 1 / 0):
             with self.assertRaises(ZeroDivisionError):
                 self.t.patch_exe(self.d, {}, lambda *a, **k: None)
