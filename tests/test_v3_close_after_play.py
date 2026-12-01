@@ -14,7 +14,8 @@ from equpdater.core import closeafter as C                       # noqa: E402
 
 def live():
     """The module the host imports (other tests reload modules, so the one imported above can be a stale copy)."""
-    return sys.modules["equpdater.core.closeafter"]
+    import importlib
+    return importlib.import_module("equpdater.core.closeafter")
 
 
 class Clock:
