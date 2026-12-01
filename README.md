@@ -30,6 +30,8 @@ These links always fetch the newest release. No Python or build tools needed.
 > device**, then download again. If Windows says "Windows protected your PC",
 > choose **More info → Run anyway**.
 
+> **EqUpdater 3.0 is in beta and is not what the links above download.** It has a new interface, optional accounts and a friends list, a 4GB Memory Patch tweak and an option to close the launcher after the game starts. What changed, how to try it and what is not finished: [docs/v3](docs/v3/CHANGELOG-3.0.md), [known issues](docs/v3/KNOWN_ISSUES.md).
+
 <p align="center">
   <img src="docs/mods.png" alt="The MODS tab: Managed, Installed locally and Available" width="720">
 </p>
