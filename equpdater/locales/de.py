@@ -1097,4 +1097,6 @@ STRINGS = {
     "Main display (automatic)": "Hauptbildschirm (automatisch)",
     "Off (do not manage)": "Aus (nicht verwalten)",
     "Which monitor's resolutions the game offers. EqUpdater keeps this right when Windows renumbers your monitors.": "Von welchem Monitor das Spiel die Auflösungen anbietet. EqUpdater hält das richtig, wenn Windows die Monitore neu nummeriert.",
+    'The game did not start: the launcher stays open.':
+        'Das Spiel wurde nicht gestartet: Der Launcher bleibt geöffnet.',
 }

@@ -1098,4 +1098,6 @@ STRINGS = {
     "Main display (automatic)": "主显示器（自动）",
     "Off (do not manage)": "关闭（不管理）",
     "Which monitor's resolutions the game offers. EqUpdater keeps this right when Windows renumbers your monitors.": "游戏提供哪个显示器的分辨率。Windows 重新编号显示器时，EqUpdater 会保持正确。",
+    'The game did not start: the launcher stays open.':
+        '游戏未启动：启动器保持打开。',
 }

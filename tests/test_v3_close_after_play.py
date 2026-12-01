@@ -12,6 +12,11 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from equpdater.core import closeafter as C                       # noqa: E402
 
 
+def live():
+    """The module the host imports (other tests reload modules, so the one imported above can be a stale copy)."""
+    return sys.modules["equpdater.core.closeafter"]
+
+
 class Clock:
     def __init__(self):
         self.t = 0.0
@@ -94,7 +99,7 @@ class TestHost(unittest.TestCase):
     def run_host(self, outcome):
         h, events = self.host()
         done = threading.Event()
-        with mock.patch.object(C, "wait_for_game", lambda *a, **k: (outcome, "because")), \
+        with mock.patch.object(live(), "wait_for_game", lambda *a, **k: (outcome, "because")), \
                 mock.patch("equpdater.core.launch_ops.threading.Thread",
                            lambda target, **kw: mock.Mock(start=lambda: (target(), done.set()))):
             h._close_after_game_starts(mock.Mock(), "game")
@@ -102,10 +107,10 @@ class TestHost(unittest.TestCase):
         return events
 
     def test_the_window_closes_only_when_the_game_is_running(self):
-        self.assertIn("close_window", self.run_host(C.STARTED))
+        self.assertIn("close_window", self.run_host("started"))
 
     def test_a_failed_launch_or_a_missing_game_keeps_the_window_and_says_so(self):
-        for outcome in (C.FAILED, C.NOT_SEEN):
+        for outcome in ("failed", "not_seen"):
             events = self.run_host(outcome)
             self.assertNotIn("close_window", events)
             self.assertIn("status", events)
