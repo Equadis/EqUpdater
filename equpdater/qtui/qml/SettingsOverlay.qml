@@ -166,6 +166,9 @@ Item {
                                SkinToolTipArea { tip: app.t("Deletes the game's WDB cache before each launch: the item and creature data it keeps is fetched again from the server.") } }
                 SkinCheckBox { text: app.t("Minimize {app} on game launch").replace("{app}", "EqUpdater")
                                checked: general.closeOnLaunch; onToggled: general.closeOnLaunch = !general.closeOnLaunch }
+                SkinCheckBox { text: app.t("Close launcher after starting game")
+                               checked: general.closeAfterPlay; onToggled: general.closeAfterPlay = !general.closeAfterPlay
+                               SkinToolTipArea { tip: app.t("Closes the launcher window once the game is running. Friends and in-game presence stay active in the background until the game closes.") } }
                 SkinCheckBox { text: app.t("Install essential mods")
                                checked: general.autoMods; onToggled: general.autoMods = !general.autoMods }
                 SkinCheckBox { text: app.t("Install recommended addons")

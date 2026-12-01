@@ -311,6 +311,8 @@ class LaunchOps:
             # Optionally minimize (close) the updater to the taskbar shortly after launch
             if self._cfg.get("close_on_launch", False):
                 self.after(1000, self._minimize_window)
+            if load_config().get("close_after_play", False):
+                self._close_after_game_starts(proc, client_dir)
             self.after(5000, self._refresh_ready_state)
         except Exception as e:
             self._log_line(f"Failed to launch {exe_lbl}: {e}\n", "err")
@@ -351,6 +353,23 @@ class LaunchOps:
                                 "it."))
         self._refresh_ready_state()
         return True
+
+    def _close_after_game_starts(self, proc, client_dir: str):
+        """"Close launcher after starting game": wait, off the interface thread, until the game itself is running
+        (core/closeafter.py), then close the window. EqUpdater's background presence takes over for as long as the game
+        runs (core/presence_daemon.py). A launch that failed or a game that never appeared leaves the window open."""
+        from . import closeafter
+
+        def work():
+            how, why = closeafter.wait_for_game(client_dir, proc)
+            if how == closeafter.STARTED:
+                self._log_line("The game is running: closing the launcher. Friends stay online in the background until "
+                               "the game closes." + chr(10), "ok")
+                self.after(0, lambda: self.events("close_window"))
+            else:
+                self._log_line(why + " The launcher stays open." + chr(10), "err")
+                self.after(0, lambda: self._status_var.set(tr("The game did not start: the launcher stays open.")))
+        threading.Thread(target=work, name="close-after-play", daemon=True).start()
 
     def _launch_failed(self, message: str, details: str):
         """PLAY did not start the game: the details to the log, a short

@@ -55,6 +55,7 @@ class GeneralService:
     TOGGLES = {            # name -> (config key, default)
         "clearWdb": ("clear_wdb_on_launch", False),
         "closeOnLaunch": ("close_on_launch", False),
+        "closeAfterPlay": ("close_after_play", False),
         "autoMods": ("auto_install_mods", False),
         "autoAddons": ("auto_install_addons", False),
     }

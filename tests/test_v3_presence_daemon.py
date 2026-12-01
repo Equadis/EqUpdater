@@ -163,6 +163,29 @@ class TestEndToEnd(Folder):
         running["game"] = False
         t.join(10)
 
+    def test_a_chosen_away_or_do_not_disturb_is_not_reset_while_the_game_runs(self):
+        for chosen, shown in (("away", "Away"), ("dnd", "Do Not Disturb")):
+            friend, name = self.watcher(), uname("fr")
+            player = uname("pl")
+            self.assertTrue(friend.login(name))
+            c, sim, stack = self.make_stack(player)
+            friend.svc.add_friend(player)
+            c.svc.answer_request(name, True)
+            c.svc.set_status(chosen)
+            sim.set("in_game", "nzoth")
+            running = {"game": True}
+            t = threading.Thread(target=D.run, args=(self.dir,), kwargs=dict(
+                stack=stack, poll=0.1, game_running=lambda g: running["game"], launcher_open=lambda d: False), daemon=True)
+            t.start()
+            self.assertTrue(wait_for(lambda: c.link_up(), 6), chosen)
+            from equpdater.core import presence as P
+            colour = P.COLOURS[P.AWAY if chosen == "away" else P.DND]
+            self.assertTrue(wait_for(lambda: friend.dot(player) == colour, 8), chosen)   # the chosen status colours the dot
+            self.assertTrue(friend.line(player).startswith("In-game"), chosen)            # and the game is still reported
+            running["game"] = False                                                   # the game crashes or is closed
+            t.join(10)
+            self.assertFalse(t.is_alive(), chosen)
+
     def test_reopening_the_launcher_ends_the_daemon_so_there_is_one_connection(self):
         c, sim, stack = self.make_stack(uname("pl"))
         launcher = {"open": False}
