@@ -458,6 +458,7 @@ class GeneralBridge(QObject):
 
     clearWdb = _toggle("clearWdb")
     closeOnLaunch = _toggle("closeOnLaunch")
+    closeAfterPlay = _toggle("closeAfterPlay")
     autoMods = _toggle("autoMods")
     autoAddons = _toggle("autoAddons")
     del _toggle

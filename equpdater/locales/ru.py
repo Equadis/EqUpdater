@@ -1097,6 +1097,8 @@ STRINGS = {
     "Main display (automatic)": "Основной экран (автоматически)",
     "Off (do not manage)": "Выкл. (не управлять)",
     "Which monitor's resolutions the game offers. EqUpdater keeps this right when Windows renumbers your monitors.": "Разрешения какого монитора предлагает игра. EqUpdater поддерживает это верным, когда Windows меняет нумерацию мониторов.",
+    'The game did not start: the launcher stays open.':
+        'Игра не запустилась: лаунчер остаётся открытым.',
     '4GB Memory Patch':
         'Патч памяти 4 ГБ',
     'Allows the game to access up to 4GB of memory on compatible systems, reducing memory-related crashes.':

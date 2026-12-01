@@ -713,7 +713,7 @@ class TestGeneralService(unittest.TestCase):
 
     def test_toggles_use_their_2x_keys(self):
         from equpdater import config
-        for name, key in (("clearWdb", "clear_wdb_on_launch"), ("closeOnLaunch", "close_on_launch"),
+        for name, key in (("clearWdb", "clear_wdb_on_launch"), ("closeOnLaunch", "close_on_launch"), ("closeAfterPlay", "close_after_play"),
                           ("autoMods", "auto_install_mods"), ("autoAddons", "auto_install_addons")):
             self.assertFalse(self.svc.get(name))
             self.svc.set(name, True)

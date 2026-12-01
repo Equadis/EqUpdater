@@ -275,6 +275,8 @@ def build(argv=None):
             app_bridge.tab = kw["page"].lower()
         elif name == "minimize":
             app_bridge.minimizeRequested.emit()
+        elif name == "close_window":
+            app.quit()                       # "Close launcher after starting game": presence goes on in the background
         elif name == "status_error":
             app_bridge.setStatus(kw["text"], True)
     app_bridge.update_all_hook = lambda: host._update_all()
