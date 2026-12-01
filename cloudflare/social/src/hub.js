@@ -139,6 +139,7 @@ export class SocialHub extends DurableObject {
     if (this.paused()) return json(503, { error: "The test service is paused for today." });
     if (method === "GET" && path === "/v1/info") return json(200, { protocol: 4, accounts: this.env.LEGACY_REGISTER !== "1" });
     if (path === "/v1/admin/outbox" && method === "GET") return this.adminOutbox(request);
+    if (path === "/v1/admin/mail" && method === "GET") return this.adminMail(request);
     const handled = await this.routeAccounts(request, path, method, ip);
     if (handled) return handled;
     let body = {};

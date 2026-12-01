@@ -70,9 +70,9 @@ MAX_CONNECTIONS = "400"
 REGISTER_PER_IP_HOUR = "10"
 WS_PER_ACCOUNT_10MIN = "40"
 FRIEND_ADDS_HOUR = "120"
-MAIL_MODE = "off"              # "resend" once RESEND_API_KEY and a verified sender domain exist
+MAIL_MODE = "resend"           # real mail through Resend; needs the RESEND_API_KEY secret (npx wrangler secret put RESEND_API_KEY --env staging)
 MAIL_DAILY_CAP = "80"          # stays under Resend's free 100 a day
-MAIL_FROM = "OctoBot <onboarding@resend.dev>"
+MAIL_FROM = "OctoBot <noreply@mail.equadis.dev>"   # a sender on the domain verified in Resend (mail.equadis.dev)
 
 [[env.staging.ratelimits]]
 name = "HTTP_LIMIT"

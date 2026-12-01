@@ -243,11 +243,37 @@ class TestRegistration(Base):
                      {"username": uniq(), "email": "a@example.com", "password": "x" * 200}):
             self.assertEqual(call("POST", "/v1/auth/register", body).status, 400, body)
 
-    def test_a_registered_address_is_not_revealed_and_gets_no_second_account(self):
+    def test_a_verified_address_is_not_revealed_and_gets_no_second_account_or_mail(self):
         name, email = self.register()
+        self.verify(email)
+        before = len([m for m in mailbox() if m["to"] == email])
         r = call("POST", "/v1/auth/register", {"username": uniq(), "email": email.upper(), "password": PASSWORD})
         self.assertEqual(r.status, 200)                                   # same answer as a new address
-        self.assertEqual(len([m for m in mailbox() if m["to"] == email]), 1)
+        self.assertEqual(len([m for m in mailbox() if m["to"] == email]), before)
+
+    def test_registering_again_with_an_unverified_address_sends_a_fresh_link_and_makes_no_duplicate(self):
+        name, email = self.register()                                     # the first email "never arrived"
+        first = link_in(last_mail(email))
+        r = call("POST", "/v1/auth/register", {"username": uniq(), "email": email, "password": "another password 1"})
+        self.assertEqual((r.status, r.j.get("emailSent")), (200, True))
+        self.assertEqual(len([m for m in mailbox() if m["to"] == email]), 2)
+        second = link_in(last_mail(email))
+        self.assertNotEqual(first, second)
+        self.assertIn("Email verified", call("GET", second).text)
+        self.assertEqual(Web().go("POST", "/v1/auth/login", {"ident": name, "password": PASSWORD}).status, 200)     # the ORIGINAL account and password
+        self.assertEqual(Web().go("POST", "/v1/auth/login", {"ident": name, "password": "another password 1"}).status, 401)
+
+    def test_the_same_name_and_address_again_recovers_instead_of_saying_the_name_is_taken(self):
+        name, email = self.register()
+        r = call("POST", "/v1/auth/register", {"username": name, "email": email, "password": PASSWORD})
+        self.assertEqual(r.status, 200, r.text)
+        self.assertEqual(len([m for m in mailbox() if m["to"] == email]), 2)
+
+    def test_recovery_mail_is_rate_limited_per_account(self):
+        name, email = self.register()
+        for _ in range(6):
+            call("POST", "/v1/auth/register", {"username": name, "email": email, "password": PASSWORD})
+        self.assertLessEqual(len([m for m in mailbox() if m["to"] == email]), 4)
 
     def test_resend_is_rate_limited(self):
         name, email, w = self.account(verified=False)

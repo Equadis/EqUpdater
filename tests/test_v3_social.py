@@ -261,6 +261,35 @@ class TestOAuthSignIn(Tmp):
             A.OAuthProvider({**CFG, "token_url": "http://auth.example.test/token"})
 
 
+class TestTheAppIdentifiesItself(unittest.TestCase):
+    """Cloudflare answers the default Python agent with 403 (error 1010) on a workers.dev service, so a sign-in that sent none
+    got "the service answered unexpectedly (403)" at the token step although the browser part had worked."""
+
+    def test_every_account_request_carries_the_app_user_agent(self):
+        from unittest import mock
+        from equpdater.core import account, net
+        seen = []
+
+        class Resp:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def read(self, n=-1):
+                return b"{}"
+
+        with mock.patch.object(net, "secure_urlopen", lambda req, timeout, allowed_hosts=None: seen.append(req) or Resp()):
+            account.default_http("POST", "https://octobot-accounts-staging.eqvoice.workers.dev/oauth/token", {"a": "b"})
+            account.default_http("GET", "https://octobot-accounts-staging.eqvoice.workers.dev/oauth/userinfo", None, {"Authorization": "Bearer x"})
+        self.assertEqual(len(seen), 2)
+        for req in seen:
+            self.assertEqual(req.get_header("User-agent"), "EqUpdater3")
+
+
 class TestSessionStorage(Tmp):
     def test_tokens_go_to_the_credential_store_and_never_into_the_settings(self):
         st, settings = C.MemoryStore(), Settings()

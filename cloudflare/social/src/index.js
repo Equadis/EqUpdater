@@ -13,7 +13,7 @@ import { accountPage, authorizePage, resetPage } from "./pages.js";
 export { SocialHub };
 
 const METHODS = new Set(["GET", "POST", "PUT", "DELETE"]);
-const NO_TOKEN = new Set(["/v1/info", "/v1/register", "/v1/admin/metrics", "/v1/admin/outbox", "/v1/auth/register", "/v1/auth/login",
+const NO_TOKEN = new Set(["/v1/info", "/v1/register", "/v1/admin/metrics", "/v1/admin/outbox", "/v1/admin/mail", "/v1/auth/register", "/v1/auth/login",
   "/v1/auth/forgot", "/v1/auth/reset", "/verify", "/oauth/token", "/oauth/revoke", "/oauth/login"]);
 const PAGES = { "/account": accountPage, "/account/reset": resetPage, "/oauth/authorize": authorizePage };
 

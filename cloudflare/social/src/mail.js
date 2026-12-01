@@ -26,10 +26,11 @@ export async function sendMail(env, hub, msg) {
     hub.q("INSERT INTO outbox (to_addr, subject, body, created) VALUES (?,?,?,?)", msg.to, msg.subject, msg.text, Date.now());
     return { ok: true };
   }
-  if (mode !== "resend" || !env.RESEND_API_KEY) return { ok: false, error: "email is not configured" };
+  if (mode !== "resend") return fail("not_configured", "Email sending is switched off on this service.", { mode });
+  if (!env.RESEND_API_KEY) return fail("no_key", "Email sending is not set up on this service yet.", { mode });
   const day = hub.today();
   const sent = (hub.q("SELECT n FROM mail_daily WHERE day = ?", day)[0] || {}).n || 0;
-  if (sent >= Number(env.MAIL_DAILY_CAP || 80)) return { ok: false, error: "The daily email limit was reached. Try again tomorrow." };
+  if (sent >= Number(env.MAIL_DAILY_CAP || 80)) return fail("daily_cap", "The daily email limit was reached. Try again tomorrow.", { sent });
   hub.q("INSERT INTO mail_daily (day, n) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET n = n + 1", day);
   let res;
   try {
@@ -38,6 +39,26 @@ export async function sendMail(env, hub, msg) {
       headers: { authorization: "Bearer " + env.RESEND_API_KEY, "content-type": "application/json" },
       body: JSON.stringify({ from: env.MAIL_FROM || "OctoBot <onboarding@resend.dev>", to: [msg.to], subject: msg.subject, html: msg.html, text: msg.text }),
     });
-  } catch { return { ok: false, error: "The email service could not be reached." }; }
-  return res.ok ? { ok: true } : { ok: false, error: "The email service refused the message." };
+  } catch { return fail("unreachable", "The email service could not be reached.", {}); }
+  if (res.ok) { console.log(JSON.stringify({ mail: "sent", status: res.status, domain: domainOf(msg.to) })); return { ok: true }; }
+  // Resend answers {name, message, statusCode}: the NAME ("validation_error", "invalid_api_key", "rate_limit_exceeded" ...) and the status
+  // say what to fix; the message can quote the address, so only the name is logged. No key, no address, no body of the mail.
+  let name = "";
+  try { name = String((await res.json()).name || "").slice(0, 60); } catch { /* no body */ }
+  if (res.status === 401 || res.status === 403) return fail("rejected_auth", "The email service did not accept this service's credentials or sender domain.", { status: res.status, name });
+  if (res.status === 429) return fail("rate_limited", "The email service is busy. Try again in a few minutes.", { status: res.status, name });
+  return fail("refused", "The email service refused the message.", { status: res.status, name });
+}
+
+const domainOf = (addr) => String(addr).split("@")[1] || "";
+
+/** One failed send: a line in the Worker log (wrangler tail / dashboard logs) with the reason and nothing private, and the answer. */
+function fail(reason, error, detail) {
+  console.log(JSON.stringify({ mail: "failed", reason, ...detail }));
+  return { ok: false, error, reason };
+}
+
+/** What the mail setup looks like, with no secret in it (the admin page uses this). */
+export function mailStatus(env, sentToday) {
+  return { mode: env.MAIL_MODE || "off", keyConfigured: !!env.RESEND_API_KEY, from: env.MAIL_FROM || "", dailyCap: Number(env.MAIL_DAILY_CAP || 80), sentToday };
 }

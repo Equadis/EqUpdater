@@ -4,7 +4,7 @@
 // Trust boundary: the edge Worker (index.js) is the only caller. It hashes passwords (the CPU-heavy part) and verifies
 // them; the object never sees a plaintext password. Requests reach the object with `x-int` (a secret only the edge has)
 // and, after a password check, `x-pw-ok: <account id>`. A client cannot send either: the edge removes them.
-import { buttonMail, sendMail } from "./mail.js";
+import { buttonMail, mailStatus, sendMail } from "./mail.js";
 import { NAME_RE, PRESETS, RESERVED_NAMES, json, randomToken, sha256hex, skeleton, timingSafeEqual, validEmail } from "./logic.js";
 import { cleanAvatar } from "./png.js";
 import * as pages from "./pages.js";
@@ -175,17 +175,26 @@ export function installAccounts(Hub) {
     if (!validEmail(email)) return json(400, { error: "Enter a valid email address." });
     if (typeof body.pwHash !== "string") return json(400, { error: "Enter a password." });
     if (!this.gate(ip, "reg", this.cfg.regPerIp, HOUR)) return json(429, { error: "Too many attempts from here. Try again later." });
+    const ok = { ok: true, emailSent: true, message: "Check your email for the verification link." };
+    // An address that already has an account never gets a second one, and the answer never says whether it was known. If that
+    // account was never verified (the first email did not arrive, or expired), this is how its owner recovers: a fresh link goes
+    // to the address on file. The password is NOT changed (anyone can type an address); "Forgot password" sets one.
+    const known = this.q("SELECT id, name, email, verified FROM accounts WHERE email_key = ?", email.toLowerCase())[0];
+    if (known) {
+      if (!known.verified && this.gate(known.id, "regresend", 3, HOUR)) await this.sendVerification(request, known);
+      return json(200, ok);
+    }
     if (this.q("SELECT COUNT(*) AS n FROM accounts")[0].n >= this.cfg.accounts) return json(503, { error: "Registration is full right now." });
     const key = name.toLowerCase(), skel = skeleton(name);
     if (this.q("SELECT 1 FROM accounts WHERE key = ?", key).length) return json(409, { error: "That username is taken." });
     if (this.q("SELECT 1 FROM accounts WHERE skel = ?", skel).length) return json(409, { error: "That username is too similar to an existing one." });
-    const ok = { ok: true, message: "Check your email for the verification link." };
-    if (this.q("SELECT 1 FROM accounts WHERE email_key = ?", email.toLowerCase()).length) return json(200, ok);   // never says whether an address is registered
     const id = crypto.randomUUID();
     this.q(`INSERT INTO accounts (id, name, key, session_hash, recovery_hash, created, last_day, email, email_key, pw, verified, pid, skel)
             VALUES (?,?,?,'','',?,?,?,?,?,0,?,?)`, id, name, key, Date.now(), this.today(), email, email.toLowerCase(), body.pwHash, randomToken(9), skel);
     const sent = await this.sendVerification(request, { id, name, email });
-    return json(200, sent.ok ? ok : { ...ok, warning: "The verification email could not be sent yet. Use Resend on the account page." });
+    if (sent.ok) return json(200, ok);
+    // The account exists (so nothing is lost and the address is not blocked), but the page must not say "check your email".
+    return json(200, { ok: true, emailSent: false, reason: sent.reason || "", message: "Your account was created, but the verification email could not be sent: " + (sent.error || "unknown reason") + " Sign in and use Resend on the account page, or register again with the same address later." });
   };
 
   P.authVerify = async function (request) {
@@ -491,6 +500,16 @@ export function installAccounts(Hub) {
     if (path === "/v1/account/sessions" && method === "GET") return this.listSessions(me);
     if (path.startsWith("/v1/account/sessions/") && method === "DELETE") return this.revokeOne(me, decodeURIComponent(path.slice("/v1/account/sessions/".length)));
     return json(404, { error: "not found" });
+  };
+
+  /** The mail setup (mode, whether a key is present, sender, today's count): for the operator, behind the admin key. */
+  P.adminMail = async function (request) {
+    const h = request.headers.get("authorization") || "";
+    const token = h.startsWith("Bearer ") ? h.slice(7) : "";
+    const want = this.env.ADMIN_KEY_HASH;
+    if (!want || !token || !timingSafeEqual(await sha256hex(token), want)) return json(404, { error: "not found" });
+    const sent = (this.q("SELECT n FROM mail_daily WHERE day = ?", this.today())[0] || {}).n || 0;
+    return json(200, mailStatus(this.env, sent));
   };
 
   P.adminOutbox = async function (request) {

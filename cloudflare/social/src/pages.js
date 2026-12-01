@@ -75,7 +75,7 @@ $('#t-in').onclick=()=>tab('in');$('#t-new').onclick=()=>tab('new');
 $('#forgot').onclick=(e)=>{e.preventDefault();$('#f-in').hidden=true;$('#f-new').hidden=true;$('.tabs').hidden=true;$('#f-forgot').hidden=false};
 $('#fg-back').onclick=()=>tab('in');
 $('#f-new').onsubmit=async(e)=>{e.preventDefault();const r=await api('POST','/v1/auth/register',{username:$('#n-user').value,email:$('#n-mail').value,password:$('#n-pw').value});
-  say($('#m-new'),r.ok?(r.j.message||'Check your email for the verification link.'):(r.j.error||'Something went wrong.'),r.ok)};
+  say($('#m-new'),r.ok?(r.j.message||'Check your email for the verification link.'):(r.j.error||'Something went wrong.'),r.ok&&r.j.emailSent!==false)};
 $('#f-forgot').onsubmit=async(e)=>{e.preventDefault();const r=await api('POST','/v1/auth/forgot',{email:$('#fg-mail').value});say($('#m-fg'),r.j.message||'Try again later.',r.ok)};`;
 
 export function accountPage() {
