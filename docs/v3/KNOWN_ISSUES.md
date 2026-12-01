@@ -11,6 +11,10 @@ Honest list, most serious first. "Not verified" means the code exists and its lo
 6. **HiDPI and screen readers.** Qt scales automatically and controls carry accessibility roles and names, but nothing has been checked at 150-200 % scaling or with Narrator/NVDA.
 7. **Long runs.** A 5-minute scripted soak is flat; hours have not been run.
 
+## Ultrawide and mod errors (revision 7; `ULTRAWIDE.md`)
+* **Not verified in the game window:** that the in-game video list shows 3440x1440 after the DXVK change. Everything up to the game was measured (see `ULTRAWIDE.md`); the final check needs the game open on the affected PC.
+* Defender's exclusion list is readable only by an administrator; whether the folder is excluded is read from Defender's own log (event 5007). A very old log may have rolled over, in which case the state shows "unknown".
+
 ## OctoBot accounts (revision 6; `ACCOUNTS_DESIGN.md`)
 * **Not public yet.** Real email delivery (Resend) has not been run: it needs an API key and a verified sender domain. Until then the staging service captures mail for testing only.
 * **Realm names are not shown** while playing (only "In-game"): the connection to the world server is detected, but OctoWoW publishes no address-to-realm list, and the last realm in Config.wtf is deliberately not used. Needs OctoWoW (or OctoBot) to publish world-server addresses.

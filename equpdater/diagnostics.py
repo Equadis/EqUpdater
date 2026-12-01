@@ -1827,6 +1827,59 @@ def _runner_logs(store: Store, attempt_id: str) -> list:
         return []
 
 
+def display_report(client_dir: str) -> dict:
+    """Why the game may offer the resolutions it offers: the monitors and what each one lists, which Direct3D 9 layer is
+    in the game folder, the display lines of Config.wtf and dxvk.conf (read only), and whether the one-adapter option is
+    set or would help. Facts only; no resolution is chosen or forced here."""
+    import re
+    out = {}
+    try:
+        from .core import displays
+        monitors = displays.query()
+        out["monitors"] = [dict(m, aspect=displays.aspect_name(m["width"], m["height"])) for m in monitors]
+        out["main_monitor_is_widest_of_several"] = displays.single_adapter_helps(monitors)
+    except Exception as e:                                                # noqa: BLE001
+        out["monitors_error"] = type(e).__name__
+    if client_dir:
+        d3d9 = os.path.join(client_dir, "d3d9.dll")
+        try:
+            raw = open(d3d9, "rb").read() if os.path.isfile(d3d9) else b""
+            kind = ("DXVK" if b"d3d9.allowDirectBufferMapping" in raw or b"dxvk" in raw[:4000000].lower() else
+                    "ReShade" if b"ReShade" in raw else "other") if raw else "none (the game uses Windows' own Direct3D 9)"
+            out["d3d9_dll"] = {"kind": kind, "bytes": len(raw)}
+        except OSError as e:
+            out["d3d9_dll"] = {"error": type(e).__name__}
+        try:
+            text = open(os.path.join(client_dir, "dxvk.conf"), encoding="utf-8", errors="replace").read()
+            out["dxvk_conf"] = {m.group(1): m.group(2).strip() for m in re.finditer(
+                r"^\s*(d3d9\.(?:enumerateByDisplays|dpiAware|modeCountCompatibility|forceRefreshRate|forceAspectRatio))\s*=\s*(.+)$", text, re.M)}
+        except OSError:
+            out["dxvk_conf"] = None
+        try:
+            text = open(os.path.join(client_dir, "WTF", "Config.wtf"), encoding="utf-8", errors="replace").read()
+            out["config_wtf"] = {m.group(1): m.group(2) for m in re.finditer(
+                r'^\s*SET\s+(gxResolution|gxWindow|gxMaximize|gxRefresh|gxVSync|gxColorBits|uiScale|useUiScale)\s+"([^"]*)"', text, re.M | re.I)}
+        except OSError:
+            out["config_wtf"] = None
+        try:
+            out["dlls_txt"] = [l.strip() for l in open(os.path.join(client_dir, "dlls.txt"), encoding="utf-8", errors="replace") if l.strip()][:40]
+        except OSError:
+            out["dlls_txt"] = None
+    return out
+
+
+def file_operations_report(client_dir: str) -> dict:
+    """Why file operations failed, in numbers (no player name: the caller redacts paths), and whether Defender excludes
+    the game folder right now, read from Defender's own log without administrator rights."""
+    try:
+        from .core import defender, fileops
+        return {"recent_failures": list(fileops.RECENT_FAILURES), "administrator": fileops.is_elevated(),
+                "controlled_folder_access": fileops.controlled_folder_access_on(),
+                "defender_exclusion_of_game_folder": defender.state(client_dir) if client_dir else "no game folder"}
+    except Exception as e:                                                # noqa: BLE001 - a report must never fail the export
+        return {"error": type(e).__name__}
+
+
 def plan_bundle(data: dict, scan: dict | None, store: Store,
                 session_lines=None) -> tuple:
     """(what will be included, what will not and why): the preview. No file is
@@ -1861,6 +1914,8 @@ def plan_bundle(data: dict, scan: dict | None, store: Store,
         include.append(("session-log.txt", "End of this session's EqUpdater log, filtered"))
     else:
         omitted.append(("session-log.txt", "not available"))
+    include.append(("file-operations.json", "Recent failed file operations (cause, error numbers) and Defender exclusion state"))
+    include.append(("display-modes.json", "Monitors and the resolutions each lists, the Direct3D 9 layer, display settings (read only)"))
     omitted.append(("Errors/*.dmp", "memory dumps are never included"))
     omitted.append(("WTF, SavedVariables, chat logs, game files", "never included"))
     return include, omitted
@@ -1888,7 +1943,7 @@ def export_bundle(dest: str, data: dict, scan: dict | None, store: Store,
         raw = text.encode("utf-8", "replace")
         if len(raw) > MAX_MEMBER_BYTES:
             raw = raw[-MAX_MEMBER_BYTES:]
-        if total + len(raw) > MAX_BUNDLE_BYTES:
+        if name != "omitted.txt" and total + len(raw) > MAX_BUNDLE_BYTES:      # the note about what was left out is always kept
             omitted.append((name, "the bundle's size limit was reached"))
             return
         zf.writestr(name, raw)
@@ -1945,6 +2000,8 @@ def export_bundle(dest: str, data: dict, scan: dict | None, store: Store,
                     omitted.append((name, f"unreadable: {e}"))
             if session_lines:
                 add(zf, "session-log.txt", red.text("".join(session_lines[-500:])))
+            add(zf, "file-operations.json", red.text(json.dumps(file_operations_report(client), indent=2)))
+            add(zf, "display-modes.json", red.text(json.dumps(display_report(client), indent=2)))
             add(zf, "omitted.txt", red.text("\n".join(
                 f"{name}: {why}" for name, why in omitted) + "\n"))
         os.replace(tmp, dest)

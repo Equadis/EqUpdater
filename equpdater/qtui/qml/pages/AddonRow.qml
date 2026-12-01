@@ -19,7 +19,16 @@ Item {
                 spacing: 4
                 SkinText { kind: "text.heading"; text: model.recommended ? "★" : " "
                            width: 14; font.pixelSize: 12 }
-                SkinItemName { rich: true; text: model.titleHtml; modified: model.modified; maxWidth: 226 }
+                SkinItemName { rich: true; text: model.titleHtml; modified: model.modified; maxWidth: 226 - inl.width }
+                SkinInlineActions {                                      // the update icon sits right after the name
+                    id: inl
+                    primary: model.primary
+                    primaryDetail: model.primaryTip
+                    replaceVisible: model.offersReplace
+                    onPrimaryClicked: model.primary === "install" ? addons.install(model.id)
+                                                                   : addons.clickStatus(model.id, model.statusAction)
+                    onReplace: addons.forceReplace(model.id)
+                }
             }
             SkinText {
                 Layout.fillWidth: true
@@ -43,16 +52,11 @@ Item {
                 SkinIconButton { visible: model.switch; kind: "icon.update"
                                  tip: model.switchTip; onClicked: addons.switchSource(model.id) }
                 SkinRowActions {
-                    primary: model.primary
-                    primaryDetail: model.primaryTip
-                    replaceVisible: model.offersReplace
+                    showPrimary: false
                     folderEnabled: model.installed
                     linkEnabled: model.repoUrl !== ""
                     uninstallEnabled: model.installed
                     releaseEnabled: model.canRelease
-                    onPrimaryClicked: model.primary === "install" ? addons.install(model.id)
-                                                                   : addons.clickStatus(model.id, model.statusAction)
-                    onReplace: addons.forceReplace(model.id)
                     onFolder: addons.openFolder(model.id)
                     onLink: addons.openUrl(model.repoUrl)
                     onUninstall: addons.remove(model.id)

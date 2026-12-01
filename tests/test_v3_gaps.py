@@ -75,7 +75,9 @@ class TestDefender(Env):
     def setUp(self):
         super().setUp()
         self.calls = []
-        self.host._shell_execute = lambda f, p: self.calls.append((f, p)) or 33
+        self.host._defender_sync = True
+        self.result = {"ok": True, "cancelled": False, "present": [], "error": ""}
+        self.host._defender_apply = lambda paths: self.calls.append(list(paths)) or self.result    # nothing real is ever excluded
         env = mock.patch.dict(os.environ, {}, clear=False)
         env.start()
         os.environ.pop("EQUPDATER_NO_DEFENDER_PROMPT", None)
@@ -93,9 +95,7 @@ class TestDefender(Env):
 
     def test_yes_asks_windows_to_exclude_exactly_that_folder(self):
         self.host._offer_av_exclusion()
-        f, p = self.calls[0]
-        self.assertEqual(f, "powershell.exe")
-        self.assertIn("Add-MpPreference -ExclusionPath '%s'" % os.path.normpath(self.game), p)
+        self.assertEqual(self.calls, [[os.path.normpath(self.game)]])             # exactly the game folder, nothing broader
         self.assertTrue(self.host._av_excluded)
 
     def test_no_does_not_run_anything_and_is_not_asked_again(self):
@@ -106,9 +106,28 @@ class TestDefender(Env):
         self.assertEqual(len(self.asked), 1)
 
     def test_a_cancelled_uac_prompt_is_not_recorded_as_excluded(self):
-        self.host._shell_execute = lambda f, p: 5
+        self.result = {"ok": False, "cancelled": True, "present": [], "error": ""}
         self.host._allow_through_antivirus()
         self.assertFalse(self.host._av_excluded)
+
+    def test_a_command_that_ran_but_did_not_take_effect_is_not_reported_as_excluded(self):
+        lines = []
+        self.host._log_line = lambda text, tag="": lines.append((tag, text))
+        shown = []
+        self.dialogs.error = lambda t, b, **k: shown.append(b)
+        self.result = {"ok": False, "cancelled": False, "present": [], "error": "Tamper Protection is on"}
+        self.host._allow_through_antivirus()
+        self.assertFalse(self.host._av_excluded)
+        self.assertNotIn("defender_offered_for", config.load_config())            # the answer is not recorded as done
+        self.assertTrue(any("NOT excluded" in t and tag == "err" for tag, t in lines))
+        self.assertTrue(shown and "Tamper Protection is on" in shown[0])
+
+    def test_success_is_reported_only_after_defender_confirms(self):
+        lines = []
+        self.host._log_line = lambda text, tag="": lines.append(text)
+        self.host._allow_through_antivirus()
+        self.assertTrue(self.host._av_excluded)
+        self.assertTrue(any("confirmed in Defender's own list" in t for t in lines))
 
     def test_not_on_linux_and_not_when_the_prompt_is_switched_off(self):
         with _Win(False):

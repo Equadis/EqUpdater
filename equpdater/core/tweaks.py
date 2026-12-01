@@ -138,8 +138,48 @@ CLOSE_THE_GAME = ("WoW.exe cannot be written. Close World of Warcraft if it is "
                   "that WoW.exe is not read-only.)")
 
 
+#: The Config.wtf values the Tweaks page controls. Only these are set from the tweaks; everything else in the file
+#: (resolution, window mode, refresh rate, UI scale, graphics quality, the last character, ...) belongs to the player
+#: and the game, and is kept exactly as it is.
+TWEAK_OWNED_KEYS = frozenset(k.lower() for k in (
+    "farClip", "CameraDistanceMax", "NameplateRange", "NP_NameplateDistance", "FoV", "BackgroundSound",
+    "SoundSoftwareChannels", "SoundMaxHardwareChannels"))
+
+
+def merge_config_wtf(existing: str | None, defaults: dict) -> str:
+    """The Config.wtf to write: the player's own file with the tweak values set and nothing else touched.
+
+    * no file: every default;
+    * a file: its lines stay in their order with their values (a resolution the player chose, windowed or full screen,
+      the refresh rate, UI scale...); a tweak-controlled value is replaced by the tweak; a default the file lacks is
+      appended."""
+    if existing is None or not existing.strip():
+        return "".join(f'SET {k} "{v}"\n' for k, v in defaults.items())
+    have = {}
+    out = []
+    for line in existing.splitlines():
+        parts = line.strip().split(None, 2)
+        if len(parts) >= 2 and parts[0].lower() == "set":
+            key = parts[1]
+            have[key.lower()] = True
+            if key.lower() in TWEAK_OWNED_KEYS and key in defaults:
+                out.append(f'SET {key} "{defaults[key]}"')
+                continue
+            owned = next((k for k in defaults if k.lower() == key.lower() and key.lower() in TWEAK_OWNED_KEYS), None)
+            if owned:
+                out.append(f'SET {key} "{defaults[owned]}"')
+                continue
+        out.append(line)
+    for k, v in defaults.items():
+        if k.lower() not in have:
+            out.append(f'SET {k} "{v}"')
+    return "\n".join(out) + "\n"
+
+
 def write_config_wtf(client_dir: str, tweaks: dict | None = None):
-    """Write a fresh Config.wtf from scratch, overwriting any existing one.
+    """Create Config.wtf, or bring an existing one up to date, WITHOUT resetting the player's own settings: see
+    ``merge_config_wtf``. (It used to overwrite the file from scratch, which put the resolution, window mode and every
+    graphics choice back to EqUpdater's defaults whenever a game folder was repaired.)
     Never raises – logs the error if the file can't be written (read-only,
     locked by a running game, or an unwritable folder)."""
     if tweaks is None:
@@ -223,11 +263,15 @@ def write_config_wtf(client_dir: str, tweaks: dict | None = None):
     try:
         cfg_dir = gamepaths.game_path(client_dir, "WTF")
         ensure_dir(cfg_dir)
-        with atomic.replacing(gamepaths.game_path(client_dir, "WTF", "Config.wtf"),
-                              "w", encoding="utf-8") as f:
-            for k, v in vars_.items():
-                f.write(f'SET {k} "{v}"\n')
-        log("Config.wtf written.", "ok")
+        target = gamepaths.game_path(client_dir, "WTF", "Config.wtf")
+        try:
+            with open(target, encoding="utf-8", errors="replace") as f:
+                existing = f.read()
+        except OSError:
+            existing = None
+        with atomic.replacing(target, "w", encoding="utf-8") as f:
+            f.write(merge_config_wtf(existing, vars_))
+        log("Config.wtf written." if existing is None else "Config.wtf updated (your own settings were kept).", "ok")
     except Exception as e:
         log(f"Could not write Config.wtf: {e}", "err")
 

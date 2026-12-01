@@ -202,13 +202,6 @@
   "ru": "У EqUpdater нет разрешения изменять {name}. Проверьте права доступа к файлу.",
   "zh_cn": "EqUpdater 无权修改 {name}。请检查该文件的权限。"
  },
- "{name} disappeared right after it was written, which is what antivirus software does when it quarantines a file. Add the game folder to your antivirus exclusions (Settings), then retry.": {
-  "de": "{name} verschwand direkt nach dem Schreiben, was Antivirenprogramme bei einer Quarantäne tun. Füge den Spieleordner zu den Ausnahmen deines Virenschutzes hinzu (Einstellungen) und versuche es erneut.",
-  "es": "{name} desapareció justo después de escribirse, como hace un antivirus al poner un archivo en cuarentena. Añade la carpeta del juego a las exclusiones del antivirus (Ajustes) y reintenta.",
-  "pt_br": "{name} sumiu logo após ser gravado, como faz um antivírus ao colocar um arquivo em quarentena. Adicione a pasta do jogo às exclusões do antivírus (Configurações) e tente de novo.",
-  "ru": "{name} исчез сразу после записи — так поступает антивирус, помещая файл в карантин. Добавьте папку игры в исключения антивируса (Настройки) и повторите.",
-  "zh_cn": "{name} 在写入后立即消失，这是杀毒软件隔离文件时的表现。请将游戏文件夹加入杀毒软件排除项（设置），然后重试。"
- },
  "{name} or its folder was not found. Check the game folder in Settings.": {
   "de": "{name} oder sein Ordner wurde nicht gefunden. Prüfe den Spieleordner in den Einstellungen.",
   "es": "No se encontró {name} o su carpeta. Revisa la carpeta del juego en Ajustes.",
@@ -250,5 +243,61 @@
   "pt_br": "O Windows não permite que o EqUpdater altere arquivos na pasta do jogo sem direitos de administrador.\n\nReiniciar o EqUpdater como administrador agora? O Windows pedirá confirmação.",
   "ru": "Windows не позволяет EqUpdater менять файлы в папке игры без прав администратора.\n\nПерезапустить EqUpdater от имени администратора? Windows попросит подтверждение.",
   "zh_cn": "没有管理员权限，Windows 不允许 EqUpdater 修改游戏文件夹中的文件。\n\n现在以管理员身份重启 EqUpdater 吗？Windows 会请你确认。"
+ },
+ "Windows Defender recorded a detection for these files and removed them. Open Settings (⚙) → 'Exclude from Defender', then retry.": {
+  "de": "Windows Defender hat für diese Dateien eine Erkennung protokolliert und sie entfernt. Öffne Einstellungen (⚙) → 'Von Defender ausschließen' und versuche es erneut.",
+  "es": "Windows Defender registró una detección para estos archivos y los eliminó. Abre Ajustes (⚙) → 'Excluir de Defender' y reintenta.",
+  "pt_br": "O Windows Defender registrou uma detecção para esses arquivos e os removeu. Abra Configurações (⚙) → 'Excluir do Defender' e tente de novo.",
+  "ru": "Windows Defender зафиксировал обнаружение в этих файлах и удалил их. Откройте Настройки (⚙) → «Исключить из Defender» и повторите.",
+  "zh_cn": "Windows Defender 对这些文件记录了检测并将其移除。请打开设置 (⚙) → “从 Defender 中排除”，然后重试。"
+ },
+ "The downloaded archive is damaged (the download was probably cut short). Retry.": {
+  "de": "Das heruntergeladene Archiv ist beschädigt (der Download wurde wohl abgebrochen). Versuche es erneut.",
+  "es": "El archivo descargado está dañado (la descarga probablemente se cortó). Reintenta.",
+  "pt_br": "O arquivo baixado está danificado (o download provavelmente foi interrompido). Tente de novo.",
+  "ru": "Скачанный архив повреждён (загрузка, вероятно, прервалась). Повторите.",
+  "zh_cn": "下载的压缩包已损坏（下载可能中断）。请重试。"
+ },
+ "Windows Defender recorded a detection for {name} and removed it. Add the game folder to your Defender exclusions (Settings), then retry.": {
+  "de": "Windows Defender hat für {name} eine Erkennung protokolliert und die Datei entfernt. Füge den Spieleordner zu den Defender-Ausnahmen hinzu (Einstellungen) und versuche es erneut.",
+  "es": "Windows Defender registró una detección para {name} y lo eliminó. Añade la carpeta del juego a las exclusiones de Defender (Ajustes) y reintenta.",
+  "pt_br": "O Windows Defender registrou uma detecção para {name} e o removeu. Adicione a pasta do jogo às exclusões do Defender (Configurações) e tente de novo.",
+  "ru": "Windows Defender зафиксировал обнаружение в {name} и удалил файл. Добавьте папку игры в исключения Defender (Настройки) и повторите.",
+  "zh_cn": "Windows Defender 对 {name} 记录了检测并将其移除。请将游戏文件夹加入 Defender 排除项（设置），然后重试。"
+ },
+ "{name} disappeared right after it was written, and the cause is not known. Retry; if it keeps happening, security software or another program may be removing it.": {
+  "de": "{name} verschwand direkt nach dem Schreiben, die Ursache ist unbekannt. Versuche es erneut; passiert es wieder, entfernt vielleicht eine Sicherheitssoftware oder ein anderes Programm die Datei.",
+  "es": "{name} desapareció justo después de escribirse y se desconoce la causa. Reintenta; si se repite, puede que un programa de seguridad u otro programa la esté eliminando.",
+  "pt_br": "{name} sumiu logo após ser gravado e a causa é desconhecida. Tente de novo; se continuar, um software de segurança ou outro programa pode estar removendo o arquivo.",
+  "ru": "{name} исчез сразу после записи, причина неизвестна. Повторите; если повторится, файл может удалять антивирус или другая программа.",
+  "zh_cn": "{name} 在写入后立即消失，原因不明。请重试；若反复出现，可能是安全软件或其他程序在移除它。"
+ },
+ "Defender exclusion not applied": {
+  "de": "Defender-Ausnahme nicht angewendet",
+  "es": "Exclusión de Defender no aplicada",
+  "pt_br": "Exclusão do Defender não aplicada",
+  "ru": "Исключение Defender не применено",
+  "zh_cn": "未应用 Defender 排除项"
+ },
+ "Windows did not confirm the exclusion for {folder}: {why}\n\nAnother antivirus, Tamper Protection or a policy may control Defender here.": {
+  "de": "Windows hat die Ausnahme für {folder} nicht bestätigt: {why}\n\nEin anderes Antivirenprogramm, der Manipulationsschutz oder eine Richtlinie steuert Defender hier möglicherweise.",
+  "es": "Windows no confirmó la exclusión de {folder}: {why}\n\nOtro antivirus, la Protección contra alteraciones o una directiva puede controlar Defender aquí.",
+  "pt_br": "O Windows não confirmou a exclusão de {folder}: {why}\n\nOutro antivírus, a Proteção contra Violação ou uma política pode controlar o Defender aqui.",
+  "ru": "Windows не подтвердил исключение для {folder}: {why}\n\nЗдесь Defender может управляться другим антивирусом, защитой от подделки или политикой.",
+  "zh_cn": "Windows 未确认对 {folder} 的排除：{why}\n\n此处的 Defender 可能受其他杀毒软件、篡改防护或策略控制。"
+ },
+ "Windows did not confirm the exclusion.": {
+  "de": "Windows hat die Ausnahme nicht bestätigt.",
+  "es": "Windows no confirmó la exclusión.",
+  "pt_br": "O Windows não confirmou a exclusão.",
+  "ru": "Windows не подтвердил исключение.",
+  "zh_cn": "Windows 未确认该排除项。"
+ },
+ "The last update did not finish. See the log.": {
+  "de": "Das letzte Update wurde nicht abgeschlossen. Siehe Protokoll.",
+  "es": "La última actualización no terminó. Consulta el registro.",
+  "pt_br": "A última atualização não terminou. Veja o registro.",
+  "ru": "Последнее обновление не завершилось. Смотрите журнал.",
+  "zh_cn": "上次更新未完成。请查看日志。"
  }
 }

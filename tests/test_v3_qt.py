@@ -86,7 +86,7 @@ class Base(unittest.TestCase):
         if offline:
             env["EQU3_OFFLINE"] = "1"
             env.pop("EQU3_NEWS_FIXTURE")
-        for k in ("EQU3_OFFLINE", "EQU3_NEWS_FIXTURE"):
+        for k in ("EQU3_OFFLINE", "EQU3_NEWS_FIXTURE", "EQU3_ACCOUNTS_URL"):     # a player's own settings must never steer a test
             os.environ.pop(k, None)
         os.environ.update(env)
         MESSAGES.clear()

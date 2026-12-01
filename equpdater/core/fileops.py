@@ -13,7 +13,11 @@ cause           what it looks like                                     what help
 ``protected``   access denied in a writable folder, Windows' Controlled  allow EqUpdater, or move the game folder
                 Folder Access is on
 ``permissions`` access denied on one file in a writable folder          fix the file's permissions
-``antivirus``   a file we had just written is gone                      add a Defender exclusion
+``in_use``      access denied, but a probe shows another program     close the game (a loaded DLL cannot be replaced)
+                has the file open (Windows error 32)
+``antivirus``   a file we just wrote is gone AND Defender recorded a      add a Defender exclusion (Settings)
+                detection for it (the only confirmed block)
+``vanished``    a file we just wrote is gone and nothing says why       retry; the cause is NOT assumed to be antivirus
 ``missing``     the folder or file is not there                        check the game folder in Settings
 ``too_long``    WinError 206                                           move the game folder closer to the drive root
 ``no_space``    the disk is full                                       free some space
@@ -39,6 +43,8 @@ from ..i18n import N_, tr
 
 LOCKED, READ_ONLY, NEEDS_ADMIN, PROTECTED, PERMISSIONS = "locked", "read_only", "needs_admin", "protected", "permissions"
 ANTIVIRUS, MISSING, TOO_LONG, NO_SPACE, OTHER = "antivirus", "missing", "too_long", "no_space", "other"
+VANISHED = "vanished"
+_CAUSES = frozenset((LOCKED, READ_ONLY, NEEDS_ADMIN, PROTECTED, PERMISSIONS, ANTIVIRUS, MISSING, TOO_LONG, NO_SPACE, OTHER, VANISHED))
 
 #: attribution to antivirus is only honest for a file we wrote a moment ago that is now gone
 JUST_WRITTEN_SUFFIXES = (".equpdater-new", ".part")
@@ -54,8 +60,10 @@ MESSAGES = {
     PROTECTED: N_("Windows (Controlled Folder Access) blocked the change to {name}. Allow EqUpdater in Windows Security, "
                   "or move the game to a folder it does not protect."),
     PERMISSIONS: N_("EqUpdater does not have permission to change {name}. Check the file's permissions."),
-    ANTIVIRUS: N_("{name} disappeared right after it was written, which is what antivirus software does when it "
-                  "quarantines a file. Add the game folder to your antivirus exclusions (Settings), then retry."),
+    ANTIVIRUS: N_("Windows Defender recorded a detection for {name} and removed it. Add the game folder to your "
+                  "Defender exclusions (Settings), then retry."),
+    VANISHED: N_("{name} disappeared right after it was written, and the cause is not known. Retry; if it keeps happening, "
+                 "security software or another program may be removing it."),
     MISSING: N_("{name} or its folder was not found. Check the game folder in Settings."),
     TOO_LONG: N_("The path to {name} is too long for Windows. Move the game folder closer to the drive root."),
     NO_SPACE: N_("There is not enough disk space to write {name}."),
@@ -76,6 +84,13 @@ class FileOpError(OSError):
     def __str__(self):
         return describe_cause(self.cause, self.path, self.original)
 
+    def details(self) -> dict:
+        """Everything a support report needs, without the player's name: the cause, the numbers Windows gave, and the
+        probes that decided it."""
+        return {"cause": self.cause, "file": os.path.basename(self.path or ""), "folder": os.path.dirname(self.path or ""),
+                "errno": self.errno, "winerror": self.winerror, "exception": type(self.original).__name__,
+                "elevated": is_elevated(), **getattr(self, "probes", {})}
+
 
 class FilePermissionError(FileOpError, PermissionError):
     """A FileOpError that is also a PermissionError, so a handler written for either keeps working."""
@@ -89,6 +104,11 @@ def _wrap(cause: str, path: str, original: BaseException) -> FileOpError:
     cls = (FilePermissionError if isinstance(original, PermissionError)
            else FileMissingError if isinstance(original, FileNotFoundError) else FileOpError)
     return cls(cause, path, original)
+
+
+def is_fileop_error(e) -> bool:
+    """A FileOpError, recognised by what it carries (it survives a module reload, which makes a second class of the same name)."""
+    return isinstance(e, FileOpError) or (isinstance(e, OSError) and getattr(e, "cause", None) in _CAUSES and hasattr(e, "path"))
 
 
 def is_elevated() -> bool:
@@ -131,6 +151,69 @@ def _folder_writable(folder: str) -> bool:
     return True
 
 
+def in_use_error(path: str) -> int:
+    """Windows' own answer to "could I open this file for writing and deleting, sharing it with everyone?": 0 for yes,
+    32 (ERROR_SHARING_VIOLATION) when another program has it open or loaded (a DLL the game started with), 5 (access
+    denied) for permissions and the read-only flag. A file that is not there, and every non-Windows system, give 0.
+    This is what tells "the game is using this DLL" apart from "you are not allowed", which Python reports alike."""
+    if not platforms.WINDOWS or not path or not os.path.isfile(path):
+        return 0
+    try:
+        import ctypes
+        from ctypes import wintypes
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+        k.CreateFileW.restype = wintypes.HANDLE
+        k.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD,
+                                  wintypes.DWORD, wintypes.HANDLE]
+        handle = k.CreateFileW(path, 0x40000000 | 0x00010000, 7, None, 3, 0x80, None)   # GENERIC_WRITE|DELETE, share all, OPEN_EXISTING
+        if handle == wintypes.HANDLE(-1).value:
+            return int(ctypes.get_last_error())
+        k.CloseHandle(handle)
+    except Exception:                                                     # noqa: BLE001
+        return 0
+    return 0
+
+
+def _default_defender_evidence(path: str, window_s: int = 900) -> bool | None:
+    """Did Windows Defender record a detection naming this file in the last 15 minutes? True / False, or None when it
+    cannot be asked (not Windows, Defender not in use, PowerShell blocked). Read-only: ``Get-MpThreatDetection``."""
+    if not platforms.WINDOWS:
+        return None
+    script = ("$since=(Get-Date).AddSeconds(-%d); $p=$env:EQU_PROBE_PATH; $hit=$false; "
+              "foreach($d in @(Get-MpThreatDetection -ErrorAction Stop)){ if($d.InitialDetectionTime -ge $since -and "
+              "(@($d.Resources) | Where-Object { $_ -like ('*'+[IO.Path]::GetFileName($p)+'*') })){ $hit=$true } }; "
+              "if($hit){'yes'}else{'no'}") % window_s
+    try:
+        import subprocess
+        r = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True,
+                           text=True, timeout=20, env={**os.environ, "EQU_PROBE_PATH": path},
+                           creationflags=0x08000000)
+    except Exception:                                                     # noqa: BLE001
+        return None
+    out = (r.stdout or "").strip().lower()
+    return True if out == "yes" else False if out == "no" else None
+
+
+#: Replaceable in tests. Returns True (Defender recorded a detection), False (it did not) or None (cannot tell).
+defender_evidence = _default_defender_evidence
+
+#: The last few failures with every number that decided them: written to the session log, kept for the support ZIP.
+RECENT_FAILURES: list = []
+
+
+def remember(err: "FileOpError") -> None:
+    RECENT_FAILURES.append({"at": time.strftime("%Y-%m-%d %H:%M:%S"), **err.details()})
+    del RECENT_FAILURES[:-25]
+    try:
+        from .logsink import log
+        d = RECENT_FAILURES[-1]
+        log("    file operation failed: %s (%s) on %s, errno %s, winerror %s, %s%s" % (
+            d["cause"], d["exception"], d["file"] or "?", d["errno"], d["winerror"],
+            "elevated" if d["elevated"] else "not elevated", ", in-use probe %s" % d["in_use_probe"] if d.get("in_use_probe") else ""), "dim")
+    except Exception:                                                     # noqa: BLE001
+        pass
+
+
 def controlled_folder_access_on() -> bool:
     """Is Windows' Controlled Folder Access switched on? (A registry read; False when it cannot be read.)"""
     if not platforms.WINDOWS:
@@ -148,7 +231,7 @@ def controlled_folder_access_on() -> bool:
 def classify(e: BaseException, path: str = "") -> str:
     """The cause of a failed file operation. Asks the file system (read-only flag, folder writable, Controlled
     Folder Access) only when the error alone is not enough."""
-    if isinstance(e, FileOpError):
+    if is_fileop_error(e):
         return e.cause
     code, win = getattr(e, "errno", None), _winerror(e)
     if code == errno.ENOSPC or win == 112:
@@ -160,13 +243,17 @@ def classify(e: BaseException, path: str = "") -> str:
     if win == 3 or (code == errno.ENOENT and path and not os.path.isdir(os.path.dirname(path) or ".")):
         return MISSING
     if code == errno.ENOENT or win == 2:
-        return ANTIVIRUS if path.endswith(JUST_WRITTEN_SUFFIXES) else MISSING
+        if not path.endswith(JUST_WRITTEN_SUFFIXES):
+            return MISSING
+        return ANTIVIRUS if defender_evidence(path) is True else VANISHED      # confirmed only with evidence
     if code in (errno.EACCES, errno.EPERM, errno.EROFS) or win == 5:
         try:
             if path and os.path.exists(path) and not os.access(path, os.W_OK):
                 return READ_ONLY
         except OSError:
             pass
+        if in_use_error(path) == 32:                                      # opened or loaded by another program: the game
+            return LOCKED
         folder = os.path.dirname(os.path.abspath(path)) if path else ""
         if folder and os.path.isdir(folder):
             if not _folder_writable(folder):
@@ -190,13 +277,15 @@ def describe(e: BaseException, path: str = "") -> str:
     problem)."""
     if not isinstance(e, OSError):
         return str(e)
+    if is_fileop_error(e):
+        return str(e)
     cause = classify(e, path or getattr(e, "path", "") or getattr(e, "filename", "") or "")
     return describe_cause(cause, path or getattr(e, "filename", "") or "", e)
 
 
 def needs_elevation(e: BaseException) -> bool:
     """True when running EqUpdater as administrator is what would fix this failure."""
-    return isinstance(e, FileOpError) and e.cause == NEEDS_ADMIN
+    return is_fileop_error(e) and e.cause == NEEDS_ADMIN
 
 
 def clear_readonly(path: str) -> bool:
@@ -229,7 +318,11 @@ def _run(fn, path: str, *, sleep=time.sleep):
                 sleep(_WAIT)                                              # a scanner often lets go within a second
                 continue
             break
-    raise _wrap(classify(last, path), path, last)
+    cause = classify(last, path)
+    err = _wrap(cause, path, last)
+    err.probes = {"in_use_probe": in_use_error(path) if cause in (LOCKED, PERMISSIONS, READ_ONLY) else 0}
+    remember(err)
+    raise err
 
 
 def replace(src: str, dst: str, *, sleep=time.sleep) -> None:

@@ -4,8 +4,9 @@ settings, Qt-free.
 Defender: some mods are flagged by antivirus by mistake and stop being
 downloaded or installed. 2.x asked once per game folder whether to add the
 folder to Defender's exclusions (``Add-MpPreference``, which Windows confirms
-with its own UAC prompt) and recorded the answer; so does this. The request
-goes through ``_shell_execute`` so a test never runs PowerShell.
+with its own UAC prompt) and recorded the answer; so does this, but it now checks the result: the exclusion is
+reported as applied only when Defender's own list contains the folder afterwards (``core/defender.py``). The request
+goes through ``_defender_apply`` so a test never touches Defender.
 
 Launcher (Linux): how PLAY starts the Windows client. Stored in the shared
 ``game_launcher`` record, exactly as 2.x wrote it (launch command, Wine prefix,
@@ -15,8 +16,10 @@ environment variables, "saved as typed").
 from __future__ import annotations
 
 import os
+import threading
 
 from .. import platforms
+from . import defender
 from ..config import load_config, update_config
 from ..i18n import tr
 from .launch_funcs import env_problem_text
@@ -24,29 +27,44 @@ from .launch_funcs import env_problem_text
 LAUNCHER_KEYS = ("launch_command", "wine_prefix", "env_vars")
 
 
-def _windows_shell_execute(file: str, params: str) -> int:
-    import ctypes
-    return ctypes.windll.shell32.ShellExecuteW(None, "runas", file, params, None, 0)
-
-
 class AntivirusOps:
     _av_excluded = False
-    _shell_execute = staticmethod(_windows_shell_execute)
+    _defender_sync = False                           # tests run the exclusion in the caller's thread
+    _defender_apply = staticmethod(defender.apply)   # replaced in tests: nothing real is ever excluded by a test
 
     def _allow_through_antivirus(self):
-        """Ask Windows to add the game folder to Defender's exclusions (UAC)."""
+        """Ask Windows to exclude the game folder (the standard Windows prompt), then SAY WHAT HAPPENED: the folder is
+        reported as excluded only when Defender's own list contained it afterwards."""
         client_dir = os.path.normpath(self._game_path.get().strip())
         if not client_dir or client_dir == ".":
             return
-        cmd = f"Add-MpPreference -ExclusionPath '{client_dir}'"
-        r = self._shell_execute("powershell.exe",
-                                f'-NoProfile -WindowStyle Hidden -Command "{cmd}"')
-        if r > 32:
+        if self._defender_sync:
+            self._exclude_folder(client_dir)
+        else:
+            threading.Thread(target=self._exclude_folder, args=(client_dir,), daemon=True).start()
+
+    def _exclude_folder(self, client_dir: str):
+        self._log_line(f"Asking Windows to exclude {client_dir} from Defender...\n", "dim")
+        res = self._defender_apply([client_dir])
+        detail = "Defender exclusion for %s: ok=%s cancelled=%s present=%s error=%s" % (
+            client_dir, res.get("ok"), res.get("cancelled"), res.get("present"), res.get("error") or "-")
+        if res.get("ok"):
             self._av_excluded = True
             update_config(lambda c: c.__setitem__("defender_offered_for", client_dir))
-            self._log_line(f"Requested Defender exclusion for: {client_dir}\n", "ok")
+            self._log_line(f"Defender now excludes {client_dir} (confirmed in Defender's own list).\n", "ok")
+            self._log_line(detail + "\n", "dim")
+        elif res.get("cancelled"):
+            self._log_line("The Windows prompt was declined: nothing was excluded.\n", "err")
         else:
-            self._log_line("Antivirus exclusion cancelled.\n", "err")
+            why = res.get("error") or tr("Windows did not confirm the exclusion.")
+            self._log_line(f"The folder was NOT excluded: {why}\n", "err")
+            self._log_line(detail + "\n", "dim")
+            try:
+                self.dialogs.error(tr("Defender exclusion not applied"),
+                                   tr("Windows did not confirm the exclusion for {folder}: {why}\n\nAnother antivirus, Tamper Protection or a policy may control Defender here.",
+                                      folder=client_dir, why=why))
+            except Exception:                                                 # noqa: BLE001
+                pass
 
     def _prompt_av_exclusion(self, title: str | None = None):
         """Ask once for this folder; the answer, yes or no, is recorded."""

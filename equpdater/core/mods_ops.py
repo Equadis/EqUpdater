@@ -594,6 +594,9 @@ class ModsOps:
             # aside first, so a download or install that fails part-way
             # leaves the mod as it was instead of half gone.
             stash, touched, keep_stash = None, False, False
+            if needs_install or needs_update:
+                # About to try again: whatever failed last time is no longer true until this attempt says so.
+                update_config(lambda c, m=mid: [c.get("mods", {}).get(m, {}).pop(k, None) for k in ("error", "update_error")])
             try:
                 if (needs_install or needs_update) and on_disk:
                     stash = _stash_mod_files(client_dir, on_disk)
@@ -685,6 +688,7 @@ class ModsOps:
             finally:
                 if stash is not None and not keep_stash:
                     shutil.rmtree(stash, ignore_errors=True)
+                _md.clean_staging(client_dir)
 
         # Merge just the "mods" key into the current on-disk config (which
         # other threads may have written to during this long install), rather

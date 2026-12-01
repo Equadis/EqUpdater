@@ -13,6 +13,7 @@ import EqUi
 // replace slots keep their width even when empty, so every row lines up.
 Row {
     id: root
+    property bool showPrimary: true                 // false: the page draws primary and replace beside the name (SkinInlineActions)
     property string primary: ""
     property string primaryDetail: ""             // a line under the action's name in its tooltip (a version change, say)
     property bool replaceVisible: false
@@ -35,6 +36,7 @@ Row {
                                            update: app.t("Update"), manage: app.t("Manage"), retry: app.t("Check again") })
 
     Item {
+        visible: root.showPrimary
         width: 28; height: 28
         SkinIconButton {
             objectName: "actionPrimary"
@@ -46,6 +48,7 @@ Row {
         }
     }
     Item {
+        visible: root.showPrimary
         width: 28; height: 28
         SkinIconButton {
             objectName: "actionReplace"

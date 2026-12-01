@@ -111,8 +111,7 @@ Window {
                 opacity: wh.hovered ? 1 : 0.7
             }
             HoverHandler { id: wh; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: win.openTroubleshooting() }
-            SkinToolTipArea { tip: app.t("Troubleshooting") }
+            TapHandler { onTapped: win.openTroubleshooting() }      // no tooltip: it sat on top of the button and got in the way of clicking
         }
         Item {
             id: gear
@@ -126,8 +125,7 @@ Window {
             SkinIcon { kind: "icon.settings"; size: 18; anchors.centerIn: parent
                        opacity: gh.hovered ? 1 : 0.7 }
             HoverHandler { id: gh; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: win.openSettings() }
-            SkinToolTipArea { tip: app.t("Settings") }
+            TapHandler { onTapped: win.openSettings() }             // no tooltip, for the same reason
         }
     }
 
@@ -210,22 +208,36 @@ Window {
             anchors { right: parent.right; rightMargin: win.margin
                       bottom: parent.bottom; bottomMargin: 14 }
             spacing: 14
-            SkinIcon {
-                objectName: "updateAllSpinner"
-                visible: app.updateAllRunning
-                kind: "icon.update"; size: 24
+            // One fixed slot holds both states, so nothing beside it moves when it changes: the Update All icon while idle,
+            // the circular refresh arrow turning while the update runs, the Update All icon again when it ends (whether
+            // it worked or not; a failure also says so in the tooltip).
+            Item {
+                id: updateAllSlot
+                objectName: "updateAllSlot"
+                width: 28; height: 28
+                visible: (app.updateAllCount > 0 && !app.busy) || app.updateAllRunning
                 anchors.verticalCenter: parent.verticalCenter
-                RotationAnimator on rotation { running: app.updateAllRunning; from: 0; to: 360
-                                               duration: 1200; loops: Animation.Infinite }
-            }
-            SkinIconButton {
-                objectName: "updateAllButton"
-                visible: app.updateAllCount > 0 && !app.busy && !app.updateAllRunning
-                kind: "icon.update"
-                tip: app.updateAllCount === 1 ? app.t("Update all addons and mods (1 update available)")
-                     : app.t("Update all addons and mods ({count} updates available)").replace("{count}", app.updateAllCount)
-                anchors.verticalCenter: parent.verticalCenter
-                onClicked: app.updateAll()
+                SkinIconButton {
+                    objectName: "updateAllButton"
+                    visible: !app.updateAllRunning
+                    anchors.centerIn: parent
+                    kind: "icon.update"
+                    tip: (app.updateAllCount === 1 ? app.t("Update all addons and mods (1 update available)")
+                          : app.t("Update all addons and mods ({count} updates available)").replace("{count}", app.updateAllCount))
+                         + (app.updateAllFailed ? "\n" + app.t("The last update did not finish. See the log.") : "")
+                    onClicked: app.updateAll()
+                }
+                SkinIcon {
+                    id: updateAllSpinner
+                    objectName: "updateAllSpinner"
+                    visible: app.updateAllRunning
+                    kind: "icon.refresh"; size: 16                  // the same icon the rows use for "check again"
+                    anchors.centerIn: parent
+                    NumberAnimation on rotation { running: app.updateAllRunning; from: 0; to: 360
+                                                  duration: 1000; loops: Animation.Infinite }       // continuous, and the angle is readable
+                    onVisibleChanged: if (!visible) rotation = 0
+                    SkinToolTipArea { tip: app.t("Updating…") }
+                }
             }
             ServerChip { id: footerChip; anchors.verticalCenter: parent.verticalCenter }
             SkinText { kind: "text.dim"; text: "v" + app.version

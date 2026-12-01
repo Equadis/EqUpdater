@@ -58,7 +58,6 @@ STRINGS = {
     "Different source": "Andere Quelle",
     "Differs from source": "Weicht von der Quelle ab",
     "Distance at which nameplates are visible. [0–41]": "Entfernung, bis zu der Namensplaketten sichtbar sind. [0 – 41]",
-    "Downloaded archive is corrupted (possibly blocked by antivirus) – retry, or use Settings (⚙) → 'Exclude from Defender'": "Das heruntergeladene Archiv ist beschädigt (möglicherweise vom Virenschutz blockiert) – versuche es erneut oder nutze Einstellungen (⚙) → „Von Defender ausschließen“",
     "Downloading addons…": "Addons werden heruntergeladen…",
     "Downloading mods…": "Mods werden heruntergeladen…",
     "Downloading the game": "Das Spiel wird heruntergeladen",
@@ -533,7 +532,6 @@ STRINGS = {
         'Die Adresse des Addons liegt nicht auf einem erlaubten Git-Host.',
     'The file from {host} is not a valid addon archive. Try again later.':
         'Die Datei von {host} ist kein gültiges Addon-Archiv. Versuche es später erneut.',
-    "The files were blocked or removed while being written – usually antivirus. Open Settings (⚙) → 'Exclude from Defender', then retry.": "Die Dateien wurden beim Schreiben blockiert oder entfernt – meist durch einen Virenscanner. Öffne Einstellungen (⚙) → „Von Defender ausschließen“ und versuche es erneut.",
     'The installed copy was left as it was.':
         'Die installierte Version wurde nicht verändert.',
     'The other {n} finished.':
@@ -1081,11 +1079,18 @@ STRINGS = {
     "Windows does not let EqUpdater change files in this folder without administrator rights. Restart EqUpdater as administrator, or move the game to a folder you own.": "Windows erlaubt EqUpdater keine Änderungen in diesem Ordner ohne Administratorrechte. Starte EqUpdater als Administrator neu oder verschiebe das Spiel in einen eigenen Ordner.",
     "Windows (Controlled Folder Access) blocked the change to {name}. Allow EqUpdater in Windows Security, or move the game to a folder it does not protect.": "Windows (Überwachter Ordnerzugriff) hat die Änderung an {name} blockiert. Erlaube EqUpdater in der Windows-Sicherheit oder verschiebe das Spiel in einen ungeschützten Ordner.",
     "EqUpdater does not have permission to change {name}. Check the file's permissions.": "EqUpdater hat keine Berechtigung, {name} zu ändern. Prüfe die Berechtigungen der Datei.",
-    "{name} disappeared right after it was written, which is what antivirus software does when it quarantines a file. Add the game folder to your antivirus exclusions (Settings), then retry.": "{name} verschwand direkt nach dem Schreiben, was Antivirenprogramme bei einer Quarantäne tun. Füge den Spieleordner zu den Ausnahmen deines Virenschutzes hinzu (Einstellungen) und versuche es erneut.",
     "{name} or its folder was not found. Check the game folder in Settings.": "{name} oder sein Ordner wurde nicht gefunden. Prüfe den Spieleordner in den Einstellungen.",
     "The path to {name} is too long for Windows. Move the game folder closer to the drive root.": "Der Pfad zu {name} ist für Windows zu lang. Verschiebe den Spieleordner näher an das Laufwerksstammverzeichnis.",
     "There is not enough disk space to write {name}.": "Nicht genug Speicherplatz, um {name} zu schreiben.",
     "The file": "Die Datei",
     "The file could not be changed.": "Die Datei konnte nicht geändert werden.",
     "Windows does not let EqUpdater change files in the game folder without administrator rights.\n\nRestart EqUpdater as administrator now? Windows will ask you to confirm.": "Windows erlaubt EqUpdater keine Änderungen im Spieleordner ohne Administratorrechte.\n\nEqUpdater jetzt als Administrator neu starten? Windows bittet dich um Bestätigung.",
+    "Windows Defender recorded a detection for these files and removed them. Open Settings (⚙) → 'Exclude from Defender', then retry.": "Windows Defender hat für diese Dateien eine Erkennung protokolliert und sie entfernt. Öffne Einstellungen (⚙) → 'Von Defender ausschließen' und versuche es erneut.",
+    "The downloaded archive is damaged (the download was probably cut short). Retry.": "Das heruntergeladene Archiv ist beschädigt (der Download wurde wohl abgebrochen). Versuche es erneut.",
+    "Windows Defender recorded a detection for {name} and removed it. Add the game folder to your Defender exclusions (Settings), then retry.": "Windows Defender hat für {name} eine Erkennung protokolliert und die Datei entfernt. Füge den Spieleordner zu den Defender-Ausnahmen hinzu (Einstellungen) und versuche es erneut.",
+    "{name} disappeared right after it was written, and the cause is not known. Retry; if it keeps happening, security software or another program may be removing it.": "{name} verschwand direkt nach dem Schreiben, die Ursache ist unbekannt. Versuche es erneut; passiert es wieder, entfernt vielleicht eine Sicherheitssoftware oder ein anderes Programm die Datei.",
+    "Defender exclusion not applied": "Defender-Ausnahme nicht angewendet",
+    "Windows did not confirm the exclusion for {folder}: {why}\n\nAnother antivirus, Tamper Protection or a policy may control Defender here.": "Windows hat die Ausnahme für {folder} nicht bestätigt: {why}\n\nEin anderes Antivirenprogramm, der Manipulationsschutz oder eine Richtlinie steuert Defender hier möglicherweise.",
+    "Windows did not confirm the exclusion.": "Windows hat die Ausnahme nicht bestätigt.",
+    "The last update did not finish. See the log.": "Das letzte Update wurde nicht abgeschlossen. Siehe Protokoll.",
 }

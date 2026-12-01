@@ -4,6 +4,7 @@ elsewhere. No game, no network, no UAC prompt (the elevation call is injected)."
 
 import errno
 import os
+import shutil
 import stat
 import sys
 import tempfile
@@ -113,7 +114,10 @@ class TestClassification(Base):
     def test_a_missing_file_is_missing_and_antivirus_is_blamed_only_for_a_file_we_just_wrote(self):
         gone = FileNotFoundError(errno.ENOENT, "gone")
         self.assertEqual(fileops.classify(gone, self.path("never.dll")), fileops.MISSING)
-        self.assertEqual(fileops.classify(gone, self.path("mod.dll.equpdater-new")), fileops.ANTIVIRUS)
+        with mock.patch.object(fileops, "defender_evidence", lambda p: True):         # confirmed by Defender's own detection record
+            self.assertEqual(fileops.classify(gone, self.path("mod.dll.equpdater-new")), fileops.ANTIVIRUS)
+        with mock.patch.object(fileops, "defender_evidence", lambda p: None):         # no evidence: not blamed on antivirus
+            self.assertEqual(fileops.classify(gone, self.path("mod.dll.equpdater-new")), fileops.VANISHED)
         self.assertEqual(fileops.classify(gone, os.path.join(self.dir, "nofolder", "x.dll")), fileops.MISSING)
 
     def test_disk_full_and_long_paths(self):
@@ -245,10 +249,12 @@ class TestEveryTabUsesIt(unittest.TestCase):
         with open(os.path.join(os.path.dirname(__file__), "..", "equpdater", "core", "errors.py"), encoding="utf-8") as f:
             self.assertNotIn("(2, 13, 22)", f.read())
 
-    def test_a_mod_archive_is_unpacked_from_the_apps_staging_folder_not_the_game_folder(self):
+    def test_a_mod_archive_is_unpacked_from_a_staging_folder_inside_the_game_folder_so_one_exclusion_covers_it(self):
         from equpdater.core import mods
-        p = mods._scratch_zip("dxvk")
-        self.assertIn("staging", p)
+        game = tempfile.mkdtemp(prefix="equ-g-")
+        self.addCleanup(shutil.rmtree, game, True)
+        p = mods._scratch_zip("dxvk", game)
+        self.assertTrue(p.startswith(game))
         self.assertTrue(p.endswith("_mod_tmp_dxvk.zip"))
 
 

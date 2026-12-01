@@ -133,42 +133,19 @@ class Menus(Social):
 
 
 @unittest.skipUnless(HAVE_QT, "PySide6 not installed")
-class TestSettingsTooltip(Social):
-    """The Settings gear has the same tooltip as the Troubleshooting wrench: same component, same delay, same look, every skin."""
+class TestToolbarButtons(Social):
+    """The Settings gear and the Troubleshooting wrench have no tooltip (it sat on the button and got in the way of clicking);
+    every other tooltip stays."""
 
     def hover(self, item):
         pt = item.mapToScene(QPointF(item.width() / 2, item.height() / 2))
         QTest.mouseMove(self.win, QPoint(int(pt.x()), int(pt.y())))
-        pump(900)                                                   # past the 450 ms delay
+        pump(900)                                                   # well past the 450 ms delay
 
-    def tip_texts(self):
-        from tests.test_v3_qt import walk
+    def tips(self):
         from PySide6.QtCore import QObject
-        out = []
-        for o in self.win.findChildren(QObject):
-            if o.metaObject().className().startswith("QQuickToolTip") or "ToolTip" in o.metaObject().className():
-                if o.property("visible") and o.property("text"):
-                    out.append(str(o.property("text")))
-        return out
-
-    def test_gear_and_wrench_show_their_names_the_same_way_in_every_skin(self):
-        for sid in SKIN_IDS:
-            self.skin = sid
-            self.start()
-            self.win.setProperty("width", 860)
-            self.win.setProperty("height", 600)
-            pump(150)
-            gear, wrench = find(self.win, "settingsGear"), find(self.win, "troubleshootingWrench")
-            self.hover(wrench)
-            self.assertIn("Troubleshooting", self.tip_texts(), sid)
-            QTest.mouseMove(self.win, QPoint(5, 300))
-            pump(300)
-            self.hover(gear)
-            self.assertIn("Settings", self.tip_texts(), sid)
-            QTest.mouseMove(self.win, QPoint(5, 300))
-            pump(300)
-            self.assertNotIn("Settings", self.tip_texts(), sid)       # gone when the pointer leaves
-            self.stop()
+        return [str(o.property("text")) for o in self.win.findChildren(QObject)
+                if "ToolTip" in o.metaObject().className() and o.property("visible") and o.property("text")]
 
     def stop(self):
         try:
@@ -176,10 +153,37 @@ class TestSettingsTooltip(Social):
         except RuntimeError:
             pass
 
-    def test_gear_and_wrench_use_the_same_tooltip_component(self):
+    def test_no_tooltip_on_either_button_in_every_skin_and_they_open_on_the_first_click(self):
+        for sid in SKIN_IDS:
+            self.skin = sid
+            self.start()
+            self.win.setProperty("width", 860)
+            self.win.setProperty("height", 600)
+            pump(150)
+            for name, overlay in (("settingsGear", "settingsOverlay"), ("troubleshootingWrench", "troubleshootingOverlay")):
+                button = find(self.win, name)
+                self.hover(button)
+                self.assertEqual(self.tips(), [], (sid, name))      # nothing pops up over the button
+                pt = button.mapToScene(QPointF(button.width() / 2, button.height() / 2))
+                QTest.mouseClick(self.win, Qt.LeftButton, Qt.NoModifier, QPoint(int(pt.x()), int(pt.y())))
+                pump(500)
+                self.assertTrue(find(self.win, overlay).property("visible"), (sid, name))   # the click is not intercepted
+                QTest.keyClick(self.win, Qt.Key_Escape)
+                pump(300)
+                QTest.mouseMove(self.win, QPoint(5, 300))
+                pump(200)
+            self.stop()
+
+    def test_other_tooltips_are_kept(self):
+        self.start()
+        pump(200)
         main = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "equpdater", "qtui", "qml", "Main.qml"), encoding="utf-8").read()
-        self.assertIn('SkinToolTipArea { tip: app.t("Troubleshooting") }', main)
-        self.assertIn('SkinToolTipArea { tip: app.t("Settings") }', main)
+        self.assertNotIn('SkinToolTipArea { tip: app.t("Settings") }', main)
+        self.assertNotIn('SkinToolTipArea { tip: app.t("Troubleshooting") }', main)
+        qml = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "equpdater", "qtui", "qml")
+        uses = sum(open(os.path.join(d, f), encoding="utf-8").read().count("SkinToolTipArea")
+                   for d, _s, fs in os.walk(qml) for f in fs if f.endswith(".qml"))
+        self.assertGreater(uses, 10)                                # row actions, friends, links ... all untouched
 
 
 if __name__ == "__main__":

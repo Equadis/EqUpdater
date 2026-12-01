@@ -15,10 +15,31 @@ Item {
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: server.summary
-    Keys.onSpacePressed: pop.opened ? pop.close() : pop.open()
-    Keys.onReturnPressed: pop.opened ? pop.close() : pop.open()
+    Keys.onSpacePressed: toggle()
+    Keys.onReturnPressed: toggle()
 
-    function toggle() { pop.opened ? pop.close() : pop.open() }
+    // The same drop-down behaviour as the Font and Skin selectors: this button opens it and closes it, a press anywhere
+    // else or Escape closes it, opening another drop-down closes this one, and it stays inside the window.
+    function toggle() {
+        if (pop.opened) { pop.close(); return }
+        if (Style.openSelect && Style.openSelect !== pop) Style.openSelect.close()
+        server.refresh()
+        place()
+        pop.open()
+    }
+    function place() {
+        var ov = C.Overlay.overlay
+        if (!ov) return
+        var top = root.mapToItem(ov, 0, 0).y, left = root.mapToItem(ov, 0, 0).x
+        var margin = 8, gap = 8
+        var above = top - gap - margin, below = ov.height - (top + root.height) - gap - margin
+        var natural = panel.implicitHeight
+        var up = natural <= above || above >= below
+        pop.height = Math.min(natural, Math.max(60, up ? above : below))
+        pop.y = up ? -pop.height - gap : root.height + gap
+        var x = Math.max(6, Math.min(left + root.width - pop.width, ov.width - pop.width - 6))
+        pop.x = x - left
+    }
 
     function dotColour(state) {
         var c = Style.theme.components
@@ -42,25 +63,27 @@ Item {
                    objectName: "serverChipText" }
     }
     HoverHandler { cursorShape: Qt.PointingHandCursor }
-    TapHandler { onTapped: { server.refresh(); pop.opened ? pop.close() : pop.open() } }
+    TapHandler { onTapped: root.toggle() }
 
     C.Popup {
         id: pop
-        parent: C.Overlay.overlay
+        parent: root                         // a press on the chip is not "outside": the click that follows toggles it
         modal: false
+        focus: true                          // so Escape reaches it
         padding: 0
+        closePolicy: C.Popup.CloseOnEscape | C.Popup.CloseOnPressOutsideParent
         background: Item {}
         width: 320
-        onAboutToShow: {
-            var o = root.mapToItem(C.Overlay.overlay, 0, 0)
-            x = Math.max(6, Math.min(o.x + root.width - width, C.Overlay.overlay.width - width - 6))
-            y = Math.max(6, o.y - height - 8)
-        }
-        onHeightChanged: if (visible) {
-            var o = root.mapToItem(C.Overlay.overlay, 0, 0)
-            y = Math.max(6, o.y - height - 8)
+        onOpened: Style.openSelect = pop
+        onClosed: if (Style.openSelect === pop) Style.openSelect = null
+        Connections {
+            target: C.Overlay.overlay
+            enabled: pop.opened
+            function onHeightChanged() { Qt.callLater(root.place) }
+            function onWidthChanged() { Qt.callLater(root.place) }
         }
         contentItem: SkinPanel {
+            id: panel
             objectName: "serverPopover"
             kind: "dialog"
             implicitHeight: col.implicitHeight + padTop + padBottom

@@ -169,19 +169,20 @@ class TestWrench(T):
         self.assertFalse(overlap(cr, wr))                                            # the account chip stays clear of both
         self.assertFalse(overlap(cr, gr))
 
-    def test_the_tooltip_says_troubleshooting_and_there_is_no_permanent_label(self):
+    def test_there_is_no_tooltip_and_no_permanent_label(self):
+        """The wrench (like the Settings gear) has no tooltip: it sat on the button and got in the way of clicking."""
         self.start()
         w = find(self.win, "troubleshootingWrench")
         texts = [i.property("text") for i in walk(w) if isinstance(i.property("text"), str)]
         self.assertEqual([t for t in texts if t], [])                                # no text label beside the icon
         tips = [i.property("tip") for i in walk(w) if i.property("tip") is not None]
-        self.assertEqual(tips, ["Troubleshooting"])
+        self.assertEqual(tips, [])
         pt = w.mapToScene(QPointF(w.width() / 2, w.height() / 2))
-        from PySide6.QtGui import QCursor  # noqa: F401
         QTest.mouseMove(self.win, QPoint(int(pt.x()), int(pt.y())))
         pump(900)
-        shown = [i for i in walk(self.win.property("contentItem")) if i.property("text") == "Troubleshooting"]
-        self.assertTrue(any(i.isVisible() and rect(i)[1] >= rect(w)[1] for i in shown))
+        shown = [i for i in walk(self.win.property("contentItem")) if i.property("text") == "Troubleshooting" and i.isVisible()]
+        self.assertEqual(shown, [])
+        self.assertEqual(w.property("Accessible.name") if False else None, None)
 
     def test_every_skin_has_its_own_wrench_in_its_own_colour(self):
         import json

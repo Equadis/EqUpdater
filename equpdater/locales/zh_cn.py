@@ -59,7 +59,6 @@ STRINGS = {
     "Different source": "来源不同",
     "Differs from source": "与来源不同",
     "Distance at which nameplates are visible. [0–41]": "姓名板可见的距离。[\u0001–\u0002]",
-    "Downloaded archive is corrupted (possibly blocked by antivirus) – retry, or use Settings (⚙) → 'Exclude from Defender'": "下载的压缩包已损坏（可能被杀毒软件拦截）——请重试，或使用设置（⚙）→“从 Defender 中排除”",
     "Downloading addons…": "正在下载插件…",
     "Downloading mods…": "正在下载模组…",
     "Downloading the game": "下载游戏",
@@ -534,7 +533,6 @@ STRINGS = {
         '该插件的地址不在允许的 git 托管站点上。',
     'The file from {host} is not a valid addon archive. Try again later.':
         '来自 {host} 的文件不是有效的插件压缩包。请稍后重试。',
-    "The files were blocked or removed while being written – usually antivirus. Open Settings (⚙) → 'Exclude from Defender', then retry.": "文件在写入时被拦截或删除——通常是杀毒软件所致。请打开设置 (⚙) →“从 Defender 中排除”，然后重试。",
     'The installed copy was left as it was.':
         '已安装的版本保持不变。',
     'The other {n} finished.':
@@ -1082,11 +1080,18 @@ STRINGS = {
     "Windows does not let EqUpdater change files in this folder without administrator rights. Restart EqUpdater as administrator, or move the game to a folder you own.": "没有管理员权限，Windows 不允许 EqUpdater 修改此文件夹中的文件。请以管理员身份重启 EqUpdater，或将游戏移到你自己的文件夹。",
     "Windows (Controlled Folder Access) blocked the change to {name}. Allow EqUpdater in Windows Security, or move the game to a folder it does not protect.": "Windows（受控文件夹访问）阻止了对 {name} 的修改。请在 Windows 安全中心允许 EqUpdater，或将游戏移到不受保护的文件夹。",
     "EqUpdater does not have permission to change {name}. Check the file's permissions.": "EqUpdater 无权修改 {name}。请检查该文件的权限。",
-    "{name} disappeared right after it was written, which is what antivirus software does when it quarantines a file. Add the game folder to your antivirus exclusions (Settings), then retry.": "{name} 在写入后立即消失，这是杀毒软件隔离文件时的表现。请将游戏文件夹加入杀毒软件排除项（设置），然后重试。",
     "{name} or its folder was not found. Check the game folder in Settings.": "找不到 {name} 或其所在文件夹。请在设置中检查游戏文件夹。",
     "The path to {name} is too long for Windows. Move the game folder closer to the drive root.": "{name} 的路径对 Windows 来说太长。请将游戏文件夹移到更靠近盘符根目录的位置。",
     "There is not enough disk space to write {name}.": "磁盘空间不足，无法写入 {name}。",
     "The file": "该文件",
     "The file could not be changed.": "无法修改该文件。",
     "Windows does not let EqUpdater change files in the game folder without administrator rights.\n\nRestart EqUpdater as administrator now? Windows will ask you to confirm.": "没有管理员权限，Windows 不允许 EqUpdater 修改游戏文件夹中的文件。\n\n现在以管理员身份重启 EqUpdater 吗？Windows 会请你确认。",
+    "Windows Defender recorded a detection for these files and removed them. Open Settings (⚙) → 'Exclude from Defender', then retry.": "Windows Defender 对这些文件记录了检测并将其移除。请打开设置 (⚙) → “从 Defender 中排除”，然后重试。",
+    "The downloaded archive is damaged (the download was probably cut short). Retry.": "下载的压缩包已损坏（下载可能中断）。请重试。",
+    "Windows Defender recorded a detection for {name} and removed it. Add the game folder to your Defender exclusions (Settings), then retry.": "Windows Defender 对 {name} 记录了检测并将其移除。请将游戏文件夹加入 Defender 排除项（设置），然后重试。",
+    "{name} disappeared right after it was written, and the cause is not known. Retry; if it keeps happening, security software or another program may be removing it.": "{name} 在写入后立即消失，原因不明。请重试；若反复出现，可能是安全软件或其他程序在移除它。",
+    "Defender exclusion not applied": "未应用 Defender 排除项",
+    "Windows did not confirm the exclusion for {folder}: {why}\n\nAnother antivirus, Tamper Protection or a policy may control Defender here.": "Windows 未确认对 {folder} 的排除：{why}\n\n此处的 Defender 可能受其他杀毒软件、篡改防护或策略控制。",
+    "Windows did not confirm the exclusion.": "Windows 未确认该排除项。",
+    "The last update did not finish. See the log.": "上次更新未完成。请查看日志。",
 }
