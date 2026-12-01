@@ -50,7 +50,7 @@ class ModsOps:
 
     def _load_mods_state(self, max_age: float = _MOD_VERSION_CACHE_TTL):
         state = []
-        for mod in MODS_REGISTRY:
+        for mod in (m for m in MODS_REGISTRY if not m.get("internal")):
             try:
                 v = fetch_mod_latest_version_cached(mod, max_age=max_age)
             except Exception as e:
@@ -86,7 +86,7 @@ class ModsOps:
         cache = cfg.get("mod_identify_cache", {})
         hints = None
         found, seen = {}, {}
-        for mod in MODS_REGISTRY:
+        for mod in (m for m in MODS_REGISTRY if not m.get("internal")):
             mid = mod["id"]
             st = mods_cfg.get(mid) or {}
             files = st.get("installed_files") or []
@@ -163,7 +163,7 @@ class ModsOps:
         automatically: no answer from its source, or no known version."""
         mods_cfg = load_config().get("mods", {})
         lines = []
-        for mod in MODS_REGISTRY:
+        for mod in (m for m in MODS_REGISTRY if not m.get("internal")):
             st = mods_cfg.get(mod["id"]) or {}
             if not st.get("installed_files"):
                 continue
@@ -197,7 +197,7 @@ class ModsOps:
         client = self._game_path.get().strip()
         mods_cfg = load_config().get("mods", {})
         out = {}
-        for mod in MODS_REGISTRY:
+        for mod in (m for m in MODS_REGISTRY if not m.get("internal")):
             state = mods_cfg.get(mod["id"], {})
             live = next((m for m in self._mods_state
                          if m["id"] == mod["id"]), None)
@@ -394,7 +394,7 @@ class ModsOps:
         "version not tracked" rather than guessing, because a guessed version
         is what a comparison would then act on."""
         found = {}
-        for mod in MODS_REGISTRY:
+        for mod in (m for m in MODS_REGISTRY if not m.get("internal")):
             if not mod_files_on_disk(mod, client_dir):
                 continue
             files = mod_found_files(mod, client_dir)

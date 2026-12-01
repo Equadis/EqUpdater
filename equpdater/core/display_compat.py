@@ -1,45 +1,78 @@
-"""Display compatibility, checked before the game starts. Qt-free, read-mostly, never raises, never changes a setting the
-player chose.
+"""Display compatibility: the game offers the resolutions of the right monitor, without the player installing or configuring
+anything. Qt-free, never raises, runs before every launch.
 
-How the WoW 1.12 client picks the resolutions it offers (VanillaMultiMonitorFix's own README, and measured here): it asks
-Windows for display device number 0 (``EnumDisplayDevices``) and lists that one monitor's modes. With several monitors that
-device is whichever Windows numbers first, not the main one. On a 3440x1440 main monitor beside a 1920x1080 numbered first,
-the game offers nothing above 1920x1080. The mod ``VanillaMultiMonitorFix`` hooks that call and answers with the monitor named
-in ``VMMFix_preferred_monitor.txt`` (its number as ``EnumDisplayDevices`` counts, attached or not). It is independent of
-DXVK: DXVK changes what Direct3D 9 reports, not this list (see docs/v3/ULTRAWIDE.md).
+How the WoW 1.12 client picks the resolutions it offers: it asks Windows for display device number 0 (``EnumDisplayDevices``)
+and lists that one monitor's modes. With several monitors that device is whichever Windows numbers first, not the main one, so
+a 3440x1440 main monitor beside a 1920x1080 numbered first gets nothing above 1920x1080. It is independent of DXVK (see
+docs/v3/ULTRAWIDE.md). The fix is a hook on that one call: VanillaMultiMonitorFix (Mates1500, MIT, bundled unchanged in
+``equpdater/data/displaycompat`` with its licence) answers it with the device whose number is in
+``VMMFix_preferred_monitor.txt``.
 
-The number in that file goes stale: Windows renumbers displays when a monitor is plugged in, a driver updates, or a
-dock reconnects. So before every launch this module
+What EqUpdater adds, so that nobody has to install a mod, find a number or run a detection tool:
 
-* finds out whether the player is affected (several monitors, and the one the game would ask first is not the main one);
-* if VanillaMultiMonitorFix is installed and its setting is missing, unreadable or names a display that is not attached,
-  points it at the main display (the only case it writes);
-* if the setting is valid but names a smaller monitor than the main one, leaves it (that can be the player's choice) and
-  says so in the log;
-* if the mod is not installed and the player is affected, says so in the log (it does not install anything unasked).
+* **A persistent identity for the monitor.** The number is how Windows counts displays today and changes when a monitor is
+  plugged in, a dock reconnects or a driver updates, so a number that was right becomes the wrong monitor while staying
+  valid. EqUpdater therefore keeps the monitor's own hardware id (``MONITOR\\GSM5B7A``, with a count for two identical
+  models), finds it in the current numbering before every launch, and rewrites the file when the numbering moved.
+* **The main display by default.** No choice is stored unless the player makes one (Settings > Game monitor). An existing
+  hand-set number that names a secondary monitor is kept once, as that choice.
+* **The component is managed, not a mod.** It is copied into the game folder and registered in ``dlls.txt`` only when it is
+  needed (several monitors and the chosen one is not the one Windows numbers first); an installation the player or the
+  OctoLauncher already made is recognised and kept; a different build of the same DLL is never overwritten.
+* **A disconnected monitor** falls back to the main display for that launch without forgetting the choice; the choice is used
+  again when the monitor returns.
+* **Launch methods.** The hook is loaded by VanillaFixes (it reads ``dlls.txt``). A launch that starts WoW.exe directly cannot
+  load it; the log says so. Linux/Wine runners are not handled.
 
-Single monitor: nothing to do, nothing written. Several graphics cards: the device list covers every card, so the same rule
-applies. Repeated launches change nothing once the file is right (idempotent: the file is written only when its content
-differs).
+Single monitor: nothing is read into a decision and nothing is written. Several graphics cards: ``EnumDisplayDevices``
+numbers every card's outputs in one list, so the same rule applies. Repeated launches change nothing once everything is right
+(files are written only when their content would differ).
 """
 
 from __future__ import annotations
 
 import ctypes
+import hashlib
 import os
+import shutil
 from ctypes import wintypes
 
-from .. import platforms
-from . import displays
+from .. import branding, platforms
+from . import displays, fileops
 
 MOD_DLL = "VanillaMultiMonitorFix.dll"
 PREFERRED_FILE = "VMMFix_preferred_monitor.txt"
 ATTACHED, PRIMARY = 0x1, 0x4
 
+#: SHA-256 of builds of the DLL that are the upstream release (so the bundled one may replace them). The bundled one is 0.2.
+KNOWN_HASHES = frozenset({"7fa033e744c4b8794a4c97a45d563a8870264244bfa1e478a1c0f85e0c6e3371"})
+
+
+def component_path() -> str:
+    return os.path.join(branding.resource_dir(), "equpdater", "data", "displaycompat", MOD_DLL)
+
+
+def _sha256(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 16), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def _known() -> frozenset:
+    """The bundled DLL's own digest is always a known build."""
+    try:
+        return KNOWN_HASHES | {_sha256(component_path())}
+    except OSError:
+        return KNOWN_HASHES
+
+
+# ── the monitors ────────────────────────────────────────────────────────────────────────────
 
 def devices() -> list:
-    """Display devices in EnumDisplayDevices order (the numbering the mod and the game use), attached or not:
-    {"index", "name", "gpu", "attached", "primary", "width", "height", "widest"}. [] off Windows."""
+    """Display devices in EnumDisplayDevices order (the numbering the game and the hook use), attached or not:
+    {"index", "name", "gpu", "attached", "primary", "width", "height", "widest", "hw", "label"}. [] off Windows."""
     if not platforms.WINDOWS:
         return []
     out = []
@@ -54,8 +87,14 @@ def devices() -> list:
             if not user32.EnumDisplayDevicesW(None, i, ctypes.byref(dev), 0):
                 break
             row = {"index": i, "name": dev.DeviceName, "gpu": dev.DeviceString, "attached": bool(dev.StateFlags & ATTACHED),
-                   "primary": bool(dev.StateFlags & PRIMARY), "width": 0, "height": 0, "widest": 0}
+                   "primary": bool(dev.StateFlags & PRIMARY), "width": 0, "height": 0, "widest": 0, "hw": "", "label": ""}
             if row["attached"]:
+                mon = displays._DISPLAY_DEVICEW()
+                mon.cb = ctypes.sizeof(mon)
+                if user32.EnumDisplayDevicesW(dev.DeviceName, 0, ctypes.byref(mon), 0):
+                    parts = mon.DeviceID.split("\\")
+                    row["hw"] = parts[1] if len(parts) > 1 else mon.DeviceID          # e.g. GSM5B7A: the monitor's own PnP id
+                    row["label"] = mon.DeviceString
                 cur = displays._DEVMODEW()
                 cur.dmSize = ctypes.sizeof(cur)
                 if user32.EnumDisplaySettingsW(dev.DeviceName, 0xFFFFFFFF, ctypes.byref(cur)):
@@ -72,6 +111,48 @@ def devices() -> list:
         return out
     return out
 
+
+def keys(devs: list) -> dict:
+    """{device index: persistent key} for the attached monitors: the hardware id, plus a count when two are the same model
+    (``GSM5B7A``, ``GSM5B7A#2``). The key does not depend on Windows' numbering."""
+    seen, out = {}, {}
+    for d in devs:
+        if not d["attached"]:
+            continue
+        base = d.get("hw") or ("DEVICE" + str(d["index"]))
+        n = seen[base] = seen.get(base, 0) + 1
+        out[d["index"]] = base if n == 1 else "%s#%d" % (base, n)
+    return out
+
+
+def describe(d: dict) -> str:
+    return "%s %dx%d%s" % (d.get("label") or d["name"], d["width"], d["height"], " (main)" if d["primary"] else "")
+
+
+def options(devs: list | None = None) -> list:
+    """The choices for Settings: [{"id": "", "label": "Main display (automatic)"}, {"id": key, "label": "<monitor> WxH"} ...]."""
+    devs = devices() if devs is None else devs
+    k = keys(devs)
+    return [{"id": "", "label": "Main display (automatic)"}] + [
+        {"id": k[d["index"]], "label": describe(d)} for d in devs if d["attached"]]
+
+
+def resolve(devs: list, pref: str):
+    """(the device the game should list, whether the stored choice is missing right now). The stored key is looked up in the
+    current numbering; a monitor that is not connected gives the main display for now."""
+    attached = [d for d in devs if d["attached"]]
+    if not attached:
+        return None, False
+    k = keys(devs)
+    if pref:
+        for d in attached:
+            if k[d["index"]] == pref:
+                return d, False
+    main = next((d for d in attached if d["primary"]), attached[0])
+    return main, bool(pref)
+
+
+# ── the component and its setting file ─────────────────────────────────────────────────────
 
 def _dlls_listed(client_dir: str) -> bool:
     try:
@@ -94,62 +175,101 @@ def read_preferred(client_dir: str):
         return raw, None
 
 
-def analyse(client_dir: str, devs: list | None = None) -> dict:
-    """What the game will be offered and why; no changes. Keys: monitors, affected, mod, preferred, game_asks, verdict."""
+def install_component(client_dir: str) -> list:
+    """Make sure the hook DLL is in the game folder and loaded by VanillaFixes. Returns log lines. A build of the DLL that is
+    not a known upstream release is the player's own and is never overwritten."""
+    notes = []
+    src, dest = component_path(), os.path.join(client_dir, MOD_DLL)
+    if not os.path.isfile(src):
+        return ["The display compatibility component is missing from this installation."]
+    want = _sha256(src)
+    have = _sha256(dest) if os.path.isfile(dest) else None
+    if have is None or (have != want and have in _known()):
+        tmp = dest + ".equpdater-new"
+        shutil.copyfile(src, tmp)
+        fileops.replace(tmp, dest)
+        notes.append("Display compatibility component %s in the game folder." % ("installed" if have is None else "updated"))
+    from . import mods
+    if mods.ensure_dll(client_dir, MOD_DLL):
+        notes.append("Display compatibility component registered in dlls.txt.")
+    return notes
+
+
+def analyse(client_dir: str, devs: list | None = None, pref: str = "") -> dict:
+    """What the game will be offered and why; no changes."""
     devs = devices() if devs is None else devs
     attached = [d for d in devs if d["attached"]]
-    primary = next((d for d in attached if d["primary"]), None)
-    mod = os.path.isfile(os.path.join(client_dir, MOD_DLL)) and _dlls_listed(client_dir)
-    raw, idx = read_preferred(client_dir)
-    valid = idx is not None and 0 <= idx < len(devs) and devs[idx]["attached"]
+    target, missing = resolve(devs, pref)
+    mod_file = os.path.isfile(os.path.join(client_dir, MOD_DLL)) if client_dir else False
+    mod = mod_file and _dlls_listed(client_dir)
+    raw, idx = read_preferred(client_dir) if client_dir else (None, None)
     first = attached[0] if attached else None
-    asked = (devs[idx] if (mod and valid) else first)                         # whose modes the game will list
-    affected = bool(len(attached) >= 2 and primary and first is not primary and primary["widest"] > (first["widest"] if first else 0))
-    out = {"monitors": len(attached), "mod_installed": mod, "preferred_text": raw, "preferred_index": idx, "preferred_valid": valid,
-           "game_asks": asked["name"] if asked else "", "game_gets_widest": asked["widest"] if asked else 0,
-           "main_monitor": primary["name"] if primary else "", "main_widest": primary["widest"] if primary else 0, "affected": affected}
-    if len(attached) < 2 or primary is None:
+    needs_hook = bool(len(attached) >= 2 and target is not None and first is not None and target is not first)
+    asked = None
+    if mod and idx is not None and 0 <= idx < len(devs) and devs[idx]["attached"]:
+        asked = devs[idx]
+    elif not mod:
+        asked = first
+    out = {"monitors": len(attached), "mod_installed": mod, "preferred_text": raw, "preferred_index": idx,
+           "target": target["name"] if target else "", "target_index": target["index"] if target else None,
+           "target_widest": target["widest"] if target else 0, "choice_missing": missing, "needs_hook": needs_hook,
+           "game_asks": asked["name"] if asked else "", "game_gets_widest": asked["widest"] if asked else 0}
+    if len(attached) < 2:
         out["verdict"] = "single"
-    elif mod and valid and devs[idx]["widest"] >= primary["widest"]:
+    elif not needs_hook and not mod:
         out["verdict"] = "ok"
-    elif mod and valid:
-        out["verdict"] = "smaller_monitor_chosen"
+    elif mod and target is not None and asked is target:
+        out["verdict"] = "ok"
     elif mod:
-        out["verdict"] = "stale_setting"
-    elif affected:
-        out["verdict"] = "needs_mod"
+        out["verdict"] = "wrong_monitor"
     else:
-        out["verdict"] = "ok"
+        out["verdict"] = "needs_component"
     return out
 
 
-def ensure(client_dir: str, devs: list | None = None) -> list:
-    """Run before the game starts. Returns lines for the log. Writes at most one small file, only to repair a missing,
-    unreadable or stale mod setting, and only when its content would change."""
+def ensure(client_dir: str, settings=None, devs: list | None = None, loader: bool = True) -> list:
+    """Run before the game starts. Returns lines for the log. ``loader`` is False when the game will be started without
+    VanillaFixes (then the hook cannot be loaded). At most: copy the bundled component, register it in dlls.txt, rewrite
+    ``VMMFix_preferred_monitor.txt`` (only when its content would change)."""
     notes = []
     try:
+        get = (lambda k, d=None: settings.get(k, d)) if settings is not None else (lambda k, d=None: d)
+        put = (lambda k, v: settings.set(k, v)) if settings is not None else (lambda k, v: None)
+        if not get("display_compat", True):
+            return notes                                                     # the player turned it off: leave everything
         devs = devices() if devs is None else devs
-        a = analyse(client_dir, devs)
-        v = a["verdict"]
-        if v == "stale_setting":
-            primary = next(d for d in devs if d["attached"] and d["primary"])
-            text = str(primary["index"])
-            path = os.path.join(client_dir, PREFERRED_FILE)
-            if a["preferred_text"] != text:
-                with open(path, "w", encoding="ascii", newline="") as f:
-                    f.write(text)
-                notes.append("Several monitors: %s did not name an attached display, so it now names your main display "
-                             "(%s, %dx%d), and the game will list that monitor's resolutions." % (
-                                 PREFERRED_FILE, primary["name"], primary["width"], primary["height"]))
-        elif v == "smaller_monitor_chosen":
-            d = devs[a["preferred_index"]]
-            notes.append("%s selects %s (%dx%d, widest %d), a smaller monitor than your main display (%s, widest %d). "
-                         "The game lists only that monitor's resolutions; change the number in the file if that is not what you want."
-                         % (PREFERRED_FILE, d["name"], d["width"], d["height"], d["widest"], a["main_monitor"], a["main_widest"]))
-        elif v == "needs_mod":
-            notes.append("Several monitors: without VanillaMultiMonitorFix the game lists the resolutions of %s, not of your main "
-                         "display (%s, widest %d). Install VanillaMultiMonitorFix on the Mods page to get the main display's list."
-                         % (a["game_asks"], a["main_monitor"], a["main_widest"]))
+        attached = [d for d in devs if d["attached"]]
+        if len(attached) < 2:
+            return notes
+        k = keys(devs)
+        pref = get("game_monitor", "") or ""
+        # An existing hand-set number that names a secondary monitor is the player's choice: keep it, once, as that choice.
+        if not pref and not get("game_monitor_adopted", False):
+            put("game_monitor_adopted", True)
+            raw, idx = read_preferred(client_dir)
+            if idx is not None and 0 <= idx < len(devs) and devs[idx]["attached"] and not devs[idx]["primary"] \
+                    and os.path.isfile(os.path.join(client_dir, MOD_DLL)):
+                pref = k[idx]
+                put("game_monitor", pref)
+                notes.append("Kept your choice of %s as the game's monitor (change it in Settings > Game monitor)." % describe(devs[idx]))
+        a = analyse(client_dir, devs, pref)
+        target = next(d for d in attached if d["index"] == a["target_index"])
+        if a["choice_missing"]:
+            notes.append("The monitor chosen for the game is not connected; the main display is used until it returns.")
+        if not a["needs_hook"] and not a["mod_installed"]:
+            return notes                                                     # the game's own first question already gets the right monitor
+        if not loader:
+            notes.append("This launch method starts WoW.exe without VanillaFixes, which cannot load the display fix: the game will "
+                         "list %s. Start the game through VanillaFixes to get %s's resolutions." % (
+                             attached[0]["label"] or attached[0]["name"], target["label"] or target["name"]))
+            return notes
+        notes += install_component(client_dir)
+        text = str(target["index"])
+        raw, _ = read_preferred(client_dir)
+        if raw != text:
+            with open(os.path.join(client_dir, PREFERRED_FILE), "w", encoding="ascii", newline="") as f:
+                f.write(text)
+            notes.append("The game will list the resolutions of %s (display %d)." % (describe(target), target["index"]))
     except Exception as e:                                                # noqa: BLE001
         notes.append("Display check skipped: %s" % type(e).__name__)
     return notes

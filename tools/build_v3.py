@@ -96,6 +96,8 @@ def pyinstaller_cmd() -> list:
            "--add-data", os.path.join(HERE, "equpdater", "qtui", "qml") + sep + "equpdater/qtui/qml",
            "--add-data", os.path.join(HERE, "skins") + sep + "skins",
            "--add-data", os.path.join(WORK, "fonts_pkg") + sep + "fonts",
+           # the display compatibility component (an MIT DLL and its licence), copied into the game folder when needed
+           "--add-data", os.path.join(HERE, "equpdater", "data", "displaycompat") + sep + "equpdater/data/displaycompat",
            "--add-data", ICON_PNG + sep + ".",
            "--add-data", ICON + sep + "."]
     if WINDOWS and os.path.exists(ICON):

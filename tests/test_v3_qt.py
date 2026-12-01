@@ -308,7 +308,7 @@ class TestModsPage(Base):
         lm = p["mods"].model
         kinds = [lm.index(i).data(Qt.ItemDataRole.UserRole + 2) for i in range(lm.rowCount())]
         self.assertEqual(kinds.count("header"), 3)
-        self.assertEqual(kinds.count("mod"), 12)
+        self.assertEqual(kinds.count("mod"), 11)                  # the display-compat component is not a catalogue entry
         for sid in p["manager"].skins:
             p["settings_bridge"].setSkin(sid)
             pump(200)
@@ -346,7 +346,7 @@ class TestModsPage(Base):
         lm = p["mods"].model
         before = dict(lm.stats)
         p["mods"].toggleSection("AVAILABLE")
-        pump(until=lambda: lm.rowCount() < 15, limit=4000)
+        pump(until=lambda: lm.rowCount() < 14, limit=4000)
         self.assertEqual(lm.rowCount(), 3)                    # the three headers; this profile has no game files
         self.assertEqual(lm.stats["resets"], before["resets"])
 

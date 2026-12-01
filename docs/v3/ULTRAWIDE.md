@@ -39,31 +39,39 @@ changes with every launch), so the mod was loaded in the latest session.
   Nothing EqUpdater can write into a DXVK configuration replaces the mod. The only way to stop needing it would be for the game
   to ask for the main display, which only a hook can change.
 
-## What EqUpdater does now (before every launch, automatically)
+## What EqUpdater does now (before every launch, automatically, for every player)
 
-`core/display_compat.py`, called from the launch pipeline right before the game starts, for every player and every launch (no
-reinstall needed):
+`core/display_compat.py`, called from the launch pipeline once the launch method is known. The player installs nothing, edits no
+file and runs no detection tool.
 
-* **Single monitor:** nothing is read into a decision, nothing is written.
-* **Several monitors, main one numbered first, or equal:** nothing.
-* **Several monitors, VanillaMultiMonitorFix installed and loaded** (file present and listed in `dlls.txt`):
-  * its setting is missing, empty, not a number, out of range or names a display that is not attached: it is set to the main
-    display's number and the log says so (the only thing EqUpdater writes);
-  * a valid setting is **never** changed. If it names a smaller monitor than the main one the log says so (that can be the
-    player's choice: they may play on that monitor).
-* **Several monitors, main one not numbered first, mod absent or not loaded:** the log says the game lists the first monitor's
-  resolutions and that the mod would give the main display's list. Nothing is installed without being asked.
-* Several graphics cards use the same device numbering. The file is written only when its content would change, so repeated
-  launches do nothing and never add a second line.
+* **A persistent identity for the monitor.** The number in `VMMFix_preferred_monitor.txt` is how Windows counts displays today;
+  it changes when a monitor is plugged in, a dock reconnects or a driver updates, and a number that is still *valid* then names a
+  different monitor. EqUpdater keeps the monitor's own hardware id (the PnP id, e.g. `GSM5B7A`; `#2` for a second monitor of the
+  same model), finds it in the current numbering before every launch and rewrites the file when the numbering moved (tested:
+  the old index stays in range but points at the wrong monitor, and is corrected).
+* **The main display by default.** No choice is stored unless the player makes one in **Settings > Game monitor** (Main display
+  (automatic), any connected monitor, or Off). An existing hand-set number that names a secondary monitor is kept once, as that
+  choice, and then followed through renumbering. A disconnected choice falls back to the main display for that launch, is not
+  forgotten, and is used again when the monitor returns.
+* **The hook is an internal component, not a mod.** VanillaMultiMonitorFix 0.2 (Mates1500, MIT; the unmodified release DLL and its
+  licence are bundled in `equpdater/data/displaycompat`, and in `NOTICE`) is copied into the game folder and registered in
+  `dlls.txt` only when it is needed: several monitors and the chosen one is not the one Windows numbers first. It no longer
+  appears on the Mods page. An installation the player already made is recognised (same file, no second `dlls.txt` entry); a
+  build that is not a known upstream release is never overwritten (its setting is still managed); an older upstream build is
+  replaced by the bundled one. Writing happens only when content would change, so repeated launches do nothing.
+* **Launch methods.** The hook is loaded by VanillaFixes (it reads `dlls.txt`), so it works for every launch that goes through
+  VanillaFixes, which is the default and what every normal PLAY does. A launch that starts `WoW.exe` directly (the option to
+  skip the loader) cannot load it: the log says so. Linux/Wine runners are not handled (the code is Windows only).
+* **Single monitor:** nothing is read into a decision and nothing is written. **Several graphics cards:** `EnumDisplayDevices`
+  numbers every card's outputs in one list, so the same rule applies (not run on two physical cards here).
+* **DXVK is unaffected.** Nothing in `dxvk.conf` or `d3d9.dll` is changed by this.
 
-Also kept from this work, because it was a real data-loss risk found on the way: `dxvk.conf` is merged (never replaced by the
-template) and an existing `Config.wtf` is kept line for line when a game folder is repaired (resolution, window mode, refresh
-rate, UI scale and the rest stay). The support ZIP gains `display-modes.json` (devices in Windows' numbering, the analysis above,
-the mod's setting, the d3d9 layer, the display lines of `Config.wtf`).
+Also kept: `dxvk.conf` is merged (never replaced) and an existing `Config.wtf` is kept line for line when a game folder is repaired.
+The support ZIP has `display-modes.json` (devices in Windows' numbering, the analysis, the mod's setting, the d3d9 layer).
 
 ## Still to verify in the game window (not done)
 
-* After the next launch: the Video settings list shows 3440x1440 (and 2560x1440 / 2560x1080). Expected from the evidence above,
+* After the next launch through the new build: the Video settings list shows 3440x1440 (and 2560x1440 / 2560x1080). Expected from the evidence above,
   **not yet seen**.
 * On a 32:9 monitor, with and without DXVK, with and without ClassicAPI, and on a fresh installation. The logic is covered by
   tests for 16:9, 21:9 and 32:9 desks; the game itself was not run on those.

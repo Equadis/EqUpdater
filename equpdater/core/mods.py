@@ -211,6 +211,7 @@ MODS_REGISTRY = [
     {
         "id":          "VanillaMultiMonitorFix",
         "essential": False,
+        "internal":    True,            # managed by EqUpdater (core/display_compat.py): not shown on the Mods page
         "name":        "VanillaMultiMonitorFix",
         "description": N_("Fixes incorrect game resolution on multi-monitor setups with different resolutions. Set the desired monitor's index in VMMFix_preferred_monitor.txt; use ShowAllDisplayDevices.exe to find the index."),
         "repo_url":    "https://github.com/Mates1500/VanillaMultiMonitorFix",

@@ -23,6 +23,9 @@ DEFAULTS = {
     "game_launcher": None,           # Linux launch command / env, as in 2.x
     "news_seen": {},
     "show_server_status": True,     # the footer chip (reads OctoBot's static status files)
+    "display_compat": True,         # manage which monitor's resolutions the game lists (several monitors); False = hands off
+    "game_monitor": "",             # "" = the main display; else the monitor's persistent key (core/display_compat.py)
+    "game_monitor_adopted": False,  # an existing hand-set choice was looked at once
     "imported_from_2x": False,
 }
 

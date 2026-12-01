@@ -1093,4 +1093,8 @@ STRINGS = {
     "Windows did not confirm the exclusion for {folder}: {why}\n\nAnother antivirus, Tamper Protection or a policy may control Defender here.": "Windows hat die Ausnahme für {folder} nicht bestätigt: {why}\n\nEin anderes Antivirenprogramm, der Manipulationsschutz oder eine Richtlinie steuert Defender hier möglicherweise.",
     "Windows did not confirm the exclusion.": "Windows hat die Ausnahme nicht bestätigt.",
     "The last update did not finish. See the log.": "Das letzte Update wurde nicht abgeschlossen. Siehe Protokoll.",
+    "Game monitor": "Spielmonitor",
+    "Main display (automatic)": "Hauptbildschirm (automatisch)",
+    "Off (do not manage)": "Aus (nicht verwalten)",
+    "Which monitor's resolutions the game offers. EqUpdater keeps this right when Windows renumbers your monitors.": "Von welchem Monitor das Spiel die Auflösungen anbietet. EqUpdater hält das richtig, wenn Windows die Monitore neu nummeriert.",
 }
