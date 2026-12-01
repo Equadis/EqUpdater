@@ -181,6 +181,11 @@ class LaunchOps:
                 self._log_line(note + "\n", "acct")
         except Exception as e:
             self._log_line(f"Could not check Auto Loot before launch: {e}\n", "err")
+        try:
+            for note in enforce_memory_patch(client_dir):
+                self._log_line(note + chr(10), "acct")
+        except Exception as e:
+            self._log_line(f"Could not check the 4GB Memory Patch before launch: {e}" + chr(10), "err")
         # Trust VanillaFixes.exe on disk, not the config record. That record
         # is absent after a game-folder switch, after a config reset, and on
         # any install this updater did not perform itself - and falling back

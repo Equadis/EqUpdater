@@ -14,6 +14,7 @@ from .. import branding, gamepaths, lootgate, platforms
 from ..config import ensure_dir, load_config, update_config
 from ..i18n import N_
 from . import atomic
+from . import laa
 from . import oplock
 from .logsink import log
 
@@ -352,6 +353,7 @@ def update_config_wtf(client_dir: str, tweaks: dict):
 TWEAKS_DEFAULTS = {
     "locale":          DEFAULT_LOCALE,
     "alwaysAutoLoot":  True,
+    "largeAddress":    True,
     "nameplateRange":  41,
     "fieldOfView":     110,
     "farClip":         1000,
@@ -374,6 +376,10 @@ TWEAKS_ITEMS = [
      N_("On: looting takes everything, and Shift opens the loot window. Off: "
         "looting opens the window, and Shift takes everything. This wins over "
         "addons with an auto-loot of their own."),
+     None, None, None),
+
+    ("largeAddress",      N_("4GB Memory Patch"), "checkbox", True,  None,
+     N_("Allows the game to access up to 4GB of memory on compatible systems, reducing memory-related crashes."),
      None, None, None),
 
     ("nameplateRange",    N_("Nameplate Range"),          "number",   False, None,
@@ -535,7 +541,14 @@ def build_tweaks(buf, tweaks: dict | None = None):
 
     fov_deg = tweaks.get("fieldOfView", TWEAKS_DEFAULTS["fieldOfView"])
     fov     = fov_deg * (math.pi / 180.0)
-    flags   = struct.unpack_from("<H", buf, 0x126)[0] | 0x20
+    # The Large Address Aware flag (core/laa.py). Built from the clean base, so "off" leaves the game's own header
+    # exactly as it shipped: a flag that upstream set is never removed by switching the setting off.
+    try:                                                # patch_exe has already refused a base that is not a 32-bit program
+        flags_at = laa.flags_offset(buf)
+    except laa.NotAPE:
+        flags_at = 0x126                                # the fixed place in WoW.exe (tests build bare buffers)
+    flags_now = struct.unpack_from("<H", buf, flags_at)[0]
+    flags = flags_now | laa.LAA if tweaks.get("largeAddress", TWEAKS_DEFAULTS["largeAddress"]) else flags_now
 
     nameplate = float(tweaks.get("nameplateRange", TWEAKS_DEFAULTS["nameplateRange"]))
     far_clip  = float(tweaks.get("farClip",        TWEAKS_DEFAULTS["farClip"]))
@@ -549,7 +562,7 @@ def build_tweaks(buf, tweaks: dict | None = None):
     # fmt: off
     return [
         ("gameLanguage", "bytes", None, locale_patches(locale)),
-        ("largeAddress",          "uint16", 0x126,     flags),
+        ("largeAddress",          "uint16", flags_at, flags),
         ("fieldOfView",           "float",  0x4089b4,  fov),
         ("cameraDistance",        "float",  0x4089a4,  cam_dist),
         ("farClip",               "float",  0x40fed8,  far_clip),
@@ -600,6 +613,10 @@ def base_problem(base: bytes) -> str | None:
         return f"the clean WoW.exe is only {len(base)} bytes"
     if base[:2] != b"MZ":
         return "the clean WoW.exe is not a Windows program"
+    try:
+        laa.flags_offset(base)
+    except laa.NotAPE as exc:
+        return f"the clean WoW.exe is not a 32-bit Windows program ({exc})"
     return None
 
 
@@ -654,9 +671,55 @@ def patch_exe(out_dir: str, tweaks: dict | None = None, log_fn=None):
             raise RuntimeError("Not patching: the new WoW.exe was not written "
                                "in full. WoW.exe was left as it is.")
         os.replace(tmp, exe)
+        # Say "patched" only for what the header really says now.
+        with open(exe, "rb") as f:
+            written = f.read(4096)
+        if laa.has_flag(written) != (laa.has_flag(base[:4096]) or bool(
+                (tweaks or load_tweaks_config()).get("largeAddress", True))):
+            raise RuntimeError("WoW.exe was written but its memory flag does not read back as intended. "
+                               "Use Settings -> Verify game files.")
     finally:
         try:
             os.remove(tmp)
         except OSError:
             pass
     say("WoW.exe patched.", "ok")
+
+
+def _clean_base_head() -> bytes | None:
+    """The first bytes of the cached clean game file (None when there is none yet)."""
+    try:
+        with open(PRISTINE_WOW_PATH, "rb") as f:
+            return f.read(4096)
+    except OSError:
+        return None
+
+
+def memory_patch_status(client_dir: str) -> tuple:
+    """(state, text) for Game Diagnostics: what WoW.exe's header says about the 4GB Memory Patch right now
+    (core/laa.py). Read-only."""
+    failed = ""
+    try:
+        failed = str(load_config().get("laa_error") or "")
+    except Exception:                                    # noqa: BLE001 - a status line must never raise
+        pass
+    st = laa.state(os.path.join(client_dir, "WoW.exe"), _clean_base_head(), failed)
+    text = laa.LABELS[st]
+    if st == laa.NOT_APPLIED and not load_tweaks_config().get("largeAddress", True):
+        text += " (switched off in Tweaks)"
+    if st == laa.FAILED:
+        text += f": {failed}"
+    return st, text
+
+
+def enforce_memory_patch(client_dir: str) -> list:
+    """Just before the game starts: make WoW.exe's header say what the 4GB Memory Patch setting says (core/laa.py).
+    Reapplies after an update or repair replaced the file. Never prevents a launch; returns the notes for the log."""
+    exe = os.path.join(client_dir, "WoW.exe")
+    note = laa.enforce(exe, bool(load_tweaks_config().get("largeAddress", True)), _clean_base_head(),
+                       lambda: client_exe_locked(client_dir))
+    try:
+        update_config(lambda c: (c.__setitem__("laa_error", note) if "could not" in note else c.pop("laa_error", None)))
+    except Exception:                                    # noqa: BLE001
+        pass
+    return [note] if note else []

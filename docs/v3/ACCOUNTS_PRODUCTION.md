@@ -55,11 +55,45 @@ Keep one account system, one object, one address.
 
 Verified live on staging: the Worker sees the secret; Resend accepts sends from `mail.equadis.dev`; EqUpdater's own sign-in code completes sign-in, profile, refresh with rotation and revoke; registration and recovery answers.
 
-Not verified here: delivery into a real inbox, opening the verification link from that mail, and the OctoBot website's own sign-in page. The first two need someone to read the mailbox.
+Verified later the same day: delivery into a real inbox and the verification link (EquMailTest1), EqUpdater's real sign-in, restart, expiry and refresh, sign-out and sign-in again. See "Live results" below.
 
 ## Done on 2026-12-01 (live)
 
 * **Stable address**: `https://accounts.equadis.dev` is a custom domain on the existing Worker. Same Durable Object, same accounts: EqUpdater's real sign-in code signed in as the same account through it, with its profile link now on the new origin. `PUBLIC_ORIGIN` makes mail links and picture URLs use it. The workers.dev address still works.
 * **Backups**: a daily cron (03:17 UTC) writes `backups/accounts-YYYY-MM-DD.json` to the private R2 bucket `octobot-accounts-backups` and keeps 30 days. It holds accounts (with password hashes and e-mail addresses), friends and favourites, requests and uploaded pictures; not sessions. `POST /v1/admin/backup` runs one on demand. Restore: deploy once with `ALLOW_RESTORE=1`, `POST /v1/admin/restore {"key": "backups/accounts-....json"}`, then deploy again without it; restoring signs everybody out. Both are tested against a local Worker. The scheduled run itself has not been observed yet: check R2 after 03:17 UTC.
 * **Operator tools**: `POST /v1/admin/account {"name"}` removes one account the way its owner could. All admin routes answer 404 without the admin key.
-* Open: the admin key on this Worker was set earlier and is not known to this repo's tooling; it has to be supplied (or rotated) before the on-demand backup or the removal tool can be used against the live service.
+* The admin key was rotated on 2026-12-01 at the owner's request. The plaintext is only in the git-ignored `cloudflare/social/social-test.secrets.txt`; the Worker holds its SHA-256 (`ADMIN_KEY_HASH`). Do not rotate it again without a reason.
+* A secret or key changed in the dashboard or API reached the running object only after a delay (minutes): `/v1/admin/mail` answered 404 right after the rotation and 200 later. After any secret change, retry before concluding it failed.
+
+## Live results (2026-12-01, against https://accounts.equadis.dev)
+
+Passed: `GET /v1/admin/mail` (mode resend, key present, cap 80); wrong admin key gets 404; `POST /v1/admin/backup` wrote `backups/accounts-2026-12-01.json` (format 1, 4 accounts, 0 friends, 0 requests, 1 picture, no sessions table, no probe accounts) and the object was downloaded and parsed; one verified account through the real client code and a WebSocket: connect restores friends/requests/me, Away / Do Not Disturb / Invisible / Online / In-game plus realm are accepted, ping answered, a second connection replaces the first (one session per account), reconnect restores state, a bad token is refused (401), refresh gives a working token, a preset picture, a 256x256 PNG upload (served back as a PNG), a non-PNG refused, the picture cleared, and after sign-out the old token is rejected (14 of 14).
+
+Two verified accounts (EquMailTest1 and a plus-address account, since removed), 23 of 23: friend request, incoming request seen, decline, ask again, accept, both lists updated, Online, In-game with realm and a realm change reaching the friend, Away, Do Not Disturb, Invisible (friend sees offline and no realm), back to Online, favourite set and kept after reconnecting, the friend seeing Offline when the connection ends, reconnect restoring the friendship, a picture change reaching the friend, remove. Correction: the earlier one-account check sent status messages with the wrong field names, so only the connection staying open was proven there; the two-account run uses the real names (`status`, `activity`, `realm`).
+
+Backup retention and the scheduled run: the cron fires at 03:17 UTC; the first scheduled object cannot exist before 2026-12-02. Retention is exercised by the local tests (`runBackup` with a fixed clock deletes files older than 30 days). Restore was tested only against a local Worker (never against the live object), by design.
+
+## Readiness for opening registration beyond 50 accounts
+
+| Area | State | Limit or risk | Needed before opening |
+|---|---|---|---|
+| Registration | `MAX_ACCOUNTS=50`, 10 registrations per IP per hour, one mail per sign-up | A trial cap | Raise deliberately in steps (200, 1000); watch `/v1/admin/metrics` and the mail count |
+| HTTP volume | `DAILY_REQUEST_CAP=40000` per day, then the service pauses | The binding limit: at roughly 100 requests per active player per day it caps about 400 players a day | Measure real requests per player first (metrics), then set the cap from it; a cap hit pauses everyone |
+| WebSockets | `MAX_CONNECTIONS=400`, hibernating sockets, ping answered without waking the object, one socket per account | One object serialises all traffic; first split point is low thousands of connections or ~500 requests/s | Keep 400 until measured; plan the split (presence object) only if needed |
+| Cost | Workers Paid plan already held; Durable Object requests, duration and SQLite rows are metered (incoming WebSocket messages count at 20 to 1) | Estimates, not measured. Check current Cloudflare pricing before relying on them | Read the dashboard usage after a week at 50 accounts and extrapolate |
+| Mail | Resend free tier: 100 a day, 3,000 a month; service cap 80 a day | 3,000 a month is about 100 sign-ups a day at best; resends and resets use the same budget; a bounce or complaint is only visible in Resend | Paid Resend tier or a second provider before a launch; DMARC from `none` to `quarantine`; watch bounces in the Resend dashboard (no API access here) |
+| Backup and restore | Daily R2 backup, 30 days, on-demand backup, restore tested locally | Backups hold password hashes and addresses: private bucket only; the first scheduled run is unobserved | Check R2 after 03:17 UTC; rehearse a restore into a scratch Worker before launch |
+| Abuse | Per-IP and per-account limits (login, register, resend, reset, friend adds, WebSocket reconnects, avatar changes), scrypt hashing at the edge, 30-day rotating tokens, revoke on sign-out and password change | No CAPTCHA; Cloudflare WAF rules for `/v1/auth/*` are an option | Add Cloudflare rate-limiting rules for the auth paths; alert on repeated `mail: failed` and 429 spikes |
+| Session security | PKCE with loopback redirect, rotating refresh, HttpOnly cookie plus CSRF header for the website | Tokens are stored by the OS credential store in EqUpdater | A security pass on the cookie settings of the custom domain (same-site, domain scope) before the website links to it |
+| Endpoint | `accounts.equadis.dev` is live, same object | Two addresses work (workers.dev and the custom domain) | Keep both until the migration below is finished |
+
+## Plan: make accounts.equadis.dev the default
+
+Nothing below has been done; EqUpdater's built-in address is still empty on purpose, and no build points at staging by default.
+
+1. Soak: leave the 50-account cap, collect a week of metrics, confirm the scheduled backups and the Resend dashboard (bounces, complaints).
+2. Second verified account: run the friends, favourites and presence checks with two accounts (the one remaining live gap).
+3. Raise limits in steps (cap, `MAX_ACCOUNTS`, `MAIL_DAILY_CAP`), changing one at a time and redeploying; retest `emailSent` after each secret or variable change.
+4. Point the clients: set `octobot_account.ACCOUNTS_URL` and the website's `account-icon.js` to `https://accounts.equadis.dev` in one reviewed change, in a pre-release build first; keep `EQU3_ACCOUNTS_URL` as an override.
+5. Rename the deployment (`octobot-accounts-staging` to a production name) only when there is a reason; it needs a new script, an object migration and a restore from backup, and is not required for any of the above.
+6. Public release: after steps 1 to 4, with a rollback that is "set the address back to empty" (accounts are optional in EqUpdater; nothing else depends on them).

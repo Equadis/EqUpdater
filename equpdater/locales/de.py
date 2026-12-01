@@ -1099,4 +1099,8 @@ STRINGS = {
     "Which monitor's resolutions the game offers. EqUpdater keeps this right when Windows renumbers your monitors.": "Von welchem Monitor das Spiel die Auflösungen anbietet. EqUpdater hält das richtig, wenn Windows die Monitore neu nummeriert.",
     'The game did not start: the launcher stays open.':
         'Das Spiel wurde nicht gestartet: Der Launcher bleibt geöffnet.',
+    '4GB Memory Patch':
+        '4-GB-Speicherpatch',
+    'Allows the game to access up to 4GB of memory on compatible systems, reducing memory-related crashes.':
+        'Erlaubt dem Spiel auf kompatiblen Systemen bis zu 4 GB Speicher zu nutzen und verringert speicherbedingte Abstürze.',
 }
