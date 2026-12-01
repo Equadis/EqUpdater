@@ -207,7 +207,7 @@ class ModsRows:
         if not client:
             return []
         mods_cfg = load_config().get("mods", {})
-        return [m for m in MODS_REGISTRY
+        return [m for m in MODS_REGISTRY if not m.get("internal")
                 if not (mods_cfg.get(m["id"]) or {}).get("released")
                 and mod_plan(m, mods_cfg.get(m["id"], {}), None,
                              client).status is Status.UNMANAGED]
@@ -320,7 +320,7 @@ class ModsRows:
         """Whether any built row shows icons for a state it is no longer in
         (installed, uninstalled, adopted or released since it was drawn)."""
         built = getattr(self, "_mod_built_sections", {})
-        for mod in MODS_REGISTRY:
+        for mod in (m for m in MODS_REGISTRY if not m.get("internal")):
             state = mods_cfg.get(mod["id"], {})
             refs = self._mod_row_vars.get(mod["id"])
             if refs is not None and refs.get("icons") != self._mod_icon_state(

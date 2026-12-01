@@ -239,7 +239,7 @@ class TestOverflow(D):
                         src = f.read()
                     self.assertNotIn("CloseOnPressOutside |", src, n)          # no private dropdown workarounds
         with open(os.path.join(base, "SettingsOverlay.qml"), encoding="utf-8") as f:
-            self.assertEqual(f.read().count("SkinSelect {"), 3)
+            self.assertEqual(f.read().count("SkinSelect {"), 4)      # + Game monitor
 
 
 class TestBackground(D):

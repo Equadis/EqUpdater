@@ -230,6 +230,24 @@ Item {
                         }
                     }
                 }
+                Row {                                         // only with several monitors: which one's resolutions the game lists
+                    objectName: "gameMonitorRow"
+                    visible: general.monitorChoices.length > 0
+                    spacing: 8
+                    SkinText { kind: "text.body"; text: app.t("Game monitor"); width: 100; anchors.verticalCenter: parent.verticalCenter
+                               SkinToolTipArea { tip: app.t("Which monitor's resolutions the game offers. EqUpdater keeps this right when Windows renumbers your monitors.") } }
+                    SkinSelect {
+                        objectName: "gameMonitorSelect"
+                        controlWidth: 260
+                        options: { var out = [], ch = general.monitorChoices
+                                   for (var i = 0; i < ch.length; i++)
+                                       out.push({ id: ch[i].id, label: ch[i].id === "" ? app.t("Main display (automatic)")
+                                                                      : ch[i].id === "off" ? app.t("Off (do not manage)") : ch[i].label })
+                                   return out }
+                        current: general.gameMonitor
+                        onChosen: function (id) { general.setGameMonitor(id) }
+                    }
+                }
                 SkinText {
                     objectName: "fontStatus"
                     visible: general.fontStatus !== ""

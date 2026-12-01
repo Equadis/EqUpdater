@@ -1837,7 +1837,9 @@ def display_report(client_dir: str) -> dict:
         from .core import displays
         monitors = displays.query()
         out["monitors"] = [dict(m, aspect=displays.aspect_name(m["width"], m["height"])) for m in monitors]
-        out["main_monitor_is_widest_of_several"] = displays.single_adapter_helps(monitors)
+        from .core import display_compat
+        out["devices"] = display_compat.devices()
+        out["analysis"] = display_compat.analyse(client_dir, out["devices"]) if client_dir else None
     except Exception as e:                                                # noqa: BLE001
         out["monitors_error"] = type(e).__name__
     if client_dir:
@@ -1861,6 +1863,10 @@ def display_report(client_dir: str) -> dict:
                 r'^\s*SET\s+(gxResolution|gxWindow|gxMaximize|gxRefresh|gxVSync|gxColorBits|uiScale|useUiScale)\s+"([^"]*)"', text, re.M | re.I)}
         except OSError:
             out["config_wtf"] = None
+        try:
+            out["vmmfix_preferred_monitor"] = open(os.path.join(client_dir, "VMMFix_preferred_monitor.txt"), encoding="utf-8", errors="replace").read(20).strip()
+        except OSError:
+            out["vmmfix_preferred_monitor"] = None
         try:
             out["dlls_txt"] = [l.strip() for l in open(os.path.join(client_dir, "dlls.txt"), encoding="utf-8", errors="replace") if l.strip()][:40]
         except OSError:

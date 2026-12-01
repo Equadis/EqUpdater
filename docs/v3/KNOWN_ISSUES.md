@@ -12,7 +12,7 @@ Honest list, most serious first. "Not verified" means the code exists and its lo
 7. **Long runs.** A 5-minute scripted soak is flat; hours have not been run.
 
 ## Ultrawide and mod errors (revision 7; `ULTRAWIDE.md`)
-* **Not verified in the game window:** that the in-game video list shows 3440x1440 after the DXVK change. Everything up to the game was measured (see `ULTRAWIDE.md`); the final check needs the game open on the affected PC.
+* **Not verified in the game window:** that the in-game video list shows 3440x1440 on a several-monitor PC. The mechanism was measured (see `ULTRAWIDE.md`); the final check needs the game open on the affected PC.
 * Defender's exclusion list is readable only by an administrator; whether the folder is excluded is read from Defender's own log (event 5007). A very old log may have rolled over, in which case the state shows "unknown".
 
 ## OctoBot accounts (revision 6; `ACCOUNTS_DESIGN.md`)
@@ -81,3 +81,13 @@ See `BETA.md`. Please include the support ZIP (the wrench beside Settings > Trou
 * **Real verification email has not been delivered yet.** The staging account service is set to send through Resend from `OctoBot <noreply@mail.equadis.dev>`, and the DNS for that domain (DKIM, SPF and the return path) is published, but the `RESEND_API_KEY` secret is not set on the Worker, so registration says so ("email sending is not set up") instead of claiming a mail was sent. Set it with `npx wrangler secret put RESEND_API_KEY --env staging` in `cloudflare/social`. The domain's verified/failed status in Resend, and actual inbox delivery, are unconfirmed until then.
 * The account service is the **staging** Worker (`octobot-accounts-staging.eqvoice.workers.dev`, a Durable Object, not D1); there is no separate production deployment yet, and a build uses it only when `EQU3_ACCOUNTS_URL` is set.
 * An address typed wrongly at registration cannot receive its link: sign in and use "change email" on the account page (it needs the password), or register again with the right address only if the first address is the same.
+
+## Display compatibility: what has not been verified (2026-12-01)
+* **The in-game resolution list has not been confirmed.** The hook returns the right monitor when loaded into a 32-bit test process, but nobody has yet logged into the game with this build and read Esc > Video. Treat the ultrawide problem as open until 3440x1440 is seen there.
+* **Multiple graphics cards**: only one GPU (an RTX 3080) was available. The code uses the same Windows device list the game uses, so it should behave the same, but it has not run on a two-GPU desk.
+* **32:9 and other unusual monitors**: covered by tests that simulate them; no real 32:9 monitor was tried.
+* **Fresh installation in the game window**: tested with a simulated game folder, not a clean install played to the login screen.
+* **Direct WoW.exe launch** (the option that skips VanillaFixes) cannot load the display fix. EqUpdater says so in the launch log (shown as a problem) and the game then lists whichever monitor Windows numbers first. Start through VanillaFixes for the right list.
+* **Linux, Wine, UMU and Proton** are not handled by the display check (it needs the Windows display API).
+* **Identical monitor models**: told apart by each monitor's own EDID serial number. A monitor with no serial (or two with the same serial, as some cheap panels report) falls back to Windows' order, which can swap after a reconnect; the choice may then point at the other twin until it is picked again in Settings > Game monitor.
+* **A VanillaMultiMonitorFix build EqUpdater does not recognise** is never overwritten; its monitor number is still managed, but its behaviour is the build's own.

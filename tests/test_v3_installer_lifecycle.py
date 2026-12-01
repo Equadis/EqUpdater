@@ -6,6 +6,7 @@ import hashlib
 import importlib
 import json
 import os
+import sys
 import unittest
 import uuid
 from unittest import mock
@@ -70,6 +71,7 @@ class TestPreservationUpgradeAndUninstall(Tmp):
         return self.m.install(z, self.dest, folders=[self.desk, self.start],
                               two_x_dir=os.path.join(self.d, "no2x"), registry_key=self.key, **kw)
 
+    @unittest.skipUnless(sys.platform == "win32", "the Windows launch/installer path; Linux CI has no winreg, cmd or Windows launcher")
     def test_installing_changes_nothing_but_its_own_things(self):
         self.go()
         self.assertTrue(self.untouched())
@@ -92,6 +94,7 @@ class TestPreservationUpgradeAndUninstall(Tmp):
         self.assertTrue(self.untouched())
         self.assertEqual(sorted(os.listdir(os.path.dirname(self.dest))), ["EqUpdater3"])
 
+    @unittest.skipUnless(sys.platform == "win32", "the Windows launch/installer path; Linux CI has no winreg, cmd or Windows launcher")
     def test_uninstall_removes_the_program_its_shortcuts_and_its_entry_and_nothing_else(self):
         self.go()
         removed = self.m.uninstall(self.dest, folders=[self.desk, self.start], registry_key=self.key,
@@ -144,6 +147,7 @@ class TestPreservationUpgradeAndUninstall(Tmp):
         self.assertIn('rd /s /q "%s"' % self.dest, cmd)
         self.assertTrue(cmd.endswith('""'))
 
+    @unittest.skipUnless(sys.platform == "win32", "the Windows launch/installer path; Linux CI has no winreg, cmd or Windows launcher")
     def test_the_deferred_helper_really_removes_a_folder_when_run_by_cmd(self):
         victim = os.path.join(self.d, "victim dir")                        # a space in the path, as in real life
         os.makedirs(os.path.join(victim, "_internal"))
@@ -198,6 +202,7 @@ class TestPreservationUpgradeAndUninstall(Tmp):
         self.assertTrue(os.path.isfile(os.path.join(self.game, "WoW.exe")))
         self.assertTrue(self.untouched())
 
+    @unittest.skipUnless(sys.platform == "win32", "the Windows launch/installer path; Linux CI has no winreg, cmd or Windows launcher")
     def test_the_apps_and_features_entry_can_be_registered_and_removed(self):
         import winreg
         self.assertTrue(self.m.register(os.path.join(self.dest, self.m.EXE), self.key))

@@ -38,6 +38,10 @@ def _self_test(out_path: str, gui: bool) -> int:
     report["qml_main"] = os.path.isfile(os.path.join(qmain.QML_DIR, "Main.qml"))
     if not report["qml_main"]:
         problems.append("Main.qml is missing")
+    from equpdater.core import display_compat
+    report["display_component"] = os.path.isfile(display_compat.component_path())
+    if not report["display_component"]:
+        problems.append("the display compatibility component is not in the package")
     report["icon"] = os.path.isfile(os.path.join(res, "icon.png"))
     if not report["icon"]:
         problems.append("icon.png is missing")

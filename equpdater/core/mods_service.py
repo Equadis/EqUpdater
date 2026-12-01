@@ -110,7 +110,7 @@ class ModsService:
         cfg = self._load_config()
         mods_cfg = cfg.get("mods", {})
         client = h._game_path.get().strip()
-        ordered = sorted(M.MODS_REGISTRY,
+        ordered = sorted((m for m in M.MODS_REGISTRY if not m.get("internal")),
                          key=lambda m: (not m.get("essential", False), m["name"].lower()))
         groups = {t: [] for t in self.sections}
         for mod in ordered:
