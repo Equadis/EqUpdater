@@ -165,6 +165,22 @@ class TestPruneKnowsLinuxLayout(Tmp):
             self.assertTrue(os.path.exists(os.path.join(qt, *kept.split("/"))), kept)
         self.assertGreater(freed, 0)
 
+    def test_links_to_pruned_libraries_are_removed_and_the_folder_can_still_be_measured(self):
+        """On Linux PyInstaller links Qt's libraries into the folder's top level; after the prune those links point nowhere, and
+        measuring the folder used to raise FileNotFoundError (it stopped the first Linux build)."""
+        internal = self.tree()
+        lib = os.path.join(internal, "PySide6", "Qt", "lib")
+        try:
+            os.symlink(os.path.join("PySide6", "Qt", "lib", "libQt6Pdf.so.6"), os.path.join(internal, "libQt6Pdf.so.6"))
+            os.symlink(os.path.join("PySide6", "Qt", "lib", "libQt6Core.so.6"), os.path.join(internal, "libQt6Core.so.6"))
+        except (OSError, NotImplementedError):
+            self.skipTest("this system cannot create symbolic links")
+        self.bv.prune(internal)
+        self.assertFalse(os.path.lexists(os.path.join(internal, "libQt6Pdf.so.6")))
+        self.assertTrue(os.path.islink(os.path.join(internal, "libQt6Core.so.6")))      # a link that still points somewhere stays
+        self.assertGreater(self.bv.folder_size(internal), 0)
+        self.assertTrue(os.path.exists(os.path.join(lib, "libQt6Core.so.6")))
+
     def test_the_windows_layout_still_works(self):
         internal = os.path.join(self.d, "w", "_internal")
         base = os.path.join(internal, "PySide6")
