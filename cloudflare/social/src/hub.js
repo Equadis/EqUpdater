@@ -11,6 +11,7 @@
 // An alarm every ALARM_S seconds (only while sockets exist) drops sockets that have been silent past the TTL.
 import { DurableObject } from "cloudflare:workers";
 import { installAccounts } from "./accounts.js";
+import { installBackup } from "./backup.js";
 import {
   Limiter, MAX_BODY, MAX_FRIENDS, MAX_REQUESTS, NAME_RE, bucket, cleanState, estimate, json, randomToken, sha256hex, shown,
   timingSafeEqual,
@@ -136,6 +137,8 @@ export class SocialHub extends DurableObject {
   async route(request, path, method) {
     const ip = request.headers.get("cf-connecting-ip") || "unknown";
     if (path === "/v1/admin/metrics" && method === "GET") return this.metrics(request);
+    const internal = await this.routeBackup(request, path, method);          // /_int/backup, /_int/restore, /_int/remove (edge only)
+    if (internal) return internal;
     if (this.paused()) return json(503, { error: "The test service is paused for today." });
     if (method === "GET" && path === "/v1/info") return json(200, { protocol: 4, accounts: this.env.LEGACY_REGISTER !== "1" });
     if (path === "/v1/admin/outbox" && method === "GET") return this.adminOutbox(request);
@@ -439,3 +442,4 @@ export class SocialHub extends DurableObject {
 }
 
 installAccounts(SocialHub);
+installBackup(SocialHub);

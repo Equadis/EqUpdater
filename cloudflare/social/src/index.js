@@ -9,6 +9,7 @@ import { SocialHub } from "./hub.js";
 import { MAX_AVATAR_BODY, MAX_BODY, json } from "./logic.js";
 import { dummyHash, hashPassword, passwordProblem, verifyPassword } from "./passwords.js";
 import { accountPage, authorizePage, resetPage } from "./pages.js";
+import { adminRoute, runBackup } from "./backup.js";
 
 export { SocialHub };
 
@@ -25,6 +26,8 @@ export default {
     if (method === "GET" && path.startsWith("/avatars/") && env.ASSETS) return env.ASSETS.fetch(request);
     if (path.startsWith("/_int/") || (!path.startsWith("/v1/") && !path.startsWith("/oauth/") && path !== "/verify")) return json(404, { error: "not found" });
     if (!METHODS.has(method)) return json(405, { error: "method not allowed" });
+    const admin = await adminRoute(request, env, path, method);          // backup, restore, remove an account: admin key only
+    if (admin) return admin;
     const limit = path === "/v1/account/avatar" ? MAX_AVATAR_BODY : MAX_BODY;
     if (Number(request.headers.get("content-length") || 0) > limit) return json(413, { error: "too large" });
     const isWs = (request.headers.get("upgrade") || "").toLowerCase() === "websocket";
@@ -46,6 +49,11 @@ export default {
     headers.delete("x-pw-ok");
     headers.set("x-int", env.INTERNAL_KEY);
     return passwords(request, env, stub, headers, path, method);
+  },
+
+  /** The daily backup (cron trigger in wrangler.toml): the account data to the private R2 bucket. */
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runBackup(env).catch((e) => console.log(JSON.stringify({ backup: "failed", error: String(e.message || e).slice(0, 120) }))));
   },
 };
 

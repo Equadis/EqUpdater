@@ -56,3 +56,10 @@ Keep one account system, one object, one address.
 Verified live on staging: the Worker sees the secret; Resend accepts sends from `mail.equadis.dev`; EqUpdater's own sign-in code completes sign-in, profile, refresh with rotation and revoke; registration and recovery answers.
 
 Not verified here: delivery into a real inbox, opening the verification link from that mail, and the OctoBot website's own sign-in page. The first two need someone to read the mailbox.
+
+## Done on 2026-12-01 (live)
+
+* **Stable address**: `https://accounts.equadis.dev` is a custom domain on the existing Worker. Same Durable Object, same accounts: EqUpdater's real sign-in code signed in as the same account through it, with its profile link now on the new origin. `PUBLIC_ORIGIN` makes mail links and picture URLs use it. The workers.dev address still works.
+* **Backups**: a daily cron (03:17 UTC) writes `backups/accounts-YYYY-MM-DD.json` to the private R2 bucket `octobot-accounts-backups` and keeps 30 days. It holds accounts (with password hashes and e-mail addresses), friends and favourites, requests and uploaded pictures; not sessions. `POST /v1/admin/backup` runs one on demand. Restore: deploy once with `ALLOW_RESTORE=1`, `POST /v1/admin/restore {"key": "backups/accounts-....json"}`, then deploy again without it; restoring signs everybody out. Both are tested against a local Worker. The scheduled run itself has not been observed yet: check R2 after 03:17 UTC.
+* **Operator tools**: `POST /v1/admin/account {"name"}` removes one account the way its owner could. All admin routes answer 404 without the admin key.
+* Open: the admin key on this Worker was set earlier and is not known to this repo's tooling; it has to be supplied (or rotated) before the on-demand backup or the removal tool can be used against the live service.
