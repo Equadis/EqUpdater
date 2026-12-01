@@ -113,5 +113,18 @@ class TestLocksAcrossProcesses(unittest.TestCase):
         self.assertFalse(D.daemon_running(data), "the operating system must release the lock of a dead process")
 
 
+class TestPackagedEntryPoint(unittest.TestCase):
+    def test_the_frozen_entry_uses_the_data_folder_the_launcher_names(self):
+        """EqUpdater3.exe --presence-daemon (the packaged form of the background process) must work in EQU3_DATA_DIR, not in the
+        player's default folder: it ran in the default folder when the entry point forgot to pass it on."""
+        data = tempfile.mkdtemp(prefix="equ-entry-")
+        self.addCleanup(shutil.rmtree, data, True)
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        env = dict(os.environ, EQU3_DATA_DIR=data, EQU3_SOCIAL_URL="http://127.0.0.1:9")
+        subprocess.run([sys.executable, os.path.join(root, "EqUpdater3.py"), "--presence-daemon"], cwd=root, env=env, timeout=60,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.assertIn("presence.lock", os.listdir(data))
+
+
 if __name__ == "__main__":
     unittest.main()
