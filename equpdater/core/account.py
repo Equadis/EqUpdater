@@ -147,7 +147,7 @@ def default_http(method: str, url: str, data: dict | None = None, headers: dict 
     host = urllib.parse.urlsplit(url).hostname or ""
     body = urllib.parse.urlencode(data).encode() if data is not None else None
     req = urllib.request.Request(url, data=body, method=method,
-                                 headers={"Accept": "application/json", **(headers or {}),
+                                 headers={"Accept": "application/json", "User-Agent": "EqUpdater3", **(headers or {}),
                                           **({"Content-Type": "application/x-www-form-urlencoded"} if body else {})})
     try:
         if url.startswith("http://") and host in ("127.0.0.1", "localhost"):      # a local test server only; everything else is https

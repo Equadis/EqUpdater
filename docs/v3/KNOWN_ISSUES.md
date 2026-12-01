@@ -77,6 +77,11 @@ See `BETA.md`. Please include the support ZIP (the wrench beside Settings > Trou
 * **Bundled fonts**: OpenDyslexic (SIL OFL) ships in `fonts/`, and the Blizzard skin carries its own Open Sans (SIL OFL, with its licence, in `skins/battle-net/fonts/`); Arial is the system's own (on a system without it Qt substitutes a similar sans). The two Friz Quadrata files stay in the source tree for the legacy 2.x build only; the 3.0 package and app ignore them. Object Sans files were removed from the repository tree (they remain in git history of commit cf2dedd and earlier).
 * Losing the local credentials (the credential manager entry for the username) means the username is lost: there is no password, recovery or transfer, by design, while this is a test system. All test usernames and friendships will be wiped before official sign-in.
 
+## Account email and sign-in (2026-12-01)
+* **Real delivery to an inbox is only confirmed once someone opens the mail.** The `RESEND_API_KEY` secret is set, Resend accepted a send from `OctoBot <noreply@mail.equadis.dev>` (so the key and domain work), but a secret added in the dashboard took a few minutes to reach the running Durable Object: until then registration answered "email is not set up". Redeploy after changing any secret. See `ACCOUNTS_PRODUCTION.md`.
+* The account service is the **staging** Worker (`octobot-accounts-staging.eqvoice.workers.dev`, a Durable Object, not D1); there is no separate production deployment yet, and a build uses it only when `EQU3_ACCOUNTS_URL` is set.
+* An address typed wrongly at registration cannot receive its link: sign in and use "change email" on the account page (it needs the password), or register again with the right address only if the first address is the same.
+
 ## Display compatibility: what has not been verified (2026-12-01)
 * **The in-game resolution list has not been confirmed.** The hook returns the right monitor when loaded into a 32-bit test process, but nobody has yet logged into the game with this build and read Esc > Video. Treat the ultrawide problem as open until 3440x1440 is seen there.
 * **Multiple graphics cards**: only one GPU (an RTX 3080) was available. The code uses the same Windows device list the game uses, so it should behave the same, but it has not run on a two-GPU desk.

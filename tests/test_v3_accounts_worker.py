@@ -133,7 +133,7 @@ class Base(unittest.TestCase):
                "--var", "INTERNAL_KEY:" + KEY, "--var", "MAIL_MODE:capture", "--var", "TEST_OUTBOX:1", "--var", "EDGE_LIMITS_OFF:1",
                "--var", "ADMIN_KEY_HASH:" + sha(ADMIN), "--var", "PRESENCE_TTL_S:30", "--var", "ALARM_S:2",
                "--var", "REGISTER_PER_IP_HOUR:1000", "--var", "MAX_ACCOUNTS:1000", "--var", "FRIEND_ADDS_HOUR:1000",
-               "--var", "WS_PER_ACCOUNT_10MIN:100", "--var", "TEST_TOKEN_TTL_MS:3000"]
+               "--var", "WS_PER_ACCOUNT_10MIN:100", "--var", "TEST_TOKEN_TTL_MS:3000", "--var", "ALLOW_RESTORE:1"]
         cls.log = open(os.path.join(cls.tmp, "dev.log"), "w")
         cls.proc = subprocess.Popen(cmd, cwd=WORKER_DIR, stdout=cls.log, stderr=subprocess.STDOUT)
         ok = wait_for(lambda: _up(), 90, 0.5)
@@ -197,6 +197,42 @@ def _up():
         return False
 
 
+class TestBackupAndOperatorTools(Base):
+    def admin(self, path, body=None):
+        return call("POST", path, body or {}, headers={"authorization": "Bearer " + ADMIN})
+
+    def test_the_admin_routes_do_not_exist_without_the_admin_key(self):
+        for path in ("/v1/admin/backup", "/v1/admin/restore", "/v1/admin/account"):
+            self.assertEqual(call("POST", path, {}).status, 404)
+            self.assertEqual(call("POST", path, {}, headers={"authorization": "Bearer wrong"}).status, 404)
+
+    def test_a_backup_holds_accounts_friends_and_pictures_but_no_sessions(self):
+        name, email, w = self.account()
+        self.assertEqual(w.go("PUT", "/v1/account/avatar", {"preset": "tauren_male"}).status, 200)
+        r = self.admin("/v1/admin/backup")
+        self.assertEqual(r.status, 200, r.text)
+        self.assertRegex(r.j["key"], r"^backups/accounts-\d{4}-\d{2}-\d{2}\.json$")
+        self.assertGreaterEqual(r.j["counts"]["accounts"], 1)
+        self.assertNotIn(PASSWORD, r.text)
+
+    def test_a_removed_account_comes_back_from_the_backup_and_sessions_do_not(self):
+        name, email, w = self.account()
+        other, _, _ = self.account()
+        self.assertEqual(self.admin("/v1/admin/backup").status, 200)
+        key = self.admin("/v1/admin/backup").j["key"]
+        self.assertEqual(self.admin("/v1/admin/account", {"name": name}).status, 200)
+        self.assertEqual(Web().go("POST", "/v1/auth/login", {"ident": name, "password": PASSWORD}).status, 401)       # gone
+        r = self.admin("/v1/admin/restore", {"key": key})
+        self.assertEqual(r.status, 200, r.text)
+        self.assertEqual(Web().go("POST", "/v1/auth/login", {"ident": name, "password": PASSWORD}).status, 200)       # back, same password
+        self.assertEqual(w.go("GET", "/v1/account").status, 401)                                                      # the old session was not saved
+        self.assertEqual(Web().go("POST", "/v1/auth/login", {"ident": other, "password": PASSWORD}).status, 200)      # nobody else was touched
+
+    def test_removing_an_unknown_account_says_so_and_a_bad_restore_key_is_refused(self):
+        self.assertEqual(self.admin("/v1/admin/account", {"name": "NoSuchPerson9"}).status, 404)
+        self.assertEqual(self.admin("/v1/admin/restore", {"key": "../../etc/passwd"}).status, 400)
+
+
 class TestRegistration(Base):
     def test_register_sends_one_verification_email_with_one_button_and_verifying_activates(self):
         name, email = self.register()
@@ -243,11 +279,37 @@ class TestRegistration(Base):
                      {"username": uniq(), "email": "a@example.com", "password": "x" * 200}):
             self.assertEqual(call("POST", "/v1/auth/register", body).status, 400, body)
 
-    def test_a_registered_address_is_not_revealed_and_gets_no_second_account(self):
+    def test_a_verified_address_is_not_revealed_and_gets_no_second_account_or_mail(self):
         name, email = self.register()
+        self.verify(email)
+        before = len([m for m in mailbox() if m["to"] == email])
         r = call("POST", "/v1/auth/register", {"username": uniq(), "email": email.upper(), "password": PASSWORD})
         self.assertEqual(r.status, 200)                                   # same answer as a new address
-        self.assertEqual(len([m for m in mailbox() if m["to"] == email]), 1)
+        self.assertEqual(len([m for m in mailbox() if m["to"] == email]), before)
+
+    def test_registering_again_with_an_unverified_address_sends_a_fresh_link_and_makes_no_duplicate(self):
+        name, email = self.register()                                     # the first email "never arrived"
+        first = link_in(last_mail(email))
+        r = call("POST", "/v1/auth/register", {"username": uniq(), "email": email, "password": "another password 1"})
+        self.assertEqual((r.status, r.j.get("emailSent")), (200, True))
+        self.assertEqual(len([m for m in mailbox() if m["to"] == email]), 2)
+        second = link_in(last_mail(email))
+        self.assertNotEqual(first, second)
+        self.assertIn("Email verified", call("GET", second).text)
+        self.assertEqual(Web().go("POST", "/v1/auth/login", {"ident": name, "password": PASSWORD}).status, 200)     # the ORIGINAL account and password
+        self.assertEqual(Web().go("POST", "/v1/auth/login", {"ident": name, "password": "another password 1"}).status, 401)
+
+    def test_the_same_name_and_address_again_recovers_instead_of_saying_the_name_is_taken(self):
+        name, email = self.register()
+        r = call("POST", "/v1/auth/register", {"username": name, "email": email, "password": PASSWORD})
+        self.assertEqual(r.status, 200, r.text)
+        self.assertEqual(len([m for m in mailbox() if m["to"] == email]), 2)
+
+    def test_recovery_mail_is_rate_limited_per_account(self):
+        name, email = self.register()
+        for _ in range(6):
+            call("POST", "/v1/auth/register", {"username": name, "email": email, "password": PASSWORD})
+        self.assertLessEqual(len([m for m in mailbox() if m["to"] == email]), 4)
 
     def test_resend_is_rate_limited(self):
         name, email, w = self.account(verified=False)

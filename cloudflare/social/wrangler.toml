@@ -25,6 +25,11 @@ REGISTER_PER_IP_HOUR = "20"   # sign-up attempts per address per hour
 WS_PER_ACCOUNT_10MIN = "40"   # connection attempts per account per 10 minutes
 FRIEND_ADDS_HOUR = "120"
 
+# Local test only (wrangler dev simulates it; the default environment is not deployed): the backup tests need a bucket binding.
+[[r2_buckets]]
+binding = "BACKUPS"
+bucket_name = "octobot-accounts-backups-local"
+
 # Cheap, per-IP flood protection at the edge (before a Durable Object is woken). Uses the Workers Rate Limiting API.
 [[ratelimits]]
 name = "HTTP_LIMIT"
@@ -45,6 +50,12 @@ simple = { limit = 20, period = 60 }
 [env.staging]
 name = "octobot-accounts-staging"
 workers_dev = true
+
+# The stable address both EqUpdater and the OctoBot website use. A custom domain on THIS Worker (not a second Worker), so the existing
+# Durable Object, accounts, friends and pictures stay where they are. The workers.dev address keeps working.
+[[env.staging.routes]]
+pattern = "accounts.equadis.dev"
+custom_domain = true
 
 [env.staging.limits]
 cpu_ms = 5000                  # one scrypt hash is ~0.3-1 s of CPU; this is a ceiling, not a typical cost
@@ -70,9 +81,19 @@ MAX_CONNECTIONS = "400"
 REGISTER_PER_IP_HOUR = "10"
 WS_PER_ACCOUNT_10MIN = "40"
 FRIEND_ADDS_HOUR = "120"
-MAIL_MODE = "off"              # "resend" once RESEND_API_KEY and a verified sender domain exist
+PUBLIC_ORIGIN = "https://accounts.equadis.dev"   # the address in mail links and picture URLs
+MAIL_MODE = "resend"           # real mail through Resend; needs the RESEND_API_KEY secret (npx wrangler secret put RESEND_API_KEY --env staging)
 MAIL_DAILY_CAP = "80"          # stays under Resend's free 100 a day
-MAIL_FROM = "OctoBot <onboarding@resend.dev>"
+MAIL_FROM = "OctoBot <noreply@mail.equadis.dev>"   # a sender on the domain verified in Resend (mail.equadis.dev)
+
+# Daily backup of the account data to a PRIVATE R2 bucket (no public address): see src/backup.js and docs/v3/ACCOUNTS_PRODUCTION.md.
+# Create the bucket once: npx wrangler r2 bucket create octobot-accounts-backups
+[[env.staging.r2_buckets]]
+binding = "BACKUPS"
+bucket_name = "octobot-accounts-backups"
+
+[env.staging.triggers]
+crons = ["17 3 * * *"]
 
 [[env.staging.ratelimits]]
 name = "HTTP_LIMIT"
