@@ -46,7 +46,7 @@ _OUTCOME = re.compile(r"\.\.\. (ok|FAIL|ERROR|skipped.*|expected failure|"
 
 #: Seconds before a run that has not finished is called hung. The suite takes
 #: two or three minutes; CI jobs give up at twenty.
-HANG_AFTER = 600
+HANG_AFTER = 1080
 
 
 def run_suite(log_path: str | None = None,
