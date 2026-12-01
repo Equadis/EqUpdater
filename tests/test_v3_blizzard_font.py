@@ -47,6 +47,7 @@ class TestOpenSansFiles(unittest.TestCase):
                 self.assertNotIn("Open Sans", families, sid)
                 self.assertNotIn("fontFiles", theme(sid), sid)
 
+    @unittest.skipUnless(HAVE_QT, "PySide6 not installed")
     def test_open_sans_is_not_added_to_the_installers_shared_fonts_folder(self):
         from equpdater.qtui import main as m
         self.assertEqual(m.BUNDLED_FONT_PREFIXES, ("opendyslexic",))                       # the skin carries its own font

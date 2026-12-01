@@ -247,7 +247,8 @@ class TestRetryClearsOldErrors(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.d, True)
         self.game = os.path.join(self.d, "game")
         os.makedirs(self.game)
-        ns = mods_ops.load_config.__globals__
+        self.worker_ns = OpsHost._apply_mods_worker.__globals__            # the namespace the worker really runs in
+        ns = self.worker_ns["load_config"].__globals__                      # ... and the config module it really reads
         old = ns["CONFIG_FILE"]
         ns["CONFIG_FILE"] = os.path.join(self.d, "config.json")
         self.addCleanup(ns.__setitem__, "CONFIG_FILE", old)
@@ -266,14 +267,14 @@ class TestRetryClearsOldErrors(unittest.TestCase):
             with open(os.path.join(client, "d3d9.dll"), "wb") as f:
                 f.write(b"dll")
             return ["d3d9.dll"]
-        for name, fn in (("install_mod", install), ("_fetch_release_cached", lambda mod: {"tag_name": "v9", "assets": []}),
-                         ("_release_version", lambda mod, rel: "v9"), ("files_hash", lambda *a, **k: "h")):
-            p = mock.patch.object(mods_ops, name, fn)
-            p.start()
-            self.addCleanup(p.stop)
+        # patch the names in the namespace the worker really runs in (another test module may have reloaded mods_ops)
+        p = mock.patch.dict(self.worker_ns, {"install_mod": install, "_fetch_release_cached": lambda mod: {"tag_name": "v9", "assets": []},
+                                        "_release_version": lambda mod, rel: "v9", "files_hash": lambda *a, **k: "h"})
+        p.start()
+        self.addCleanup(p.stop)
 
     def error_of(self):
-        return (config.load_config().get("mods", {}).get("dxvk") or {}).get("error")
+        return (self.worker_ns["load_config"]().get("mods", {}).get("dxvk") or {}).get("error")
 
     def test_the_error_is_the_real_cause_and_a_successful_retry_clears_it(self):
         self.host._apply_mods_worker(self.game, only_mod_id="dxvk")

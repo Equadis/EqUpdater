@@ -1943,7 +1943,7 @@ def export_bundle(dest: str, data: dict, scan: dict | None, store: Store,
         raw = text.encode("utf-8", "replace")
         if len(raw) > MAX_MEMBER_BYTES:
             raw = raw[-MAX_MEMBER_BYTES:]
-        if total + len(raw) > MAX_BUNDLE_BYTES:
+        if name != "omitted.txt" and total + len(raw) > MAX_BUNDLE_BYTES:      # the note about what was left out is always kept
             omitted.append((name, "the bundle's size limit was reached"))
             return
         zf.writestr(name, raw)
