@@ -1097,4 +1097,8 @@ STRINGS = {
     "Main display (automatic)": "Hauptbildschirm (automatisch)",
     "Off (do not manage)": "Aus (nicht verwalten)",
     "Which monitor's resolutions the game offers. EqUpdater keeps this right when Windows renumbers your monitors.": "Von welchem Monitor das Spiel die Auflösungen anbietet. EqUpdater hält das richtig, wenn Windows die Monitore neu nummeriert.",
+    '4GB Memory Patch':
+        '4-GB-Speicherpatch',
+    'Allows the game to access up to 4GB of memory on compatible systems, reducing memory-related crashes.':
+        'Erlaubt dem Spiel auf kompatiblen Systemen bis zu 4 GB Speicher zu nutzen und verringert speicherbedingte Abstürze.',
 }

@@ -543,8 +543,11 @@ def build_tweaks(buf, tweaks: dict | None = None):
     fov     = fov_deg * (math.pi / 180.0)
     # The Large Address Aware flag (core/laa.py). Built from the clean base, so "off" leaves the game's own header
     # exactly as it shipped: a flag that upstream set is never removed by switching the setting off.
-    flags = laa.flags_offset(buf)                       # also proves buf is a 32-bit Windows program
-    flags_now = struct.unpack_from("<H", buf, flags)[0]
+    try:                                                # patch_exe has already refused a base that is not a 32-bit program
+        flags_at = laa.flags_offset(buf)
+    except laa.NotAPE:
+        flags_at = 0x126                                # the fixed place in WoW.exe (tests build bare buffers)
+    flags_now = struct.unpack_from("<H", buf, flags_at)[0]
     flags = flags_now | laa.LAA if tweaks.get("largeAddress", TWEAKS_DEFAULTS["largeAddress"]) else flags_now
 
     nameplate = float(tweaks.get("nameplateRange", TWEAKS_DEFAULTS["nameplateRange"]))
@@ -559,7 +562,7 @@ def build_tweaks(buf, tweaks: dict | None = None):
     # fmt: off
     return [
         ("gameLanguage", "bytes", None, locale_patches(locale)),
-        ("largeAddress",          "uint16", laa.flags_offset(buf), flags),
+        ("largeAddress",          "uint16", flags_at, flags),
         ("fieldOfView",           "float",  0x4089b4,  fov),
         ("cameraDistance",        "float",  0x4089a4,  cam_dist),
         ("farClip",               "float",  0x40fed8,  far_clip),
