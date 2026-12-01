@@ -211,6 +211,7 @@ MODS_REGISTRY = [
     {
         "id":          "VanillaMultiMonitorFix",
         "essential": False,
+        "internal":    True,            # managed by EqUpdater (core/display_compat.py): not shown on the Mods page
         "name":        "VanillaMultiMonitorFix",
         "description": N_("Fixes incorrect game resolution on multi-monitor setups with different resolutions. Set the desired monitor's index in VMMFix_preferred_monitor.txt; use ShowAllDisplayDevices.exe to find the index."),
         "repo_url":    "https://github.com/Mates1500/VanillaMultiMonitorFix",
@@ -391,38 +392,23 @@ def _conf_keys(text: str) -> set:
     return keys
 
 
-SINGLE_ADAPTER_LINES = (
-    "# EqUpdater: this PC has several monitors and the main one is the widest. DXVK 3.2 lists each monitor's own",
-    "# resolutions, so a game that asks about a smaller monitor shows nothing wider than that monitor. One adapter",
-    "# gives the game the main monitor's complete list (3440x1440, 2560x1080 ...), as before. Remove to undo.",
-    "d3d9.enumerateByDisplays = False",
-)
-
-
-def merge_dxvk_conf(existing: str | None, displays: list | None = None) -> str:
+def merge_dxvk_conf(existing: str | None) -> str:
     """The dxvk.conf to write: the player's own file with whatever EqUpdater needs added, never replaced.
 
     * no file: the template;
     * a file: every line the player has is kept as it is (their values win); an option of the template that the file
-      does not set is appended (a new default reaches an old file, an edited value is never put back);
-    * several monitors with the main one the widest (``displays.single_adapter_helps``) and no
-      ``d3d9.enumerateByDisplays`` of the player's own: one explanatory option is appended."""
-    from . import displays as _displays
+      does not set is appended (a new default reaches an old file, an edited value is never put back)."""
     if existing is None or not existing.strip():
-        text = DXVK_CONF_CONTENT
-    else:
-        text = existing if existing.endswith("\n") else existing + "\n"
-        have = _conf_keys(text)
-        missing = []
-        for line in DXVK_CONF_CONTENT.splitlines():
-            bare = line.split("#", 1)[0].strip()
-            if "=" in bare and bare.split("=", 1)[0].strip().lower() not in have:
-                missing.append(line)
-        if missing:
-            text += "\n# Added by EqUpdater (options this file did not set):\n" + "\n".join(missing) + "\n"
-    if "d3d9.enumeratebydisplays" not in _conf_keys(text) and _displays.single_adapter_helps(
-            displays if displays is not None else _displays.query()):
-        text += "\n" + "\n".join(SINGLE_ADAPTER_LINES) + "\n"
+        return DXVK_CONF_CONTENT
+    text = existing if existing.endswith("\n") else existing + "\n"
+    have = _conf_keys(text)
+    missing = []
+    for line in DXVK_CONF_CONTENT.splitlines():
+        bare = line.split("#", 1)[0].strip()
+        if "=" in bare and bare.split("=", 1)[0].strip().lower() not in have:
+            missing.append(line)
+    if missing:
+        text += "\n# Added by EqUpdater (options this file did not set):\n" + "\n".join(missing) + "\n"
     return text
 
 

@@ -233,9 +233,8 @@ class TestModsFoundOnDisk(Base):
         self.put("VanillaMultiMonitorFix.dll")
         host = SimpleNamespace(_cfg={})
         app.EqUpdaterApp._discover_existing_mods(host, self.client)
-        rec = self.cfg["mods"]["VanillaMultiMonitorFix"]
-        self.assertEqual(rec["installed_files"], ["VanillaMultiMonitorFix.dll"])
-        self.assertFalse(rec["managed"])
+        # the display hook is an internal component (core/display_compat.py), never a catalogue entry
+        self.assertNotIn("VanillaMultiMonitorFix", self.cfg.get("mods", {}))
 
     def test_ticking_a_found_mod_does_not_write_over_it(self):
         """A tick is not consent to replace. It was, for this mod."""

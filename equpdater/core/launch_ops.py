@@ -181,7 +181,6 @@ class LaunchOps:
                 self._log_line(note + "\n", "acct")
         except Exception as e:
             self._log_line(f"Could not check Auto Loot before launch: {e}\n", "err")
-
         # Trust VanillaFixes.exe on disk, not the config record. That record
         # is absent after a game-folder switch, after a config reset, and on
         # any install this updater did not perform itself - and falling back
@@ -193,6 +192,13 @@ class LaunchOps:
         exe     = os.path.join(client_dir, exe_lbl)
         vf_installed = os.path.exists(os.path.join(client_dir,
                                                    platforms.LOADER_EXE))
+        try:                                           # which monitor's resolutions the game will offer (several monitors)
+            from . import display_compat
+            for note in display_compat.ensure(client_dir, getattr(self, "settings", None), loader=(exe_lbl == platforms.LOADER_EXE)):
+                # the one note that means "your monitor's resolutions will NOT be right" is shown as a problem, not as news
+                self._log_line(note + "\n", "err" if note.startswith("This launch method") else "acct")
+        except Exception as e:
+            self._log_line(f"Could not check the display setup before launch: {e}\n", "err")
 
         if os.path.exists(_dlls_txt_path(client_dir)):
             if not vf_installed:

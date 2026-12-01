@@ -8,6 +8,12 @@ import unittest
 import zipfile
 from unittest import mock
 
+try:
+    import PySide6  # noqa: F401
+except ImportError:                                  # the 2.x release workflow installs no Qt: these belong to the 3.0 build
+    raise unittest.SkipTest("PySide6 is not installed")
+
+
 
 def mod():
     return importlib.import_module("equpdater.installer3")

@@ -299,5 +299,33 @@
   "pt_br": "A última atualização não terminou. Veja o registro.",
   "ru": "Последнее обновление не завершилось. Смотрите журнал.",
   "zh_cn": "上次更新未完成。请查看日志。"
+ },
+ "Game monitor": {
+  "de": "Spielmonitor",
+  "es": "Monitor del juego",
+  "pt_br": "Monitor do jogo",
+  "ru": "Монитор для игры",
+  "zh_cn": "游戏显示器"
+ },
+ "Main display (automatic)": {
+  "de": "Hauptbildschirm (automatisch)",
+  "es": "Pantalla principal (automático)",
+  "pt_br": "Tela principal (automático)",
+  "ru": "Основной экран (автоматически)",
+  "zh_cn": "主显示器（自动）"
+ },
+ "Off (do not manage)": {
+  "de": "Aus (nicht verwalten)",
+  "es": "Desactivado (no administrar)",
+  "pt_br": "Desligado (não gerenciar)",
+  "ru": "Выкл. (не управлять)",
+  "zh_cn": "关闭（不管理）"
+ },
+ "Which monitor's resolutions the game offers. EqUpdater keeps this right when Windows renumbers your monitors.": {
+  "de": "Von welchem Monitor das Spiel die Auflösungen anbietet. EqUpdater hält das richtig, wenn Windows die Monitore neu nummeriert.",
+  "es": "De qué monitor ofrece resoluciones el juego. EqUpdater lo mantiene correcto cuando Windows renumera los monitores.",
+  "pt_br": "De qual monitor o jogo oferece resoluções. O EqUpdater mantém isso certo quando o Windows renumera os monitores.",
+  "ru": "Разрешения какого монитора предлагает игра. EqUpdater поддерживает это верным, когда Windows меняет нумерацию мониторов.",
+  "zh_cn": "游戏提供哪个显示器的分辨率。Windows 重新编号显示器时，EqUpdater 会保持正确。"
  }
 }

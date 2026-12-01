@@ -12,7 +12,7 @@ Honest list, most serious first. "Not verified" means the code exists and its lo
 7. **Long runs.** A 5-minute scripted soak is flat; hours have not been run.
 
 ## Ultrawide and mod errors (revision 7; `ULTRAWIDE.md`)
-* **Not verified in the game window:** that the in-game video list shows 3440x1440 after the DXVK change. Everything up to the game was measured (see `ULTRAWIDE.md`); the final check needs the game open on the affected PC.
+* **Not verified in the game window:** that the in-game video list shows 3440x1440 on a several-monitor PC. The mechanism was measured (see `ULTRAWIDE.md`); the final check needs the game open on the affected PC.
 * Defender's exclusion list is readable only by an administrator; whether the folder is excluded is read from Defender's own log (event 5007). A very old log may have rolled over, in which case the state shows "unknown".
 
 ## OctoBot accounts (revision 6; `ACCOUNTS_DESIGN.md`)
@@ -76,3 +76,13 @@ See `BETA.md`. Please include the support ZIP (the wrench beside Settings > Trou
 * **Cross-machine behaviour has not been verified**: the hosted backend has only been exercised from one computer.
 * **Bundled fonts**: OpenDyslexic (SIL OFL) ships in `fonts/`, and the Blizzard skin carries its own Open Sans (SIL OFL, with its licence, in `skins/battle-net/fonts/`); Arial is the system's own (on a system without it Qt substitutes a similar sans). The two Friz Quadrata files stay in the source tree for the legacy 2.x build only; the 3.0 package and app ignore them. Object Sans files were removed from the repository tree (they remain in git history of commit cf2dedd and earlier).
 * Losing the local credentials (the credential manager entry for the username) means the username is lost: there is no password, recovery or transfer, by design, while this is a test system. All test usernames and friendships will be wiped before official sign-in.
+
+## Display compatibility: what has not been verified (2026-12-01)
+* **The in-game resolution list has not been confirmed.** The hook returns the right monitor when loaded into a 32-bit test process, but nobody has yet logged into the game with this build and read Esc > Video. Treat the ultrawide problem as open until 3440x1440 is seen there.
+* **Multiple graphics cards**: only one GPU (an RTX 3080) was available. The code uses the same Windows device list the game uses, so it should behave the same, but it has not run on a two-GPU desk.
+* **32:9 and other unusual monitors**: covered by tests that simulate them; no real 32:9 monitor was tried.
+* **Fresh installation in the game window**: tested with a simulated game folder, not a clean install played to the login screen.
+* **Direct WoW.exe launch** (the option that skips VanillaFixes) cannot load the display fix. EqUpdater says so in the launch log (shown as a problem) and the game then lists whichever monitor Windows numbers first. Start through VanillaFixes for the right list.
+* **Linux, Wine, UMU and Proton** are not handled by the display check (it needs the Windows display API).
+* **Identical monitor models**: told apart by each monitor's own EDID serial number. A monitor with no serial (or two with the same serial, as some cheap panels report) falls back to Windows' order, which can swap after a reconnect; the choice may then point at the other twin until it is picked again in Settings > Game monitor.
+* **A VanillaMultiMonitorFix build EqUpdater does not recognise** is never overwritten; its monitor number is still managed, but its behaviour is the build's own.

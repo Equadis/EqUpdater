@@ -90,6 +90,10 @@ class Base(unittest.TestCase):
             os.environ.pop(k, None)
         os.environ.update(env)
         MESSAGES.clear()
+        from PySide6.QtGui import QFontDatabase                      # the machine's own fonts must not decide what needs downloading
+        real = QFontDatabase.families
+        QFontDatabase.families = staticmethod(lambda *a, **k: [f for f in real(*a, **k) if f not in ("Friz Quadrata", "Object Sans")])
+        self.addCleanup(setattr, QFontDatabase, "families", real)
         self.app, self.engine, self.p = m.build([])
         # a skin override must not be saved as the player's choice
         self.engine.load(QUrl.fromLocalFile(os.path.join(m.QML_DIR, "Main.qml")))
@@ -308,7 +312,7 @@ class TestModsPage(Base):
         lm = p["mods"].model
         kinds = [lm.index(i).data(Qt.ItemDataRole.UserRole + 2) for i in range(lm.rowCount())]
         self.assertEqual(kinds.count("header"), 3)
-        self.assertEqual(kinds.count("mod"), 12)
+        self.assertEqual(kinds.count("mod"), 11)                  # the display-compat component is not a catalogue entry
         for sid in p["manager"].skins:
             p["settings_bridge"].setSkin(sid)
             pump(200)
@@ -346,7 +350,7 @@ class TestModsPage(Base):
         lm = p["mods"].model
         before = dict(lm.stats)
         p["mods"].toggleSection("AVAILABLE")
-        pump(until=lambda: lm.rowCount() < 15, limit=4000)
+        pump(until=lambda: lm.rowCount() < 14, limit=4000)
         self.assertEqual(lm.rowCount(), 3)                    # the three headers; this profile has no game files
         self.assertEqual(lm.stats["resets"], before["resets"])
 
@@ -606,6 +610,7 @@ class TestPlayPipeline(Base):
         self.assertIn("No game found", p["app"].statusText)
         self.assertTrue(p["app"].statusIsError)
 
+    @unittest.skipUnless(sys.platform == "win32", "the Windows launch/installer path; Linux CI has no winreg, cmd or Windows launcher")
     def test_play_registers_enabled_mods_and_enforces_auto_loot_before_starting(self):
         from unittest import mock
         order = []
@@ -639,6 +644,7 @@ class TestPlayPipeline(Base):
         self.assertEqual(spawned, [])
         self.assertEqual(os.path.getsize(os.path.join(game, "VanillaFixes.exe")), 0)
 
+    @unittest.skipUnless(sys.platform == "win32", "the Windows launch/installer path; Linux CI has no winreg, cmd or Windows launcher")
     def test_clear_wdb_runs_only_when_asked(self):
         p, game = self.setup_game()
         wdb = os.path.join(game, "WDB")
@@ -651,6 +657,7 @@ class TestPlayPipeline(Base):
         self.play(p)
         self.assertFalse(os.path.isdir(wdb))
 
+    @unittest.skipUnless(sys.platform == "win32", "the Windows launch/installer path; Linux CI has no winreg, cmd or Windows launcher")
     def test_minimize_on_launch_is_asked_for_after_the_game_starts(self):
         p, game = self.setup_game()
         got = []
@@ -1277,6 +1284,7 @@ class TestSkins(Base):
 
 
 class TestLaunch(Base):
+    @unittest.skipUnless(sys.platform == "win32", "the Windows launch/installer path; Linux CI has no winreg, cmd or Windows launcher")
     def test_options_default_choice_and_play(self):
         game = tempfile.mkdtemp(prefix="equ-game-")
         for n in ("WoW.exe", "VanillaFixes.exe"):

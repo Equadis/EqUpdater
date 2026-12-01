@@ -131,6 +131,26 @@ class GeneralService:
             return False
         return True
 
+    # -- the monitor whose resolutions the game lists (several monitors) --------------
+    def monitor_choices(self) -> list:
+        """Main display (automatic), each connected monitor, and Off. Empty when there is one monitor: nothing to choose."""
+        from . import display_compat as dc
+        opts = dc.options()
+        return opts + [{"id": "off", "label": "Off (do not manage)"}] if len(opts) > 2 else []
+
+    def monitor_current(self) -> str:
+        if not self.settings.get("display_compat", True):
+            return "off"
+        return self.settings.get("game_monitor") or ""
+
+    def set_monitor(self, choice: str):
+        if choice == "off":
+            self.settings.set("display_compat", False)
+            return
+        self.settings.set("display_compat", True)
+        self.settings.set("game_monitor", choice or "")
+        self.settings.set("game_monitor_adopted", True)               # a choice made here is never second-guessed
+
     # -- fonts / language -----------------------------------------------------
     def font_override(self) -> str:
         return self.settings.get("font_override") or ""

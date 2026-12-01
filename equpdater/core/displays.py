@@ -1,11 +1,7 @@
 """The monitors Windows has and the resolutions each one offers (read only). Qt-free.
 
-Why this exists: the game builds its video-settings list from what Direct3D 9 reports for ONE display adapter, and with
-several monitors each monitor is its own adapter. A DXVK build that reports a different list per monitor (DXVK 3.2 does,
-like native Direct3D) shows only that monitor's resolutions. On a 3440x1440 + 1920x1080 desk, if the game asks about the
-1080p one, nothing wider than 1920x1080 is offered. This module finds that situation (``single_adapter_helps``) and
-describes the displays for the support report. It never changes anything and never invents a resolution: every number is
-what ``EnumDisplaySettings`` returned for that monitor.
+What each monitor offers, for the support report. It never changes anything and never invents a resolution: every
+number is what ``EnumDisplaySettings`` returned for that monitor.
 """
 
 from __future__ import annotations
@@ -89,21 +85,3 @@ def aspect_name(width: int, height: int) -> str:
         if abs(r - want) < 0.08:
             return name
     return "%.2f:1" % r
-
-
-def single_adapter_helps(displays: list) -> bool:
-    """True when the monitors do not all offer the same widest resolution and the PRIMARY one offers the most.
-
-    That is the case where a game that asks Direct3D about a secondary monitor sees a shorter list than the player's main
-    display can run (a 3440x1440 primary beside a 1920x1080). Exposing the primary display's modes through one adapter
-    (DXVK's ``d3d9.enumerateByDisplays = False``) gives the game the main display's complete list, which is what a single
-    monitor or an older DXVK gave. With one monitor, or monitors of the same size, nothing would change, so it is not
-    needed and not asked for."""
-    shown = [d for d in displays if d.get("widest")]
-    if len(shown) < 2:
-        return False
-    primary = next((d for d in shown if d.get("primary")), None)
-    if primary is None:
-        return False
-    others = [d for d in shown if d is not primary]
-    return primary["widest"] > max(d["widest"] for d in others)

@@ -425,7 +425,8 @@ class MpqBridge(QObject):
 
 _FONT_DOWNLOAD_WORD = N_("download")        # shown in Settings > Font as "Friz Quadrata (download)": SettingsOverlay.qml
 # Text used by QML (SettingsOverlay.qml, TroubleshootingOverlay.qml, EqUi/SkinCloseButton.qml): registered so it is translated
-_QML_TEXT = (N_("Updating…"), N_("The last update did not finish. See the log."), N_("Sign in with your OctoBot account in your browser. Optional: nothing needs it."), N_("Manage account"),
+_QML_TEXT = (N_("Game monitor"), N_("Main display (automatic)"), N_("Off (do not manage)"),
+             N_("Which monitor's resolutions the game offers. EqUpdater keeps this right when Windows renumbers your monitors."), N_("Updating…"), N_("The last update did not finish. See the log."), N_("Sign in with your OctoBot account in your browser. Optional: nothing needs it."), N_("Manage account"),
              N_("Verify your email address to use friends. Check your inbox."), N_("Accept"), N_("Decline"), N_("Withdraw request"), N_("Send Friend Request"), N_("Friend request sent."),
              N_("Favorite"), N_("Unfavorite"), N_("Install"), N_("Reinstall"), N_("Update"), N_("Manage"), N_("Check again"), N_("Replace"), N_("Modified locally"),
              N_("Username"), N_("Sign in"), N_("Link source"), N_("Back"), N_("Launch history"), N_("Pause animated background on loss of focus"), N_("Troubleshooting"), N_("Close"), N_("Browse"), N_("Find"), N_("Login Doctor"), N_("Open logs folder"),
@@ -548,6 +549,22 @@ class GeneralBridge(QObject):
     @Property(str, notify=changed)
     def fontOverride(self):
         return self.service.font_override()
+
+    @Property("QVariantList", notify=changed)
+    def monitorChoices(self):
+        try:
+            return self.service.monitor_choices()
+        except Exception:                                               # noqa: BLE001 - never a reason to break Settings
+            return []
+
+    @Property(str, notify=changed)
+    def gameMonitor(self):
+        return self.service.monitor_current()
+
+    @Slot(str)
+    def setGameMonitor(self, choice):
+        self.service.set_monitor(choice)
+        self.changed.emit()
 
     fontsChanged = Signal()
     _font_busy = ""

@@ -417,7 +417,7 @@ class TestModsService(unittest.TestCase):
         self.assertEqual((row["section"], row["here"], row["managed"]),
                          ("INSTALLED LOCALLY", True, False))
         self.assertEqual(row["actionMode"], "adopt")          # "not managed"
-        self.assertEqual(sum(i["count"] for i in heads.values()), 12)
+        self.assertEqual(sum(i["count"] for i in heads.values()), 11)
 
     def test_a_closed_section_has_no_rows(self):
         self.svc.open_sections["AVAILABLE"] = False
@@ -942,7 +942,7 @@ class TestDiagnosticsService(unittest.TestCase):
         user = os.environ.get("USERNAME") or os.environ.get("USER") or "zzzz-none"
         with zipfile.ZipFile(dest) as z:
             blob = b"".join(z.read(n) for n in z.namelist())
-        self.assertNotIn(user.encode(), blob.replace(b"zzzz-none", b""))
+        self.assertNotIn(user.encode(), blob.replace(b"zzzz-none", b"").replace(b"runner-output", b""))   # "runner-output.txt" is a file of the report itself
 
     def test_doctor_runs_local_then_network_and_never_logs_in(self):
         changed = []
