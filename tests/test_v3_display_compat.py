@@ -115,6 +115,13 @@ class TestTheComponentIsManaged(Folder):
         self.assertEqual(open(os.path.join(self.d, DC.MOD_DLL), "rb").read(), b"MZ my own build")
         self.assertEqual(self.pref(), "1")                                                # but its setting is still managed
 
+    def test_the_licence_is_copied_beside_the_dll_and_the_installer_packages_both_and_the_notice(self):
+        self.ensure(desk_one())                                                           # the default: main display = device 1 -> hook needed
+        self.assertTrue(os.path.isfile(os.path.join(self.d, "VanillaMultiMonitorFix-LICENSE.txt")))
+        build = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools", "build_v3.py"), encoding="utf-8").read()
+        self.assertIn("displaycompat", build)
+        self.assertIn('"NOTICE"', build)
+
     def test_an_older_upstream_build_is_replaced_by_the_bundled_one(self):
         old = b"MZ older upstream"
         h = hashlib.sha256(old).hexdigest()
@@ -169,6 +176,42 @@ class TestWindowsRenumbersDisplays(Folder):
         self.ensure(twins)
         self.assertEqual(self.pref(), "1")
 
+    def test_identical_models_with_serial_numbers_keep_their_identity_when_windows_swaps_their_order(self):
+        def twins(first, second):
+            d0 = dev(0, 2560, 1440, A, primary=True); d0["serial"] = first
+            d1 = dev(1, 2560, 1440, A); d1["serial"] = second
+            return [d0, d1]
+        before = twins("SN-LEFT", "SN-RIGHT")
+        k = DC.keys(before)
+        self.assertEqual(sorted(k.values()), [A + "~SN-LEFT", A + "~SN-RIGHT"])
+        self.s["game_monitor"] = A + "~SN-RIGHT"
+        self.ensure(before)
+        self.assertEqual(self.pref(), "1")                                                # SN-RIGHT is device 1 now ...
+        swapped = twins("SN-RIGHT", "SN-LEFT")                                            # ... and Windows swaps the two
+        self.ensure(swapped)
+        self.assertEqual(self.pref(), "0")                                                # it is device 0 now: the file follows
+        self.assertEqual(self.s["game_monitor"], A + "~SN-RIGHT")
+
+    def test_identical_models_without_usable_serials_fall_back_to_their_order(self):
+        for serials in (("", ""), ("SAME", "SAME")):
+            d0 = dev(0, 2560, 1440, A, primary=True); d0["serial"] = serials[0]
+            d1 = dev(1, 2560, 1440, A); d1["serial"] = serials[1]
+            self.assertEqual(sorted(DC.keys([d0, d1]).values()), [A, A + "#2"])
+
+    def test_a_choice_stored_by_order_before_serials_were_read_still_finds_its_monitor(self):
+        d0 = dev(0, 2560, 1440, A, primary=True); d0["serial"] = "X1"
+        d1 = dev(1, 2560, 1440, A); d1["serial"] = "X2"
+        got, missing = DC.resolve([d0, d1], A + "#2")
+        self.assertEqual((got["index"], missing), (1, False))
+
+    def test_the_serial_is_read_from_the_edid(self):
+        edid = bytearray(128)
+        edid[12:16] = (0x1234).to_bytes(4, "little")
+        self.assertEqual(DC._serial_from_edid(bytes(edid)), "00001234")
+        edid[72:90] = b"\x00\x00\x00\xff\x00ABC123\n       "
+        self.assertEqual(DC._serial_from_edid(bytes(edid)), "ABC123")                    # the text descriptor wins
+        self.assertEqual(DC._serial_from_edid(b"short"), "")
+
     def test_a_disconnected_choice_falls_back_to_the_main_display_without_being_forgotten_and_returns_with_the_monitor(self):
         self.s["game_monitor"] = DC.keys(desk_one())[0]                                   # the 1080p
         self.ensure(desk_one())
@@ -220,6 +263,20 @@ class TestTheChoice(Folder):
         self.assertEqual(self.pref(), "5")
         self.assertFalse(os.path.exists(os.path.join(self.d, DC.MOD_DLL)))
 
+    def test_switching_management_off_keeps_the_choice_the_files_and_the_component_and_switching_on_resumes(self):
+        key = DC.keys(desk_one())[2]                                                      # a deliberate secondary choice
+        self.s["game_monitor"] = key
+        self.ensure(desk_one())
+        before = (self.pref(), open(os.path.join(self.d, DC.MOD_DLL), "rb").read(), open(os.path.join(self.d, "dlls.txt")).read())
+        self.s["display_compat"] = False
+        self.assertEqual(self.ensure(desk_renumbered()), [])                              # Windows renumbers while it is off
+        after = (self.pref(), open(os.path.join(self.d, DC.MOD_DLL), "rb").read(), open(os.path.join(self.d, "dlls.txt")).read())
+        self.assertEqual(before, after)                                                   # nothing rewritten, nothing removed
+        self.assertEqual(self.s["game_monitor"], key)                                    # the choice is still remembered
+        self.s["display_compat"] = True
+        self.ensure(desk_renumbered())
+        self.assertEqual(self.pref(), str(DC.resolve(desk_renumbered(), key)[0]["index"]))   # and is followed again
+
     def test_the_options_for_settings_name_the_main_display_and_every_connected_monitor(self):
         opts = DC.options(desk_one())
         self.assertEqual(opts[0]["id"], "")
@@ -229,6 +286,7 @@ class TestTheChoice(Folder):
     def test_settings_control_choices(self):
         from equpdater.core.settings_service import GeneralService
         from unittest import mock
+        DC = sys.modules["equpdater.core.display_compat"]                  # the live module (other tests reload modules)
         svc = GeneralService.__new__(GeneralService)
         svc.settings = self.s
         with mock.patch.object(DC, "devices", return_value=desk_one()):

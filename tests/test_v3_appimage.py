@@ -9,6 +9,11 @@ import sys
 import tempfile
 import unittest
 
+try:
+    import PySide6  # noqa: F401  (tools/build_v3.py imports the Qt bridge)
+except ImportError:                                  # the 2.x release workflow installs no Qt: these belong to the 3.0 build
+    raise unittest.SkipTest("PySide6 is not installed")
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 

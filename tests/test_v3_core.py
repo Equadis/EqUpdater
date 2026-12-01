@@ -942,7 +942,7 @@ class TestDiagnosticsService(unittest.TestCase):
         user = os.environ.get("USERNAME") or os.environ.get("USER") or "zzzz-none"
         with zipfile.ZipFile(dest) as z:
             blob = b"".join(z.read(n) for n in z.namelist())
-        self.assertNotIn(user.encode(), blob.replace(b"zzzz-none", b""))
+        self.assertNotIn(user.encode(), blob.replace(b"zzzz-none", b"").replace(b"runner-output", b""))   # "runner-output.txt" is a file of the report itself
 
     def test_doctor_runs_local_then_network_and_never_logs_in(self):
         changed = []

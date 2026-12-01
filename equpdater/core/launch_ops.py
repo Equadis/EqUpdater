@@ -195,7 +195,8 @@ class LaunchOps:
         try:                                           # which monitor's resolutions the game will offer (several monitors)
             from . import display_compat
             for note in display_compat.ensure(client_dir, getattr(self, "settings", None), loader=(exe_lbl == platforms.LOADER_EXE)):
-                self._log_line(note + "\n", "acct")
+                # the one note that means "your monitor's resolutions will NOT be right" is shown as a problem, not as news
+                self._log_line(note + "\n", "err" if note.startswith("This launch method") else "acct")
         except Exception as e:
             self._log_line(f"Could not check the display setup before launch: {e}\n", "err")
 

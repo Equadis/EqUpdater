@@ -70,6 +70,45 @@ def _known() -> frozenset:
 
 # ── the monitors ────────────────────────────────────────────────────────────────────────────
 
+def _edid_serial(device_id: str) -> str:
+    r"""The monitor's own serial number from its EDID (the ASCII serial descriptor, else the 32-bit one), or "".
+    ``device_id`` is the child monitor's DeviceID, ``MONITOR\GSM5B7A\{class guid}\0004``; Windows keeps the EDID under
+    Enum\DISPLAY\<model>\<instance>\Device Parameters, for the instance whose "Driver" value is ``{class guid}\0004``."""
+    try:
+        import winreg
+        parts = device_id.split("\\")
+        model, driver = parts[1], "\\".join(parts[2:]).lower()
+        base = "SYSTEM\\CurrentControlSet\\Enum\\DISPLAY\\" + model
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, base) as k:
+            for i in range(winreg.QueryInfoKey(k)[0]):
+                inst = winreg.EnumKey(k, i)
+                with winreg.OpenKey(k, inst) as ik:
+                    try:
+                        if str(winreg.QueryValueEx(ik, "Driver")[0]).lower() != driver:
+                            continue
+                    except OSError:
+                        continue
+                    with winreg.OpenKey(ik, "Device Parameters") as pk:
+                        edid = bytes(winreg.QueryValueEx(pk, "EDID")[0])
+                    return _serial_from_edid(edid)
+    except Exception:                                                     # noqa: BLE001 - a missing serial is only a weaker key
+        pass
+    return ""
+
+
+def _serial_from_edid(edid: bytes) -> str:
+    if len(edid) < 128:
+        return ""
+    for off in (54, 72, 90, 108):                                         # the four descriptors; tag 0xFF = serial number text
+        blk = edid[off:off + 18]
+        if blk[:3] == b"\x00\x00\x00" and blk[3] == 0xFF:
+            txt = blk[5:18].split(b"\n")[0].decode("ascii", "replace").strip(chr(0) + " ")
+            if txt:
+                return txt
+    num = int.from_bytes(edid[12:16], "little")
+    return "%08X" % num if num else ""
+
+
 def devices() -> list:
     """Display devices in EnumDisplayDevices order (the numbering the game and the hook use), attached or not:
     {"index", "name", "gpu", "attached", "primary", "width", "height", "widest", "hw", "label"}. [] off Windows."""
@@ -87,7 +126,7 @@ def devices() -> list:
             if not user32.EnumDisplayDevicesW(None, i, ctypes.byref(dev), 0):
                 break
             row = {"index": i, "name": dev.DeviceName, "gpu": dev.DeviceString, "attached": bool(dev.StateFlags & ATTACHED),
-                   "primary": bool(dev.StateFlags & PRIMARY), "width": 0, "height": 0, "widest": 0, "hw": "", "label": ""}
+                   "primary": bool(dev.StateFlags & PRIMARY), "width": 0, "height": 0, "widest": 0, "hw": "", "label": "", "serial": ""}
             if row["attached"]:
                 mon = displays._DISPLAY_DEVICEW()
                 mon.cb = ctypes.sizeof(mon)
@@ -95,6 +134,8 @@ def devices() -> list:
                     parts = mon.DeviceID.split("\\")
                     row["hw"] = parts[1] if len(parts) > 1 else mon.DeviceID          # e.g. GSM5B7A: the monitor's own PnP id
                     row["label"] = mon.DeviceString
+                    row["serial"] = _edid_serial(mon.DeviceID)
+                    row["serial"] = _edid_serial(mon.DeviceID)
                 cur = displays._DEVMODEW()
                 cur.dmSize = ctypes.sizeof(cur)
                 if user32.EnumDisplaySettingsW(dev.DeviceName, 0xFFFFFFFF, ctypes.byref(cur)):
@@ -113,15 +154,35 @@ def devices() -> list:
 
 
 def keys(devs: list) -> dict:
-    """{device index: persistent key} for the attached monitors: the hardware id, plus a count when two are the same model
-    (``GSM5B7A``, ``GSM5B7A#2``). The key does not depend on Windows' numbering."""
+    """{device index: persistent key} for the attached monitors. A model that is connected once is its hardware id
+    (``GSM5B7A``). Two or more of one model are told apart by each one's own EDID serial number (``GSM5B7A~<serial>``), which
+    does not depend on Windows' numbering, the port or the order; only when a serial is missing or repeated is the order used
+    (``GSM5B7A#2``), the best that can be done then."""
+    attached = [d for d in devs if d["attached"]]
+    base = {d["index"]: (d.get("hw") or "DEVICE" + str(d["index"])) for d in attached}
+    out, seen = {}, {}
+    for d in attached:
+        b = base[d["index"]]
+        same = [x for x in attached if base[x["index"]] == b]
+        serials = [x.get("serial") or "" for x in same]
+        if len(same) == 1:
+            out[d["index"]] = b
+        elif all(serials) and len(set(serials)) == len(serials):
+            out[d["index"]] = "%s~%s" % (b, d["serial"])
+        else:
+            n = seen[b] = seen.get(b, 0) + 1
+            out[d["index"]] = b if n == 1 else "%s#%d" % (b, n)
+    return out
+
+
+def _legacy_keys(devs: list) -> dict:
+    """Keys as first written (hardware id, ``#n`` by order): a choice stored that way still finds its monitor."""
     seen, out = {}, {}
     for d in devs:
-        if not d["attached"]:
-            continue
-        base = d.get("hw") or ("DEVICE" + str(d["index"]))
-        n = seen[base] = seen.get(base, 0) + 1
-        out[d["index"]] = base if n == 1 else "%s#%d" % (base, n)
+        if d["attached"]:
+            b = d.get("hw") or "DEVICE" + str(d["index"])
+            n = seen[b] = seen.get(b, 0) + 1
+            out[d["index"]] = b if n == 1 else "%s#%d" % (b, n)
     return out
 
 
@@ -147,6 +208,13 @@ def resolve(devs: list, pref: str):
     if pref:
         for d in attached:
             if k[d["index"]] == pref:
+                return d, False
+        legacy = _legacy_keys(devs)
+        for d in attached:                                                # a choice stored before serial numbers were read
+            if legacy[d["index"]] == pref:
+                return d, False
+        for d in attached:                                                # a choice stored before serial numbers were read
+            if _legacy_keys(devs)[d["index"]] == pref:
                 return d, False
     main = next((d for d in attached if d["primary"]), attached[0])
     return main, bool(pref)
@@ -189,6 +257,10 @@ def install_component(client_dir: str) -> list:
         shutil.copyfile(src, tmp)
         fileops.replace(tmp, dest)
         notes.append("Display compatibility component %s in the game folder." % ("installed" if have is None else "updated"))
+        lic_src = os.path.join(os.path.dirname(src), "LICENSE-VanillaMultiMonitorFix.txt")          # MIT: the notice travels with the copy
+        lic_dest = os.path.join(client_dir, "VanillaMultiMonitorFix-LICENSE.txt")
+        if os.path.isfile(lic_src) and not os.path.exists(lic_dest):
+            shutil.copyfile(lic_src, lic_dest)
     from . import mods
     if mods.ensure_dll(client_dir, MOD_DLL):
         notes.append("Display compatibility component registered in dlls.txt.")
