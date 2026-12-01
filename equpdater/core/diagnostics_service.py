@@ -29,6 +29,7 @@ from .launch_funcs import get_client_version
 from .manifest import (_bdecode, _torrent_excluded_files, fetch_torrent,
                        torrent_version)
 from .mods import MODS_REGISTRY
+from .tweaks import memory_patch_status
 from .net import secure_urlopen
 from .ops_host import OpsHost
 
@@ -328,6 +329,7 @@ class DiagnosticsService:
             logsink.log(f"Game Diagnostics: Login Doctor's checks failed: {e}")
         target = self.host._launch_target(client) or platforms.GAME_EXE
         components = diagnostics.launch_components(client, target)
+        mem_state, mem_text = memory_patch_status(client)
         store = self.store
         os.makedirs(store.scans_dir(), exist_ok=True)
         inventory = os.path.join(store.scans_dir(),
@@ -339,6 +341,9 @@ class DiagnosticsService:
         for line in diagnostics.component_findings(components, target):
             scan["findings"].append(clientscan.finding(
                 "confirmed", "launch_component", line, "", "launch components"))
+        scan["findings"].append(clientscan.finding(
+            "possible" if mem_state in ("failed", "unsupported") else "info", "memory_patch",
+            tr("4GB Memory Patch") + ": " + mem_text, "", ""))
         return scan
 
     # -- the support bundle ---------------------------------------------------------------
