@@ -529,7 +529,9 @@ class TestOAuthPkce(Base):
     def test_the_authorize_page_is_served_with_a_strict_policy_and_no_external_resources(self):
         page = call("GET", "/oauth/authorize?client_id=equpdater")
         self.assertEqual(page.status, 200)
-        self.assertNotIn("https://", page.text.replace("https://", "") if False else page.text.split("<script")[0])
+        markup = page.text.split("<script")[0].replace('<a href="https://equadis.dev/account"', "<a")        # a link a person clicks is not a resource the page loads
+        self.assertNotIn("https://", markup)
+        self.assertNotRegex(markup, r"<(?:script|link|img|iframe|style)[^>]+(?:src|href)=[\"']https?:")
         csp = page.headers.get("Content-Security-Policy", "")
         self.assertIn("frame-ancestors 'none'", csp)
         self.assertIn("script-src 'nonce-", csp)
