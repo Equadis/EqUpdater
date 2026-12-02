@@ -20,6 +20,7 @@ class TestAccountLinks(unittest.TestCase):
             self.assertEqual(O.account_page(base, register=True), "https://equadis.dev/account#register")
         self.assertEqual(O.account_page("http://127.0.0.1:8787"), "http://127.0.0.1:8787/account")           # a local test server keeps its own
 
+    @unittest.skipUnless(HAVE_QT, "needs PySide6")
     def test_create_account_in_the_launcher_opens_it_when_a_service_is_configured(self):
         from unittest import mock
         from equpdater.qtui import social_bridge
