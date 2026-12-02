@@ -66,7 +66,7 @@ class TestAccountChip(Social):
         self.assertIn("will not ask for your forum password", asked[0][1])
         self.assertFalse(p["account"].signedIn)
         self.assertEqual(p["account"].state, "signed_out")
-        self.assertIsNone(p["account_service"].store.get(A.SERVICE, A.ACCOUNT))
+        self.assertIsNone(p["account_service"].store.get(A.SERVICE, p["account_service"].key))
 
     def test_create_account_opens_the_official_site_only(self):
         p = self.start()
@@ -85,7 +85,7 @@ class TestAccountChip(Social):
         self.assertEqual(p["account"].username, "Thrallfan")
         self.assertTrue(find(self.win, "accountMenuButton").property("visible"))
         self.assertFalse(find(self.win, "signInButton").property("visible"))
-        self.assertIn("acc", svc.store.get(A.SERVICE, A.ACCOUNT))
+        self.assertIn("acc", svc.store.get(A.SERVICE, svc.key))
         self.assertEqual(p["account"].avatarUrl, "")                       # no avatar given: initials
         svc.profile = A.Profile("Thrallfan", "1", "https://cdn.example.test/a.png")
         self.assertEqual(p["account"].avatarUrl, "https://cdn.example.test/a.png")   # https, a host the service named
@@ -102,7 +102,7 @@ class TestAccountChip(Social):
         self.assertEqual(dot.property("color").name().lower(), P.COLOURS[P.OFFLINE].lower())
         p["account"].signOut()
         pump(until=lambda: not p["account"].signedIn, limit=5000)
-        self.assertIsNone(svc.store.get(A.SERVICE, A.ACCOUNT))
+        self.assertIsNone(svc.store.get(A.SERVICE, svc.key))
         pump(100)
         self.assertTrue(find(self.win, "signInButton").property("visible"))
         self.assertEqual(self.qml_errors(), [])
@@ -121,7 +121,7 @@ class TestAccountChip(Social):
         p = self.start()
         svc = p["account_service"]
         svc.provider = FakeAuth()
-        svc.store.set(A.SERVICE, A.ACCOUNT, A.Tokens("acc", "ref", time.time() + 3600).dumps())
+        svc.store.set(A.SERVICE, svc.key, A.Tokens("acc", "ref", time.time() + 3600).dumps())
         p["account"].restore()
         pump(until=lambda: p["account"].verified, limit=5000)
         self.assertTrue(p["account"].signedIn)
@@ -139,7 +139,7 @@ class TestAccountChip(Social):
         p["account"].restore()
         pump(until=lambda: p["account"].message != "" and not p["account"].signedIn, limit=5000)
         self.assertFalse(p["account"].signedIn)
-        self.assertIsNone(svc.store.get(A.SERVICE, A.ACCOUNT))
+        self.assertIsNone(svc.store.get(A.SERVICE, svc.key))
 
     def test_the_account_menu_and_chip_work_in_every_skin(self):
         p = self.start()
