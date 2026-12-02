@@ -3,9 +3,6 @@
 Everything else is covered by the automated tests, CI, the packaged-build checks and the live account tests (see `RELEASE_READINESS.md`).
 Use your normal install. Nothing here needs a second computer. Mark each line, note the date and build.
 
-## First, one repair
-- [ ] Open EqUpdater, Settings, Game folder: it must read `D:\Octowow`. My isolated test runs wrote a test folder into the shared 2.x `config.json` (`out_dir`) and the repair needs your OK. If it is wrong, Change it back here.
-
 ## 4GB Memory Patch
 - [ ] Tweaks shows **4GB Memory Patch**, ticked on a fresh profile.
 - [ ] Game Diagnostics, Scan: the line reads Applied, or Already enabled by upstream (never Failed or Unsupported on a normal client).
@@ -18,6 +15,7 @@ Use your normal install. Nothing here needs a second computer. Mark each line, n
 - [ ] On, signed in, PLAY: the window closes once the game window is up (not before). No second EqUpdater window appears.
 - [ ] A friend sees you Online at the login screen and In-game with the realm once you are on a character (the realm needs a known world server).
 - [ ] Task Manager: one small `EqUpdater3.exe` (about 30 to 40 MB, idle CPU) while the game runs; it disappears a few seconds after the game closes; your friend sees you Offline.
+- [ ] Closing the window shows no black command-prompt window, not even a flash. If one appears, note its title bar text and send `%LOCALAPPDATA%\EqUpdater\v3\logs\presence.log`.
 - [ ] Reopen EqUpdater while the game runs: one window, the background process goes away, friends still see you In-game.
 - [ ] Choose Invisible before PLAY: friends see Offline throughout, in-game and after closing the window. Away and Do Not Disturb keep their colour.
 - [ ] Sign out, then PLAY with the setting on: the window closes and nothing runs in the background.

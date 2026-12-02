@@ -295,7 +295,7 @@ class TestSessionStorage(Tmp):
         st, settings = C.MemoryStore(), Settings()
         svc, _ = service(st=st, settings=settings)
         svc.sign_in(fake_browser())
-        blob = st.get(A.SERVICE, A.ACCOUNT)
+        blob = st.get(A.SERVICE, svc.key)
         self.assertIn("access-1", blob)
         self.assertNotIn("access-1", json.dumps(settings))
         self.assertNotIn("refresh-1", json.dumps(settings))
@@ -320,7 +320,7 @@ class TestSessionStorage(Tmp):
         second.restore()
         self.assertEqual(second.state, A.SIGNED_IN)
         self.assertIn("refresh_token", [r[2].get("grant_type") for r in srv.requests])
-        self.assertIn("access-2", st.get(A.SERVICE, A.ACCOUNT))
+        self.assertIn("access-2", st.get(A.SERVICE, second.key))
 
     def test_a_rejected_refresh_signs_out_and_deletes_the_credentials(self):
         clock = Clock()
@@ -332,7 +332,7 @@ class TestSessionStorage(Tmp):
         second, _ = service(srv=srv, st=st, settings=settings, clock=clock)
         second.restore()
         self.assertEqual(second.state, A.SIGNED_OUT)
-        self.assertIsNone(st.get(A.SERVICE, A.ACCOUNT))
+        self.assertIsNone(st.get(A.SERVICE, second.key))
         self.assertEqual(settings["account_username"], "")
         self.assertIn("expired", second.message)
 
@@ -345,7 +345,7 @@ class TestSessionStorage(Tmp):
         second.restore()
         self.assertEqual(second.state, A.SIGNED_IN)                    # being offline proves nothing
         self.assertFalse(second.verified)
-        self.assertIsNotNone(st.get(A.SERVICE, A.ACCOUNT))
+        self.assertIsNotNone(st.get(A.SERVICE, second.key))
 
     def test_access_is_refreshed_before_it_expires_and_a_refresh_token_survives_rotation_gaps(self):
         clock = Clock()
@@ -365,7 +365,7 @@ class TestSessionStorage(Tmp):
         srv.fail_network = True
         svc.sign_out()
         self.assertEqual(svc.state, A.SIGNED_OUT)
-        self.assertIsNone(st.get(A.SERVICE, A.ACCOUNT))
+        self.assertIsNone(st.get(A.SERVICE, svc.key))
         self.assertEqual((settings["account_username"], settings["account_avatar_url"]), ("", ""))
         self.assertIsNone(svc.valid_access())
         self.assertEqual(svc.username, "")
@@ -388,7 +388,7 @@ class TestSessionStorage(Tmp):
 
     def test_a_corrupt_saved_session_is_ignored(self):
         st = C.MemoryStore()
-        st.set(A.SERVICE, A.ACCOUNT, "{not json")
+        st.set(A.SERVICE, A.session_key(), "{not json")
         svc, _ = service(st=st)
         svc.restore()
         self.assertEqual(svc.state, A.SIGNED_OUT)

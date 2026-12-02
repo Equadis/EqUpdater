@@ -36,6 +36,8 @@ import threading
 import time
 import urllib.parse
 from dataclasses import dataclass, field
+
+from .. import branding
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from ..i18n import tr
@@ -43,6 +45,13 @@ from . import credstore
 
 SERVICE = "EqUpdater3"
 ACCOUNT = "octowow-session"
+
+
+def session_key() -> str:
+    """Where this instance's saved session lives in the credential manager: ``ACCOUNT`` on a normal install, ``ACCOUNT-<profile>`` for a
+    named profile or an isolated data folder (branding.profile), so an isolated instance never reads or replaces a real session."""
+    profile = branding.profile()
+    return ACCOUNT + ("-" + profile if profile else "")
 
 #: The sign-in service OctoWoW would have to provide. None until it exists.
 #: Shape: {"authorize_url", "token_url", "userinfo_url", "revoke_url", "client_id", "scopes": [...],
@@ -315,8 +324,7 @@ class AccountService:
         self.provider, self.store, self.settings, self.now = provider, store, settings, now
         # a development run can name its profile (EQU3_PROFILE), so several launchers on one computer
         # keep separate sessions in the one credential manager; a real install never sets it
-        profile = os.environ.get("EQU3_PROFILE", "")
-        self.key = ACCOUNT + ("-" + profile if profile else "")
+        self.key = session_key()
         self.on_change = lambda: None
         self.state = SIGNED_OUT
         self.message = ""

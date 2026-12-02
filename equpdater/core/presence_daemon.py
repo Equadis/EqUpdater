@@ -28,12 +28,15 @@ import subprocess
 import sys
 import time
 
+from .. import branding
 from . import gamewatch, settings as core_settings
 from .single import SingleInstance
 
 POLL_S = 3.0                      # how often the game and the launcher are looked at: a process list, nothing else
 START_WAIT_S = 10.0              # how long a fresh daemon waits for the closing launcher to let go
 LOCK_NAME = "presence.lock"
+HANDOFF_ENV = "EQU3_HANDOFF"      # set by the launcher that is closing: connect now, the launcher's connection is replaced, friends see no gap
+CONNECTED = "presence.connected"  # touched once the first connection is up, so the closing launcher knows it may let go
 LAUNCHER_LOCK = "instance.lock"   # held by the launcher window for as long as it is open (core/single.py)
 
 
@@ -69,7 +72,7 @@ def build(data_dir: str):
     realm_list = _realms.RealmList(social_store, fetch=http_fetch)
     book = FriendBook(social_store, realms=realm_list.ids)
     backend = devsocial.Backend(test_url)
-    auth = devsocial.DevAuthProvider(backend, devsocial.Vault(cred_store, os.environ.get("EQU3_PROFILE", "")))
+    auth = devsocial.DevAuthProvider(backend, devsocial.Vault(cred_store, branding.profile()))
     provider = devsocial.DevPresenceProvider(backend, book)
     account = _account.AccountService(auth, cred_store, settings)
     presence = _presence.PresenceService(book, provider, account)
@@ -83,29 +86,99 @@ def build(data_dir: str):
     return settings, account, provider, service, rejected
 
 
+def wait_connected(data_dir: str, timeout: float = 4.0, sleep=time.sleep, clock=time.monotonic) -> bool:
+    """The closing launcher waits (briefly) until the background process says its connection is up, then closes its own: the service
+    sees the new connection replace the old one, never a gap."""
+    path = os.path.join(data_dir, CONNECTED)
+    end = clock() + timeout
+    while clock() < end:
+        if os.path.exists(path):
+            return True
+        sleep(0.1)
+    return os.path.exists(path)
+
+
+LOG_NAME = "presence.log"
+LOG_LIMIT = 200_000
+
+
+def _log(data_dir: str, text: str) -> None:
+    """One line in ``<data>/logs/presence.log`` (kept small): the background process has no window, so this is how a problem is found."""
+    try:
+        folder = os.path.join(data_dir, "logs")
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, LOG_NAME)
+        if os.path.exists(path) and os.path.getsize(path) > LOG_LIMIT:
+            os.replace(path, path + ".old")
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + text + chr(10))
+    except OSError:
+        pass
+
+
+def _marker(data_dir: str, on: bool) -> None:
+    path = os.path.join(data_dir, CONNECTED)
+    try:
+        if on:
+            with open(path, "w"):
+                pass
+        elif os.path.exists(path):
+            os.remove(path)
+    except OSError:
+        pass
+
+
 def run(data_dir: str | None = None, *, poll=POLL_S, sleep=time.sleep, max_loops=None, stack=None,
-        game_running=gamewatch.game_running, launcher_open=launcher_running) -> int:
-    """Report presence until the game closes, the launcher opens or the player signs out. Returns 0."""
+        game_running=gamewatch.game_running, launcher_open=launcher_running, handoff=None) -> int:
+    """Report presence until the game closes, the launcher opens or the player signs out. Returns 0.
+
+    ``handoff`` (default: ``EQU3_HANDOFF=1`` in the environment, set by the launcher that started this): the launcher is closing on
+    purpose, so connect at once instead of waiting for it to finish. The service lets the newest connection replace the old one and the
+    new one starts with what friends were already told, so the player never blinks Offline."""
     data_dir = data_dir or core_settings.data_dir()
+    if handoff is None:
+        handoff = os.environ.get(HANDOFF_ENV) == "1"
     lock = SingleInstance(data_dir, LOCK_NAME)
     if not lock.acquire(wait=0.0):
         return 0                                                          # one is already running: never two
+    _marker(data_dir, False)
+    _log(data_dir, "started (hand-over)" if handoff else "started")
     try:
         built = stack or build(data_dir)
         if built is None:
+            _log(data_dir, "no social service is configured: nothing to report")
             return 0
         settings, account, provider, service, rejected = built
         game_dir = settings.get("game_dir") or ""
+        if handoff:
+            if not game_running(game_dir):
+                _log(data_dir, "the game is not running: nothing to report")
+                return 0
+            account.restore()
+            if account.state != "signed_in":
+                _log(data_dir, "not signed in: nothing is reported")
+                return 0
+            service.sync_link()                                           # connect now: this replaces the launcher's connection
+            service.refresh_activity()
+            service.publish()
+            _marker(data_dir, True)
+            _log(data_dir, "connected: the launcher's connection is replaced")
         # The launcher that started this is still finishing (it releases its lock a moment after it spawns us).
         for _ in range(int(START_WAIT_S / 0.3)):
             if not launcher_open(data_dir):
                 break
             sleep(0.3)
         if not game_running(game_dir) or launcher_open(data_dir):
+            if handoff:
+                try:
+                    provider.ensure_link(False)
+                except Exception:                                         # noqa: BLE001
+                    pass
             return 0
-        account.restore()
-        if account.state != "signed_in":
-            return 0                                                      # signed out: nothing is reported
+        if not handoff:
+            account.restore()
+            if account.state != "signed_in":
+                return 0                                                  # signed out: nothing is reported
         loops = 0
         try:
             while True:
@@ -127,6 +200,8 @@ def run(data_dir: str | None = None, *, poll=POLL_S, sleep=time.sleep, max_loops
                 pass
         return 0
     finally:
+        _log(data_dir, "stopped")
+        _marker(data_dir, False)
         lock.release()
 
 
@@ -146,21 +221,41 @@ def spawn(data_dir: str, popen=subprocess.Popen) -> bool:
     Returns whether a process was started."""
     if daemon_running(data_dir):
         return False
-    flags = 0
     kw = {}
     if os.name == "nt":
-        flags = 0x00000008 | 0x08000000 | 0x00000200                      # DETACHED_PROCESS | CREATE_NO_WINDOW | NEW_PROCESS_GROUP
-        kw["creationflags"] = flags
+        kw = windowless_kwargs()
     else:
         kw["start_new_session"] = True
     env = dict(os.environ)
     env["EQU3_DATA_DIR"] = data_dir
-    try:
-        popen(command(), cwd=os.path.expanduser("~"), env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-              stderr=subprocess.DEVNULL, close_fds=True, **kw)
-    except OSError:
-        return False
-    return True
+    env[HANDOFF_ENV] = "1"
+    for attempt in (0, 1):
+        try:
+            popen(command(), cwd=os.path.expanduser("~"), env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                  stderr=subprocess.DEVNULL, close_fds=True, **kw)
+            return True
+        except OSError as e:
+            if attempt == 0 and os.name == "nt" and getattr(e, "winerror", None) == 5:     # a job that forbids breaking away: once more without
+                kw = windowless_kwargs(breakaway=False)
+                continue
+            return False
+    return False
+
+
+def windowless_kwargs(breakaway: bool = True) -> dict:
+    """Windows: start the background process with NO window of any kind, now or later.
+
+    ``CREATE_NO_WINDOW`` gives a console program a hidden console that anything it starts inherits (a console child of a *detached*
+    process would open a window of its own, which is how a command prompt could flash up); ``STARTF_USESHOWWINDOW`` with ``SW_HIDE``
+    covers a program that makes a window anyway. Its own process group and, where allowed, outside the launcher's job, so closing the
+    launcher never takes it along. The packaged program is a windowed (GUI) executable and the development one runs under pythonw."""
+    si = subprocess.STARTUPINFO()
+    si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    si.wShowWindow = subprocess.SW_HIDE
+    flags = subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
+    if breakaway:
+        flags |= getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0x01000000)
+    return {"creationflags": flags, "startupinfo": si}
 
 
 def handoff(data_dir: str, settings, account, game_running=gamewatch.game_running, spawner=spawn) -> bool:

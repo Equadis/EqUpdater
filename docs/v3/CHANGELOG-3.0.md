@@ -104,3 +104,9 @@ Automated tests: 1,200 (2.x branch: 881), all passing; see `TESTING.md`. Measure
 * **Close launcher after starting game** (Settings, off by default): closes the window once the game itself is running; friends and in-game presence continue in a small background process until the game closes. See `CLOSE_AFTER_PLAY.md`.
 * **Multi-monitor resolutions** handled automatically (see `ULTRAWIDE.md`); still to be confirmed in the game's own video list on a 3440x1440 display.
 * Translations (de, es, pt-BR, ru, zh-CN) for every new setting.
+
+## Beta 1 final (2026-12-02)
+* **Invisible is enforced by the service from the first instant**: a new connection is hidden until it says what it is (no timeout), or keeps the state of the connection it replaces.
+* **Closing the launcher during a game no longer blinks Offline**: the background process connects before the launcher lets go.
+* **The background process is windowless** (hidden console, no window) and logs to `<data>\logs\presence.log`.
+* **`EQU3_DATA_DIR` isolates everything** (shared config, locks, caches, saved-session key); a normal install is unchanged.

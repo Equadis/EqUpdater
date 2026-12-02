@@ -193,7 +193,7 @@ def build(argv=None):
         presence_provider = devsocial.DevPresenceProvider(backend, friend_book)
     elif test_url and not _account.PROVIDER_CONFIG and not auth_cfg:
         backend = devsocial.Backend(test_url)
-        auth_provider = devsocial.DevAuthProvider(backend, devsocial.Vault(cred_store, os.environ.get("EQU3_PROFILE", "")))
+        auth_provider = devsocial.DevAuthProvider(backend, devsocial.Vault(cred_store, branding.profile()))
         presence_provider = devsocial.DevPresenceProvider(backend, friend_book)
     if presence_provider is None and os.environ.get("EQU3_PRESENCE_FIXTURE"):
         from .testing import FixturePresenceProvider
@@ -471,9 +471,11 @@ def _hand_presence_to_the_background(p):
         from ..core import presence_daemon
         data = os.environ.get("EQU3_DATA_DIR") or core_settings.data_dir()
         prov = p["presence_service"].provider
+        started = presence_daemon.handoff(data, p["settings"], p["account_service"])
+        if started:
+            presence_daemon.wait_connected(data)          # its connection replaces ours: friends see no gap
         if hasattr(prov, "ensure_link"):
-            prov.ensure_link(False)                       # this process's connection ends; the daemon opens its own
-        presence_daemon.handoff(data, p["settings"], p["account_service"])
+            prov.ensure_link(False)                       # then this process's own connection ends (already replaced, or the daemon is slow)
     except Exception:                                     # noqa: BLE001 - closing must never fail because of presence
         pass
 

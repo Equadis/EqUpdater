@@ -113,6 +113,35 @@ class TestLocksAcrossProcesses(unittest.TestCase):
         self.assertFalse(D.daemon_running(data), "the operating system must release the lock of a dead process")
 
 
+@unittest.skipUnless(os.name == "nt", "console windows are a Windows matter")
+class TestNoWindowEver(unittest.TestCase):
+    def test_a_console_program_started_the_way_the_background_process_is_has_no_visible_window_and_neither_has_its_child(self):
+        """The background process is started with a hidden console: a console program (python.exe here) must have no visible console
+        window, and a console program it starts in turn must not flash one either."""
+        child = ("import ctypes, subprocess, sys\n"
+                 "k, u = ctypes.windll.kernel32, ctypes.windll.user32\n"
+                 "h = k.GetConsoleWindow()\n"
+                 "grand = subprocess.run([sys.executable, '-c', 'import ctypes; h = ctypes.windll.kernel32.GetConsoleWindow(); "
+                 "print(int(bool(h and ctypes.windll.user32.IsWindowVisible(h))))'], capture_output=True, text=True).stdout.strip()\n"
+                 "print(int(bool(h and u.IsWindowVisible(h))), grand)\n")
+        p = subprocess.Popen([sys.executable, "-c", child], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                             text=True, **D.windowless_kwargs(breakaway=False))      # (breakaway is refused inside some jobs, as here; spawn() retries without)
+        out = p.communicate(timeout=60)[0].split()
+        self.assertEqual(out, ["0", "0"], "a console window would be visible: " + repr(out))
+
+    def test_the_daemon_leaves_a_log_for_troubleshooting(self):
+        data = tempfile.mkdtemp(prefix="equ-log-")
+        self.addCleanup(shutil.rmtree, data, True)
+        env = dict(os.environ, EQU3_DATA_DIR=data, EQU3_SOCIAL_URL="http://127.0.0.1:9")
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        subprocess.run([sys.executable, os.path.join(root, "EqUpdater3.py"), "--presence-daemon"], cwd=root, env=env, timeout=60,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        with open(os.path.join(data, "logs", D.LOG_NAME), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("started", text)
+        self.assertIn("stopped", text)
+
+
 class TestPackagedEntryPoint(unittest.TestCase):
     def test_the_frozen_entry_uses_the_data_folder_the_launcher_names(self):
         """EqUpdater3.exe --presence-daemon (the packaged form of the background process) must work in EQU3_DATA_DIR, not in the

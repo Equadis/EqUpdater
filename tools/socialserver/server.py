@@ -94,6 +94,8 @@ class Conn:
     def __init__(self, sock, account, name):
         self.sock, self.account, self.name = sock, account, name
         self.status, self.activity, self.realm = "online", "launcher", ""
+        self.pending = 0                      # 1: no status received yet (shown as offline); 2: status inherited from the connection this one replaced
+        self.born = time.time()
         self.last_rx = time.time()
         self.lock = threading.Lock()
         self.open = True
@@ -333,6 +335,14 @@ class Hub:
 
     def connected(self, conn: Conn):
         old = self.conns.get(conn.account)
+        # A new connection is never shown as Online just because it exists: until its first status message it takes the state of the
+        # connection it replaces (the same account, so nothing new is revealed and a hand-over does not blink), or, with none,
+        # reads as offline (Invisible). The client's first frame is its status. There is deliberately no timeout that turns a silent connection
+        # Online: the server cannot know whether that player chose Invisible.
+        if old and old.open:
+            conn.status, conn.activity, conn.realm, conn.pending = old.status, old.activity, old.realm, 2
+        else:
+            conn.status, conn.activity, conn.realm, conn.pending = "invisible", "launcher", "", 1
         self.conns[conn.account] = conn
         if old and old.open:
             old.send({"t": "bye", "reason": "replaced"})
@@ -349,7 +359,9 @@ class Hub:
         realm = msg.get("realm") if msg.get("realm") in REALMS and activity == "in_game" else ""
         if status == "invisible":
             activity, realm = "launcher", ""                    # never kept, never sent
-        if (status, activity, realm) == (conn.status, conn.activity, conn.realm):
+        first = bool(conn.pending)
+        conn.pending = 0
+        if not first and (status, activity, realm) == (conn.status, conn.activity, conn.realm):
             return
         conn.status, conn.activity, conn.realm = status, activity, realm
         self.peak["game"] = max(self.peak["game"], sum(1 for c in self.conns.values() if c.open and c.activity == "in_game"))

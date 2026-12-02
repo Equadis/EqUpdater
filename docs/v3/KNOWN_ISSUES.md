@@ -92,7 +92,19 @@ See `BETA.md`. Please include the support ZIP (the wrench beside Settings > Trou
 * **Identical monitor models**: told apart by each monitor's own EDID serial number. A monitor with no serial (or two with the same serial, as some cheap panels report) falls back to Windows' order, which can swap after a reconnect; the choice may then point at the other twin until it is picked again in Settings > Game monitor.
 * **A VanillaMultiMonitorFix build EqUpdater does not recognise** is never overwritten; its monitor number is still managed, but its behaviour is the build's own.
 
-## Presence on connect (found in release validation)
-* A new connection to the account service starts as Online until the client's first status message arrives, so an Invisible player could be seen as Online for the length of one round trip (from the Worker's code; not measured, the local test server does not do it). Fix: treat a new connection as offline until its first status message.
-* When the launcher window closes and the background process takes over, friends see Offline for about 0.8 s.
-* The packaged app and the isolated test runs share the real 2.x `config.json` (the game folder is a shared record): `EQU3_DATA_DIR` does not isolate it.
+## Known beta limitations (beta 1, 2026-12-02)
+These are known and accepted for a first beta; they are not release blockers. Report what you see.
+* **The real game was never launched by the automated checks.** The 4GB Memory Patch's effect on in-game memory, the real window-close flow after PLAY, the realm shown to friends (needs a known world server) and 3440x1440 in the game's Video list are for testers to confirm (`MANUAL_TEST_CHECKLIST.md`).
+* **Linux is untested on a real desktop.** The AppImage builds in CI and passes its headless self-test; the Linux background process and Wine, UMU and Proton launching were not run.
+* **Intermittent Linux Qt crash in CI (`QT_CRASH.md`):** unresolved. 22 clean full runs, no reproduction; CI now captures a native backtrace if it recurs. It has not been seen outside CI.
+* **Accounts are optional, capped and not the default.** The account service address is empty unless `EQU3_ACCOUNTS_URL` is set; registration is capped at 50 accounts; sign-up email uses Resend's free tier (100 a day). See `ACCOUNTS_MIGRATION_PLAN.md`.
+* **Sign-in through the browser from the packaged app** was exercised from source and with the packaged program's saved-session code, not by clicking Sign in in the packaged window.
+* **Older beta builds** keep the old visibility behaviour client-side only; the server now hides a connection until it has said what it is, so an old client is safe too (checked live: a client that never sends a status stays offline).
+* **Legacy Worker social tests** (`tests/test_v3_social_worker.py`, run only with `EQU3_TEST_WORKER=1`) fail against the current account-mode Worker; they predate account mode and are not part of CI. The account-mode Worker tests (`tests/test_v3_accounts_worker.py`, 48) pass.
+* **Backup retention and restore** were tested locally; on the live bucket only the first scheduled backups exist.
+
+## Fixed in release validation (2026-12-02)
+* **Invisible on connect.** The service showed every new connection as Online until its first status message (about 70 ms, measured on the live service), and turned a client that never sent a status Online. Now a connection stays hidden (or keeps the state of the connection it replaces) until it says what it is, with no timeout: checked live from a second account, 11 of 11 (`PRESENCE_VISIBILITY_EVIDENCE.md`).
+* **Hand-over blink.** Closing the launcher while the game runs no longer shows Offline to friends: the background process connects first and inherits what friends were shown.
+* **Configuration isolation.** `EQU3_DATA_DIR` now moves everything (the shared 2.x config, locks, caches and the saved-session key), so an isolated instance can no longer change a real player's configuration. A normal install is unchanged.
+* **Background process windows.** It is started with a hidden console and `SW_HIDE` and logs to `<data>/logs/presence.log`. No console process or console window was seen during the packaged hand-over; a command prompt reported by a tester could not be reproduced, so this is a precaution until confirmed.
