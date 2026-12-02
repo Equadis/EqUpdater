@@ -38,7 +38,7 @@ Window {
         function onDebugAction(name) {
             if (name === "settings") win.openSettings()
             else if (name === "troubleshooting") win.openTroubleshooting()
-            else if (name === "menu") menu.open()
+            else if (name === "menu") menu.toggleFrom(play)
             else if (name === "server") footerChip.toggle()
             else if (name.indexOf("diag:") === 0) diag.openView(name.substring(5))
             else app.tab = name
@@ -172,9 +172,18 @@ Window {
                       verticalCenter: parent.verticalCenter }
             spacing: 8
             SkinText {
+                objectName: "statusLine"
                 kind: app.statusIsError ? "text.error" : "text.body"
                 font.bold: true
                 text: app.statusText
+                // A warning with somewhere to go is a link: the whole line is the target (Mod errors, Addon errors).
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: app.statusPage !== ""
+                    visible: enabled
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: app.openStatusPage()
+                }
             }
             Row {
                 spacing: 14
@@ -184,8 +193,8 @@ Window {
                     text: launch.playText
                     enabled: launch.canPlay
                     menuOpen: menu.visible
-                    onClicked: launch.play()
-                    onArrowClicked: menu.visible ? menu.close() : menu.open()
+                    onClicked: { menu.close(); launch.play() }
+                    onArrowClicked: menu.toggleFrom(play)
                 }
                 SkinProgressBar {
                     objectName: "batchProgress"
@@ -262,17 +271,18 @@ Window {
 
     SkinMenu {
         id: menu
-        parent: C.Overlay.overlay
+        objectName: "playMenu"
         heading: launch.heading
         entries: launch.entries
         onChosen: function (label) { launch.chooseDefault(label); close() }
         onAboutToShow: launch.refresh()
         // Above the button, left edges in line, as in 2.x. Placed on every
         // open (and when its content changes size), not bound once.
+        // (the menu is a child of the PLAY button, so x and y are in the button's coordinates)
         function place() {
             var o = play.mapToItem(C.Overlay.overlay, 0, 0)
-            x = o.x
-            y = Math.max(4, o.y - height - 6)
+            x = 0
+            y = Math.max(4, o.y - height - 6) - o.y
         }
         onOpened: place()
         onHeightChanged: if (visible) place()

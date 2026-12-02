@@ -154,6 +154,10 @@ def group_of(friend: Friend, state: str) -> str:
     return "online" if state in ("in_game", "launcher", "away", "dnd") else "offline"
 
 
-def sort_key(state_of):
-    """By presence (the only order there is), then by name."""
-    return lambda f: (STATE_ORDER.get(state_of(f), 9), f.label.casefold())
+def sort_key(state_of, last_seen_of=None):
+    """By presence, then by name; offline friends by who was seen most recently (those never seen last), then by name."""
+    def key(f):
+        state = state_of(f)
+        recent = -(last_seen_of(f) or 0.0) if (last_seen_of and state == "offline") else 0.0
+        return (STATE_ORDER.get(state, 9), recent, f.label.casefold())
+    return key

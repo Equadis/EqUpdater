@@ -6224,7 +6224,7 @@ class EqUpdaterApp(LaunchOps, SettingsOps, MpqPageOps, ModsRows, AddonsOps, Mods
         self._build_update_all_button()
         self._layout_footer()
 
-    def _status_error(self, text: str, action):
+    def _status_error(self, text: str, action, page: str = ""):
         """Show an error in the status line as a link: an arrow after it,
         and a click runs ``action`` -- the log, the message, the tab the
         text points at."""

@@ -20,23 +20,20 @@ Item {
     }
     focus: visible
     onVisibleChanged: if (visible) forceActiveFocus()          // so Escape reaches this window
-    onViewChanged: if (visible) forceActiveFocus()             // the button that was clicked may be hidden now
+    property double viewChangedAt: 0
+    onViewChanged: { viewChangedAt = Date.now(); if (visible) forceActiveFocus() }   // the button that was clicked may be hidden now
     Keys.onEscapePressed: close()
     property bool deep: true
     property bool mpq: false
 
     // what each action does, read from its implementation: see docs/v3/QA_CHECKLIST.md
+    // (a safety note belongs in the tool's own screen and its confirmation, not in this list)
     readonly property var actions: [
-        { id: "scan", name: "Verify game files",
-          what: "Compares each game file with the client manifest. It only reads: nothing is changed or downloaded." },
-        { id: "doctor", name: "Login Doctor",
-          what: "Checks for common login problems. It changes nothing unless you press Repair and confirm." },
-        { id: "attempt", name: "Game Diagnostics",
-          what: "Shows what happened on recent launches and can export a support report. It changes nothing." },
-        { id: "logs", name: "Open logs folder",
-          what: "Opens the folder where EqUpdater saves error reports. Nothing is changed or sent." },
-        { id: "session", name: "Show Session Log",
-          what: "Shows what EqUpdater has done since it started. It is read-only." }
+        { id: "scan", name: "Verify game files", icon: "shield-check", what: "Check game file integrity." },
+        { id: "doctor", name: "Login Doctor", icon: "stethoscope", what: "Diagnose login issues." },
+        { id: "attempt", name: "Game Diagnostics", icon: "activity", what: "Diagnose game and launch issues." },
+        { id: "logs", name: "Open logs folder", icon: "folder", what: "View saved log files." },
+        { id: "session", name: "Show Session Log", icon: "file-text", what: "View the current launcher log." }
     ]
     readonly property string title: view === "doctor" ? app.t("Login Doctor")
         : view === "scan" ? app.t("Verify game files")
@@ -49,6 +46,8 @@ Item {
         // close only for a tap that really landed outside the window
         TapHandler {
             onTapped: function (ep) {
+                // The click that changed the view (Back, a tool) may have resized the window under the pointer: that is not an outside tap.
+                if (Date.now() - root.viewChangedAt < 400) return
                 var l = box.mapFromItem(null, ep.scenePosition.x, ep.scenePosition.y)
                 if (l.x < 0 || l.y < 0 || l.x > box.width || l.y > box.height) root.close()
             }
@@ -59,7 +58,9 @@ Item {
         objectName: "troubleshootingBox"
         kind: "dialog"
         width: Math.min(900, parent.width - 30)
-        height: Math.min(620, parent.height - 30)          // one size for every view
+        // the overview is a short list and is as tall as it needs to be; the tools keep one size between them
+        height: root.view === "overview" ? Math.min(box.padTop + head.height + 10 + rows.implicitHeight + box.padBottom + 10, parent.height - 30)
+                                         : Math.min(620, parent.height - 30)
         anchors.centerIn: parent
         TapHandler { }                                    // swallow clicks
 
@@ -85,27 +86,30 @@ Item {
             id: rows
             objectName: "troubleshootingRows"
             visible: root.view === "overview"
-            anchors { left: parent.left; right: parent.right; top: head.bottom; topMargin: 14 }
-            spacing: 12
+            anchors { left: parent.left; right: parent.right; top: head.bottom; topMargin: 10 }
+            spacing: 6
             Repeater {
                 model: root.actions
                 Item {
                     width: rows.width
-                    height: Math.max(54, what.implicitHeight)          // one pitch for every row
+                    height: 34                                           // one pitch for every row
                     SkinButton {
                         objectName: "trouble_" + modelData.id
                         kind: "button.small"
-                        width: 190
+                        width: 236                                       // one width for every button (fits the longest label in every skin's font)
+                        height: 32
                         anchors.verticalCenter: parent.verticalCenter
+                        glyph: modelData.icon
+                        iconSize: 14
                         text: app.t(modelData.name)
                         onClicked: root.showTool(modelData.id)
                     }
                     SkinText {
                         id: what
                         objectName: "troubleDesc_" + modelData.id
-                        anchors { left: parent.left; leftMargin: 206; right: parent.right; verticalCenter: parent.verticalCenter }
+                        anchors { left: parent.left; leftMargin: 252; right: parent.right; verticalCenter: parent.verticalCenter }
                         kind: "text.body"
-                        wrapMode: Text.Wrap
+                        elide: Text.ElideRight
                         text: app.t(modelData.what)
                     }
                 }

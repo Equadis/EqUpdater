@@ -140,25 +140,26 @@ class TestPreservationUpgradeAndUninstall(Tmp):
 
     def test_the_deferred_helper_waits_then_removes_only_that_folder(self):
         spawned = []
-        self.m.deferred_delete(self.dest, spawn=lambda cmd, **kw: spawned.append((cmd, kw)))
-        cmd = spawned[0][0]
-        self.assertIsInstance(cmd, str)                                    # one string: cmd's own quoting
-        self.assertTrue(cmd.startswith('cmd /c "ping -n 3'))
-        self.assertIn('rd /s /q "%s"' % self.dest, cmd)
-        self.assertTrue(cmd.endswith('""'))
+        self.m.deferred_delete(self.dest, spawn=lambda argv, **kw: spawned.append((argv, kw)))
+        argv, kw = spawned[0]
+        self.assertIsInstance(argv, list)                                  # no shell string, no cmd, no ping
+        self.assertEqual(argv[0].lower(), "powershell.exe")
+        self.assertIn("Wait-Process", argv[-1])
+        self.assertNotIn("ping", argv[-1])
+        self.assertEqual(kw["env"]["EQU_DELETE_PATH"], self.dest)         # exactly that folder, passed outside the script text
 
-    @unittest.skipUnless(sys.platform == "win32", "the Windows launch/installer path; Linux CI has no winreg, cmd or Windows launcher")
-    def test_the_deferred_helper_really_removes_a_folder_when_run_by_cmd(self):
+    @unittest.skipUnless(sys.platform == "win32", "the Windows launch/installer path; Linux CI has no winreg or PowerShell")
+    def test_the_deferred_helper_really_removes_a_folder_after_the_program_exits(self):
+        import subprocess
+        import time
         victim = os.path.join(self.d, "victim dir")                        # a space in the path, as in real life
         os.makedirs(os.path.join(victim, "_internal"))
         with open(os.path.join(victim, "x.txt"), "w") as f:
             f.write("x")
-        import subprocess
-        import time
-        procs = []
-        self.m.deferred_delete(victim, spawn=lambda cmd, **kw: procs.append(subprocess.Popen(cmd, **kw)))
-        procs[0].wait(30)
-        for _ in range(20):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        code = "import sys; sys.path.insert(0, %r); from equpdater import installer3; installer3.deferred_delete(%r)" % (root, victim)
+        subprocess.run([sys.executable, "-c", code], check=True, timeout=60)  # a short-lived "program" that asks for it and exits
+        for _ in range(60):
             if not os.path.exists(victim):
                 break
             time.sleep(0.5)

@@ -19,6 +19,7 @@ Row {
     }
     SkinButton {
         id: arrow
+        objectName: "playArrow"
         kind: "splitbutton.arrow"
         iconKind: "icon.arrow-down"
         selected: root.menuOpen

@@ -32,10 +32,31 @@ def accounts_url(env=None) -> str:
     return url if devsocial.url_ok(url) else ""
 
 
+#: The account service's own addresses. It answers on all of them and builds picture links from its configured public address
+#: (accounts.equadis.dev) whichever of them a launcher was pointed at, so a picture on one of these hosts is the service's own.
+OFFICIAL_HOSTS = ("accounts.equadis.dev", "octobot-accounts-staging.eqvoice.workers.dev")
+
+#: Where people manage their account (sign-in, profile, picture, password). The service itself stays at accounts.equadis.dev.
+ACCOUNT_PAGE = "https://equadis.dev/account"
+
+
+def account_page(base: str, register: bool = False) -> str:
+    """The page where people sign in, register and manage their account: equadis.dev/account for the official service, the service's own
+    /account for any other (a local test server)."""
+    host = urllib.parse.urlsplit(base).hostname or ""
+    page = ACCOUNT_PAGE if host in OFFICIAL_HOSTS else base + "/account"
+    return page + ("#register" if register else "")
+
+
 def provider_config(base: str) -> dict:
     host = urllib.parse.urlsplit(base).hostname or ""
+    official = host in OFFICIAL_HOSTS
+    # Pictures are only loaded from a host the service named. A launcher pointed at the workers.dev address was refusing every
+    # picture (the placeholder letter forever) because the service now links them on accounts.equadis.dev.
+    hosts = list(OFFICIAL_HOSTS) if official else [host]
     return {
         "authorize_url": base + "/oauth/authorize", "token_url": base + "/oauth/token", "userinfo_url": base + "/oauth/userinfo",
         "revoke_url": base + "/oauth/revoke", "client_id": "equpdater", "scopes": ["profile", "social"],
-        "avatar_hosts": [host], "profile_url": base + "/account", "capabilities": ["publish", "game_presence", "launcher_presence"],
+        "avatar_hosts": hosts, "profile_url": ACCOUNT_PAGE if official else base + "/account",
+        "capabilities": ["publish", "game_presence", "launcher_presence"],
     }

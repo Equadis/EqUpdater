@@ -294,8 +294,17 @@ export class SocialHub extends DurableObject {
 
   presenceOf(accountId) {
     const w = this.live(accountId)[0];
-    return shown(w ? w.deserializeAttachment() : null);
+    const view = shown(w ? w.deserializeAttachment() : null);
+    if (view.state === "offline") {
+      // When friends last saw this player visible. Written only when the player goes from visible to offline or to Invisible (the same
+      // moment friends see them disappear), never while Invisible, so it says nothing about hidden activity. 0 = never seen.
+      const seen = this.q("SELECT last_seen FROM accounts WHERE id = ?", accountId)[0];
+      if (seen && seen.last_seen > 0) view.lastSeen = seen.last_seen;
+    }
+    return view;
   }
+
+  markSeen(accountId) { this.q("UPDATE accounts SET last_seen = ? WHERE id = ?", Date.now(), accountId); }
 
   send(ws, obj) {
     try { ws.send(typeof obj === "string" ? obj : JSON.stringify(obj)); this.c.ws_out += 1; this.dirty += 1; return true; } catch { return false; }
@@ -376,6 +385,7 @@ export class SocialHub extends DurableObject {
     if (msg.t === "state") {
       const s = cleanState(msg);
       if (!att.pend && s.st === att.st && s.ac === att.ac && s.rm === att.rm) return;
+      if (s.st === "invisible" && att.st !== "invisible") this.markSeen(att.a);          // friends see them vanish now
       ws.serializeAttachment({ ...att, ...s, pend: 0, t: Date.now() });
       const socks = this.ctx.getWebSockets();
       this.c.peak_game = Math.max(this.c.peak_game, socks.filter((w) => { const x = w.deserializeAttachment() || {}; return x.ac === "in_game" && x.st !== "invisible" && !x.gone; }).length);
@@ -393,7 +403,10 @@ export class SocialHub extends DurableObject {
     try { ws.close(1000, "bye"); } catch { /* already closed */ }
     if (att.gone || !att.a) return;                                         // replaced or kicked: the account is handled
     ws.serializeAttachment({ ...att, gone: true });
-    if (!this.live(att.a).length) this.broadcast(att.a);                    // really offline now
+    if (!this.live(att.a).length) {
+      if (att.st !== "invisible") this.markSeen(att.a);                    // they were visible until now
+      this.broadcast(att.a);                                               // really offline now
+    }
   }
 
   // ── expiry ───────────────────────────────────────────────────────────────────────────────────────

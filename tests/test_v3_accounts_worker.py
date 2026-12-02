@@ -529,7 +529,9 @@ class TestOAuthPkce(Base):
     def test_the_authorize_page_is_served_with_a_strict_policy_and_no_external_resources(self):
         page = call("GET", "/oauth/authorize?client_id=equpdater")
         self.assertEqual(page.status, 200)
-        self.assertNotIn("https://", page.text.replace("https://", "") if False else page.text.split("<script")[0])
+        markup = page.text.split("<script")[0].replace('<a href="https://equadis.dev/account"', "<a")        # a link a person clicks is not a resource the page loads
+        self.assertNotIn("https://", markup)
+        self.assertNotRegex(markup, r"<(?:script|link|img|iframe|style)[^>]+(?:src|href)=[\"']https?:")
         csp = page.headers.get("Content-Security-Policy", "")
         self.assertIn("frame-ancestors 'none'", csp)
         self.assertIn("script-src 'nonce-", csp)
@@ -788,6 +790,34 @@ class TestVisibilityOnConnect(Base):
         self.assertTrue(all(s[0] == "offline" for s in self.of(seen, a)), self.of(seen, a))
         silent.close()
 
+    def test_last_seen_is_given_only_for_when_a_player_was_visible_and_never_moves_while_invisible(self):
+        import time as _t
+        a, b, ta, tb, open_ws = self.pair()
+        watcher = open_ws(tb)
+        self.frames(watcher, 1.5)
+
+        def last_seen():
+            watcher.send_text(json.dumps({"t": "sync"}))
+            fr = [f for f in self.frames(watcher, 1.2) if f.get("t") == "friends"]
+            ent = [x for f in fr for x in f["friends"] if x["username"] == a]
+            return ent[-1].get("lastSeen", 0) if ent else None
+        self.assertEqual(last_seen(), 0)                                    # never seen: nothing is invented
+        first = open_ws(ta)
+        first.send_text(json.dumps({"t": "state", "status": "online"}))
+        self.frames(watcher, 1.0)
+        before = int(_t.time() * 1000)
+        first.close()                                                       # visible until now
+        self.frames(watcher, 1.5)
+        seen = last_seen()
+        self.assertTrue(before - 1000 <= seen <= int(_t.time() * 1000), (before, seen))
+        _t.sleep(1.2)
+        hidden = open_ws(ta)
+        hidden.send_text(json.dumps({"t": "state", "status": "invisible", "activity": "in_game", "realm": "nzoth"}))
+        self.frames(watcher, 1.5)
+        hidden.close()                                                      # disconnecting while Invisible must not move it
+        self.frames(watcher, 1.5)
+        self.assertEqual(last_seen(), seen, "an Invisible player's last-seen time moved")
+
     def test_invisible_is_never_shown_as_anything_else_including_the_first_instant(self):
         a, b, ta, tb, open_ws = self.pair()
         watcher = open_ws(tb)
@@ -838,6 +868,81 @@ class TestVisibilityOnConnect(Base):
         seen += self.frames(watcher, 1.5)
         self.assertTrue(all(s[0] == "offline" for s in self.of(seen, a)), self.of(seen, a))
         third.close()
+
+
+class TestPublicAccountSite(Base):
+    """The account page lives on equadis.dev; this service keeps the API (and the pages EqUpdater and the mails need)."""
+
+    def raw(self, method, path, headers=None, body=None):
+        import http.client
+        c = http.client.HTTPConnection("127.0.0.1", PORT, timeout=30)
+        c.request(method, path, body=body, headers=headers or {})
+        r = c.getresponse()
+        data = r.read()
+        out = (r.status, {k.lower(): v for k, v in r.getheaders()}, data)
+        c.close()
+        return out
+
+    def test_the_old_account_page_redirects_to_the_new_one_and_keeps_the_query(self):
+        status, h, _ = self.raw("GET", "/account")
+        self.assertEqual((status, h["location"]), (301, "https://equadis.dev/account"))
+        status, h, _ = self.raw("GET", "/account?x=1")
+        self.assertEqual(h["location"], "https://equadis.dev/account?x=1")
+
+    def test_the_site_may_call_the_api_with_its_cookie_and_nobody_else_may(self):
+        status, h, _ = self.raw("OPTIONS", "/v1/auth/login", {"Origin": "https://equadis.dev", "Access-Control-Request-Method": "POST",
+                                                              "Access-Control-Request-Headers": "content-type, x-requested-with"})
+        self.assertEqual(status, 204)
+        self.assertEqual(h["access-control-allow-origin"], "https://equadis.dev")
+        self.assertEqual(h["access-control-allow-credentials"], "true")
+        self.assertIn("x-requested-with", h["access-control-allow-headers"])
+        self.assertEqual(h.get("vary"), "Origin")
+        for evil in ("https://evil.example", "https://equadis.dev.evil.example", "http://equadis.dev", "https://accounts.equadis.dev"):
+            status, h, _ = self.raw("OPTIONS", "/v1/auth/login", {"Origin": evil, "Access-Control-Request-Method": "POST"})
+            self.assertNotIn("access-control-allow-origin", h, evil)
+            status, h, _ = self.raw("POST", "/v1/auth/login", {"Origin": evil, "content-type": "application/json"}, '{"ident":"x","password":"y"}')
+            self.assertNotIn("access-control-allow-origin", h, evil)
+
+    def test_a_real_sign_in_from_the_site_gets_the_cors_headers_and_a_host_only_strict_cookie(self):
+        name, email, w = self.account()
+        status, h, body = self.raw("POST", "/v1/auth/login", {"Origin": "https://equadis.dev", "content-type": "application/json", "x-requested-with": "octobot"},
+                                   json.dumps({"ident": name, "password": PASSWORD}))
+        self.assertEqual(status, 200, body)
+        self.assertEqual(h["access-control-allow-origin"], "https://equadis.dev")
+        self.assertEqual(h["access-control-allow-credentials"], "true")
+        cookie = h["set-cookie"]
+        self.assertIn("HttpOnly", cookie)
+        self.assertIn("SameSite=Strict", cookie)
+        self.assertNotIn("Domain=", cookie)                                     # host-only: only this service ever receives it
+        sid = cookie.split(";")[0]
+        status, h, body = self.raw("GET", "/v1/account", {"Origin": "https://equadis.dev", "cookie": sid, "x-requested-with": "octobot"})
+        self.assertEqual(status, 200)
+        self.assertEqual(h["access-control-allow-origin"], "https://equadis.dev")
+        self.assertEqual(json.loads(body)["username"], name)
+
+    def test_paths_that_are_not_the_account_api_carry_no_cors_headers(self):
+        for path in ("/v1/info", "/oauth/authorize?client_id=equpdater", "/account/reset"):
+            status, h, _ = self.raw("GET", path, {"Origin": "https://equadis.dev"})
+            self.assertNotIn("access-control-allow-origin", h, path)
+
+    def test_the_pages_that_stay_have_eyes_and_the_reset_page_asks_twice(self):
+        status, h, body = self.raw("GET", "/account/reset")
+        html = body.decode()
+        self.assertEqual(status, 200)
+        self.assertIn("Confirm new password", html)
+        self.assertEqual(html.count('type="password"'), 2)
+        self.assertEqual(html.count('class="eye"'), 2)
+        self.assertIn("The passwords do not match.", html)
+        self.assertIn('href="https://equadis.dev/account"', html)
+        status, h, body = self.raw("GET", "/oauth/authorize?client_id=equpdater")
+        html = body.decode()
+        self.assertEqual(html.count('class="eye"'), 1)
+        self.assertIn('href="https://equadis.dev/account"', html)
+        self.assertIn("script-src 'nonce-", h["content-security-policy"])
+
+    def test_the_verification_notice_points_at_the_new_account_page(self):
+        status, h, body = self.raw("GET", "/verify?token=not-a-real-token")
+        self.assertIn('href="https://equadis.dev/account"', body.decode())
 
 
 class TestPngUnits(unittest.TestCase):

@@ -32,6 +32,7 @@ export function installAccounts(Hub) {
     add("avatar", "TEXT NOT NULL DEFAULT ''");
     add("avatar_ver", "INTEGER NOT NULL DEFAULT 0");
     add("pid", "TEXT");
+    add("last_seen", "INTEGER NOT NULL DEFAULT 0");                    // when friends last saw this player visible (ms); never moved while Invisible
     add("skel", "TEXT");
     add("fails", "INTEGER NOT NULL DEFAULT 0");
     add("locked_until", "INTEGER NOT NULL DEFAULT 0");

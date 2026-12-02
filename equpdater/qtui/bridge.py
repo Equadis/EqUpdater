@@ -790,7 +790,7 @@ class AppBridge(QObject):
         self.s = settings
         self._tab = "news"
         self._visited = ["news"]
-        self._status, self._status_err = "", False
+        self._status, self._status_err, self._status_page = "", False, ""
         self._minimized, self._active = False, True
         self.lastSkinSwitchMs = 0.0
         self.on_window_shown = None
@@ -828,6 +828,17 @@ class AppBridge(QObject):
     @Property(bool, notify=statusChanged)
     def statusIsError(self):
         return self._status_err
+
+    @Property(str, notify=statusChanged)
+    def statusPage(self):
+        return getattr(self, "_status_page", "")
+
+    @Slot()
+    def openStatusPage(self):
+        """Clicking a warning goes to where it can be dealt with."""
+        page = self.statusPage
+        if page:
+            self.tab = page
 
     busyChanged = Signal()
     _busy = False
@@ -981,6 +992,7 @@ class AppBridge(QObject):
             return False
         return True
 
-    def setStatus(self, text, error=False):
-        self._status, self._status_err = text, bool(error)
+    def setStatus(self, text, error=False, page=""):
+        """The footer line. ``page``: where clicking it goes (a tab id), "" for a line that is only text."""
+        self._status, self._status_err, self._status_page = text, bool(error), (page or "")
         self.statusChanged.emit()

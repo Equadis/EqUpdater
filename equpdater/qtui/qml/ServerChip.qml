@@ -24,8 +24,7 @@ Item {
         if (pop.opened) { pop.close(); return }
         if (Style.openSelect && Style.openSelect !== pop) Style.openSelect.close()
         server.refresh()
-        place()
-        pop.open()
+        pop.open()                           // (placed in onOpened and whenever the content changes size: its real size is only known once it is open)
     }
     function place() {
         var ov = C.Overlay.overlay
@@ -34,6 +33,7 @@ Item {
         var margin = 8, gap = 8
         var above = top - gap - margin, below = ov.height - (top + root.height) - gap - margin
         var natural = panel.implicitHeight
+        if (natural <= 0) return
         var up = natural <= above || above >= below
         pop.height = Math.min(natural, Math.max(60, up ? above : below))
         pop.y = up ? -pop.height - gap : root.height + gap
@@ -74,8 +74,14 @@ Item {
         closePolicy: C.Popup.CloseOnEscape | C.Popup.CloseOnPressOutsideParent
         background: Item {}
         width: 320
-        onOpened: Style.openSelect = pop
+        onOpened: { Style.openSelect = pop; root.place(); Qt.callLater(root.place) }
         onClosed: if (Style.openSelect === pop) Style.openSelect = null
+        // The size depends on what the panel holds: data arriving while it is open, or the first layout of the wrapped heading, must resize it.
+        Connections {
+            target: panel
+            enabled: pop.opened
+            function onImplicitHeightChanged() { Qt.callLater(root.place) }
+        }
         Connections {
             target: C.Overlay.overlay
             enabled: pop.opened
@@ -91,14 +97,14 @@ Item {
                 id: col
                 width: parent.width
                 spacing: 6
-                SkinText { width: parent.width; kind: "text.heading"; wrapMode: Text.Wrap; text: server.summary }
+                SkinText { objectName: "serverSummary"; width: parent.width; kind: "text.heading"; wrapMode: Text.Wrap; text: server.summary }
                 Repeater {
                     model: server.lines
                     Row {
                         width: col.width
-                        SkinText { width: parent.width * 0.55; kind: modelData.tone === "dim" ? "text.dim" : "text.body"
+                        SkinText { objectName: "serverLabel"; width: parent.width * 0.55; kind: modelData.tone === "dim" ? "text.dim" : "text.body"
                                    elide: Text.ElideRight; text: modelData.label }
-                        SkinText { width: parent.width * 0.45; kind: modelData.tone === "dim" ? "text.dim" : "text.body"
+                        SkinText { objectName: "serverValue"; width: parent.width * 0.45; kind: modelData.tone === "dim" ? "text.dim" : "text.body"
                                    elide: Text.ElideRight; horizontalAlignment: Text.AlignRight; text: modelData.value }
                     }
                 }

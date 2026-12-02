@@ -137,6 +137,7 @@ class Hub:
         self.conns: dict = {}                       # account id -> Conn
         self.counters = {"http": 0, "errors": 0, "ws_connects": 0, "ws_in": 0, "ws_out": 0}
         self.peak = {"conn": 0, "game": 0}
+        self.last_seen = {}                                                 # account id -> ms; in memory (a test server)
         with self.lock:
             self.db.executescript("""
                 create table if not exists accounts (id text primary key, name text not null, key text not null unique,
@@ -300,6 +301,13 @@ class Hub:
             self.push_requests(acct)
 
     # -- presence ---------------------------------------------------------------------------------------
+    def seen_view(self, acct):
+        """What others see of an account: its connection, or offline plus when it was last seen visible (never moved while Invisible)."""
+        view = self.shown(self.conns.get(acct))
+        if view["state"] == "offline" and self.last_seen.get(acct):
+            view["lastSeen"] = self.last_seen[acct]
+        return view
+
     @staticmethod
     def shown(conn):
         """How others see a connection. Invisible and absent both read as offline, with nothing else."""
@@ -311,7 +319,7 @@ class Hub:
         with self.lock:
             rows = self.db.execute("select a.id, a.name, f.favourite from friends f join accounts a on a.id=f.friend "
                                    "where f.owner=? order by a.name", (owner,)).fetchall()
-        return [{"username": n, "favourite": bool(fav), **self.shown(self.conns.get(i))} for i, n, fav in rows]
+        return [{"username": n, "favourite": bool(fav), **self.seen_view(i)} for i, n, fav in rows]
 
     def push_friends(self, owner):
         c = self.conns.get(owner)
@@ -327,7 +335,7 @@ class Hub:
         acct = conn_or_acct.account if isinstance(conn_or_acct, Conn) else conn_or_acct
         with self.lock:
             owners = [r[0] for r in self.db.execute("select owner from friends where friend=?", (acct,)).fetchall()]
-        msg = {"t": "presence", "u": name, **self.shown(self.conns.get(acct))}
+        msg = {"t": "presence", "u": name, **self.seen_view(acct)}
         for o in owners:
             c = self.conns.get(o)
             if c and c.open:
@@ -363,6 +371,8 @@ class Hub:
         conn.pending = 0
         if not first and (status, activity, realm) == (conn.status, conn.activity, conn.realm):
             return
+        if status == "invisible" and conn.status != "invisible":
+            self.last_seen[conn.account] = int(time.time() * 1000)             # friends see them vanish now
         conn.status, conn.activity, conn.realm = status, activity, realm
         self.peak["game"] = max(self.peak["game"], sum(1 for c in self.conns.values() if c.open and c.activity == "in_game"))
         self.broadcast_presence(conn, conn.name)
@@ -371,6 +381,8 @@ class Hub:
         conn.open = False
         if self.conns.get(conn.account) is conn:
             del self.conns[conn.account]
+            if conn.status != "invisible":
+                self.last_seen[conn.account] = int(time.time() * 1000)         # they were visible until now
             self.broadcast_presence(conn.account, conn.name)
 
     def _reaper(self):

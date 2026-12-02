@@ -143,7 +143,6 @@ STRINGS = {
     "Minimize {app} on game launch": "Minimizar {app} al iniciar el juego",
     "Missing .toc file": "Falta el archivo .toc",
     "Missing dependencies: {names}": "Faltan dependencias: {names}",
-    "Mod errors – check the MODS tab": "Errores en mods: revisa la pestaña MODS",
     "Modified locally": "Modificado localmente",
     "Mods marked with {star} are essential": "Los mods marcados con {star} son esenciales",
     "Moving bubbles behind the window. Off shows a still image and uses less CPU.":
@@ -524,8 +523,6 @@ STRINGS = {
         'No hay espacio suficiente en disco para los archivos del addon.',
     'Open the log for details?':
         '¿Abrir el registro con los detalles?',
-    'Some addons failed – see the message for details':
-        'Algunos addons fallaron: consulta el mensaje para más detalles',
     'The AddOns folder exists twice with different copies of this addon. Choose which to keep, then try again.':
         'La carpeta AddOns existe dos veces con copias distintas de este addon. Elige cuál conservar y vuelve a intentarlo.',
     "The addon's address is not on an allowed git host.":
@@ -1103,4 +1100,30 @@ STRINGS = {
         'Parche de memoria de 4 GB',
     'Allows the game to access up to 4GB of memory on compatible systems, reducing memory-related crashes.':
         'Permite que el juego use hasta 4 GB de memoria en sistemas compatibles, reduciendo los cierres por falta de memoria.',
+    'Addon errors':
+        'Errores en addons ↗',
+    'DND':
+        'No molestar',
+    'Mod errors':
+        'Errores en mods ↗',
+    '{n} day':
+        '{n} día',
+    '{n} days':
+        '{n} días',
+    '{n} hour':
+        '{n} hora',
+    '{n} hours':
+        '{n} horas',
+    '{n} minute':
+        '{n} minuto',
+    '{n} minutes':
+        '{n} minutos',
+    '{n} month':
+        '{n} mes',
+    '{n} months':
+        '{n} meses',
+    '{n} year':
+        '{n} año',
+    '{n} years':
+        '{n} años',
 }

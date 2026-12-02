@@ -158,12 +158,14 @@ Item {
                                     objectName: "friendStatus"
                                     width: parent.width
                                     spacing: 5
+                                    // the status word wears the status colour (green Online, yellow Away, red DND); an offline friend is dim
                                     SkinText { id: st; kind: "text.dim"; text: model.status
+                                               color: model.state === "offline" || model.state === "unknown" ? Style.pick(spec.textColors, vstate, "#888") : model.dot
                                                width: Math.min(implicitWidth, parent.width) ; elide: Text.ElideRight }
-                                    Rectangle { visible: model.realm !== ""; width: 3; height: 3; radius: 1.5
+                                    Rectangle { visible: model.suffix !== ""; width: 3; height: 3; radius: 1.5
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 color: Style.pick(Style.theme.components["text.dim"].textColors, "normal", "#888") }
-                                    SkinText { visible: model.realm !== ""; kind: "text.dim"; text: model.realm
+                                    SkinText { visible: model.suffix !== ""; kind: "text.dim"; text: model.suffix
                                                width: Math.max(0, Math.min(implicitWidth, parent.width - st.width - 14)); elide: Text.ElideRight }
                                 }
                             }

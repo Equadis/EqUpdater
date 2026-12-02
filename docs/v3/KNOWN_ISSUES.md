@@ -53,6 +53,13 @@ Honest list, most serious first. "Not verified" means the code exists and its lo
 * **OctoBot static snapshot** (option C in `OCTOBOT.md`): needs the OctoBot owner's approval.
 * Whether the beta may use a new User-Agent string with OctoWoW's protection.
 
+## Beta 1 final fixes: what to know
+
+* An intermittent native Qt crash was seen twice in long automated runs on a development PC (not reproducible alone, not seen in use); stack capture is on in `tools/check.py` (`QT_CRASH.md`).
+* Only warnings for conditions that exist are shown; there is no separate game-file (MPQ) warning because EqUpdater has no such state.
+* Friends last-seen starts empty and fills as people go offline after the account service update.
+* The tooltip look follows the written spec (no reference image was received).
+
 ## Reporting
 See `BETA.md`. Please include the support ZIP (the wrench beside Settings > Troubleshooting) and your skin.
 

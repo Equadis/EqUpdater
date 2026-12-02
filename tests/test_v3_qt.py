@@ -116,6 +116,14 @@ class Base(unittest.TestCase):
     def tearDown(self):
         if hasattr(self, "engine"):
             self.stop()
+        # Let go of every Python wrapper of the finished window NOW, not whenever the garbage collector next runs: a wrapper freed in the
+        # middle of the next test's start-up destroyed objects whose timers were still registered (a SIGSEGV in QTimerInfoList::activateTimers).
+        for name in ("win", "engine", "p", "app"):
+            self.__dict__.pop(name, None)
+        import gc
+        gc.collect()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        pump(50)
         if hasattr(self, "data"):
             shutil.rmtree(self.data, ignore_errors=True)
 
@@ -675,16 +683,42 @@ class TestPlayPipeline(Base):
         spawned, asked = self.play(p)
         self.assertEqual(spawned, [])
 
-    def test_a_mod_in_error_holds_play_back_with_a_link_to_the_mods_tab(self):
+    def test_a_mod_in_error_does_not_stop_play_and_the_warning_leads_to_the_mods_tab(self):
         from equpdater import config
         p, game = self.setup_game()
         config.update_config(lambda c: c.setdefault("mods", {}).__setitem__(
             "dxvk", {"managed": True, "error": "download blocked"}))
         p["host"]._refresh_ready_state()
         pump(100)
-        self.assertFalse(p["launch"].canPlay)
-        self.assertIn("Mod errors", p["app"].statusText)
+        self.assertTrue(p["launch"].canPlay)                                  # optional content never blocks the game
+        self.assertEqual(p["app"].statusText, "Mod errors ↗")
         self.assertTrue(p["app"].statusIsError)
+        self.assertEqual(p["app"].statusPage, "mods")
+        p["app"].tab = "news"
+        p["app"].openStatusPage()                                             # the whole line is the link
+        self.assertEqual(p["app"].tab, "mods")
+        if sys.platform == "win32":                                           # (Linux CI has no Windows launcher to spawn)
+            spawned, asked = self.play(p)
+            self.assertTrue(spawned, "PLAY must start the game despite the mod error")
+
+    def test_the_genuine_restrictions_still_disable_play(self):
+        p, game = self.setup_game()
+        p["host"]._set_btn_busy("Installing…")
+        pump(100)
+        self.assertFalse(p["launch"].canPlay)                                 # an operation that makes launching unsafe
+        os.remove(os.path.join(game, "WoW.exe"))
+        os.remove(os.path.join(game, "VanillaFixes.exe"))
+        p["host"]._refresh_ready_state()
+        p["launch"].refresh()
+        pump(300)
+        self.assertFalse(p["launch"].canPlay)                                 # no game executable
+
+    def test_a_plain_status_line_is_not_a_link(self):
+        p, _g = self.setup_game()
+        self.assertEqual(p["app"].statusPage, "")
+        p["app"].tab = "news"
+        p["app"].openStatusPage()
+        self.assertEqual(p["app"].tab, "news")
 
 
 class TestDiagnosticsOverlay(Base):

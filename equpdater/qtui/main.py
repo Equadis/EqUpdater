@@ -278,7 +278,7 @@ def build(argv=None):
         elif name == "close_window":
             app.quit()                       # "Close launcher after starting game": presence goes on in the background
         elif name == "status_error":
-            app_bridge.setStatus(kw["text"], True)
+            app_bridge.setStatus(kw["text"], True, kw.get("page", ""))
     app_bridge.update_all_hook = lambda: host._update_all()
     app_bridge.update_all_state = lambda: (host._update_all_running, True)
 
@@ -364,7 +364,8 @@ def restart_app():
     cmd = ([sys.executable] if getattr(sys, "frozen", False)
            else [sys.executable, "-m", "equpdater.qtui"])
     try:
-        subprocess.Popen(cmd, cwd=os.path.expanduser("~"))
+        from .. import platforms
+        subprocess.Popen(cmd, cwd=os.path.expanduser("~"), **platforms.windowless_popen_kwargs())
     except OSError as exc:
         from ..core.logsink import log
         log(f"Could not restart: {exc}", "err")
