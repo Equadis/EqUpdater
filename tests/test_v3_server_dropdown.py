@@ -4,8 +4,8 @@ key events (offscreen Qt), every skin, at the smallest window."""
 
 import unittest
 
-from tests.test_v3_beta2_ui import SKIN_IDS
-from tests.test_v3_qt import HAVE_QT, TestServerChip, pump
+from tests.test_v3_beta2_ui import SKIN_IDS, rect
+from tests.test_v3_qt import HAVE_QT, TestServerChip, pump, walk
 from tests.test_v3_social_qt import find
 
 if HAVE_QT:
@@ -120,6 +120,98 @@ class TestServerDropdown(TestServerChip):
             self.assertFalse(self.is_open(), sid)
             self.assertEqual(self.qml_errors(), [], sid)
             self.stop()
+
+    # -- the first opening is laid out like every later one --------------------------------------------------------------------------------
+    @staticmethod
+    def frame(item):
+        """The item's own geometry in the window (not its painted text, which the shared rect() measures)."""
+        tl = item.mapToScene(QPointF(0, 0))
+        return (tl.x(), tl.y(), tl.x() + item.width(), tl.y() + item.height())
+
+    def layout_problems(self, label):
+        """Everything the panel shows lies inside it, label and value of a row do not overlap, the heading wraps by words (not letters)."""
+        pop = self.win.findChild(QObject, "serverPopover")
+        box = self.frame(pop)
+        problems = []
+        texts = [t for t in walk(pop) if isinstance(t.property("text"), str) and t.property("text") and t.isVisible()]
+        for t in texts:
+            r = self.frame(t)
+            if r[0] < box[0] - 0.5 or r[2] > box[2] + 0.5 or r[1] < box[1] - 0.5 or r[3] > box[3] + 0.5:
+                problems.append(f"{label}: {t.property('text')!r} leaves the panel {r} {box}")
+        labels = sorted([t for t in texts if t.objectName() == "serverLabel"], key=lambda t: self.frame(t)[1])
+        values = sorted([t for t in texts if t.objectName() == "serverValue"], key=lambda t: self.frame(t)[1])
+        for a, b in zip(labels, values):
+            ra, rb = self.frame(a), self.frame(b)
+            if abs(ra[1] - rb[1]) > 2:
+                problems.append(f"{label}: {a.property('text')!r} and {b.property('text')!r} are not on one line")
+            elif ra[2] > rb[0] + 0.5:
+                problems.append(f"{label}: {a.property('text')!r} overlaps {b.property('text')!r}")
+        ys = [self.frame(t) for t in texts]
+        ys.sort(key=lambda r: r[1])
+        for r1, r2 in zip(ys, ys[1:]):
+            if r2[1] < r1[3] - 1 and not (r1[2] <= r2[0] + 0.5 or r2[2] <= r1[0] + 0.5):
+                problems.append(f"{label}: two lines overlap {r1} {r2}")
+        head = next((t for t in texts if t.objectName() == "serverSummary"), None)
+        if head is not None and self.frame(head)[3] - self.frame(head)[1] > 3 * (head.property("font").pixelSize() + 8):
+            problems.append(f"{label}: the heading is wrapped into {self.frame(head)[3] - self.frame(head)[1]:.0f}px of height")
+        return problems, box
+
+    def states(self):
+        import datetime
+        now = datetime.datetime.now(datetime.timezone.utc)
+        iso = lambda m: (now - datetime.timedelta(minutes=m)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        sample = lambda **kw: {"schema": 1, "sample": {"timestamp": iso(kw.pop("age", 4)), "website": "available", "tcp": "reachable",
+                                                        "auth": "responsive", "latency_ms": 849, "realms": kw.pop("realms", {"cthun": "online", "nzoth": "online", "yshaarj": "online"})}}
+        return {
+            "online": {},
+            "offline": {"status": sample(realms={"cthun": "offline", "nzoth": "offline", "yshaarj": "offline"})},
+            "unknown": {"status": sample(realms={})},
+            "stale": {"live": {"all": {"timestamp": iso(60 * 24 * 3), "online": 1381, "source": "official census"}}, "status": sample(age=60 * 30)},
+            "large": {"live": {"all": {"timestamp": iso(1), "online": 1234567, "source": "official census"}}},
+        }
+
+    def test_the_first_opening_is_laid_out_correctly_in_every_state_and_every_skin(self):
+        problems = []
+        for state, over in self.states().items():
+            for sid in SKIN_IDS:
+                self.fixture_over = over
+                try:
+                    self.stop()
+                except Exception:
+                    pass
+                self.skin = sid
+                self.fixture(**over)
+                p = self.start()
+                self.win.setProperty("width", self.W)
+                self.win.setProperty("height", self.H)
+                p["server"].start()
+                pump(until=lambda: p["server"].hasData, limit=6000)
+                pump(150)
+                self.click(self.chip())                                       # the FIRST opening
+                first, box1 = self.layout_problems(f"{state}/{sid} first")
+                problems += first
+                self.click(self.chip())                                       # close
+                self.click(self.chip())                                       # and open again
+                second, box2 = self.layout_problems(f"{state}/{sid} second")
+                problems += second
+                if [round(v) for v in box1] != [round(v) for v in box2]:
+                    problems.append(f"{state}/{sid}: the first opening ({box1}) differs from the second ({box2})")
+        self.assertEqual(problems, [])
+
+    def test_opened_before_any_data_it_grows_to_fit_when_the_data_arrives(self):
+        self.fixture()
+        p = self.start()
+        self.win.setProperty("width", self.W)
+        self.win.setProperty("height", self.H)
+        pump(150)
+        self.click(self.chip())                                              # open while still loading
+        pump(200)
+        p["server"].start()
+        pump(until=lambda: p["server"].hasData, limit=6000)
+        pump(500)
+        problems, box = self.layout_problems("data arrived while open")
+        self.assertEqual(problems, [])
+        self.assertGreater(box[3] - box[1], 120)
 
     def test_the_content_and_the_link_are_unchanged(self):
         p = self.ready()
