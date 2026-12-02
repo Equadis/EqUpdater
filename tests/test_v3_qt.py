@@ -116,6 +116,14 @@ class Base(unittest.TestCase):
     def tearDown(self):
         if hasattr(self, "engine"):
             self.stop()
+        # Let go of every Python wrapper of the finished window NOW, not whenever the garbage collector next runs: a wrapper freed in the
+        # middle of the next test's start-up destroyed objects whose timers were still registered (a SIGSEGV in QTimerInfoList::activateTimers).
+        for name in ("win", "engine", "p", "app"):
+            self.__dict__.pop(name, None)
+        import gc
+        gc.collect()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        pump(50)
         if hasattr(self, "data"):
             shutil.rmtree(self.data, ignore_errors=True)
 
