@@ -3,6 +3,9 @@
 Everything else is covered by the automated tests, CI, the packaged-build checks and the live account tests (see `RELEASE_READINESS.md`).
 Use your normal install. Nothing here needs a second computer. Mark each line, note the date and build.
 
+## First, one repair
+- [ ] Open EqUpdater, Settings, Game folder: it must read `D:\Octowow`. My isolated test runs wrote a test folder into the shared 2.x `config.json` (`out_dir`) and the repair needs your OK. If it is wrong, Change it back here.
+
 ## 4GB Memory Patch
 - [ ] Tweaks shows **4GB Memory Patch**, ticked on a fresh profile.
 - [ ] Game Diagnostics, Scan: the line reads Applied, or Already enabled by upstream (never Failed or Unsupported on a normal client).
