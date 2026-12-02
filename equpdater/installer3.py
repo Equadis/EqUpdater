@@ -28,7 +28,7 @@ import sys
 import threading
 import zipfile
 
-from . import deploy
+from . import deploy, platforms
 from .version3 import APP_VERSION_V3
 
 APP = "EqUpdater3"
@@ -197,7 +197,7 @@ def warm_cache(exe: str, run=subprocess.run, timeout: float = 90.0) -> bool:
     try:
         r = run([exe, f"--self-test={out}", "--gui"], cwd=os.path.dirname(exe),
                 env=dict(os.environ, QT_QPA_PLATFORM="offscreen"), timeout=timeout,
-                capture_output=True)
+                capture_output=True, **platforms.windowless_popen_kwargs())
         return r.returncode == 0
     except (OSError, subprocess.SubprocessError):
         return False
@@ -290,12 +290,19 @@ def uninstall(install_dir: str | None = None, folders=None, registry_key: str | 
     return removed
 
 
-def deferred_delete(path: str, spawn=subprocess.Popen) -> None:
-    """Remove ``path`` a moment after this process has exited (Windows)."""
-    # One string, not a list: cmd does not understand the backslash-escaped quotes a list would produce.
-    cmd = f'cmd /c "ping -n 3 127.0.0.1 >nul & rd /s /q "{path}""'
-    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "DETACHED_PROCESS", 0)
-    spawn(cmd, creationflags=flags, close_fds=True, cwd=os.environ.get("TEMP") or None)
+#: What removes the folder once this program has exited: PowerShell's own wait (for this process) and its own sleep (the system may still hold
+#: files for a moment), then the removal. No ping, no cmd, no batch file. The path travels in an environment variable, never in the script text.
+_DELETE_SCRIPT = ("Wait-Process -Id $env:EQU_PARENT_PID -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2; "
+                  "for ($i = 0; $i -lt 5 -and (Test-Path -LiteralPath $env:EQU_DELETE_PATH); $i++) { "
+                  "Remove-Item -LiteralPath $env:EQU_DELETE_PATH -Recurse -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2 }")
+
+
+def deferred_delete(path: str, spawn=None) -> None:
+    """Remove ``path`` a moment after this process has exited (Windows), with no window at any point."""
+    env = dict(os.environ, EQU_DELETE_PATH=path, EQU_PARENT_PID=str(os.getpid()))
+    argv = ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-Command", _DELETE_SCRIPT]
+    platforms.spawn_windowless(argv, popen=spawn, env=env, close_fds=True, cwd=os.environ.get("TEMP") or None,
+                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def parse_args(argv=None):

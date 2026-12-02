@@ -364,7 +364,8 @@ def restart_app():
     cmd = ([sys.executable] if getattr(sys, "frozen", False)
            else [sys.executable, "-m", "equpdater.qtui"])
     try:
-        subprocess.Popen(cmd, cwd=os.path.expanduser("~"))
+        from .. import platforms
+        subprocess.Popen(cmd, cwd=os.path.expanduser("~"), **platforms.windowless_popen_kwargs())
     except OSError as exc:
         from ..core.logsink import log
         log(f"Could not restart: {exc}", "err")

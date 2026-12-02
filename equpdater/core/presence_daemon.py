@@ -28,7 +28,7 @@ import subprocess
 import sys
 import time
 
-from .. import branding
+from .. import branding, platforms
 from . import gamewatch, settings as core_settings
 from .single import SingleInstance
 
@@ -243,19 +243,8 @@ def spawn(data_dir: str, popen=subprocess.Popen) -> bool:
 
 
 def windowless_kwargs(breakaway: bool = True) -> dict:
-    """Windows: start the background process with NO window of any kind, now or later.
-
-    ``CREATE_NO_WINDOW`` gives a console program a hidden console that anything it starts inherits (a console child of a *detached*
-    process would open a window of its own, which is how a command prompt could flash up); ``STARTF_USESHOWWINDOW`` with ``SW_HIDE``
-    covers a program that makes a window anyway. Its own process group and, where allowed, outside the launcher's job, so closing the
-    launcher never takes it along. The packaged program is a windowed (GUI) executable and the development one runs under pythonw."""
-    si = subprocess.STARTUPINFO()
-    si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-    si.wShowWindow = subprocess.SW_HIDE
-    flags = subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
-    if breakaway:
-        flags |= getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0x01000000)
-    return {"creationflags": flags, "startupinfo": si}
+    """No window of any kind, now or later (the shared rule: platforms.windowless_popen_kwargs)."""
+    return platforms.windowless_popen_kwargs(breakaway)
 
 
 def handoff(data_dir: str, settings, account, game_running=gamewatch.game_running, spawner=spawn) -> bool:
