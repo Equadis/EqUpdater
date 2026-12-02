@@ -46,7 +46,8 @@ temporary workflow file. Neither is signed (Windows Defender may flag the instal
 ## Process notes
 * The packaged app reads and writes the **2.x `config.json` in your real app-data folder** even when `EQU3_DATA_DIR` points elsewhere (the game folder is a
   shared record). My isolated packaged runs changed `out_dir` in it to a test folder that no longer exists. I could not restore it: that edit was blocked.
-  The game folder it should hold is `D:\Octowow`. A copy of the real path is in `v3\settings.json`. See the handover note in the session.
+  The game folder it should hold is `D:\Octowow` (also recorded in `v3\settings.json` and the October backup). The repair is waiting for your approval; until then 2.x and any
+  3.0 start without a data folder of its own would show the wrong game folder.
 * The Qt crash evidence is on the branch `archive/qt-crash-hunt` (logs of all 22 runs and the final workflow).
 
 ## Needs you or a real Linux desktop
