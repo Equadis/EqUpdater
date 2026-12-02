@@ -11,8 +11,8 @@ Use your normal install. Nothing here needs a second computer. Mark each line, n
 - [ ] Optional: in a busy area (a city at peak time) the client no longer runs out of memory at about 2 GB. Task Manager shows a 32-bit process above 2 GB.
 
 ## Close launcher after starting game (Settings, General)
-- [ ] Off by default; the old "Minimize on game launch" still works on its own.
-- [ ] On, signed in, PLAY: the window closes once the game window is up (not before). No second EqUpdater window appears.
+- [ ] *After starting game* defaults to Keep launcher open; Minimise launcher minimises only once the game is up.
+- [ ] With Close launcher chosen, signed in, PLAY: the window closes once the game window is up (not before). No second EqUpdater window appears.
 - [ ] A friend sees you Online at the login screen and In-game with the realm once you are on a character (the realm needs a known world server).
 - [ ] Task Manager: one small `EqUpdater3.exe` (about 30 to 40 MB, idle CPU) while the game runs; it disappears a few seconds after the game closes; your friend sees you Offline.
 - [ ] Closing the window shows no black command-prompt window, not even a flash. If one appears, note its title bar text and send `%LOCALAPPDATA%\EqUpdater\v3\logs\presence.log`.

@@ -97,38 +97,53 @@ class TestHost(unittest.TestCase):
         h.after = lambda ms, fn=None, *a: fn(*a) if fn else None         # run at once
         return h, events
 
-    def run_host(self, outcome):
+    def run_host(self, outcome, mode="close"):
+        from equpdater.core import launch_behaviour as lb
+        from equpdater import config
+        config.update_config(lambda c: lb.store(c, mode))
         h, events = self.host()
+        minimised = []
+        h._minimize_window = lambda: minimised.append(1)
         done = threading.Event()
         with mock.patch.object(live(), "wait_for_game", lambda *a, **k: (outcome, "because")), \
                 mock.patch("equpdater.core.launch_ops.threading.Thread",
                            lambda target, **kw: mock.Mock(start=lambda: (target(), done.set()))):
-            h._close_after_game_starts(mock.Mock(), "game")
-        self.assertTrue(done.wait(3))
-        return events
+            h._after_game_starts(mock.Mock(), "game")
+        done.wait(0.2)
+        return events, minimised
 
-    def test_the_window_closes_only_when_the_game_is_running(self):
-        self.assertIn("close_window", self.run_host("started"))
+    def test_close_happens_only_when_the_game_is_running(self):
+        events, minimised = self.run_host("started", "close")
+        self.assertIn("close_window", events)
+        self.assertEqual(minimised, [])
+
+    def test_minimise_happens_only_when_the_game_is_running(self):
+        events, minimised = self.run_host("started", "minimize")
+        self.assertEqual(minimised, [1])
+        self.assertNotIn("close_window", events)
+
+    def test_keep_open_does_nothing(self):
+        events, minimised = self.run_host("started", "keep")
+        self.assertEqual((minimised, [e for e in events if e == "close_window"]), ([], []))
 
     def test_a_failed_launch_or_a_missing_game_keeps_the_window_and_says_so(self):
-        for outcome in ("failed", "not_seen"):
-            events = self.run_host(outcome)
-            self.assertNotIn("close_window", events)
-            self.assertIn("status", events)
+        for mode in ("close", "minimize"):
+            for outcome in ("failed", "not_seen"):
+                events, minimised = self.run_host(outcome, mode)
+                self.assertNotIn("close_window", events)
+                self.assertEqual(minimised, [])
+                self.assertIn("status", events)
 
 
 class TestSetting(unittest.TestCase):
-    def test_it_is_off_by_default_and_separate_from_minimise(self):
-        from equpdater.core.settings_service import GeneralService
-        self.assertEqual(GeneralService.TOGGLES["closeAfterPlay"], ("close_after_play", False))
-        self.assertEqual(GeneralService.TOGGLES["closeOnLaunch"], ("close_on_launch", False))
-
-    def test_the_settings_page_offers_it_with_the_agreed_wording(self):
+    def test_it_is_one_dropdown_with_three_choices_and_the_agreed_wording(self):
         qml = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                                 "equpdater", "qtui", "qml", "SettingsOverlay.qml"), encoding="utf-8").read()
-        self.assertIn("Close launcher after starting game", qml)
-        self.assertIn("general.closeAfterPlay", qml)
-        self.assertIn("Friends and in-game presence stay active in the background", qml)
+        for text in ("After starting game", "Keep launcher open", "Minimise launcher", "Close launcher",
+                     "Friends and presence keep working in the background if it closes."):
+            self.assertIn(text, qml)
+        self.assertIn("general.afterLaunch", qml)
+        self.assertNotIn("closeAfterPlay", qml)
 
 
 if __name__ == "__main__":

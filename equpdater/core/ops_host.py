@@ -362,14 +362,11 @@ class OpsHost(AntivirusOps, LaunchOps, SettingsOps, MpqPageOps, ModsRows, Addons
             tr("{app} can install these client mods:\n\n{mods}\n\n"
                "They are DLLs the game loads at start-up, downloaded from each "
                "mod's own release page. Nothing is installed unless you say "
-               "yes.\n\nYou can change this later in Settings → Install "
-               "essential mods, or pick mods one at a time on the MODS "
+               "yes.\n\nYou can install them later with Settings → Quick "
+               "install, or pick mods one at a time on the MODS "
                "tab.\n\nInstall them now?", app=branding.APP_NAME, mods=names)))
 
-        def _merge(c):
-            c["essential_mods_asked"] = True
-            c["auto_install_mods"] = yes
-        self._cfg = update_config(_merge)
+        self._cfg = update_config(lambda c: c.__setitem__("essential_mods_asked", True))
         return yes
 
     def _ask_yes_no_cancel(self, title, body, **kw):

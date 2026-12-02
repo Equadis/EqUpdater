@@ -56,9 +56,9 @@ class TestSettingsLabels(T):
         self.open_settings()
         texts = [i.property("text") for i in walk(self.overlay) if isinstance(i.property("text"), str)]
         self.assertIn("Browse", texts)
-        self.assertIn("Find", texts)
+        self.assertIn("Find game", texts)
         self.assertFalse([t for t in texts if t in ("Browse…", "Find…", "Browse...", "Find...")])
-        self.click(item_with_text(self.overlay, "Find"), scroll=False)               # Find still opens "find your game"
+        self.click(item_with_text(self.overlay, "Find game"), scroll=False)               # Find still opens "find your game"
         self.assertTrue(p["setup"].property("isOpen"))
         self.assertFalse(self.visible("settingsOverlay"))
 
@@ -77,7 +77,6 @@ class TestCloseButtons(T):
         """Open each overlay in turn and yield its name."""
         self.open_settings()
         yield "settingsOverlay"
-        p["general"].closed()
         self.overlay.setProperty("visible", False)
         self.open_trouble()
         yield "troubleshootingOverlay"

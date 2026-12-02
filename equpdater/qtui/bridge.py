@@ -612,7 +612,7 @@ class SettingsBridge(QObject):
 
 class ServerBridge(QObject):
     """The footer chip: OctoBot's population and status, polled politely
-    (``core/server.py``). Off by switch in Settings (then nothing is fetched)."""
+    (``core/server.py``). Always on and refreshed on the feed's own polite schedule; there is no switch."""
     changed = Signal()
 
     def __init__(self, feed, tasks, settings, offline: bool = False):
@@ -629,7 +629,7 @@ class ServerBridge(QObject):
 
     # -- schedule -----------------------------------------------------------------
     def start(self):
-        if self._started or not self.enabled or self.offline:
+        if self._started or self.offline:
             return
         self._started = True
         self._age.start()
@@ -675,18 +675,9 @@ class ServerBridge(QObject):
             self._schedule()
 
     # -- state for the view ---------------------------------------------------------------
-    @Property(bool, notify=changed)
+    @Property(bool, constant=True)
     def enabled(self):
-        return bool(self.settings.get("show_server_status"))
-
-    @enabled.setter
-    def enabled(self, v):
-        self.settings.set("show_server_status", bool(v))
-        if v:
-            self.start()
-        else:
-            self.stop()
-        self.changed.emit()
+        return True                                    # the chip is always shown (the old off switch is gone)
 
     def _view(self):
         return self.feed.view()

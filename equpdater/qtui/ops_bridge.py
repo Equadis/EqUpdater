@@ -429,7 +429,7 @@ _QML_TEXT = (N_("Game monitor"), N_("Main display (automatic)"), N_("Off (do not
              N_("Which monitor's resolutions the game offers. EqUpdater keeps this right when Windows renumbers your monitors."), N_("Updating…"), N_("The last update did not finish. See the log."), N_("Sign in with your OctoBot account in your browser. Optional: nothing needs it."), N_("Manage account"),
              N_("Verify your email address to use friends. Check your inbox."), N_("Accept"), N_("Decline"), N_("Withdraw request"), N_("Send Friend Request"), N_("Friend request sent."),
              N_("Favorite"), N_("Unfavorite"), N_("Install"), N_("Reinstall"), N_("Update"), N_("Manage"), N_("Check again"), N_("Replace"), N_("Modified locally"),
-             N_("Username"), N_("Sign in"), N_("Link source"), N_("Back"), N_("Launch history"), N_("Pause animated background on loss of focus"), N_("Troubleshooting"), N_("Close"), N_("Browse"), N_("Find"), N_("Login Doctor"), N_("Open logs folder"),
+             N_("Username"), N_("Sign in"), N_("Link source"), N_("Back"), N_("Launch history"), N_("After starting game"), N_("Keep launcher open"), N_("Minimise launcher"), N_("Close launcher"), N_("What the launcher does once the game is really running. Friends and presence keep working in the background if it closes."), N_("Pause animation on loss of focus"), N_("QUICK INSTALL"), N_("Installs the essential mods that are missing, once. Mods you removed yourself are left out."), N_("Installs the recommended addons that are missing, once. Addons you removed yourself are left out."), N_("Find game"), N_("Type or paste the path to your game folder, then press Enter to use it."), N_("Troubleshooting"), N_("Close"), N_("Browse"), N_("Find"), N_("Login Doctor"), N_("Open logs folder"),
              N_("Compares each game file with the client manifest. It only reads: nothing is changed or downloaded."),
              N_("Checks for common login problems. It changes nothing unless you press Repair and confirm."),
              N_("Shows what happened on recent launches and can export a support report. It changes nothing."),
@@ -446,6 +446,7 @@ class GeneralBridge(QObject):
     def __init__(self, service: GeneralService, app_bridge, skin_bridge):
         super().__init__()
         self.service, self.app, self.skin = service, app_bridge, skin_bridge
+        service.on_quick_changed = self.quickChanged.emit          # (emitted from the watcher thread: Qt queues it)
 
     def _toggle(name, sig=changed):
         def getter(self):
@@ -457,11 +458,38 @@ class GeneralBridge(QObject):
         return Property(bool, getter, setter, notify=sig)
 
     clearWdb = _toggle("clearWdb")
-    closeOnLaunch = _toggle("closeOnLaunch")
-    closeAfterPlay = _toggle("closeAfterPlay")
-    autoMods = _toggle("autoMods")
-    autoAddons = _toggle("autoAddons")
     del _toggle
+
+    # After starting the game: keep | minimize | close (one choice; core/launch_behaviour.py)
+    @Property(str, notify=changed)
+    def afterLaunch(self):
+        return self.service.after_launch()
+
+    @afterLaunch.setter
+    def afterLaunch(self, v):
+        self.service.set_after_launch(v)
+        self.changed.emit()
+
+    # QUICK INSTALL: two one-off actions with their own progress text
+    quickChanged = Signal()
+
+    @Property(bool, notify=quickChanged)
+    def quickBusy(self):
+        return any(self.service.quick_state(k)["busy"] for k in self.service.QUICK_KINDS)
+
+    @Property(str, notify=quickChanged)
+    def quickModsText(self):
+        return self.service.quick_state("mods")["text"]
+
+    @Property(str, notify=quickChanged)
+    def quickAddonsText(self):
+        return self.service.quick_state("addons")["text"]
+
+    @Slot(str, result=str)
+    def quickInstall(self, kind):
+        err = self.service.quick_install(kind)
+        self.quickChanged.emit()
+        return err
 
     languageChanged = Signal()
     _lang_open = False
@@ -645,10 +673,6 @@ class GeneralBridge(QObject):
     @Slot()
     def refreshLog(self):
         self.logChanged.emit()
-
-    @Slot()
-    def closed(self):
-        self.service.close()
 
 
 _DIAG_ROLES = ["key", "id", "outcome", "outcomeText", "tone", "when"]

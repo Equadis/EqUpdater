@@ -1,6 +1,6 @@
 # Close launcher after starting game
 
-Setting: Settings, General, **Close launcher after starting game** (off by default; separate from "Minimize on game launch", which is unchanged).
+Setting: Settings, General, **After starting game** (one dropdown: Keep launcher open (default) / Minimise launcher / Close launcher; Beta 1 had two checkboxes, migrated: both on means Close). Minimise and Close both wait for the steps below.
 
 ## What happens
 
