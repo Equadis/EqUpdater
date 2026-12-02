@@ -110,3 +110,13 @@ Automated tests: 1,200 (2.x branch: 881), all passing; see `TESTING.md`. Measure
 * **Closing the launcher during a game no longer blinks Offline**: the background process connects before the launcher lets go.
 * **The background process is windowless** (hidden console, no window) and logs to `<data>\logs\presence.log`.
 * **`EQU3_DATA_DIR` isolates everything** (shared config, locks, caches, saved-session key); a normal install is unchanged.
+
+## Beta 1 final fixes
+
+* Account page moved to https://equadis.dev/account (site themes, password + confirm password, show/hide eyes). The old accounts.equadis.dev/account page redirects there; the service and sign-in cookie stay on accounts.equadis.dev.
+* Friends list in sections (Favorites, Online, Away/DND, Offline) with realm and relative "last seen", offline sorted by most recent. Invisible users never show real activity or a timestamp. Last-seen needs the account service from this release.
+* Short clickable warnings ("Mod errors ↗", "Addon errors ↗") open the relevant tab. Mod, addon and optional-file errors no longer disable PLAY.
+* PLAY dropdown arrow toggles cleanly (no close-then-reopen); same logic for every dropdown.
+* Compact Troubleshooting screen with icons; server-statistics panel renders correctly on first open; one tooltip style (centred, pointer, kept inside the window).
+* Profile picture now syncs whichever official account address is configured (fixes the "E" placeholder).
+* Uninstall no longer flashes a console window (`ping`): the delayed delete is PowerShell's own wait, and every background helper starts with no window.
