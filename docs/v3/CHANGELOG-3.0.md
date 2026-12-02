@@ -23,7 +23,7 @@
 ## Removed or different
 * **No base-client download or repair** (the aria2/torrent downloader is gone). Bring your own client.
 * No in-app update notice yet; install the new installer.
-* Linux AppImage not built yet.
+* Linux AppImage: built and self-tested in CI (headless); not yet tried on a real desktop or with Wine, UMU or Proton.
 * Memory use is higher (graphics device): see `KNOWN_ISSUES.md`.
 
 ## Unchanged on purpose
@@ -97,3 +97,10 @@ Automated tests: 1,200 (2.x branch: 881), all passing; see `TESTING.md`. Measure
 * **Blizzard skin uses Open Sans** (SIL OFL 1.1, static Regular and Bold bundled in the skin with its licence). "Skin default" in Settings > Font shows it; a font the player picked still wins; no other skin changed. A skin's `fontFiles` were silently ignored by the skin loader and now load.
 * **Addons, Mods and MPQ rows use icons for actions**, one shared component (`SkinRowActions`): install and reinstall (download arrow), update (up arrow, new `icon.up` in all six skins), replace (circular arrow), manage (check), check again (circular arrow), then open folder, open repository (external link), uninstall (trash) and stop managing (X), in that order, at one size and spacing. Each has a tooltip naming the action (a version change or other detail on a second line). Mods' "Replace" was a right-click; it is now a visible icon. Descriptive states ("Local version newer", "Different source") are still words.
 * **Locally modified items** show an asterisk straight after the name (`pfQuest*`, tooltip "Modified locally", the skin's warning colour, the name's own colour untouched) instead of the words; a long name is cut with an ellipsis but the asterisk stays. It goes when the item is no longer modified. Detection and the replacement safeguards are unchanged.
+
+## Release candidate (2026-12-01)
+* **Accounts** (OctoBot account service, `accounts.equadis.dev`): email verification through Resend, recovery of unverified sign-ups, the sign-in 403 fixed (EqUpdater now identifies itself), daily private backup with a tested restore, operator tools. Not the default address yet: set `EQU3_ACCOUNTS_URL` (see `ACCOUNTS_PRODUCTION.md`).
+* **4GB Memory Patch** (Tweaks, on by default): the Large Address Aware flag is now a visible setting with a verified state in Game Diagnostics; reapplied before launch after an update or repair; a flag the game shipped with is never removed. See `MEMORY_PATCH.md`.
+* **Close launcher after starting game** (Settings, off by default): closes the window once the game itself is running; friends and in-game presence continue in a small background process until the game closes. See `CLOSE_AFTER_PLAY.md`.
+* **Multi-monitor resolutions** handled automatically (see `ULTRAWIDE.md`); still to be confirmed in the game's own video list on a 3440x1440 display.
+* Translations (de, es, pt-BR, ru, zh-CN) for every new setting.

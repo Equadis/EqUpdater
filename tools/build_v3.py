@@ -165,7 +165,24 @@ def prune(internal: str) -> int:
                     if os.path.isfile(p):
                         freed += os.path.getsize(p)
                         os.remove(p)
+    removed = drop_dangling_links(internal)
+    if removed:
+        print(f"  removed {removed} link(s) to pruned libraries")
     return freed
+
+
+def drop_dangling_links(root: str) -> int:
+    """Linux: PyInstaller links Qt's libraries into the folder's top level; pruning deletes the targets and leaves the
+    links, which then point nowhere (``getsize`` raised FileNotFoundError on the first one and the build stopped).
+    Removes every link under ``root`` whose target is gone. Returns how many."""
+    n = 0
+    for d, dirs, files in os.walk(root):
+        for name in dirs + files:
+            p = os.path.join(d, name)
+            if os.path.islink(p) and not os.path.exists(p):
+                os.remove(p)
+                n += 1
+    return n
 
 
 def strip_host_font_stack(internal: str) -> list:
@@ -186,7 +203,14 @@ def strip_host_font_stack(internal: str) -> list:
 
 
 def folder_size(path: str) -> int:
-    return sum(os.path.getsize(os.path.join(d, f)) for d, _s, fs in os.walk(path) for f in fs)
+    total = 0
+    for d, _s, fs in os.walk(path):
+        for f in fs:
+            try:
+                total += os.lstat(os.path.join(d, f)).st_size                 # a link counts as itself, a dangling one cannot fail
+            except OSError:
+                pass
+    return total
 
 
 def self_test(exe: str, gui: bool = True) -> dict:

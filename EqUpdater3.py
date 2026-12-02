@@ -134,7 +134,7 @@ def _uninstall(silent: bool) -> int:
 if __name__ == "__main__":
     if "--presence-daemon" in sys.argv[1:]:          # the small background process behind "In-game" after the window closes
         from equpdater.core.presence_daemon import run as _presence_run
-        sys.exit(_presence_run())
+        sys.exit(_presence_run(os.environ.get("EQU3_DATA_DIR") or None))        # the folder the launcher named, as the module itself does
     if "--uninstall" in sys.argv[1:]:
         sys.exit(_uninstall("--silent" in sys.argv[1:]))
     for arg in sys.argv[1:]:
