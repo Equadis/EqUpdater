@@ -264,7 +264,11 @@ class Client:
         return sorted(self.rows())
 
     def sees(self, name, line, timeout=6.0):
-        return wait_for(lambda: self.line(name) == line, timeout)
+        """The second line equals ``line``; "Offline" also matches "Offline · 3 minutes" (the service says when they were last seen)."""
+        def match():
+            now = self.line(name)
+            return now == line or (line == "Offline" and (now or "").startswith("Offline"))
+        return wait_for(match, timeout)
 
     def raw_ws(self, token=None, timeout=5.0):
         """A bare WebSocket as this account, with no heartbeat of its own (for silence and abuse tests)."""

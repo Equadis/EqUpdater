@@ -169,9 +169,9 @@ class TestEndToEnd(Folder):
         t = threading.Thread(target=D.run, args=(self.dir,), kwargs=dict(
             stack=stack, poll=0.1, game_running=lambda g: running["game"], launcher_open=lambda d: False), daemon=True)
         t.start()
-        self.assertTrue(friend.sees(player, "In-game · N'Zoth", 8))                   # the daemon alone is reporting it
+        self.assertTrue(friend.sees(player, "Online · N'Zoth", 8))                   # the daemon alone is reporting it
         sim.set("in_game", "yshaarj")
-        self.assertTrue(friend.sees(player, "In-game · Y'Shaarj", 8))                 # realm changes follow
+        self.assertTrue(friend.sees(player, "Online · Y'Shaarj", 8))                 # realm changes follow
         running["game"] = False                                                       # WoW.exe closes
         t.join(10)
         self.assertFalse(t.is_alive(), "the daemon must end with the game")
@@ -191,8 +191,8 @@ class TestEndToEnd(Folder):
             stack=stack, poll=0.1, game_running=lambda g: running["game"], launcher_open=lambda d: False), daemon=True)
         t.start()
         wait_for(lambda: c.link_up(), 6)
-        self.assertFalse(friend.sees(player, "In-game · N'Zoth", 2.5))
-        self.assertEqual(friend.line(player), "Offline")
+        self.assertFalse(friend.sees(player, "Online · N'Zoth", 2.5))
+        self.assertTrue(friend.line(player).startswith("Offline"))
         running["game"] = False
         t.join(10)
 
@@ -214,7 +214,7 @@ class TestEndToEnd(Folder):
             from equpdater.core import presence as P
             colour = P.COLOURS[P.AWAY if chosen == "away" else P.DND]
             self.assertTrue(wait_for(lambda: friend.dot(player) == colour, 8), chosen)   # the chosen status colours the dot
-            self.assertTrue(friend.line(player).startswith("In-game"), chosen)            # and the game is still reported
+            self.assertTrue(friend.line(player).startswith(("Away", "DND")) and "N'Zoth" in friend.line(player), chosen)            # and the game is still reported
             running["game"] = False                                                   # the game crashes or is closed
             t.join(10)
             self.assertFalse(t.is_alive(), chosen)
@@ -233,7 +233,7 @@ class TestEndToEnd(Folder):
         sim.set("in_game", "nzoth")
         launcher_ws = c.raw_ws()                                                      # the launcher's own connection, still up
         launcher_ws.send_text(json.dumps({"t": "state", "status": "dnd", "activity": "in_game", "realm": "nzoth"}))
-        self.assertTrue(friend.sees(player, "In-game · N'Zoth", 8))
+        self.assertTrue(friend.sees(player, "DND · N'Zoth", 8))
         from equpdater.core import presence as P
         seen, stop = [], threading.Event()
 
@@ -260,7 +260,7 @@ class TestEndToEnd(Folder):
         stop.set()
         self.assertNotIn("Offline", [x[0] for x in seen], seen)                       # no gap
         self.assertEqual({x[1] for x in seen}, {P.COLOURS[P.DND]}, seen)              # the chosen status never changed
-        self.assertTrue(friend.sees(player, "In-game · N'Zoth", 4))
+        self.assertTrue(friend.sees(player, "DND · N'Zoth", 4))
         running["game"] = False
         t.join(10)
         self.assertFalse(os.path.exists(os.path.join(self.dir, D.CONNECTED)))         # the marker goes with the process

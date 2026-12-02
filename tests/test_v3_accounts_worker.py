@@ -788,6 +788,34 @@ class TestVisibilityOnConnect(Base):
         self.assertTrue(all(s[0] == "offline" for s in self.of(seen, a)), self.of(seen, a))
         silent.close()
 
+    def test_last_seen_is_given_only_for_when_a_player_was_visible_and_never_moves_while_invisible(self):
+        import time as _t
+        a, b, ta, tb, open_ws = self.pair()
+        watcher = open_ws(tb)
+        self.frames(watcher, 1.5)
+
+        def last_seen():
+            watcher.send_text(json.dumps({"t": "sync"}))
+            fr = [f for f in self.frames(watcher, 1.2) if f.get("t") == "friends"]
+            ent = [x for f in fr for x in f["friends"] if x["username"] == a]
+            return ent[-1].get("lastSeen", 0) if ent else None
+        self.assertEqual(last_seen(), 0)                                    # never seen: nothing is invented
+        first = open_ws(ta)
+        first.send_text(json.dumps({"t": "state", "status": "online"}))
+        self.frames(watcher, 1.0)
+        before = int(_t.time() * 1000)
+        first.close()                                                       # visible until now
+        self.frames(watcher, 1.5)
+        seen = last_seen()
+        self.assertTrue(before - 1000 <= seen <= int(_t.time() * 1000), (before, seen))
+        _t.sleep(1.2)
+        hidden = open_ws(ta)
+        hidden.send_text(json.dumps({"t": "state", "status": "invisible", "activity": "in_game", "realm": "nzoth"}))
+        self.frames(watcher, 1.5)
+        hidden.close()                                                      # disconnecting while Invisible must not move it
+        self.frames(watcher, 1.5)
+        self.assertEqual(last_seen(), seen, "an Invisible player's last-seen time moved")
+
     def test_invisible_is_never_shown_as_anything_else_including_the_first_instant(self):
         a, b, ta, tb, open_ws = self.pair()
         watcher = open_ws(tb)

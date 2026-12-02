@@ -349,7 +349,7 @@ class TestPresenceInTheInterface(Social):
         pump(until=lambda: p["presence_service"].requests > 0, limit=6000)
         pump(300)
         by = {r["name"]: r for r in self.rows(p) if r["kind"] == "friend"}
-        self.assertEqual(by["Thrall"]["statusLine"], "In-game · N'Zoth")
+        self.assertEqual(by["Thrall"]["statusLine"], "Online · N'Zoth")
         self.assertEqual(by["Thrall"]["dot"].lower(), "#3ddc84")
         self.assertEqual(by["Jaina"]["dot"].lower(), "#f2c744")
         self.assertEqual(by["Illidan"]["statusLine"], "Online")
@@ -568,9 +568,9 @@ class TestTemporaryLoginAndSharedFriends(Social):
         before = len(friend.http.log)
         sim.set("in_game", "yshaarj")
         friend.svc.refresh_activity()
-        pump(until=lambda: any(r.get("statusLine", "").startswith("In-game") for r in self.rows(p) if r["kind"] == "friend"), limit=4000)
+        pump(until=lambda: any(r.get("statusLine", "").startswith(("Online", "In-game")) for r in self.rows(p) if r["kind"] == "friend"), limit=4000)
         row = next(r for r in self.rows(p) if r["kind"] == "friend")
-        self.assertEqual((row["name"], row["statusLine"]), ("Jainaprb", "In-game · Y'Shaarj"))
+        self.assertEqual((row["name"], row["statusLine"]), ("Jainaprb", "Online · Y'Shaarj"))
         for key in ("charClass", "level", "guild", "zone", "detail"):
             self.assertNotIn(key, row)
         self.assertEqual(p["social"].onlineText, "1 online")

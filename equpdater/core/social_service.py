@@ -161,8 +161,9 @@ class SocialService:
         offline last; searched by name. There is no other filter or order."""
         shown = [] if self._signed_out_held() else self.book.search(self.search)
         state_of = lambda f: self.presence.state_of(f)[0]               # noqa: E731
+        seen_of = lambda f: (self.presence.observation(f).last_seen if self.presence.observation(f) else 0.0)   # noqa: E731
         buckets = {g: [] for g in F.GROUPS}
-        for f in sorted(shown, key=F.sort_key(state_of)):
+        for f in sorted(shown, key=F.sort_key(state_of, seen_of)):
             buckets[F.group_of(f, state_of(f))].append(f)
         out = []
         titles = {"favourites": tr("Favorites"), "online": tr("Online"), "offline": tr("Offline")}
@@ -194,7 +195,7 @@ class SocialService:
             out.append({"key": "r:%s:%s" % (direction, name.casefold()), "kind": "request", "group": "requests",
                         "direction": direction, "id": name, "avatarUrl": self.avatar_of(name), "name": name, "dot": "#7d8590", "state": "offline",
                         "statusLine": tr("Wants to be your friend") if direction == "incoming" else tr("Request sent"),
-                        "statusName": "", "status": "", "realm": "", "stale": False, "favourite": False, "title": "", "count": 0})
+                        "statusName": "", "status": "", "suffix": "", "realm": "", "stale": False, "favourite": False, "title": "", "count": 0})
         return out
 
     def _row(self, f: F.Friend) -> dict:
@@ -208,10 +209,18 @@ class SocialService:
         if state in (P.IN_GAME, P.LAUNCHER) and obs and obs.launcher in ("away", "dnd"):
             dot = P.COLOURS[P.AWAY if obs.launcher == "away" else P.DND]       # Away and Do Not Disturb show in the dot
         status = P.AWAY if (obs and obs.launcher == "away" and state != P.OFFLINE) else             P.DND if (obs and obs.launcher == "dnd" and state != P.OFFLINE) else state
+        # The second line: the status word, then the realm while in the game or, for someone offline, how long ago they were seen.
+        word = P.status_word(state, obs.launcher if obs else "")
+        if state == P.IN_GAME and not realm and word == P.status_word(P.LAUNCHER):
+            word = P.label(P.IN_GAME)                                   # in the game, realm unknown: still says so
+        suffix = realm
+        if state == P.OFFLINE and obs and obs.last_seen > 0:
+            suffix = P.relative_age(self.presence.now() - obs.last_seen)
+        line = f"{word} · {suffix}" if suffix else word
         return {"key": "f:" + f.id, "kind": "friend", "group": F.group_of(f, state), "id": f.id, "avatarUrl": self.avatar_of(f.label),
                 "name": f.label, "favourite": f.favourite, "state": state, "stale": stale,
-                "dot": dot, "statusLine": P.status_line(state, realm), "statusName": P.status_name(status),
-                "status": P.label(state), "realm": realm, "title": "", "count": 0}
+                "dot": dot, "statusLine": line, "statusName": P.status_name(status),
+                "status": word, "suffix": suffix, "realm": realm, "title": "", "count": 0}
 
     # -- editing -------------------------------------------------------------------------------------------
     def _held(self) -> bool:

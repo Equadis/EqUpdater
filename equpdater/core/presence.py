@@ -48,6 +48,39 @@ def status_name(state: str) -> str:
             OFFLINE: tr("Offline"), UNKNOWN: tr("Unavailable")}.get(state, "")
 
 
+def relative_age(seconds: float) -> str:
+    """How long ago, in the one largest unit: "just now", "5 minutes", "1 hour", "4 days", "3 months", "2 years"."""
+    s = max(0.0, float(seconds))
+    if s < 60:
+        return tr("just now")
+    if s < 3600:
+        n = int(s // 60)
+        return tr("{n} minute", n=n) if n == 1 else tr("{n} minutes", n=n)
+    if s < 86400:
+        n = int(s // 3600)
+        return tr("{n} hour", n=n) if n == 1 else tr("{n} hours", n=n)
+    if s < 30 * 86400:
+        n = int(s // 86400)
+        return tr("{n} day", n=n) if n == 1 else tr("{n} days", n=n)
+    if s < 365 * 86400:
+        n = int(s // (30 * 86400))
+        return tr("{n} month", n=n) if n == 1 else tr("{n} months", n=n)
+    n = max(1, int(s // (365 * 86400)))
+    return tr("{n} year", n=n) if n == 1 else tr("{n} years", n=n)
+
+
+def status_word(state: str, launcher: str = "") -> str:
+    """The first part of a friend's second line: Online, Away, DND, Offline or Unavailable. In the game the launcher's status still
+    decides between the first three."""
+    if state in (OFFLINE, UNKNOWN):
+        return label(state)
+    if state == AWAY or launcher == "away":
+        return tr("Away")
+    if state == DND or launcher == "dnd":
+        return tr("DND")
+    return tr("Online")
+
+
 def status_line(state: str, realm: str = "") -> str:
     """"In-game · N'Zoth", "In-game", "Online", "Offline", ...: the realm only while in the game,
     never an empty separator."""
@@ -64,6 +97,7 @@ class Observation:
     as_of: float | None = None
     realm: str = ""                       # the realm being played on, only while in game
     source: str = ""
+    last_seen: float = 0.0                # seconds since the epoch when the service last saw them visible (0: never / not told)
 
     def clean(self) -> "Observation":
         """Values from a service are not trusted: unknown words become unknown."""

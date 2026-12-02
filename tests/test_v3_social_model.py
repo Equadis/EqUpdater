@@ -153,11 +153,10 @@ class TestRowsAndPresenceText(Tmp):
                              Sylvanas=dict(launcher="online"), Illidan=dict(launcher="away"),
                              Tyrande=dict(launcher="dnd"), Malfurion=dict(game="offline", launcher="offline"))
         lines = {r["name"]: r["statusLine"] for r in svc.rows() if r["kind"] == "friend"}
-        self.assertEqual(lines["Thrall"], "In-game \u00b7 N'Zoth")
-        self.assertEqual(lines["Jaina"], "In-game \u00b7 Y'Shaarj")
-        self.assertEqual(lines["Arthas"], "In-game \u00b7 C'Thun")
-        for who in ("Sylvanas", "Illidan", "Tyrande"):                    # launcher open, whatever the status
-            self.assertEqual(lines[who], "Online")
+        self.assertEqual(lines["Thrall"], "Online \u00b7 N'Zoth")             # the status word, then the realm while in the game
+        self.assertEqual(lines["Jaina"], "Online \u00b7 Y'Shaarj")
+        self.assertEqual(lines["Arthas"], "Online \u00b7 C'Thun")
+        self.assertEqual((lines["Sylvanas"], lines["Illidan"], lines["Tyrande"]), ("Online", "Away", "DND"))   # launcher open
         self.assertEqual(lines["Malfurion"], "Offline")
         dots = {r["name"]: r["dot"].lower() for r in svc.rows() if r["kind"] == "friend"}
         self.assertEqual((dots["Sylvanas"], dots["Illidan"], dots["Tyrande"], dots["Malfurion"]),

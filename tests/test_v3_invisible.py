@@ -46,6 +46,7 @@ class TestVisibility(unittest.TestCase):
         seen, end = [], time.time() + seconds
         while time.time() < end:
             ln = self.friend.line(self.pname)
+            ln = "Offline" if (ln or "").startswith("Offline") else ln          # (the set-up made them visible once: "Offline · just now")
             if not seen or seen[-1] != ln:
                 seen.append(ln)
             time.sleep(poll)
@@ -79,13 +80,13 @@ class TestVisibility(unittest.TestCase):
     def test_a_status_appears_when_it_is_sent(self):
         ws = self.raw()
         ws.send_text(json.dumps({"t": "state", "status": "dnd"}))
-        self.assertTrue(wait_for(lambda: self.friend.line(self.pname) == "Online", 4))     # the dot carries Do Not Disturb, the line reads Online
+        self.assertTrue(wait_for(lambda: self.friend.line(self.pname) == "DND", 4))        # the status word and the dot both say Do Not Disturb
         self.assertTrue(self.friend.dot(self.pname) not in (None, "#7d8590"))
 
     def test_a_replacing_connection_keeps_the_state_and_never_blinks_offline(self):
         first = self.raw()
         first.send_text(json.dumps({"t": "state", "status": "away", "activity": "in_game", "realm": "nzoth"}))
-        self.assertTrue(wait_for(lambda: "In-game" in (self.friend.line(self.pname) or ""), 4))
+        self.assertTrue(wait_for(lambda: "Away · N" in (self.friend.line(self.pname) or ""), 4))
         before = self.friend.dot(self.pname)
         self.raw()                                                        # the hand-over: replaces the first and says nothing yet
         seen = self.lines_for(1.0)
@@ -103,7 +104,7 @@ class TestVisibility(unittest.TestCase):
         seen += self.lines_for(1.0)
         self.assertEqual(set(seen), {"Offline"}, seen)
         time.sleep(2.5)
-        self.assertEqual(self.friend.line(self.pname), "Offline")
+        self.assertTrue(self.friend.line(self.pname).startswith("Offline"))
 
 
 if __name__ == "__main__":

@@ -256,11 +256,11 @@ class PresenceScenarios(Scenarios):
 
     def test_all_five_states_as_a_friend_sees_them(self):
         a, b, na, nb = self.pair()
-        expect = {"online": ("Online", GREEN), "away": ("Online", YELLOW), "dnd": ("Online", RED),
+        expect = {"online": ("Online", GREEN), "away": ("Away", YELLOW), "dnd": ("DND", RED),
                   "invisible": ("Offline", GREY)}
         for status, (line, dot) in expect.items():
             b.svc.set_status(status)
-            self.assertTrue(wait_for(lambda l=line, d=dot: (a.line(nb), a.dot(nb)) == (l, d), 3), status)
+            self.assertTrue(wait_for(lambda l=line, d=dot: ((a.line(nb) or "").split(" \u00b7 ")[0], a.dot(nb)) == (l, d), 3), status)
         b.logout()
         self.assertTrue(a.sees(nb, "Offline", 4))                                              # the fifth: signed out
 
@@ -303,7 +303,7 @@ class PresenceScenarios(Scenarios):
         a.befriend(b)
         sim.set("in_game", "nzoth")
         b.svc.refresh_activity()
-        self.assertTrue(a.sees(nb, "In-game · N'Zoth", 4))
+        self.assertTrue(a.sees(nb, "Online · N'Zoth", 4))
         mark = len(a.messages)
         b.svc.set_status("invisible")
         self.assertTrue(a.sees(nb, "Offline", 3))
@@ -314,13 +314,13 @@ class PresenceScenarios(Scenarios):
         later = " ".join(str(m) for m in a.messages[mark:])
         self.assertNotIn("cthun", later)                                                       # the realm never reached the friend
         self.assertNotIn("in_game", later)
-        self.assertEqual(a.line(nb), "Offline")
+        self.assertTrue(a.line(nb).startswith("Offline"))                                   # (and when they were last seen visible, if the service says)
         self.assertEqual(b.provider.own.realm, "")                                             # not even sent from this side
         self.assertTrue(b.sees(na, "Online", 3))                                        # and b still sees friends
         self.assertEqual(b.svc.add_friend(uname("zz")) != "", True)                           # editing still works
         self.assertEqual(b.account.state, A.SIGNED_IN)
         b.svc.set_status("online")
-        self.assertTrue(a.sees(nb, "In-game · C'Thun", 3))                                # visible again, with the realm
+        self.assertTrue(a.sees(nb, "Online · C'Thun", 3))                                # visible again, with the realm
 
     def test_automatic_away_after_fifteen_minutes_without_overriding_dnd_or_invisible(self):
         a, b, na, nb = self.pair()
@@ -352,7 +352,7 @@ class PresenceScenarios(Scenarios):
         for realm, label in (("nzoth", "N'Zoth"), ("yshaarj", "Y'Shaarj"), ("cthun", "C'Thun")):
             sim.set("in_game", realm)
             b.svc.refresh_activity()
-            self.assertTrue(a.sees(nb, f"In-game · {label}", 3), realm)
+            self.assertTrue(a.sees(nb, f"Online · {label}", 3), realm)
         sim.set("in_game", "")                                                                  # connected, realm not known: no guess
         b.svc.refresh_activity()
         self.assertTrue(a.sees(nb, "In-game", 3))

@@ -435,12 +435,22 @@ class DevPresenceProvider(P.PresenceProvider):
             self.sink.error, self.sink.failures = "", 0
         self.sink.on_change()
 
-    def _observation(self, fid, state, activity, realm):
+    def _observation(self, fid, state, activity, realm, last_seen=0.0):
+        """``last_seen`` (seconds): when the service says this friend was last seen visible; 0 when it does not say. It is only ever
+        what the service chose to tell: nothing is guessed, and an Invisible friend's hidden activity never reaches here."""
         if state == "offline":
-            return P.Observation(fid, "offline", "offline", self.now(), "", "test-service")
+            return P.Observation(fid, "offline", "offline", self.now(), "", "test-service", last_seen)
         in_game = activity == "in_game"
         return P.Observation(fid, "in_game" if in_game else "offline", state if state in ("online", "away", "dnd") else "online",
                              self.now(), realm if in_game else "", "test-service")
+
+    @staticmethod
+    def _seen(entry) -> float:
+        try:
+            ms = float(entry.get("lastSeen") or 0)
+        except (TypeError, ValueError):
+            return 0.0
+        return ms / 1000.0 if 0 < ms < 4e12 else 0.0
 
     def _on_message(self, msg: dict):
         if msg.get("t") != "pong":
@@ -458,7 +468,7 @@ class DevPresenceProvider(P.PresenceProvider):
                 fid = by_name.get(str(e["username"]).casefold())
                 if fid:
                     fresh[fid] = self._observation(fid, str(e.get("state") or "offline"), str(e.get("activity") or ""),
-                                                   str(e.get("realm") or "")).clean()
+                                                   str(e.get("realm") or ""), self._seen(e)).clean()
             self.sink.cache.clear()
             self.sink.cache.update(fresh)
             self.sink.on_change()
@@ -472,8 +482,16 @@ class DevPresenceProvider(P.PresenceProvider):
             self.avatars[str(msg["u"]).casefold()] = str(msg.get("avatar") or "")
             fid = next((f.id for f in self.book.all() if f.label.casefold() == str(msg["u"]).casefold()), None)
             if fid:
-                self.sink.cache[fid] = self._observation(fid, str(msg.get("state") or "offline"), str(msg.get("activity") or ""),
-                                                         str(msg.get("realm") or "")).clean()
+                before = self.sink.cache.get(fid)
+                new = self._observation(fid, str(msg.get("state") or "offline"), str(msg.get("activity") or ""),
+                                        str(msg.get("realm") or ""), self._seen(msg)).clean()
+                if new.game == "offline" and new.launcher == "offline" and not new.last_seen:
+                    # An older service does not say when: the moment we watched them leave is the only honest time there is.
+                    if before is not None and before.launcher in ("online", "away", "dnd"):
+                        new.last_seen = self.now()
+                    elif before is not None:
+                        new.last_seen = before.last_seen
+                self.sink.cache[fid] = new
                 self.sink.on_change()
         elif t == "pong":
             for obs in self.sink.cache.values():
