@@ -197,7 +197,7 @@ class AccountBridge(QObject):
     def createAccount(self):
         from ..core import octobot_account
         base = octobot_account.accounts_url()
-        _open_url(base + "/account" if base else A.SIGN_UP_URL)
+        _open_url(octobot_account.account_page(base, register=True) if base else A.SIGN_UP_URL)
 
     @Slot()
     def viewProfile(self):

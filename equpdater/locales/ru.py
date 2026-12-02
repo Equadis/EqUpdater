@@ -143,7 +143,6 @@ STRINGS = {
     "Minimize {app} on game launch": "Сворачивать {app} при запуске игры",
     "Missing .toc file": "Нет файла .toc",
     "Missing dependencies: {names}": "Не хватает зависимостей: {names}",
-    "Mod errors – check the MODS tab": "Ошибки модов – см. вкладку МОДЫ",
     "Modified locally": "Изменено локально",
     "Mods marked with {star} are essential": "Моды, отмеченные {star}, – основные",
     "Moving bubbles behind the window. Off shows a still image and uses less CPU.":
@@ -524,8 +523,6 @@ STRINGS = {
         'Недостаточно места на диске для файлов аддона.',
     'Open the log for details?':
         'Открыть журнал с подробностями?',
-    'Some addons failed – see the message for details':
-        'Некоторые аддоны не установлены – подробности в сообщении',
     'The AddOns folder exists twice with different copies of this addon. Choose which to keep, then try again.':
         'Папка AddOns существует дважды с разными копиями этого аддона. Выберите, какую оставить, и повторите попытку.',
     "The addon's address is not on an allowed git host.":
@@ -1103,4 +1100,30 @@ STRINGS = {
         'Патч памяти 4 ГБ',
     'Allows the game to access up to 4GB of memory on compatible systems, reducing memory-related crashes.':
         'Позволяет игре использовать до 4 ГБ памяти на совместимых системах и уменьшает число сбоев из-за нехватки памяти.',
+    'Addon errors ↗':
+        'Ошибки аддонов ↗',
+    'DND':
+        'Не беспокоить',
+    'Mod errors ↗':
+        'Ошибки модов ↗',
+    '{n} day':
+        '{n} день',
+    '{n} days':
+        '{n} дней',
+    '{n} hour':
+        '{n} час',
+    '{n} hours':
+        '{n} часов',
+    '{n} minute':
+        '{n} минута',
+    '{n} minutes':
+        '{n} минут',
+    '{n} month':
+        '{n} месяц',
+    '{n} months':
+        '{n} месяцев',
+    '{n} year':
+        '{n} год',
+    '{n} years':
+        '{n} лет',
 }

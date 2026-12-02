@@ -144,7 +144,6 @@ STRINGS = {
     "Minimize {app} on game launch": "启动游戏时最小化 {app}",
     "Missing .toc file": "缺少 .toc 文件",
     "Missing dependencies: {names}": "缺少依赖：{names}",
-    "Mod errors – check the MODS tab": "模组出错——请查看模组标签页",
     "Modified locally": "本地已修改",
     "Mods marked with {star} are essential": "标有 {star} 的模组为核心模组",
     "Moving bubbles behind the window. Off shows a still image and uses less CPU.":
@@ -525,8 +524,6 @@ STRINGS = {
         '磁盘空间不足，无法写入插件文件。',
     'Open the log for details?':
         '打开日志查看详情？',
-    'Some addons failed – see the message for details':
-        "部分插件失败——详情见提示",
     'The AddOns folder exists twice with different copies of this addon. Choose which to keep, then try again.':
         'AddOns 文件夹存在两份，且该插件的副本不同。请选择保留哪一份，然后重试。',
     "The addon's address is not on an allowed git host.":
@@ -1104,4 +1101,30 @@ STRINGS = {
         '4GB 内存补丁',
     'Allows the game to access up to 4GB of memory on compatible systems, reducing memory-related crashes.':
         '允许游戏在兼容的系统上使用最多 4GB 内存，减少与内存相关的崩溃。',
+    'Addon errors ↗':
+        '插件出错 ↗',
+    'DND':
+        '请勿打扰',
+    'Mod errors ↗':
+        '模组出错 ↗',
+    '{n} day':
+        '{n} 天',
+    '{n} days':
+        '{n} 天',
+    '{n} hour':
+        '{n} 小时',
+    '{n} hours':
+        '{n} 小时',
+    '{n} minute':
+        '{n} 分钟',
+    '{n} minutes':
+        '{n} 分钟',
+    '{n} month':
+        '{n} 个月',
+    '{n} months':
+        '{n} 个月',
+    '{n} year':
+        '{n} 年',
+    '{n} years':
+        '{n} 年',
 }

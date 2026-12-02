@@ -13,6 +13,22 @@ OLD = "https://octobot-accounts-staging.eqvoice.workers.dev"
 NEW = "https://accounts.equadis.dev"
 
 
+class TestAccountLinks(unittest.TestCase):
+    def test_every_account_link_goes_to_the_public_page_on_equadis_dev(self):
+        for base in (OLD, NEW):
+            self.assertEqual(O.account_page(base), "https://equadis.dev/account")
+            self.assertEqual(O.account_page(base, register=True), "https://equadis.dev/account#register")
+        self.assertEqual(O.account_page("http://127.0.0.1:8787"), "http://127.0.0.1:8787/account")           # a local test server keeps its own
+
+    def test_create_account_in_the_launcher_opens_it_when_a_service_is_configured(self):
+        from unittest import mock
+        from equpdater.qtui import social_bridge
+        bridge = social_bridge.AccountBridge.__new__(social_bridge.AccountBridge)
+        with mock.patch.dict("os.environ", {"EQU3_ACCOUNTS_URL": OLD}), mock.patch.object(social_bridge, "_open_url") as opened:
+            social_bridge.AccountBridge.createAccount(bridge)
+        opened.assert_called_once_with("https://equadis.dev/account#register")
+
+
 class TestAllowedHosts(unittest.TestCase):
     def test_the_service_at_either_official_address_may_serve_pictures_from_both(self):
         for base in (OLD, NEW):

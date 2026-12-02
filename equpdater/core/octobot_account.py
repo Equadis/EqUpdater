@@ -40,6 +40,14 @@ OFFICIAL_HOSTS = ("accounts.equadis.dev", "octobot-accounts-staging.eqvoice.work
 ACCOUNT_PAGE = "https://equadis.dev/account"
 
 
+def account_page(base: str, register: bool = False) -> str:
+    """The page where people sign in, register and manage their account: equadis.dev/account for the official service, the service's own
+    /account for any other (a local test server)."""
+    host = urllib.parse.urlsplit(base).hostname or ""
+    page = ACCOUNT_PAGE if host in OFFICIAL_HOSTS else base + "/account"
+    return page + ("#register" if register else "")
+
+
 def provider_config(base: str) -> dict:
     host = urllib.parse.urlsplit(base).hostname or ""
     official = host in OFFICIAL_HOSTS
