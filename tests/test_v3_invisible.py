@@ -14,14 +14,11 @@ class TestVisibility(unittest.TestCase):
     def setUpClass(cls):
         import tools.socialserver.server as S
         cls.S = S
-        cls._pending = mock.patch.object(S, "PENDING_S", 2.0)
-        cls._pending.start()
-        cls.backend = PythonBackend(ttl=8.0)
+        cls.backend = PythonBackend(ttl=30.0)
 
     @classmethod
     def tearDownClass(cls):
         cls.backend.stop()
-        cls._pending.stop()
 
     def setUp(self):
         self.friend = Client(self.backend)
@@ -58,9 +55,21 @@ class TestVisibility(unittest.TestCase):
         self.raw()
         self.assertEqual(self.lines_for(1.0), ["Offline"])
 
-    def test_a_client_that_never_says_what_it_is_becomes_online_after_the_grace_period(self):
+    def test_a_client_that_never_says_what_it_is_is_never_shown_as_online(self):
+        """There is no timeout that turns a silent connection Online: the server cannot know whether that player chose Invisible."""
         self.raw()
-        self.assertTrue(wait_for(lambda: self.friend.line(self.pname) == "Online", 8))
+        seen = self.lines_for(6.0, poll=0.1)                               # several reaper ticks
+        self.assertEqual(set(seen), {"Offline"}, seen)
+
+    def test_a_player_who_chose_invisible_is_not_exposed_when_a_reconnecting_client_fails_to_send_a_status(self):
+        first = self.raw()
+        first.send_text(json.dumps({"t": "state", "status": "invisible"}))
+        time.sleep(0.4)
+        first.close()
+        time.sleep(0.6)
+        self.raw()                                                        # a fresh connection that never says anything
+        seen = self.lines_for(6.0, poll=0.1)
+        self.assertEqual(set(seen), {"Offline"}, seen)
 
     def test_invisible_sent_first_never_flashes_online(self):
         ws = self.raw()
@@ -93,7 +102,7 @@ class TestVisibility(unittest.TestCase):
         third.send_text(json.dumps({"t": "state", "status": "invisible"}))
         seen += self.lines_for(1.0)
         self.assertEqual(set(seen), {"Offline"}, seen)
-        time.sleep(2.5)                                                   # past the grace period: an inherited state is kept, not reset to Online
+        time.sleep(2.5)
         self.assertEqual(self.friend.line(self.pname), "Offline")
 
 

@@ -56,7 +56,6 @@ from urllib.parse import unquote, urlsplit
 
 NAME_RE = re.compile(r"^[A-Za-z0-9_-]{3,20}$")
 STATUSES = ("online", "away", "dnd", "invisible")
-PENDING_S = 8.0                    # how long a connection that has not said what it is stays hidden
 ACTIVITIES = ("launcher", "in_game")
 REALMS = ("nzoth", "yshaarj", "cthun")
 TTL = 120.0                    # seconds of silence before a connection is dropped (clients ping every 45)
@@ -338,7 +337,8 @@ class Hub:
         old = self.conns.get(conn.account)
         # A new connection is never shown as Online just because it exists: until its first status message it takes the state of the
         # connection it replaces (the same account, so nothing new is revealed and a hand-over does not blink), or, with none,
-        # reads as offline (Invisible). The client's first frame is its status; a client that never sends one is Online after PENDING_S.
+        # reads as offline (Invisible). The client's first frame is its status. There is deliberately no timeout that turns a silent connection
+        # Online: the server cannot know whether that player chose Invisible.
         if old and old.open:
             conn.status, conn.activity, conn.realm, conn.pending = old.status, old.activity, old.realm, 2
         else:
@@ -377,11 +377,6 @@ class Hub:
         while not self.stop_reaper.wait(max(0.2, self.ttl / 4)):
             t = time.time()
             for c in list(self.conns.values()):
-                if c.open and c.pending and t - c.born > PENDING_S:
-                    if c.pending == 1:
-                        c.status = "online"                      # a client that never says what it is: Online, as before
-                    c.pending = 0
-                    self.broadcast_presence(c, c.name)
                 if c.open and t - c.last_rx > self.ttl:
                     c.send({"t": "bye", "reason": "no heartbeat"})
                     c.close(1001)

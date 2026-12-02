@@ -763,12 +763,29 @@ class TestVisibilityOnConnect(Base):
         watcher = open_ws(tb)
         self.frames(watcher, 1.5)
         silent = open_ws(ta)                                              # connects and sends nothing
-        seen = self.frames(watcher, 2.5)
+        seen = self.frames(watcher, 7.0)                                  # several alarm ticks: no timeout may turn it Online
         watcher.send_text(json.dumps({"t": "sync"}))
         seen += self.frames(watcher, 1.5)
         states = self.of(seen, a)
         self.assertTrue(states, "the watcher was told nothing at all")
         self.assertTrue(all(s[0] == "offline" for s in states), states)
+        silent.close()
+
+    def test_a_player_who_chose_invisible_is_not_exposed_when_a_reconnecting_client_fails_to_send_a_status(self):
+        a, b, ta, tb, open_ws = self.pair()
+        watcher = open_ws(tb)
+        self.frames(watcher, 1.5)
+        first = open_ws(ta)
+        first.send_text(json.dumps({"t": "state", "status": "invisible"}))
+        self.frames(watcher, 1.0)
+        first.close()
+        self.frames(watcher, 1.0)
+        silent = open_ws(ta)                                              # a fresh connection that says nothing at all
+        seen = self.frames(watcher, 7.0)
+        watcher.send_text(json.dumps({"t": "sync"}))
+        seen += self.frames(watcher, 1.5)
+        self.assertTrue(self.of(seen, a), "the watcher was told nothing")
+        self.assertTrue(all(s[0] == "offline" for s in self.of(seen, a)), self.of(seen, a))
         silent.close()
 
     def test_invisible_is_never_shown_as_anything_else_including_the_first_instant(self):

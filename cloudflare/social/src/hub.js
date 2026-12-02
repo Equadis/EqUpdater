@@ -18,7 +18,6 @@ import {
 } from "./logic.js";
 
 const DAY = 86400000;
-const PENDING_MS = 8000;                   // how long a connection that has not said what it is stays hidden (see websocket())
 const KEEP_DAYS = 35;
 
 export class SocialHub extends DurableObject {
@@ -346,8 +345,9 @@ export class SocialHub extends DurableObject {
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server, [me.id]);
     // Never shown as Online just for existing: until its first status message a connection takes the state of the one it replaces (the
-    // same account, so nothing new is revealed and a hand-over does not blink) or, with none, reads as offline. pend 1: hidden, Online
-    // after PENDING_MS if the client never says what it is; pend 2: inherited, kept.
+    // same account, so nothing new is revealed and a hand-over does not blink) or, with none, reads as offline. It stays that way until
+    // the client says what it is: there is deliberately NO timeout that turns a silent connection Online, because the server cannot know
+    // whether that player chose Invisible (pend 1: hidden; pend 2: inherited).
     const start = prev ? { st: prev.st, ac: prev.ac, rm: prev.rm, pend: 2 } : { st: "invisible", ac: "launcher", rm: "", pend: 1 };
     server.serializeAttachment({ a: me.id, n: me.name, s: me.sid, ...start, t: Date.now() });
     this.c.peak_conn = Math.max(this.c.peak_conn, this.ctx.getWebSockets().length);
@@ -409,10 +409,6 @@ export class SocialHub extends DurableObject {
     for (const ws of this.ctx.getWebSockets()) {
       const att = ws.deserializeAttachment() || {};
       if (att.gone) continue;
-      if (att.pend && now - (att.t || 0) > PENDING_MS) {                     // a client that never said what it is
-        ws.serializeAttachment({ ...att, ...(att.pend === 1 ? { st: "online" } : {}), pend: 0 });
-        this.broadcast(att.a);
-      }
       const auto = this.ctx.getWebSocketAutoResponseTimestamp(ws);
       const last = Math.max(att.t || 0, auto ? auto.getTime() : 0);
       if (now - last > this.cfg.ttl) {
