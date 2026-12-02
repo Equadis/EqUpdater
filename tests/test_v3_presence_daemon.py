@@ -68,8 +68,11 @@ class TestHandoff(Folder):
         self.assertEqual(kw["env"]["EQU3_DATA_DIR"], self.dir)
         self.assertEqual(kw["env"][D.HANDOFF_ENV], "1")                               # the closing launcher asks it to connect at once
         if os.name == "nt":
-            self.assertTrue(kw["creationflags"] & 0x00000008)                         # DETACHED_PROCESS
-            self.assertTrue(kw["creationflags"] & 0x08000000)                         # CREATE_NO_WINDOW
+            self.assertTrue(kw["creationflags"] & 0x08000000)                         # CREATE_NO_WINDOW: a hidden console for anything it starts
+            self.assertFalse(kw["creationflags"] & 0x00000010)                        # never CREATE_NEW_CONSOLE
+            self.assertTrue(kw["creationflags"] & 0x00000200)                         # its own process group
+            self.assertTrue(kw["startupinfo"].dwFlags & 0x1)                          # STARTF_USESHOWWINDOW ...
+            self.assertEqual(kw["startupinfo"].wShowWindow, 0)                        # ... SW_HIDE: no window even if it makes one
         running = SingleInstance(self.dir, D.LOCK_NAME)
         running.acquire(wait=0.0)
         try:
@@ -77,6 +80,22 @@ class TestHandoff(Folder):
         finally:
             running.release()
         self.assertEqual(len(calls), 1)
+
+    @unittest.skipUnless(os.name == "nt", "job objects are Windows")
+    def test_a_job_that_forbids_breaking_away_does_not_stop_the_background_process_starting(self):
+        calls = []
+
+        def popen(cmd, **kw):
+            calls.append(kw["creationflags"])
+            if len(calls) == 1:
+                err = OSError(5, "Access is denied")
+                err.winerror = 5
+                raise err
+        self.assertTrue(D.spawn(self.dir, popen=popen))
+        self.assertEqual(len(calls), 2)
+        self.assertTrue(calls[0] & 0x01000000)                                        # first with CREATE_BREAKAWAY_FROM_JOB
+        self.assertFalse(calls[1] & 0x01000000)                                       # then without
+        self.assertTrue(calls[1] & 0x08000000)                                        # still with no window
 
     def test_the_closing_launcher_waits_for_the_background_connection_and_not_forever(self):
         marker = os.path.join(self.dir, D.CONNECTED)

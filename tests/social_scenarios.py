@@ -384,7 +384,8 @@ class PresenceScenarios(Scenarios):
         nm = uname("mu")
         mute.auth.username = nm
         self.assertTrue(mute.account.sign_in(lambda url: None))
-        ws = mute.raw_ws()                                                                      # connected, but it never says a word
+        ws = mute.raw_ws()                                                                      # connected; says it is Online once, then never a word again
+        ws.send_text(__import__("json").dumps({"t": "state", "status": "online", "activity": "launcher", "realm": ""}))
         self.addCleanup(ws.close)
         self.assertEqual(a.svc.add_friend(nm), "")
         self.assertEqual(mute.svc.answer_request(a.account.username, True), "")
