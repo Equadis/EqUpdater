@@ -4,16 +4,31 @@ import EqUi
 
 // A skinned popup list: menu (frame) + menu.item rows. Entries are checkable
 // ({label, checked}) - what the Play arrow needs.
+//
+// Behaves as the one shared drop-down (SkinSelect, SkinActionMenu): toggleFrom(button) opens it, the same button closes it, a press
+// anywhere else, Escape or a choice closes it. The popup is a child of the button and closes on a press outside *that button*, so the
+// press that starts a click on the button never closes the menu before the click toggles it (it used to: close, then re-open).
 C.Popup {
     id: root
     property string heading: ""
     property var entries: []
+    property Item anchorItem: null           // set by toggleFrom
     signal chosen(string label)
     readonly property var spec: Style.theme.components["menu"]
     padding: spec.padding[0]
-    closePolicy: C.Popup.CloseOnEscape | C.Popup.CloseOnPressOutside
+    closePolicy: anchorItem ? (C.Popup.CloseOnEscape | C.Popup.CloseOnPressOutsideParent)
+                            : (C.Popup.CloseOnEscape | C.Popup.CloseOnPressOutside)
     modal: false
     focus: true
+    function toggleFrom(item) {
+        if (opened && anchorItem === item) { close(); return }
+        if (Style.openSelect && Style.openSelect !== root) Style.openSelect.close()
+        anchorItem = item
+        parent = item
+        open()
+    }
+    onOpened: Style.openSelect = root
+    onClosed: if (Style.openSelect === root) Style.openSelect = null
     background: Rectangle {
         color: Style.pick(root.spec.colors, "normal", "#222")
         border.color: Style.pick(root.spec.borderColors, "normal", "#444")

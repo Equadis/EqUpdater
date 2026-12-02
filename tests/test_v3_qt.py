@@ -675,16 +675,41 @@ class TestPlayPipeline(Base):
         spawned, asked = self.play(p)
         self.assertEqual(spawned, [])
 
-    def test_a_mod_in_error_holds_play_back_with_a_link_to_the_mods_tab(self):
+    def test_a_mod_in_error_does_not_stop_play_and_the_warning_leads_to_the_mods_tab(self):
         from equpdater import config
         p, game = self.setup_game()
         config.update_config(lambda c: c.setdefault("mods", {}).__setitem__(
             "dxvk", {"managed": True, "error": "download blocked"}))
         p["host"]._refresh_ready_state()
         pump(100)
-        self.assertFalse(p["launch"].canPlay)
-        self.assertIn("Mod errors", p["app"].statusText)
+        self.assertTrue(p["launch"].canPlay)                                  # optional content never blocks the game
+        self.assertEqual(p["app"].statusText, "Mod errors ↗")
         self.assertTrue(p["app"].statusIsError)
+        self.assertEqual(p["app"].statusPage, "mods")
+        p["app"].tab = "news"
+        p["app"].openStatusPage()                                             # the whole line is the link
+        self.assertEqual(p["app"].tab, "mods")
+        spawned, asked = self.play(p)
+        self.assertTrue(spawned, "PLAY must start the game despite the mod error")
+
+    def test_the_genuine_restrictions_still_disable_play(self):
+        p, game = self.setup_game()
+        p["host"]._set_btn_busy("Installing…")
+        pump(100)
+        self.assertFalse(p["launch"].canPlay)                                 # an operation that makes launching unsafe
+        os.remove(os.path.join(game, "WoW.exe"))
+        os.remove(os.path.join(game, "VanillaFixes.exe"))
+        p["host"]._refresh_ready_state()
+        p["launch"].refresh()
+        pump(300)
+        self.assertFalse(p["launch"].canPlay)                                 # no game executable
+
+    def test_a_plain_status_line_is_not_a_link(self):
+        p, _g = self.setup_game()
+        self.assertEqual(p["app"].statusPage, "")
+        p["app"].tab = "news"
+        p["app"].openStatusPage()
+        self.assertEqual(p["app"].tab, "news")
 
 
 class TestDiagnosticsOverlay(Base):

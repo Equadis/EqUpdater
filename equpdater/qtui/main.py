@@ -278,7 +278,7 @@ def build(argv=None):
         elif name == "close_window":
             app.quit()                       # "Close launcher after starting game": presence goes on in the background
         elif name == "status_error":
-            app_bridge.setStatus(kw["text"], True)
+            app_bridge.setStatus(kw["text"], True, kw.get("page", ""))
     app_bridge.update_all_hook = lambda: host._update_all()
     app_bridge.update_all_state = lambda: (host._update_all_running, True)
 

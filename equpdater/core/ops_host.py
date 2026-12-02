@@ -164,15 +164,16 @@ class OpsHost(AntivirusOps, LaunchOps, SettingsOps, MpqPageOps, ModsRows, Addons
             self._status_error("No game found - choose the game folder in Settings", None)
             return
         if self._mods_have_errors():
-            self._set_btn_busy(tr("PLAY"))
-            self._status_error(tr("Mod errors – check the MODS tab"),
-                               lambda: self._show_page("MODS"))
+            # A mod that failed to install or update must not stop anyone playing: PLAY stays on, the warning stays visible and
+            # takes you to the Mods tab. (A missing game or a running install still disable PLAY, above.)
+            self._set_btn_play()
+            self._status_error(tr("Mod errors ↗"), None, page="mods")
         else:
             self._set_btn_play()
             self._status_var.set("Ready to play")
 
-    def _status_error(self, text, action=None):
-        self.events("status_error", text=text)
+    def _status_error(self, text, action=None, page=""):
+        self.events("status_error", text=text, page=page)
 
     def _show_logs(self):
         self.events("show_logs")

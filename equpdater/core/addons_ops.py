@@ -524,9 +524,9 @@ class AddonsOps:
                         self._addons_status["addons"].pop(folder, None)
                 if failures:
                     self._status_error(
-                        tr("Some addons failed – see the message for details"),
+                        tr("Addon errors ↗"),
                         lambda f=list(failures), n=len(recs):
-                            self._report_addon_failures(f, n))
+                            self._report_addon_failures(f, n), page="addons")
                 # Cache-only refresh: the install itself already resolved and
                 # cached the shas — no further API requests are needed.
                 self._addons_verify(remote_checks=False)
