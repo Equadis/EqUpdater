@@ -167,13 +167,14 @@ class OpsHost(AntivirusOps, LaunchOps, SettingsOps, MpqPageOps, ModsRows, Addons
             # A mod that failed to install or update must not stop anyone playing: PLAY stays on, the warning stays visible and
             # takes you to the Mods tab. (A missing game or a running install still disable PLAY, above.)
             self._set_btn_play()
-            self._status_error(tr("Mod errors ↗"), None, page="mods")
+            self._status_error(tr("Mod errors"), None, page="mods")
         else:
             self._set_btn_play()
             self._status_var.set("Ready to play")
 
     def _status_error(self, text, action=None, page=""):
-        self.events("status_error", text=text, page=page)
+        # a line that leads somewhere ends with the arrow (the legacy window adds its own to every one)
+        self.events("status_error", text=f"{text} ↗" if page else text, page=page)
 
     def _show_logs(self):
         self.events("show_logs")

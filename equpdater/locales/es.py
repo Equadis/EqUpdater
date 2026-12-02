@@ -1100,11 +1100,11 @@ STRINGS = {
         'Parche de memoria de 4 GB',
     'Allows the game to access up to 4GB of memory on compatible systems, reducing memory-related crashes.':
         'Permite que el juego use hasta 4 GB de memoria en sistemas compatibles, reduciendo los cierres por falta de memoria.',
-    'Addon errors ↗':
+    'Addon errors':
         'Errores en addons ↗',
     'DND':
         'No molestar',
-    'Mod errors ↗':
+    'Mod errors':
         'Errores en mods ↗',
     '{n} day':
         '{n} día',

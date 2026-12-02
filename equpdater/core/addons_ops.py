@@ -524,7 +524,7 @@ class AddonsOps:
                         self._addons_status["addons"].pop(folder, None)
                 if failures:
                     self._status_error(
-                        tr("Addon errors ↗"),
+                        tr("Addon errors"),
                         lambda f=list(failures), n=len(recs):
                             self._report_addon_failures(f, n), page="addons")
                 # Cache-only refresh: the install itself already resolved and

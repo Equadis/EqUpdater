@@ -73,7 +73,7 @@ class LaunchOps:
             return
         if self._mods_have_errors():
             self._set_btn_play()                              # a mod error never stops anyone playing
-            self._status_error(tr("Mod errors ↗"), lambda: self._show_page("MODS"), page="mods")
+            self._status_error(tr("Mod errors"), lambda: self._show_page("MODS"), page="mods")
         else:
             self._set_btn_play()
             self._status_var.set(tr("Everything up to date!"))

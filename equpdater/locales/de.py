@@ -1100,11 +1100,11 @@ STRINGS = {
         '4-GB-Speicherpatch',
     'Allows the game to access up to 4GB of memory on compatible systems, reducing memory-related crashes.':
         'Erlaubt dem Spiel auf kompatiblen Systemen bis zu 4 GB Speicher zu nutzen und verringert speicherbedingte Abstürze.',
-    'Addon errors ↗':
+    'Addon errors':
         'Addon-Fehler ↗',
     'DND':
         'Nicht stören',
-    'Mod errors ↗':
+    'Mod errors':
         'Mod-Fehler ↗',
     '{n} day':
         '{n} Tag',

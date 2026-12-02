@@ -1101,11 +1101,11 @@ STRINGS = {
         '4GB 内存补丁',
     'Allows the game to access up to 4GB of memory on compatible systems, reducing memory-related crashes.':
         '允许游戏在兼容的系统上使用最多 4GB 内存，减少与内存相关的崩溃。',
-    'Addon errors ↗':
+    'Addon errors':
         '插件出错 ↗',
     'DND':
         '请勿打扰',
-    'Mod errors ↗':
+    'Mod errors':
         '模组出错 ↗',
     '{n} day':
         '{n} 天',

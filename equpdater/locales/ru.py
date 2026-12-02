@@ -1100,11 +1100,11 @@ STRINGS = {
         'Патч памяти 4 ГБ',
     'Allows the game to access up to 4GB of memory on compatible systems, reducing memory-related crashes.':
         'Позволяет игре использовать до 4 ГБ памяти на совместимых системах и уменьшает число сбоев из-за нехватки памяти.',
-    'Addon errors ↗':
+    'Addon errors':
         'Ошибки аддонов ↗',
     'DND':
         'Не беспокоить',
-    'Mod errors ↗':
+    'Mod errors':
         'Ошибки модов ↗',
     '{n} day':
         '{n} день',
