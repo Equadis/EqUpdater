@@ -263,16 +263,29 @@ class TestTroubleshootingPanel(T):
         texts = [i.property("text") for i in walk(self.tov) if isinstance(i.property("text"), str)]
         self.assertIn("Troubleshooting", texts)
 
-    def test_descriptions_say_what_each_action_does_to_things(self):
-        self.start()
-        self.open_trouble()
-        d = {a: find(self.win, "troubleDesc_" + a).property("text") for a in ACTIONS}
-        self.assertIn("only reads", d["scan"])
-        self.assertIn("nothing is changed or downloaded", d["scan"])
-        self.assertIn("changes nothing unless you press Repair and confirm", d["doctor"])       # Repair is the one that edits files
-        self.assertIn("changes nothing", d["attempt"])
-        self.assertIn("Nothing is changed or sent", d["logs"])
-        self.assertIn("read-only", d["session"])
+    def test_the_list_is_compact_and_the_descriptions_are_one_short_line(self):
+        """Five rows of one button and a few words each (the safety wording lives in each tool's own screen and confirmation)."""
+        for sid in SKIN_IDS:
+            with self.subTest(skin=sid):
+                p = self.start() if not hasattr(self, "p") else self.p
+                p["settings_bridge"].setSkin(sid)
+                self.open_trouble()
+                d = {a: find(self.win, "troubleDesc_" + a).property("text") for a in ACTIONS}
+                self.assertEqual(d, {"scan": "Check game file integrity.", "doctor": "Diagnose login issues.",
+                                     "attempt": "Diagnose game and launch issues.", "logs": "View saved log files.",
+                                     "session": "View the current launcher log."})
+                rows = [rect(find(self.win, "trouble_" + a)) for a in ACTIONS]
+                widths = {round(r[2] - r[0]) for r in rows}
+                self.assertEqual(len(widths), 1, widths)                                     # one button width
+                pitch = {round(b[1] - a[1]) for a, b in zip(rows, rows[1:])}
+                self.assertEqual(len(pitch), 1)
+                self.assertLessEqual(pitch.pop(), 42)                                        # tight rows
+                box = rect(find(self.win, "troubleshootingBox"))
+                self.assertLessEqual(box[3] - box[1], 340, "the overview must not be a tall, empty window")
+                for a in ACTIONS:
+                    desc = find(self.win, "troubleDesc_" + a)
+                    self.assertLessEqual(desc.property("lineCount"), 1, a)
+                    self.assertTrue(find(self.win, "trouble_" + a).property("glyph"), a)     # every button carries its icon
 
     def test_the_descriptions_match_what_the_code_does(self):
         """Repair asks first and keeps a backup; the scan only reads; opening Diagnostics never launches the game."""

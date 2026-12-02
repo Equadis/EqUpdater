@@ -9,6 +9,7 @@ Item {
     property string text: ""
     property bool selected: false
     property string iconKind: ""
+    property string glyph: ""              // a line icon drawn in the label colour (SkinGlyph), for buttons whose skin has no picture for it
     property int iconSize: 14
     property string fontFamily: ""         // a label drawn in one fixed face (the font selector's previews)
     readonly property var spec: Style.theme.components[kind]
@@ -59,6 +60,13 @@ Item {
         id: row
         anchors.centerIn: parent
         spacing: 6
+        SkinGlyph {
+            visible: root.glyph !== ""
+            kind: root.glyph === "" ? "folder" : root.glyph
+            size: root.iconSize + 2
+            color: Style.pick(root.spec.textColors, root.vstate, "#fff")
+            anchors.verticalCenter: parent.verticalCenter
+        }
         SkinIcon {
             visible: root.iconKind !== ""
             kind: root.iconKind === "" ? "icon.refresh" : root.iconKind

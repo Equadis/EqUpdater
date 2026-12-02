@@ -2,6 +2,7 @@ module EqUi
 singleton Style 1.0 Style.qml
 SkinText 1.0 SkinText.qml
 SkinIcon 1.0 SkinIcon.qml
+SkinGlyph 1.0 SkinGlyph.qml
 SkinPanel 1.0 SkinPanel.qml
 SkinButton 1.0 SkinButton.qml
 SkinSplitButton 1.0 SkinSplitButton.qml
