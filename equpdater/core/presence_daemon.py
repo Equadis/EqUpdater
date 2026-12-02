@@ -28,12 +28,15 @@ import subprocess
 import sys
 import time
 
+from .. import branding
 from . import gamewatch, settings as core_settings
 from .single import SingleInstance
 
 POLL_S = 3.0                      # how often the game and the launcher are looked at: a process list, nothing else
 START_WAIT_S = 10.0              # how long a fresh daemon waits for the closing launcher to let go
 LOCK_NAME = "presence.lock"
+HANDOFF_ENV = "EQU3_HANDOFF"      # set by the launcher that is closing: connect now, the launcher's connection is replaced, friends see no gap
+CONNECTED = "presence.connected"  # touched once the first connection is up, so the closing launcher knows it may let go
 LAUNCHER_LOCK = "instance.lock"   # held by the launcher window for as long as it is open (core/single.py)
 
 
@@ -69,7 +72,7 @@ def build(data_dir: str):
     realm_list = _realms.RealmList(social_store, fetch=http_fetch)
     book = FriendBook(social_store, realms=realm_list.ids)
     backend = devsocial.Backend(test_url)
-    auth = devsocial.DevAuthProvider(backend, devsocial.Vault(cred_store, os.environ.get("EQU3_PROFILE", "")))
+    auth = devsocial.DevAuthProvider(backend, devsocial.Vault(cred_store, branding.profile()))
     provider = devsocial.DevPresenceProvider(backend, book)
     account = _account.AccountService(auth, cred_store, settings)
     presence = _presence.PresenceService(book, provider, account)
@@ -83,29 +86,76 @@ def build(data_dir: str):
     return settings, account, provider, service, rejected
 
 
+def wait_connected(data_dir: str, timeout: float = 4.0, sleep=time.sleep, clock=time.monotonic) -> bool:
+    """The closing launcher waits (briefly) until the background process says its connection is up, then closes its own: the service
+    sees the new connection replace the old one, never a gap."""
+    path = os.path.join(data_dir, CONNECTED)
+    end = clock() + timeout
+    while clock() < end:
+        if os.path.exists(path):
+            return True
+        sleep(0.1)
+    return os.path.exists(path)
+
+
+def _marker(data_dir: str, on: bool) -> None:
+    path = os.path.join(data_dir, CONNECTED)
+    try:
+        if on:
+            with open(path, "w"):
+                pass
+        elif os.path.exists(path):
+            os.remove(path)
+    except OSError:
+        pass
+
+
 def run(data_dir: str | None = None, *, poll=POLL_S, sleep=time.sleep, max_loops=None, stack=None,
-        game_running=gamewatch.game_running, launcher_open=launcher_running) -> int:
-    """Report presence until the game closes, the launcher opens or the player signs out. Returns 0."""
+        game_running=gamewatch.game_running, launcher_open=launcher_running, handoff=None) -> int:
+    """Report presence until the game closes, the launcher opens or the player signs out. Returns 0.
+
+    ``handoff`` (default: ``EQU3_HANDOFF=1`` in the environment, set by the launcher that started this): the launcher is closing on
+    purpose, so connect at once instead of waiting for it to finish. The service lets the newest connection replace the old one and the
+    new one starts with what friends were already told, so the player never blinks Offline."""
     data_dir = data_dir or core_settings.data_dir()
+    if handoff is None:
+        handoff = os.environ.get(HANDOFF_ENV) == "1"
     lock = SingleInstance(data_dir, LOCK_NAME)
     if not lock.acquire(wait=0.0):
         return 0                                                          # one is already running: never two
+    _marker(data_dir, False)
     try:
         built = stack or build(data_dir)
         if built is None:
             return 0
         settings, account, provider, service, rejected = built
         game_dir = settings.get("game_dir") or ""
+        if handoff:
+            if not game_running(game_dir):
+                return 0
+            account.restore()
+            if account.state != "signed_in":
+                return 0
+            service.sync_link()                                           # connect now: this replaces the launcher's connection
+            service.refresh_activity()
+            service.publish()
+            _marker(data_dir, True)
         # The launcher that started this is still finishing (it releases its lock a moment after it spawns us).
         for _ in range(int(START_WAIT_S / 0.3)):
             if not launcher_open(data_dir):
                 break
             sleep(0.3)
         if not game_running(game_dir) or launcher_open(data_dir):
+            if handoff:
+                try:
+                    provider.ensure_link(False)
+                except Exception:                                         # noqa: BLE001
+                    pass
             return 0
-        account.restore()
-        if account.state != "signed_in":
-            return 0                                                      # signed out: nothing is reported
+        if not handoff:
+            account.restore()
+            if account.state != "signed_in":
+                return 0                                                  # signed out: nothing is reported
         loops = 0
         try:
             while True:
@@ -127,6 +177,7 @@ def run(data_dir: str | None = None, *, poll=POLL_S, sleep=time.sleep, max_loops
                 pass
         return 0
     finally:
+        _marker(data_dir, False)
         lock.release()
 
 
@@ -155,6 +206,7 @@ def spawn(data_dir: str, popen=subprocess.Popen) -> bool:
         kw["start_new_session"] = True
     env = dict(os.environ)
     env["EQU3_DATA_DIR"] = data_dir
+    env[HANDOFF_ENV] = "1"
     try:
         popen(command(), cwd=os.path.expanduser("~"), env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
               stderr=subprocess.DEVNULL, close_fds=True, **kw)

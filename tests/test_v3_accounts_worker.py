@@ -712,6 +712,117 @@ class TestLauncherSignsInThroughOctoBot(Base):
         self.assertEqual(ca.account.state, "signed_out")
 
 
+class TestVisibilityOnConnect(Base):
+    """The server, not the client, keeps an Invisible player hidden: a connection is never shown as Online just for existing."""
+
+    def pair(self):
+        from equpdater.core import wsclient
+        a, _, wa = self.account()
+        b, _, wb = self.account()
+        ta, tb = self.token_for(a)["access_token"], self.token_for(b)["access_token"]
+        call("POST", "/v1/friends", {"username": b}, headers={"authorization": "Bearer " + ta})
+        call("POST", "/v1/requests/%s/accept" % a, headers={"authorization": "Bearer " + tb})
+        url = "ws://127.0.0.1:%d/v1/ws" % PORT
+        self.opened = []
+
+        def open_ws(token):
+            ws = wsclient.connect(url, {"Authorization": "Bearer " + token})
+            self.opened.append(ws)
+            return ws
+        self.addCleanup(lambda: [w.close() for w in self.opened])
+        return a, b, ta, tb, open_ws
+
+    @staticmethod
+    def frames(ws, secs):
+        out, end = [], time.time() + secs
+        while time.time() < end:
+            try:
+                m = ws.recv(max(0.1, end - time.time()))
+            except Exception:
+                break
+            if m:
+                try:
+                    out.append(json.loads(m))
+                except ValueError:
+                    pass
+        return out
+
+    @staticmethod
+    def of(frames, name):
+        """Every state a watcher was told about ``name``, in order."""
+        out = []
+        for f in frames:
+            if f.get("t") == "presence" and f.get("u") == name:
+                out.append((f["state"], f["activity"], f["realm"]))
+            if f.get("t") == "friends":
+                out += [(x["state"], x["activity"], x["realm"]) for x in f["friends"] if x["username"] == name]
+        return out
+
+    def test_a_connection_that_has_said_nothing_is_not_shown_as_online(self):
+        a, b, ta, tb, open_ws = self.pair()
+        watcher = open_ws(tb)
+        self.frames(watcher, 1.5)
+        silent = open_ws(ta)                                              # connects and sends nothing
+        seen = self.frames(watcher, 2.5)
+        watcher.send_text(json.dumps({"t": "sync"}))
+        seen += self.frames(watcher, 1.5)
+        states = self.of(seen, a)
+        self.assertTrue(states, "the watcher was told nothing at all")
+        self.assertTrue(all(s[0] == "offline" for s in states), states)
+        silent.close()
+
+    def test_invisible_is_never_shown_as_anything_else_including_the_first_instant(self):
+        a, b, ta, tb, open_ws = self.pair()
+        watcher = open_ws(tb)
+        self.frames(watcher, 1.5)
+        ws = open_ws(ta)
+        ws.send_text(json.dumps({"t": "state", "status": "invisible", "activity": "in_game", "realm": "nzoth"}))
+        seen = self.frames(watcher, 2.5)
+        self.assertTrue(all(s == ("offline", "", "") for s in self.of(seen, a)), self.of(seen, a))
+
+    def test_a_status_is_shown_once_it_is_sent(self):
+        a, b, ta, tb, open_ws = self.pair()
+        watcher = open_ws(tb)
+        self.frames(watcher, 1.5)
+        ws = open_ws(ta)
+        ws.send_text(json.dumps({"t": "state", "status": "dnd", "activity": "in_game", "realm": "nzoth"}))
+        seen = self.frames(watcher, 2.5)
+        self.assertEqual(self.of(seen, a)[-1], ("dnd", "in_game", "nzoth"))
+
+    def test_a_replacing_connection_keeps_what_friends_saw_and_never_blinks_offline(self):
+        a, b, ta, tb, open_ws = self.pair()
+        watcher = open_ws(tb)
+        self.frames(watcher, 1.5)
+        first = open_ws(ta)
+        first.send_text(json.dumps({"t": "state", "status": "dnd", "activity": "in_game", "realm": "nzoth"}))
+        self.frames(watcher, 1.5)
+        second = open_ws(ta)                                              # the background process takes over: it has not said anything yet
+        seen = self.frames(watcher, 2.5)
+        self.assertNotIn("offline", [s[0] for s in self.of(seen, a)], self.of(seen, a))
+        second.send_text(json.dumps({"t": "state", "status": "dnd", "activity": "in_game", "realm": "nzoth"}))
+        self.assertNotIn("offline", [s[0] for s in self.of(self.frames(watcher, 1.5), a)])
+
+    def test_an_invisible_player_stays_invisible_through_a_hand_over_and_a_reconnect(self):
+        a, b, ta, tb, open_ws = self.pair()
+        watcher = open_ws(tb)
+        self.frames(watcher, 1.5)
+        first = open_ws(ta)
+        first.send_text(json.dumps({"t": "state", "status": "invisible"}))
+        self.frames(watcher, 1.0)
+        second = open_ws(ta)                                              # replaces the first, silent
+        seen = self.frames(watcher, 2.0)
+        second.send_text(json.dumps({"t": "state", "status": "invisible"}))
+        seen += self.frames(watcher, 1.0)
+        second.close()
+        time.sleep(0.5)
+        third = open_ws(ta)                                               # a fresh reconnect after a drop, silent
+        seen += self.frames(watcher, 2.0)
+        watcher.send_text(json.dumps({"t": "sync"}))
+        seen += self.frames(watcher, 1.5)
+        self.assertTrue(all(s[0] == "offline" for s in self.of(seen, a)), self.of(seen, a))
+        third.close()
+
+
 class TestPngUnits(unittest.TestCase):
     def test_the_python_png_builder_matches_what_a_browser_canvas_makes(self):
         data = png()

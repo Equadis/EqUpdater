@@ -36,6 +36,8 @@ import threading
 import time
 import urllib.parse
 from dataclasses import dataclass, field
+
+from .. import branding
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from ..i18n import tr
@@ -315,7 +317,7 @@ class AccountService:
         self.provider, self.store, self.settings, self.now = provider, store, settings, now
         # a development run can name its profile (EQU3_PROFILE), so several launchers on one computer
         # keep separate sessions in the one credential manager; a real install never sets it
-        profile = os.environ.get("EQU3_PROFILE", "")
+        profile = branding.profile()
         self.key = ACCOUNT + ("-" + profile if profile else "")
         self.on_change = lambda: None
         self.state = SIGNED_OUT

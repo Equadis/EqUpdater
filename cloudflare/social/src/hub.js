@@ -18,6 +18,7 @@ import {
 } from "./logic.js";
 
 const DAY = 86400000;
+const PENDING_MS = 8000;                   // how long a connection that has not said what it is stays hidden (see websocket())
 const KEEP_DAYS = 35;
 
 export class SocialHub extends DurableObject {
@@ -334,6 +335,7 @@ export class SocialHub extends DurableObject {
     if (this.ctx.getWebSockets().length >= this.cfg.conns) return json(503, { error: "The test service is full right now." });
     if (!this.limiter.hit("ws:" + me.id, this.cfg.wsPerAccount, 600000)) return json(429, { error: "Too many reconnections. Slow down." }, { "retry-after": "30" });
     this.count("ws_connects");
+    const prev = this.live(me.id).map((w) => w.deserializeAttachment() || {}).find((a) => !a.gone);
     for (const old of this.live(me.id)) {                                  // one connection per account: the newest wins
       const att = old.deserializeAttachment() || {};
       old.serializeAttachment({ ...att, gone: true });
@@ -343,7 +345,11 @@ export class SocialHub extends DurableObject {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server, [me.id]);
-    server.serializeAttachment({ a: me.id, n: me.name, s: me.sid, st: "online", ac: "launcher", rm: "", t: Date.now() });
+    // Never shown as Online just for existing: until its first status message a connection takes the state of the one it replaces (the
+    // same account, so nothing new is revealed and a hand-over does not blink) or, with none, reads as offline. pend 1: hidden, Online
+    // after PENDING_MS if the client never says what it is; pend 2: inherited, kept.
+    const start = prev ? { st: prev.st, ac: prev.ac, rm: prev.rm, pend: 2 } : { st: "invisible", ac: "launcher", rm: "", pend: 1 };
+    server.serializeAttachment({ a: me.id, n: me.name, s: me.sid, ...start, t: Date.now() });
     this.c.peak_conn = Math.max(this.c.peak_conn, this.ctx.getWebSockets().length);
     this.dirty += 1;
     this.send(server, { t: "friends", friends: this.friendsView(me.id) });    // restored on every (re)connect
@@ -369,8 +375,8 @@ export class SocialHub extends DurableObject {
     if (!msg || typeof msg !== "object") return;
     if (msg.t === "state") {
       const s = cleanState(msg);
-      if (s.st === att.st && s.ac === att.ac && s.rm === att.rm) return;
-      ws.serializeAttachment({ ...att, ...s, t: Date.now() });
+      if (!att.pend && s.st === att.st && s.ac === att.ac && s.rm === att.rm) return;
+      ws.serializeAttachment({ ...att, ...s, pend: 0, t: Date.now() });
       const socks = this.ctx.getWebSockets();
       this.c.peak_game = Math.max(this.c.peak_game, socks.filter((w) => { const x = w.deserializeAttachment() || {}; return x.ac === "in_game" && x.st !== "invisible" && !x.gone; }).length);
       this.broadcast(att.a);
@@ -403,6 +409,10 @@ export class SocialHub extends DurableObject {
     for (const ws of this.ctx.getWebSockets()) {
       const att = ws.deserializeAttachment() || {};
       if (att.gone) continue;
+      if (att.pend && now - (att.t || 0) > PENDING_MS) {                     // a client that never said what it is
+        ws.serializeAttachment({ ...att, ...(att.pend === 1 ? { st: "online" } : {}), pend: 0 });
+        this.broadcast(att.a);
+      }
       const auto = this.ctx.getWebSocketAutoResponseTimestamp(ws);
       const last = Math.max(att.t || 0, auto ? auto.getTime() : 0);
       if (now - last > this.cfg.ttl) {

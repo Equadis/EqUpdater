@@ -49,7 +49,7 @@ DEFAULTS.update(SOCIAL_DEFAULTS)
 
 
 def data_dir() -> str:
-    return os.path.join(branding.app_data_dir(), "v3")
+    return branding.data_dir_override() or os.path.join(branding.app_data_dir(), "v3")
 
 
 def skins_dir() -> str:

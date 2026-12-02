@@ -66,6 +66,7 @@ class TestHandoff(Folder):
         cmd, kw = calls[0]
         self.assertIn("presence_daemon", " ".join(cmd) + " " + " ".join(cmd))
         self.assertEqual(kw["env"]["EQU3_DATA_DIR"], self.dir)
+        self.assertEqual(kw["env"][D.HANDOFF_ENV], "1")                               # the closing launcher asks it to connect at once
         if os.name == "nt":
             self.assertTrue(kw["creationflags"] & 0x00000008)                         # DETACHED_PROCESS
             self.assertTrue(kw["creationflags"] & 0x08000000)                         # CREATE_NO_WINDOW
@@ -76,6 +77,19 @@ class TestHandoff(Folder):
         finally:
             running.release()
         self.assertEqual(len(calls), 1)
+
+    def test_the_closing_launcher_waits_for_the_background_connection_and_not_forever(self):
+        marker = os.path.join(self.dir, D.CONNECTED)
+        clock = {"t": 0.0}
+
+        def sleep(sec):
+            clock["t"] += sec
+            if clock["t"] >= 1.0 and not os.path.exists(marker):
+                open(marker, "w").close()                                             # the daemon says it is connected after about a second
+        self.assertTrue(D.wait_connected(self.dir, timeout=4.0, sleep=sleep, clock=lambda: clock["t"]))
+        os.remove(marker)
+        clock["t"] = 0.0
+        self.assertFalse(D.wait_connected(self.dir, timeout=0.5, sleep=lambda s: clock.__setitem__("t", clock["t"] + s), clock=lambda: clock["t"]))
 
     def test_a_packaged_build_starts_itself_with_the_flag_and_a_development_run_starts_the_module(self):
         with mock.patch.object(sys, "frozen", True, create=True):
@@ -185,6 +199,52 @@ class TestEndToEnd(Folder):
             running["game"] = False                                                   # the game crashes or is closed
             t.join(10)
             self.assertFalse(t.is_alive(), chosen)
+
+    def test_the_handover_has_no_offline_gap_and_keeps_the_chosen_status(self):
+        """The closing launcher's connection is replaced by the background process's: friends never see Offline in between."""
+        import json
+        import time
+        friend, name = self.watcher(), uname("fr")
+        player = uname("pl")
+        self.assertTrue(friend.login(name))
+        c, sim, stack = self.make_stack(player)
+        friend.svc.add_friend(player)
+        c.svc.answer_request(name, True)
+        c.svc.set_status("dnd")
+        sim.set("in_game", "nzoth")
+        launcher_ws = c.raw_ws()                                                      # the launcher's own connection, still up
+        launcher_ws.send_text(json.dumps({"t": "state", "status": "dnd", "activity": "in_game", "realm": "nzoth"}))
+        self.assertTrue(friend.sees(player, "In-game · N'Zoth", 8))
+        from equpdater.core import presence as P
+        seen, stop = [], threading.Event()
+
+        def sampler():
+            while not stop.is_set():
+                ln = friend.line(player)
+                if not seen or seen[-1][0] != ln:
+                    seen.append((ln, friend.dot(player)))
+                time.sleep(0.01)
+        threading.Thread(target=sampler, daemon=True).start()
+        open_for = {"n": 0}
+
+        def launcher_open(_d):                                                        # the launcher is still shutting down for a moment
+            open_for["n"] += 1
+            return open_for["n"] < 6
+        running = {"game": True}
+        t = threading.Thread(target=D.run, args=(self.dir,), kwargs=dict(
+            stack=stack, poll=0.1, sleep=lambda s: time.sleep(0.05), handoff=True,
+            game_running=lambda g: running["game"], launcher_open=launcher_open), daemon=True)
+        t.start()
+        self.assertTrue(wait_for(lambda: os.path.exists(os.path.join(self.dir, D.CONNECTED)), 8))   # the closing launcher is told it may let go
+        launcher_ws.close()                                                           # ... and does, after the daemon's connection replaced it
+        time.sleep(2.0)
+        stop.set()
+        self.assertNotIn("Offline", [x[0] for x in seen], seen)                       # no gap
+        self.assertEqual({x[1] for x in seen}, {P.COLOURS[P.DND]}, seen)              # the chosen status never changed
+        self.assertTrue(friend.sees(player, "In-game · N'Zoth", 4))
+        running["game"] = False
+        t.join(10)
+        self.assertFalse(os.path.exists(os.path.join(self.dir, D.CONNECTED)))         # the marker goes with the process
 
     def test_reopening_the_launcher_ends_the_daemon_so_there_is_one_connection(self):
         c, sim, stack = self.make_stack(uname("pl"))
