@@ -1,6 +1,12 @@
-# Known issues and limits (3.0.0-beta.1)
+# Known issues and limits (3.0.0-beta.2)
 
 Honest list, most serious first. "Not verified" means the code exists and its logic is tested with fakes, but it has not been seen working for real.
+
+## New in Beta 2 and not yet seen on a real system
+* **Defender exclusion:** the answer-file change (a per-user folder instead of a restricted temp folder) is the likely fix for "did not report back", but it has not been proven with a real UAC prompt. If it still fails you now get "not confirmed" (or a plain refusal) with the facts in the session log.
+* **Linux AppImage:** still not run on a real desktop.
+* **Battle.net skin:** the version label beside the title is hidden below 960 px window width, where the tabs need the room.
+* OctoBot statistics come from the new `/api/snapshot` (about a minute fresh); launchers on Beta 1 look for it once a day.
 
 ## Not verified on a real system (needs a person)
 1. **PLAY against a real game.** The whole launch pipeline (dlls.txt check, Auto Loot, preflight, spawn, minimise, watch, failure messages) is tested with the process start replaced. It has not been run against a real `WoW.exe` or `VanillaFixes.exe` by the developer in this build. `QA_CHECKLIST.md` item 1.
