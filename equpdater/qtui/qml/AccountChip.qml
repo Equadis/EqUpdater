@@ -58,16 +58,7 @@ Item {
                 spacing: 8
                 Item {
                     width: 28; height: 28
-                    Rectangle {
-                        anchors.fill: parent; radius: 14
-                        color: Style.pick(Style.theme.components["button"].colors, "normal", "#333")
-                        border.width: 1
-                        border.color: Style.pick(Style.theme.components["button"].borderColors, "normal", "#555")
-                        clip: true
-                        SkinText { anchors.centerIn: parent; visible: avatar.status !== Image.Ready; text: account.initial; font.bold: true }
-                        Image { id: avatar; anchors.fill: parent; source: account.avatarUrl; fillMode: Image.PreserveAspectCrop
-                                visible: status === Image.Ready; asynchronous: true; cache: true }
-                    }
+                    SkinAvatar { id: avatar; anchors.fill: parent; source: account.avatarUrl; letter: account.initial }
                     Rectangle {
                         id: dotMark
                         objectName: "accountStatusDot"

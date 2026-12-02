@@ -63,8 +63,16 @@ Window {
             spacing: 14
             SkinIcon { kind: "icon.logo"; size: win.layout.logoSize
                        anchors.verticalCenter: parent.verticalCenter }
-            SkinText { kind: "text.title"; text: "EqUpdater"
-                       anchors.verticalCenter: parent.verticalCenter }
+            Row {                                    // "Eq" in the title colour, "Updater" in the brand yellow
+                id: wordmark
+                objectName: "wordmark"
+                anchors.verticalCenter: parent.verticalCenter
+                SkinText { objectName: "wordmarkEq"; kind: "text.title"; text: "Eq" }
+                SkinText { objectName: "wordmarkUpdater"; kind: "text.title"; text: "Updater"
+                           // the same yellow in every skin; a shade darker where the window is light, so it stays readable
+                           color: Qt.color(Style.pick(Style.theme.components["window"].colors, "normal", "#000")).hslLightness > 0.6
+                                  ? "#9a6f14" : "#c99a3d" }
+            }
         }
         Row {
             id: nav

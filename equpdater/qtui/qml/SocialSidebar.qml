@@ -73,16 +73,12 @@ Item {
                                 color: Style.pick(Style.theme.components["menu.item"].colors, rh.hovered ? "hover" : "normal", "transparent")
                                 radius: 3
                             }
-                            Rectangle {
+                            SkinAvatar {
                                 id: rAvatar
                                 x: 6; anchors.verticalCenter: parent.verticalCenter
-                                width: 28; height: 28; radius: 14
-                                color: Style.pick(Style.theme.components["button"].colors, "normal", "#333")
-                                border.width: 1
-                                border.color: Style.pick(Style.theme.components["button"].borderColors, "normal", "#555")
-                                SkinText { anchors.centerIn: parent; visible: rImg.status !== Image.Ready; text: (model.name || "?").charAt(0).toUpperCase(); font.bold: true }
-                                Image { id: rImg; anchors.fill: parent; source: model.avatarUrl || ""; asynchronous: true; cache: true
-                                        fillMode: Image.PreserveAspectCrop; visible: status === Image.Ready; smooth: true }
+                                width: 28; height: 28
+                                source: model.avatarUrl || ""
+                                letter: (model.name || "?").charAt(0).toUpperCase()
                             }
                             Column {
                                 anchors { left: rAvatar.right; leftMargin: 10; right: rButtons.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
@@ -124,16 +120,8 @@ Item {
                                 x: 6; anchors.verticalCenter: parent.verticalCenter
                                 width: 28; height: 28
                                 opacity: entry.away ? 0.6 : 1
-                                Rectangle {
-                                    anchors.fill: parent; radius: 14
-                                    color: Style.pick(Style.theme.components["button"].colors, "normal", "#333")
-                                    border.width: 1
-                                    border.color: Style.pick(Style.theme.components["button"].borderColors, "normal", "#555")
-                                    clip: true
-                                    SkinText { anchors.centerIn: parent; visible: fImg.status !== Image.Ready; text: (model.name || "?").charAt(0).toUpperCase(); font.bold: true }
-                                    Image { id: fImg; objectName: "friendAvatar"; anchors.fill: parent; source: model.avatarUrl || ""; asynchronous: true; cache: true
-                                            fillMode: Image.PreserveAspectCrop; visible: status === Image.Ready; smooth: true }
-                                }
+                                SkinAvatar { id: fImg; objectName: "friendAvatar"; anchors.fill: parent; source: model.avatarUrl || ""
+                                             letter: (model.name || "?").charAt(0).toUpperCase() }
                                 Rectangle {
                                     id: dot
                                     objectName: "friendDot"
