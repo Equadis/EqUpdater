@@ -1,13 +1,7 @@
-// The account pages: plain HTML served by the Worker itself, so the session cookie is first-party (HttpOnly, SameSite=Strict)
-// and no password ever crosses to another origin. No external scripts, fonts or images. A strict Content-Security-Policy with
-// a per-response nonce allows only the page's own script. OctoBot's site links here from its account icon.
+// The pages this service renders itself: the sign-in page EqUpdater opens (PKCE), the reset-password page and the verification notice.
+// The public account page (sign in, profile, picture, password) is on equadis.dev/account and talks to this service's API. These pages
+// have no external scripts, fonts or images, and a strict Content-Security-Policy with a per-response nonce.
 import { PRESETS } from "./logic.js";
-
-const FACTIONS = {
-  Alliance: ["human", "dwarf", "nightelf", "gnome", "highelf"],
-  Horde: ["orc", "undead", "tauren", "troll", "goblin"],
-};
-const LABELS = { human: "Human", dwarf: "Dwarf", nightelf: "Night Elf", gnome: "Gnome", highelf: "High Elf", orc: "Orc", undead: "Undead", tauren: "Tauren", troll: "Troll", goblin: "Goblin" };
 
 const CSS = `
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0f1419;color:#e8ecf1;font:15px/1.5 "Segoe UI",system-ui,Arial,sans-serif}
@@ -24,6 +18,8 @@ a{color:#7db4ff}.msg{margin-top:12px;min-height:1.2em}.bad{color:#ff8a80}.ok{col
 #me{display:flex;align-items:center;gap:12px;margin-bottom:6px}#me img{width:56px;height:56px;border-radius:50%;background:#0f1419}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:9}.modal.on{display:flex}
 .crop{background:#1a2028;border-radius:10px;padding:16px;width:min(360px,94vw);position:relative}.crop .x{position:absolute;top:8px;right:8px;margin:0;padding:2px 10px;background:transparent;font-size:22px;line-height:1}
+.pw{position:relative}.pw input{padding-right:40px}.eye{position:absolute;right:2px;top:2px;bottom:2px;width:36px;margin:0;padding:0;display:flex;align-items:center;justify-content:center;background:transparent;color:#9aa5b1}
+.eye svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.eye .slash{display:none}.eye.on .slash{display:inline}.eye:hover{color:#e8ecf1}
 canvas{width:100%;height:auto;touch-action:none;cursor:grab;border-radius:6px;background:#000;display:block}`;
 
 function shell(title, body, script, nonce, status = 200) {
@@ -36,12 +32,22 @@ function shell(title, body, script, nonce, status = 200) {
   } });
 }
 
+/** Where people manage their account: the public page on equadis.dev. This service only answers its API and the three pages below. */
+export const ACCOUNT_SITE = "https://equadis.dev/account";
+
+/** A password field with its show/hide eye (hidden by default). */
+const EYE = `<button type="button" class="eye" aria-label="Show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button>`;
+const pw = (id, autocomplete, extra = "") => `<div class="pw"><input type="password" id="${id}" autocomplete="${autocomplete}" ${extra} required>${EYE}</div>`;
+const EYES = `document.querySelectorAll('.pw').forEach(function(w){var i=w.querySelector('input'),b=w.querySelector('.eye');
+  var set=function(v){i.type=v?'text':'password';var t=v?'Hide password':'Show password';b.setAttribute('aria-label',t);b.title=t;b.setAttribute('aria-pressed',v);b.classList.toggle('on',v)};
+  set(false);b.onclick=function(){set(i.type==='password');i.focus()}});`;
+
 const nonce = () => { const b = crypto.getRandomValues(new Uint8Array(12)); let s = ""; for (const x of b) s += String.fromCharCode(x); return btoa(s).replace(/[+/=]/g, ""); };
 
 /** A one-line result page (verification links). */
 export function notice(status, text, tone) {
   const n = nonce();
-  return shell("OctoBot account", `<div class="card"><h1 class="${tone}">${text}</h1><p><a href="/account">Go to your account</a></p></div>`, "", n, status);
+  return shell("OctoBot account", `<div class="card"><h1 class="${tone}">${text}</h1><p><a href="${ACCOUNT_SITE}">Go to your account</a></p></div>`, "", n, status);
 }
 
 // The helper every page script starts with: JSON calls that always carry the header the server requires on cookie sessions.
@@ -54,119 +60,15 @@ async function api(method,path,body,raw){
 }
 function say(el,text,ok){el.textContent=text||'';el.className='msg '+(ok?'ok':'bad')}`;
 
-const AUTH_FORMS = `
-<div class="card" id="auth">
-  <h1>OctoBot account</h1><p class="dim">One account for OctoBot and EqUpdater.</p>
-  <div class="tabs"><button id="t-in" class="on">Sign in</button><button id="t-new">Create account</button></div>
-  <form id="f-in"><label>Username or email</label><input type="text" id="in-id" autocomplete="username" required>
-    <label>Password</label><input type="password" id="in-pw" autocomplete="current-password" required>
-    <button>Sign in</button> <p class="dim"><a href="#" id="forgot">Forgot password?</a></p><div class="msg" id="m-in"></div></form>
-  <form id="f-new" hidden><label>Username</label><input type="text" id="n-user" autocomplete="username" minlength="3" maxlength="20" required>
-    <label>Email address</label><input type="email" id="n-mail" autocomplete="email" required>
-    <label>Password</label><input type="password" id="n-pw" autocomplete="new-password" minlength="8" maxlength="128" required>
-    <button>Create account</button><div class="msg" id="m-new"></div></form>
-  <form id="f-forgot" hidden><label>Email address</label><input type="email" id="fg-mail" required>
-    <button>Send reset link</button> <button type="button" class="alt" id="fg-back">Back</button><div class="msg" id="m-fg"></div></form>
-</div>`;
-
-const AUTH_JS = `
-function tab(w){for(const [t,f] of [['in','in'],['new','new']]){$('#t-'+t).className=w===t?'on':'';$('#f-'+f).hidden=w!==f}$('#f-forgot').hidden=true;$('.tabs').hidden=false}
-$('#t-in').onclick=()=>tab('in');$('#t-new').onclick=()=>tab('new');
-$('#forgot').onclick=(e)=>{e.preventDefault();$('#f-in').hidden=true;$('#f-new').hidden=true;$('.tabs').hidden=true;$('#f-forgot').hidden=false};
-$('#fg-back').onclick=()=>tab('in');
-$('#f-new').onsubmit=async(e)=>{e.preventDefault();const r=await api('POST','/v1/auth/register',{username:$('#n-user').value,email:$('#n-mail').value,password:$('#n-pw').value});
-  say($('#m-new'),r.ok?(r.j.message||'Check your email for the verification link.'):(r.j.error||'Something went wrong.'),r.ok&&r.j.emailSent!==false)};
-$('#f-forgot').onsubmit=async(e)=>{e.preventDefault();const r=await api('POST','/v1/auth/forgot',{email:$('#fg-mail').value});say($('#m-fg'),r.j.message||'Try again later.',r.ok)};`;
-
-export function accountPage() {
-  const n = nonce();
-  // Five rows of five: Alliance men, Alliance women, Horde men, Horde women, then the two flags and the three realms.
-  const A = FACTIONS.Alliance, H = FACTIONS.Horde;
-  const rows = [A.map((r) => `${r}_male`), A.map((r) => `${r}_female`), H.map((r) => `${r}_male`), H.map((r) => `${r}_female`),
-    ["alliance_flag", "horde_flag", "nzoth", "cthun", "yshaarj"]];
-  const TITLES = { alliance_flag: "Alliance flag", horde_flag: "Horde flag", nzoth: "N'Zoth", cthun: "C'Thun", yshaarj: "Y'Shaarj" };
-  const title = (id) => TITLES[id] || `${LABELS[id.split("_")[0]]} ${id.endsWith("_male") ? "male" : "female"}`;
-  const presets = `<div class="grid">` + rows.flat().map((id) => `<button data-p="${id}" title="${title(id)}"><img alt="${title(id)}" src="/avatars/${id}.png"></button>`).join("") + `</div>`;
-  const more = "";
-  const body = `${AUTH_FORMS}
-<div id="dash" hidden>
-  <div class="card"><div id="me"><img id="me-img" alt=""><div><h1 id="me-name"></h1><div class="dim" id="me-mail"></div></div></div>
-    <div id="unv" class="bad" hidden>Your email address is not verified yet. Friends and presence are off until it is.
-      <br><button id="resend" class="alt">Resend verification email</button><div class="msg" id="m-resend"></div></div>
-    <button class="alt" id="signout">Sign out</button></div>
-  <h2>Profile picture</h2><div class="card">${presets}${more}
-    <p><button class="alt" id="upload-btn">Upload your own picture…</button><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
-    <button class="alt" id="clear-pic">Remove picture</button></p><div class="msg" id="m-pic"></div></div>
-  <h2>Username</h2><div class="card"><input type="text" id="u-new" maxlength="20"><button id="u-save">Change username</button><div class="msg" id="m-user"></div></div>
-  <h2>Email address</h2><div class="card"><label>New address</label><input type="email" id="e-new"><label>Current password</label><input type="password" id="e-pw" autocomplete="current-password">
-    <button id="e-save">Change email address</button><div class="msg" id="m-email"></div></div>
-  <h2>Password</h2><div class="card"><label>Current password</label><input type="password" id="p-cur" autocomplete="current-password">
-    <label>New password</label><input type="password" id="p-new" autocomplete="new-password" minlength="8"><button id="p-save">Change password</button><div class="msg" id="m-pw"></div></div>
-  <h2>Where you are signed in</h2><div class="card" id="sessions"></div><div class="msg" id="m-ses"></div>
-  <h2>Delete account</h2><div class="card"><p class="dim">This removes your account, friendships and picture for good. It cannot be undone.</p>
-    <label>Password</label><input type="password" id="d-pw" autocomplete="current-password"><button class="danger" id="d-go">Delete my account</button><div class="msg" id="m-del"></div></div>
-</div>
-<div class="modal" id="crop"><div class="crop"><button class="x" id="c-x" aria-label="Close">×</button><h2 style="margin-top:0">Profile picture</h2>
-  <canvas id="cv" width="320" height="320"></canvas><input type="range" id="zoom" min="1" max="4" step="0.01" value="1" style="width:100%;margin-top:10px" aria-label="Zoom">
-  <button id="c-save">Save</button><div class="msg" id="m-crop"></div></div></div>`;
-  const script = `${API}${AUTH_JS}
-function showAuth(){$('#auth').hidden=false;$('#dash').hidden=true}
-async function load(){
-  const r=await api('GET','/v1/account');
-  if(!r.ok){showAuth();return}
-  $('#auth').hidden=true;$('#dash').hidden=false;const a=r.j;
-  $('#me-name').textContent=a.username;$('#me-mail').textContent=a.email;$('#u-new').value=a.username;$('#unv').hidden=a.verified;
-  const av=a.avatar;$('#me-img').src=av.startsWith('preset:')?'/avatars/'+av.slice(7)+'.png':av.startsWith('u:')?'/v1/avatar/'+av.slice(2).split('.')[0]+'/'+av.slice(2).split('.')[1]:'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
-  document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('sel',av==='preset:'+b.dataset.p));
-  sessions();
-}
-async function sessions(){const r=await api('GET','/v1/account/sessions');const box=$('#sessions');box.textContent='';
-  for(const s of r.j.sessions||[]){const d=document.createElement('div');d.className='row';const t=document.createElement('span');
-    t.textContent=s.device+(s.current?' (this browser)':'')+' · last used '+new Date(s.last_seen).toLocaleString();d.append(t);
-    if(!s.current){const b=document.createElement('button');b.className='alt';b.textContent='Sign out';b.onclick=async()=>{await api('DELETE','/v1/account/sessions/'+encodeURIComponent(s.id));sessions()};d.append(b)}
-    box.append(d)}}
-$('#f-in').onsubmit=async(e)=>{e.preventDefault();const r=await api('POST','/v1/auth/login',{ident:$('#in-id').value,password:$('#in-pw').value});
-  if(r.ok){$('#in-pw').value='';load()}else say($('#m-in'),r.j.error||'Sign in failed.')};
-$('#signout').onclick=async()=>{await api('POST','/v1/auth/logout',{});showAuth()};
-$('#resend').onclick=async()=>{const r=await api('POST','/v1/auth/resend',{});say($('#m-resend'),r.ok?'Sent. Check your email.':(r.j.error||'Try again later.'),r.ok)};
-$('#u-save').onclick=async()=>{const r=await api('PUT','/v1/account/username',{username:$('#u-new').value});say($('#m-user'),r.ok?'Username changed.':r.j.error,r.ok);if(r.ok)load()};
-$('#e-save').onclick=async()=>{const r=await api('PUT','/v1/account/email',{email:$('#e-new').value,password:$('#e-pw').value});say($('#m-email'),r.ok?(r.j.message||'Check the new address.'):r.j.error,r.ok);if(r.ok)$('#e-pw').value=''};
-$('#p-save').onclick=async()=>{const r=await api('PUT','/v1/account/password',{password:$('#p-new').value,current:$('#p-cur').value});say($('#m-pw'),r.ok?'Password changed. Other devices were signed out.':r.j.error,r.ok);if(r.ok){$('#p-cur').value='';$('#p-new').value=''}};
-$('#d-go').onclick=async()=>{if(!confirm('Delete your account for good?'))return;const r=await api('DELETE','/v1/account',{password:$('#d-pw').value});if(r.ok)showAuth();else say($('#m-del'),r.j.error)};
-document.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{const r=await api('PUT','/v1/account/avatar',{preset:b.dataset.p});say($('#m-pic'),r.ok?'Picture saved.':r.j.error,r.ok);if(r.ok)load()});
-$('#clear-pic').onclick=async()=>{const r=await api('PUT','/v1/account/avatar',{preset:''});if(r.ok)load()};
-// ── the cropper: a square editing area, a circular preview, the area outside the circle dimmed ──
-const cv=$('#cv'),cx=cv.getContext('2d'),S=320;let img=null,zoom=1,ox=0,oy=0,drag=null;
-function base(){return S/Math.min(img.width,img.height)}
-function clamp(){const w=img.width*base()*zoom,h=img.height*base()*zoom;ox=Math.min(0,Math.max(S-w,ox));oy=Math.min(0,Math.max(S-h,oy))}
-function draw(){cx.clearRect(0,0,S,S);if(!img)return;clamp();cx.drawImage(img,ox,oy,img.width*base()*zoom,img.height*base()*zoom);
-  cx.save();cx.fillStyle='rgba(0,0,0,.62)';cx.beginPath();cx.rect(0,0,S,S);cx.arc(S/2,S/2,S/2-6,0,Math.PI*2,true);cx.fill('evenodd');cx.restore();
-  cx.strokeStyle='#fff';cx.lineWidth=2;cx.beginPath();cx.arc(S/2,S/2,S/2-6,0,Math.PI*2);cx.stroke()}
-$('#upload-btn').onclick=()=>$('#file').click();
-$('#file').onchange=()=>{const f=$('#file').files[0];$('#file').value='';if(!f)return;if(f.size>12*1024*1024){say($('#m-pic'),'Choose a picture under 12 MB.');return}
-  const i=new Image();i.onload=()=>{img=i;zoom=1;$('#zoom').value=1;ox=(S-i.width*base())/2;oy=(S-i.height*base())/2;$('#crop').classList.add('on');say($('#m-crop'),'');draw()};
-  i.onerror=()=>say($('#m-pic'),'That file is not a picture this browser can open.');i.src=URL.createObjectURL(f)};
-$('#zoom').oninput=()=>{const old=zoom,cxs=S/2;zoom=Number($('#zoom').value);const k=zoom/old;ox=cxs-(cxs-ox)*k;oy=cxs-(cxs-oy)*k;draw()};
-cv.onpointerdown=(e)=>{drag={x:e.clientX,y:e.clientY,ox,oy};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'};
-cv.onpointermove=(e)=>{if(!drag)return;const k=S/cv.getBoundingClientRect().width;ox=drag.ox+(e.clientX-drag.x)*k;oy=drag.oy+(e.clientY-drag.y)*k;draw()};
-cv.onpointerup=()=>{drag=null;cv.style.cursor='grab'};
-const closeCrop=()=>{$('#crop').classList.remove('on');img=null};
-$('#c-x').onclick=closeCrop;document.addEventListener('keydown',(e)=>{if(e.key==='Escape')closeCrop()});
-$('#c-save').onclick=async()=>{const out=document.createElement('canvas');out.width=out.height=256;const o=out.getContext('2d');const k=256/S;
-  o.drawImage(img,ox*k,oy*k,img.width*base()*zoom*k,img.height*base()*zoom*k);
-  const blob=await new Promise(r=>out.toBlob(r,'image/png'));const r=await api('PUT','/v1/account/avatar',await blob.arrayBuffer(),'image/png');
-  if(r.ok){closeCrop();say($('#m-pic'),'Picture saved.',true);load()}else say($('#m-crop'),r.j.error||'Could not save the picture.')};
-load();`;
-  return shell("Account", body, script, n);
-}
-
 export function resetPage() {
   const n = nonce();
-  const body = `<div class="card"><h1>Choose a new password</h1><form id="f"><label>New password</label><input type="password" id="pw" autocomplete="new-password" minlength="8" maxlength="128" required>
-<button>Set password</button><div class="msg" id="m"></div></form><p><a href="/account">Back to sign in</a></p></div>`;
-  const script = `${API}
+  const body = `<div class="card"><h1>Choose a new password</h1><form id="f"><label>New password</label>${pw("pw", "new-password", 'minlength="8" maxlength="128"')}
+<label>Confirm new password</label>${pw("pw2", "new-password", 'minlength="8" maxlength="128"')}
+<button>Set password</button><div class="msg" id="m"></div></form><p><a href="${ACCOUNT_SITE}">Back to sign in</a></p></div>`;
+  const script = `${API}${EYES}
 const token=new URLSearchParams(location.search).get('token')||'';history.replaceState(null,'',location.pathname);
-$('#f').onsubmit=async(e)=>{e.preventDefault();const r=await api('POST','/v1/auth/reset',{token,password:$('#pw').value});say($('#m'),r.ok?'Password changed. You can sign in now.':r.j.error,r.ok);if(r.ok)$('#pw').value=''};`;
+$('#f').onsubmit=async(e)=>{e.preventDefault();if($('#pw').value!==$('#pw2').value){say($('#m'),'The passwords do not match.');return}
+  const r=await api('POST','/v1/auth/reset',{token,password:$('#pw').value});say($('#m'),r.ok?'Password changed. You can sign in now.':r.j.error,r.ok);if(r.ok){$('#pw').value='';$('#pw2').value=''}};`;
   return shell("Reset password", body, script, n);
 }
 
@@ -175,10 +77,10 @@ export function authorizePage() {
   const n = nonce();
   const body = `<div class="card"><h1>Sign in to EqUpdater</h1><p class="dim">Your password goes to OctoBot only. EqUpdater never sees it.</p>
 <div id="cont" hidden><p>Signed in as <b id="who"></b>.</p><button id="go">Continue to EqUpdater</button> <button class="alt" id="other">Use a different account</button></div>
-<form id="f"><label>Username or email</label><input type="text" id="id" autocomplete="username" required><label>Password</label><input type="password" id="pw" autocomplete="current-password" required>
-<button>Sign in</button><p class="dim"><a href="/account" target="_blank" rel="noopener">Create an account or reset your password</a></p></form>
+<form id="f"><label>Username or email</label><input type="text" id="id" autocomplete="username" required><label>Password</label>${pw("pw", "current-password")}
+<button>Sign in</button><p class="dim"><a href="${ACCOUNT_SITE}" target="_blank" rel="noopener">Create an account or reset your password</a></p></form>
 <div class="msg" id="m"></div></div>`;
-  const script = `${API}
+  const script = `${API}${EYES}
 const q=Object.fromEntries(new URLSearchParams(location.search));
 const base={client_id:q.client_id,redirect_uri:q.redirect_uri,state:q.state,code_challenge:q.code_challenge,code_challenge_method:q.code_challenge_method};
 async function finish(extra){const r=await api('POST','/oauth/login',Object.assign({},base,extra));

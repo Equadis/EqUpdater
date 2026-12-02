@@ -8,7 +8,7 @@
 import { SocialHub } from "./hub.js";
 import { MAX_AVATAR_BODY, MAX_BODY, json } from "./logic.js";
 import { dummyHash, hashPassword, passwordProblem, verifyPassword } from "./passwords.js";
-import { accountPage, authorizePage, resetPage } from "./pages.js";
+import { ACCOUNT_SITE, authorizePage, resetPage } from "./pages.js";
 import { adminRoute, runBackup } from "./backup.js";
 
 export { SocialHub };
@@ -16,12 +16,52 @@ export { SocialHub };
 const METHODS = new Set(["GET", "POST", "PUT", "DELETE"]);
 const NO_TOKEN = new Set(["/v1/info", "/v1/register", "/v1/admin/metrics", "/v1/admin/outbox", "/v1/admin/mail", "/v1/auth/register", "/v1/auth/login",
   "/v1/auth/forgot", "/v1/auth/reset", "/verify", "/oauth/token", "/oauth/revoke", "/oauth/login"]);
-const PAGES = { "/account": accountPage, "/account/reset": resetPage, "/oauth/authorize": authorizePage };
+const PAGES = { "/account/reset": resetPage, "/oauth/authorize": authorizePage };
+
+// The public account page is a website (equadis.dev/account) that calls this API from the browser. Only the site's own origins may do so,
+// with the session cookie (which stays host-only on this service and SameSite=Strict: equadis.dev and this host are one site). Everything
+// else about the API is unchanged: the header the service requires on cookie sessions still has to be sent, and from any other origin the
+// browser's preflight fails.
+const SITE_ORIGINS = ["https://equadis.dev", "https://www.equadis.dev"];
+const corsPath = (p) => p.startsWith("/v1/auth/") || p.startsWith("/v1/account");
+const siteOrigin = (request, env) => {
+  const o = request.headers.get("origin") || "";
+  const allowed = env.SITE_ORIGINS ? String(env.SITE_ORIGINS).split(",").map((x) => x.trim()) : SITE_ORIGINS;
+  return o && allowed.includes(o) ? o : "";
+};
+function withCors(res, origin) {
+  const out = new Response(res.body, res);
+  out.headers.set("access-control-allow-origin", origin);
+  out.headers.set("access-control-allow-credentials", "true");
+  out.headers.append("vary", "Origin");
+  return out;
+}
+const preflight = (origin) => new Response(null, { status: 204, headers: {
+  "access-control-allow-origin": origin, "access-control-allow-credentials": "true", "access-control-allow-methods": "GET, POST, PUT, DELETE",
+  "access-control-allow-headers": "content-type, x-requested-with", "access-control-max-age": "600", vary: "Origin" } });
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const origin = siteOrigin(request, env);
+    if (origin && corsPath(url.pathname)) {
+      if (request.method === "OPTIONS") return preflight(origin);
+      return withCors(await handle(request, env), origin);
+    }
+    return handle(request, env);
+  },
+
+  /** The daily backup (cron trigger in wrangler.toml): the account data to the private R2 bucket. */
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runBackup(env).catch((e) => console.log(JSON.stringify({ backup: "failed", error: String(e.message || e).slice(0, 120) }))));
+  },
+};
+
+async function handle(request, env) {
+  {
+    const url = new URL(request.url);
     const path = url.pathname, method = request.method;
+    if ((method === "GET" || method === "HEAD") && path === "/account") return Response.redirect((env.ACCOUNT_PAGE || ACCOUNT_SITE) + url.search, 301);   // the old page moved
     if (method === "GET" && PAGES[path]) return PAGES[path]();
     if (method === "GET" && path.startsWith("/avatars/") && env.ASSETS) return env.ASSETS.fetch(request);
     if (path.startsWith("/_int/") || (!path.startsWith("/v1/") && !path.startsWith("/oauth/") && path !== "/verify")) return json(404, { error: "not found" });
@@ -49,13 +89,8 @@ export default {
     headers.delete("x-pw-ok");
     headers.set("x-int", env.INTERNAL_KEY);
     return passwords(request, env, stub, headers, path, method);
-  },
-
-  /** The daily backup (cron trigger in wrangler.toml): the account data to the private R2 bucket. */
-  async scheduled(event, env, ctx) {
-    ctx.waitUntil(runBackup(env).catch((e) => console.log(JSON.stringify({ backup: "failed", error: String(e.message || e).slice(0, 120) }))));
-  },
-};
+  }
+}
 
 async function cred(stub, env, query) {
   const r = await stub.fetch(new Request("https://hub/_int/cred", { method: "POST", headers: { "x-int": env.INTERNAL_KEY, "content-type": "application/json" }, body: JSON.stringify(query) }));
