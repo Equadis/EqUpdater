@@ -59,7 +59,7 @@ Item {
         kind: "dialog"
         width: Math.min(900, parent.width - 30)
         // the overview is a short list and is as tall as it needs to be; the tools keep one size between them
-        height: root.view === "overview" ? Math.min(head.height + rows.implicitHeight + 62, parent.height - 30)
+        height: root.view === "overview" ? Math.min(rows.y + rows.implicitHeight + head.y + 26, parent.height - 30)
                                          : Math.min(620, parent.height - 30)
         anchors.centerIn: parent
         TapHandler { }                                    // swallow clicks
@@ -96,7 +96,7 @@ Item {
                     SkinButton {
                         objectName: "trouble_" + modelData.id
                         kind: "button.small"
-                        width: 200                                       // one width for every button
+                        width: 236                                       // one width for every button (fits the longest label in every skin's font)
                         height: 32
                         anchors.verticalCenter: parent.verticalCenter
                         glyph: modelData.icon
@@ -107,7 +107,7 @@ Item {
                     SkinText {
                         id: what
                         objectName: "troubleDesc_" + modelData.id
-                        anchors { left: parent.left; leftMargin: 216; right: parent.right; verticalCenter: parent.verticalCenter }
+                        anchors { left: parent.left; leftMargin: 252; right: parent.right; verticalCenter: parent.verticalCenter }
                         kind: "text.body"
                         elide: Text.ElideRight
                         text: app.t(modelData.what)
