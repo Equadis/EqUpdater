@@ -670,8 +670,10 @@ class TestPlayPipeline(Base):
         p, game = self.setup_game()
         got = []
         p["app"].minimizeRequested.connect(lambda: got.append(1))
-        p["general"].closeOnLaunch = True
-        spawned, asked = self.play(p)
+        p["general"].afterLaunch = "minimize"
+        from unittest import mock
+        with mock.patch("equpdater.core.closeafter.wait_for_game", lambda *a, **k: ("started", "")):   # the game is "seen running"
+            spawned, asked = self.play(p)
         pump(until=lambda: got, limit=4000)
         self.assertTrue(spawned and got)
 
@@ -809,6 +811,84 @@ class TestCustomOverlay(Base):
         self.assertFalse(any(m.get("custom") for m in M.MODS_REGISTRY))
         br.close()
         self.assertEqual(self.qml_errors(), [])
+
+
+class TestCustomDialogSize(Base):
+    """The Git dialogs are as tall as their content, grow with it, and stay inside the window, in every skin."""
+
+    def test_height_follows_the_content_and_stays_inside_the_window_in_every_skin(self):
+        p = self.start()
+        svc, br = p["custom_service"], p["custom"]
+        svc._release = lambda src: {"tag_name": "v9", "assets": [
+            {"name": "Cool%d.dll" % i, "browser_download_url": "https://github.com/o/r/x%d" % i} for i in range(3)]}
+        for sid in p["manager"].skins:
+            p["settings_bridge"].setSkin(sid)
+            heights = {}
+            for kind in ("addon", "mod"):
+                br.open(kind)
+                pump(150)
+                panel = self.win.findChild(QObject, "customPanel")
+                heights[kind] = panel.property("height")
+                self.assertLess(heights[kind], 420, (sid, kind))              # no longer the old fixed 420 / 260 boxes
+                self.assertLessEqual(heights[kind], self.win.property("height") - 40, (sid, kind))
+                br.close()
+                pump(30)
+            self.assertLess(heights["addon"], heights["mod"], sid)           # the mod dialog carries its warning line
+            br.open("mod")
+            before = self.win.findChild(QObject, "customPanel").property("height")
+            br.linkChanged("https://github.com/o/r")
+            br.submit("https://github.com/o/r")
+            pump(until=lambda: br.found, limit=4000)
+            pump(80)
+            after = self.win.findChild(QObject, "customPanel").property("height")
+            self.assertGreater(after, before, sid)                           # the file choices make it grow
+            self.assertLessEqual(after, self.win.property("height") - 40, sid)
+            br.close()
+            pump(30)
+        self.assertEqual(self.qml_errors(), [])
+
+
+class TestVersionBesideTitle(Base):
+    """The version label is part of the heading: beside the title, smaller, on its baseline, clear of the tabs, not in the footer."""
+
+    def test_in_every_skin_even_for_a_long_version_at_the_smallest_window(self):
+        from PySide6.QtCore import QObject
+        p = self.start()
+        self.win.setProperty("width", 860)
+        self.win.setProperty("height", 600)
+        self.assertEqual(self.win.findChild(QObject, "versionLabel").property("text"), "v" + p["app"].version)
+        for sid in p["manager"].skins:
+            p["settings_bridge"].setSkin(sid)
+            pump(150)
+            label = self.win.findChild(QObject, "versionLabel")
+            if sid == "battle-net":                                              # tabs sit beside the logo: at 860 px the version yields to them
+                self.assertFalse(label.property("visible"))
+                self.win.setProperty("width", 1000)
+                pump(80)
+                self.assertTrue(label.property("visible"))
+            title = self.win.findChild(QObject, "wordmarkEq")
+            nav = self.win.findChild(QObject, "navRow")
+            heading = self.win.findChild(QObject, "wordmark")
+            label.setProperty("text", "v3.0.0-beta.10")                       # the longest string we will ship
+            pump(60)
+            self.assertLess(label.property("font").pixelSize(), title.property("font").pixelSize(), sid)
+            base = lambda o: o.property("y") + o.property("baselineOffset")        # noqa: E731
+            self.assertAlmostEqual(base(label), base(title) + heading.property("y"), delta=1.5, msg=sid)     # one baseline
+            self.assertGreater(label.property("x"), heading.property("x") + heading.property("width"), sid)    # right of the title
+            logo_right = self.win.findChild(QObject, "headerArea").childItems()[0].property("x") +                 self.win.findChild(QObject, "headerArea").childItems()[0].property("width")
+            self.assertLess(logo_right, nav.property("x"), sid)                  # the tabs are not pushed over or overlapped
+            self.assertLessEqual(nav.property("x") + nav.property("width"), self.win.property("width"), sid)
+            self.win.setProperty("width", 860)
+            pump(60)
+        self.assertEqual(self.qml_errors(), [])
+
+    def test_the_footer_no_longer_carries_it(self):
+        from PySide6.QtCore import QObject
+        p = self.start()
+        pump(100)
+        v = "v" + p["app"].version
+        holders = [o for o in self.win.findChildren(QObject) if o.property("text") == v]
+        self.assertEqual([o.objectName() for o in holders], ["versionLabel"])
 
 
 class TestUpdateAllButton(Base):
@@ -1088,22 +1168,20 @@ class TestServerChip(Base):
             b = ServerBridge(Feed(v), None, None, offline=True)
             self.assertEqual(b.dot, expect, v)
 
-    def test_the_switch_hides_the_chip_and_stops_all_requests(self):
+    def test_the_chip_is_always_on_and_an_old_off_setting_is_dropped(self):
+        from equpdater.core.settings import SettingsStore, migrate_social
         self.fixture()
         p = self.start()
+        self.assertTrue(p["server"].enabled)
         p["server"].start()
         pump(until=lambda: p["server_feed"].requests > 0, limit=6000)
-        p["server"].enabled = False
-        pump(80)
-        self.assertFalse(self.chip().property("visible"))
-        n = p["server_feed"].requests
-        p["server"].refresh()
-        p["server"]._tick()
-        pump(200)
-        self.assertEqual(p["server_feed"].requests, n)
-        self.assertFalse(p["settings"].get("show_server_status"))
+        self.assertTrue(self.chip().property("visible"))
+        p["settings"].data["show_server_status"] = False         # what a beta-1 user who had switched it off still has
+        migrate_social(p["settings"])
+        self.assertNotIn("show_server_status", p["settings"].data)
+        self.assertTrue(p["server"].enabled)
 
-    def test_offline_mode_and_a_disabled_setting_make_no_requests(self):
+    def test_offline_mode_makes_no_requests(self):
         p = self.start(offline=True)                              # EQU3_OFFLINE, no fixture
         p["server"].start()
         pump(200)
@@ -1122,12 +1200,12 @@ class TestServerChip(Base):
         self.assertFalse(p["server_feed"].minimized)
         self.assertTrue(p["server"]._timer.isActive())
 
-    def test_the_settings_switch_is_there(self):
+    def test_the_settings_page_has_no_switch_for_it(self):
         self.fixture()
-        p = self.start()
+        self.start()
         QMetaObject.invokeMethod(self.win, "openSettings")
         pump(120)
-        self.assertIsNotNone(self.win.findChild(QObject, "serverStatusToggle"))
+        self.assertIsNone(self.win.findChild(QObject, "serverStatusToggle"))
 
 
 class TestLazyOverlays(Base):

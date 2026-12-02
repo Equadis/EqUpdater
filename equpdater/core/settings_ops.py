@@ -123,16 +123,11 @@ class SettingsOps:
 
         self._log_line("\nGame folder changed – state reset.\n", "acct")
 
-    def _install_missing_essential_mods(self):
-        """Install every essential mod not already present. Used when the user
-        turns 'Install essential mods' on after the fact."""
-        if self._running:
-            return
-        out = self._game_path.get().strip()
-        if not out or not os.path.exists(os.path.join(out, "WoW.exe")):
-            return  # no client yet — the fresh-folder auto-install handles it
+    def _essential_mods_to_install(self, out: str) -> tuple:
+        """(ids still to install, names the player removed on purpose). Already installed, somebody else's copy,
+        a custom fork that is on, and a mod the player uninstalled are none of them installed again."""
         mods_cfg = load_config().get("mods", {})
-        pending = False
+        todo, removed = [], []
         for mod in MODS_REGISTRY:
             if not mod.get("essential", False):
                 continue
@@ -145,34 +140,60 @@ class SettingsOps:
             if any(mods_cfg.get(t, {}).get("enabled")
                    for t in mod_twins(mod["id"])):
                 continue  # another build of it is on (a custom fork)
-            self._mod_pending_state.setdefault(mod["id"], {})["enabled"] = True
-            pending = True
-        if not pending:
-            return
+            if state and state.get("managed") is False and not state.get("enabled"):
+                removed.append(mod["name"])        # the record an uninstall leaves: the player took it out
+                continue
+            todo.append(mod["id"])
+        return todo, removed
+
+    def _recommended_addons_to_install(self, out: str) -> tuple:
+        """(addon records to install, folders the player removed on purpose)."""
+        ap = addons_path(out)
+        gone = set(load_config().get("addons_removed") or [])
+        recs, removed = [], []
+        for name, url in RECOMMENDED_ADDONS.items():
+            if os.path.isdir(os.path.join(ap, name)):
+                continue
+            if name in gone:
+                removed.append(name)
+                continue
+            recs.append({"folder": name, "status": "available", "git": url,
+                         "branch": None, "ref": None, "toc": {},
+                         "description": None, "error": None})
+        return recs, removed
+
+    def _install_missing_essential_mods(self) -> bool:
+        """"Install essential mods" (Settings, a button): install the ones not there yet. True when an install started."""
+        if self._running:
+            return False
+        out = self._game_path.get().strip()
+        if not out or not os.path.exists(os.path.join(out, "WoW.exe")):
+            return False
+        todo, _removed = self._essential_mods_to_install(out)
+        if not todo:
+            return False
+        for mid in todo:
+            self._mod_pending_state.setdefault(mid, {})["enabled"] = True
         self._log_line("\nInstalling essential mods...\n", "acct")
         self._set_btn_busy(tr("Installing…"))
         self._status_var.set(tr("Downloading mods…"))
         threading.Thread(target=self._apply_mods_worker,
                          args=(out,), daemon=True).start()
+        return True
 
-    def _install_missing_recommended_addons(self):
-        """Install every recommended addon not already present. Used when the
-        user turns 'Install recommended addons' on afterwards."""
+    def _install_missing_recommended_addons(self) -> bool:
+        """"Install recommended addons" (Settings, a button). True when an install started."""
         if self._addons_busy:
-            return
+            return False
         out = self._game_path.get().strip()
         if not out or not os.path.exists(os.path.join(out, "WoW.exe")):
-            return
-        ap = addons_path(out)
-        recs = [{"folder": name, "status": "available", "git": url,
-                 "branch": None, "ref": None, "toc": {},
-                 "description": None, "error": None}
-                for name, url in RECOMMENDED_ADDONS.items()
-                if not os.path.isdir(os.path.join(ap, name))]
+            return False
+        recs, _removed = self._recommended_addons_to_install(out)
         if not recs:
-            return
+            return False
         self._log_line("\nInstalling recommended addons...\n", "acct")
         self._addon_apply(recs)
+        return True
 
     def _new_version_installed(self):
         """One-time, version-gated migrations run at launch.

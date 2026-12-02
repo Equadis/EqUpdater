@@ -12,7 +12,7 @@ Item {
     visible: false
     property string folderError: ""
     function open() { visible = true; settings.rescanSkins() }
-    function close() { if (visible) { visible = false; general.closed() } }
+    function close() { if (visible) { visible = false } }
     focus: visible
     onVisibleChanged: if (visible) forceActiveFocus()          // so Escape reaches this window
     Keys.onEscapePressed: close()
@@ -66,31 +66,30 @@ Item {
 
                 // ── GAME FOLDER ────────────────────────────────────────
                 SkinText { kind: "text.heading"; text: app.t("GAME FOLDER") }
-                Row {
+                Row {                                                  // [path] [Browse] [Find game] [folder]
                     spacing: 8
                     width: parent.width
                     SkinSearchField {
                         id: dirField
                         objectName: "gameDirField"
-                        width: parent.width - 310
+                        width: parent.width - browseButton.width - findButton.width - openButton.width - 3 * parent.spacing
                         text: general.gameDir
                         placeholder: "C:\\Games\\OctoWoW"
+                        onAccepted: root.folderError = general.changeGameDir(text)       // Enter applies; typing alone never does
+                        SkinToolTipArea { tip: app.t("Type or paste the path to your game folder, then press Enter to use it.") }
                     }
-                    SkinButton { kind: "button.small"; text: app.t("Change")
-                                 onClicked: root.folderError = general.changeGameDir(dirField.text) }
-                    SkinButton { kind: "button.small"; text: app.t("Browse"); onClicked: folderDialog.open() }
-                    SkinButton { kind: "button.small"; text: app.t("Find")
+                    SkinButton { id: browseButton; objectName: "browseButton"; kind: "button.small"; text: app.t("Browse"); onClicked: folderDialog.open() }
+                    SkinButton { id: findButton; objectName: "findGameButton"; kind: "button.small"; text: app.t("Find game")
                                  onClicked: { root.close(); setup.open() }
                                  SkinToolTipArea { tip: app.t("Looks for a game already on this computer, or extracts an archive you downloaded.") } }
-                    SkinIconButton { kind: "icon.folder"; tip: app.t("Open folder"); onClicked: general.openGameDir() }
+                    SkinIconButton { id: openButton; objectName: "openFolderButton"; kind: "icon.folder"; tip: app.t("Open folder"); onClicked: general.openGameDir() }
                 }
                 SkinText { visible: root.folderError !== ""; kind: "text.error"; text: app.t(root.folderError) }
                 FolderDialog {
                     id: folderDialog
                     onAccepted: {
-                        var p = selectedFolder.toString().replace(/^file:\/\/\//, "")
-                        dirField.text = p
-                        root.folderError = general.changeGameDir(p)
+                        root.folderError = general.changeGameDir(selectedFolder.toString())      // a file:// URL: cleaned in Python
+                        dirField.text = general.gameDir
                     }
                 }
                 Rectangle { width: parent.width; height: 1
@@ -164,25 +163,53 @@ Item {
                 SkinCheckBox { text: app.t("Clear WDB on game launch")
                                checked: general.clearWdb; onToggled: general.clearWdb = !general.clearWdb
                                SkinToolTipArea { tip: app.t("Deletes the game's WDB cache before each launch: the item and creature data it keeps is fetched again from the server.") } }
-                SkinCheckBox { text: app.t("Minimize {app} on game launch").replace("{app}", "EqUpdater")
-                               checked: general.closeOnLaunch; onToggled: general.closeOnLaunch = !general.closeOnLaunch }
-                SkinCheckBox { text: app.t("Close launcher after starting game")
-                               checked: general.closeAfterPlay; onToggled: general.closeAfterPlay = !general.closeAfterPlay
-                               SkinToolTipArea { tip: app.t("Closes the launcher window once the game is running. Friends and in-game presence stay active in the background until the game closes.") } }
-                SkinCheckBox { text: app.t("Install essential mods")
-                               checked: general.autoMods; onToggled: general.autoMods = !general.autoMods }
-                SkinCheckBox { text: app.t("Install recommended addons")
-                               checked: general.autoAddons; onToggled: general.autoAddons = !general.autoAddons }
-                SkinCheckBox { text: app.t("Show server status in the footer")
-                               objectName: "serverStatusToggle"
-                               checked: server.enabled; onToggled: server.enabled = !server.enabled
-                               SkinToolTipArea { tip: app.t("Shows how many players are online and whether the login server answers, from OctoBot's public status files. Turn it off and EqUpdater makes no such requests.") } }
+                Row {                                                  // one choice: what happens once the game is running
+                    spacing: 10
+                    SkinText { kind: "text.body"; text: app.t("After starting game"); anchors.verticalCenter: parent.verticalCenter
+                               SkinToolTipArea { tip: app.t("What the launcher does once the game is really running. Friends and presence keep working in the background if it closes.") } }
+                    SkinSelect {
+                        objectName: "afterLaunchSelect"
+                        controlWidth: 200
+                        options: [{ id: "keep", label: app.t("Keep launcher open") },
+                                  { id: "minimize", label: app.t("Minimise launcher") },
+                                  { id: "close", label: app.t("Close launcher") }]
+                        current: general.afterLaunch
+                        onChosen: function (id) { general.afterLaunch = id }
+                    }
+                }
                 SkinCheckBox { text: app.t("Animated background")
+                               objectName: "animatedBackgroundBox"
                                checked: settings.animatedBackground
                                onToggled: settings.animatedBackground = !settings.animatedBackground }
-                SkinCheckBox { text: app.t("Pause animated background on loss of focus")
-                               checked: settings.pauseWhenUnfocused
-                               onToggled: settings.pauseWhenUnfocused = !settings.pauseWhenUnfocused }
+                SkinCheckBox {                                          // depends on the box above; its own choice is kept while that is off
+                    objectName: "pauseAnimationBox"
+                    x: 26
+                    enabled: settings.animatedBackground
+                    opacity: enabled ? 1 : 0.5
+                    text: app.t("Pause animation on loss of focus")
+                    checked: settings.pauseWhenUnfocused
+                    onToggled: settings.pauseWhenUnfocused = !settings.pauseWhenUnfocused
+                }
+                Rectangle { width: parent.width; height: 1
+                            color: Style.pick(Style.theme.components["divider"].colors, "normal", "#444") }
+
+                // ── QUICK INSTALL ──────────────────────────────────────
+                SkinText { kind: "text.heading"; text: app.t("QUICK INSTALL") }
+                Row {
+                    spacing: 8
+                    SkinButton { objectName: "installEssentialModsButton"; kind: "button.small"; text: app.t("Install essential mods")
+                                 enabled: !general.quickBusy
+                                 onClicked: root.folderError = general.quickInstall("mods")
+                                 SkinToolTipArea { tip: app.t("Installs the essential mods that are missing, once. Mods you removed yourself are left out.") } }
+                    SkinButton { objectName: "installRecommendedAddonsButton"; kind: "button.small"; text: app.t("Install recommended addons")
+                                 enabled: !general.quickBusy
+                                 onClicked: root.folderError = general.quickInstall("addons")
+                                 SkinToolTipArea { tip: app.t("Installs the recommended addons that are missing, once. Addons you removed yourself are left out.") } }
+                }
+                SkinText { objectName: "quickInstallStatus"
+                           visible: text !== ""; width: parent.width; kind: "text.dim"; wrapMode: Text.Wrap
+                           text: general.quickModsText !== "" ? general.quickModsText + (general.quickAddonsText !== "" ? "  " + general.quickAddonsText : "")
+                                                             : general.quickAddonsText }
                 Rectangle { width: parent.width; height: 1
                             color: Style.pick(Style.theme.components["divider"].colors, "normal", "#444") }
 

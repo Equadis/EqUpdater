@@ -46,8 +46,9 @@ class AntivirusOps:
     def _exclude_folder(self, client_dir: str):
         self._log_line(f"Asking Windows to exclude {client_dir} from Defender...\n", "dim")
         res = self._defender_apply([client_dir])
-        detail = "Defender exclusion for %s: ok=%s cancelled=%s present=%s error=%s" % (
-            client_dir, res.get("ok"), res.get("cancelled"), res.get("present"), res.get("error") or "-")
+        detail = "Defender exclusion for %s: ok=%s cancelled=%s unconfirmed=%s present=%s error=%s (%s)" % (
+            client_dir, res.get("ok"), res.get("cancelled"), res.get("unconfirmed"), res.get("present"),
+            res.get("error") or "-", res.get("detail") or "-")
         if res.get("ok"):
             self._av_excluded = True
             update_config(lambda c: c.__setitem__("defender_offered_for", client_dir))
@@ -55,16 +56,25 @@ class AntivirusOps:
             self._log_line(detail + "\n", "dim")
         elif res.get("cancelled"):
             self._log_line("The Windows prompt was declined: nothing was excluded.\n", "err")
-        else:
-            why = res.get("error") or tr("Windows did not confirm the exclusion.")
-            self._log_line(f"The folder was NOT excluded: {why}\n", "err")
+        elif res.get("unconfirmed"):
+            # The prompt was accepted but nothing proves the result either way: say exactly that, and where to look.
+            self._log_line(f"Could not confirm the Defender exclusion for {client_dir}.\n", "err")
             self._log_line(detail + "\n", "dim")
-            try:
-                self.dialogs.error(tr("Defender exclusion not applied"),
-                                   tr("Windows did not confirm the exclusion for {folder}: {why}\n\nAnother antivirus, Tamper Protection or a policy may control Defender here.",
-                                      folder=client_dir, why=why))
-            except Exception:                                                 # noqa: BLE001
-                pass
+            self._av_error_dialog(tr("Defender exclusion not confirmed"),
+                                  tr("Windows did not confirm the exclusion for {folder}. It may or may not have been added.\n\nCheck Windows Security → Virus & threat protection → Manage settings → Exclusions.",
+                                     folder=client_dir))
+        else:
+            self._log_line(f"The folder was NOT excluded: {res.get('error') or 'unknown reason'}\n", "err")
+            self._log_line(detail + "\n", "dim")
+            self._av_error_dialog(tr("Defender exclusion not applied"),
+                                  tr("Windows refused the exclusion for {folder}.\n\nAnother antivirus, Tamper Protection or a policy may control Defender here.",
+                                     folder=client_dir))
+
+    def _av_error_dialog(self, title: str, body: str) -> None:
+        try:
+            self.dialogs.error(title, body)
+        except Exception:                                                     # noqa: BLE001
+            pass
 
     def _prompt_av_exclusion(self, title: str | None = None):
         """Ask once for this folder; the answer, yes or no, is recorded."""

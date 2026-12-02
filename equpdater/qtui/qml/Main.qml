@@ -63,15 +63,32 @@ Window {
             spacing: 14
             SkinIcon { kind: "icon.logo"; size: win.layout.logoSize
                        anchors.verticalCenter: parent.verticalCenter }
-            Row {                                    // "Eq" in the title colour, "Updater" in the brand yellow
-                id: wordmark
-                objectName: "wordmark"
+            Item {                                   // the title and, on its baseline, the version: they read as one heading
+                id: heading
                 anchors.verticalCenter: parent.verticalCenter
-                SkinText { objectName: "wordmarkEq"; kind: "text.title"; text: "Eq" }
-                SkinText { objectName: "wordmarkUpdater"; kind: "text.title"; text: "Updater"
-                           // the same yellow in every skin; a shade darker where the window is light, so it stays readable
-                           color: Qt.color(Style.pick(Style.theme.components["window"].colors, "normal", "#000")).hslLightness > 0.6
-                                  ? "#9a6f14" : "#c99a3d" }
+                width: wordmark.width + (versionLabel.visible ? 6 + versionLabel.width : 0)
+                height: wordmark.height
+                Row {                                // "Eq" in the title colour, "Updater" in the brand yellow
+                    id: wordmark
+                    objectName: "wordmark"
+                    SkinText { id: wordmarkEq; objectName: "wordmarkEq"; kind: "text.title"; text: "Eq" }
+                    SkinText { objectName: "wordmarkUpdater"; kind: "text.title"; text: "Updater"
+                               // the same yellow in every skin; a shade darker where the window is light, so it stays readable
+                               color: Qt.color(Style.pick(Style.theme.components["window"].colors, "normal", "#000")).hslLightness > 0.6
+                                      ? "#9a6f14" : "#c99a3d" }
+                }
+                SkinText {
+                    id: versionLabel
+                    objectName: "versionLabel"
+                    // Beside the tabs (Battle.net's layout) there is room for it only from 960 px; below that it yields to them
+                    visible: !(nav.alignLeft && win.width < 960)
+                    kind: "text.dim"
+                    text: "v" + app.version
+                    font.pixelSize: Math.max(10, Math.round(wordmarkEq.font.pixelSize * 0.5))
+                    opacity: 0.8
+                    x: wordmark.width + 6
+                    y: wordmark.y + wordmarkEq.y + wordmarkEq.baselineOffset - baselineOffset     // on the title's baseline
+                }
             }
         }
         Row {
@@ -257,8 +274,6 @@ Window {
                 }
             }
             ServerChip { id: footerChip; anchors.verticalCenter: parent.verticalCenter }
-            SkinText { kind: "text.dim"; text: "v" + app.version
-                       anchors.verticalCenter: parent.verticalCenter }
             Repeater {
                 model: [{ k: "icon.discord", url: app.discordUrl, tip: "Discord" },
                         { k: "icon.support", url: app.supportUrl, tip: "Support" }]

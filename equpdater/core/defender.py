@@ -10,6 +10,13 @@ still fail (another antivirus owns protection, Tamper Protection, a policy), and
 * ``state`` answers "is this folder excluded right now?" without administrator rights, from Defender's own configuration
   log (event 5007 records each exclusion added or removed), so it can be asked at any time, after a restart of EqUpdater or
   of Windows. (Defender's list itself is readable only by an administrator.)
+* Three outcomes, never mixed up: **confirmed** (Defender's list has the folder, read back by the elevated script, or,
+  when its answer file cannot be read, by Defender's own event log), **failed** (the script ran and said why not) and
+  **unconfirmed** (the prompt was accepted but no answer could be retrieved and the log does not show the folder: we do
+  not know, and we say exactly that). A zero exit code alone proves nothing and is never reported as success.
+* The answer file lives in a plain per-user folder (inherited permissions). ``tempfile.mkdtemp`` (Python 3.12) gives a folder
+  whose access list names only SYSTEM, Administrators and OWNER RIGHTS, and a filtered or different administrator token
+  could not always write into it: the elevated command then finished with exit code 0 and left no answer.
 * Only the game folder is excluded, and every file EqUpdater writes while installing (downloads, unpacked archives, backups)
   lives inside it, so one narrow exclusion covers every write. Nothing broader, nothing silent, nothing disabled.
 """
@@ -81,6 +88,7 @@ def state(path: str, events=_events) -> str:
 SCRIPT = r"""
 $ErrorActionPreference = 'Stop'
 $out = @{ ok = $false; present = @(); error = '' }
+try { Set-Content -LiteralPath ($args[1] + '.started') -Value 'started' -Encoding ASCII } catch { }
 try {
   $paths = Get-Content -LiteralPath $args[0] -Encoding UTF8
   foreach ($p in $paths) { Add-MpPreference -ExclusionPath $p }
@@ -114,36 +122,88 @@ def _run_elevated(file: str, params: str, wait_s: float = 120.0):
     if not shell32.ShellExecuteExW(ctypes.byref(info)) or not info.hProcess:
         return None
     k = ctypes.WinDLL("kernel32", use_last_error=True)
-    k.WaitForSingleObject(info.hProcess, int(wait_s * 1000))
+    waited = k.WaitForSingleObject(info.hProcess, int(wait_s * 1000))
     code = wintypes.DWORD()
     k.GetExitCodeProcess(info.hProcess, ctypes.byref(code))
     k.CloseHandle(info.hProcess)
-    return int(code.value)
+    return "timeout" if waited == 0x102 else int(code.value)             # WAIT_TIMEOUT: still running, not an exit code
 
 
-def apply(paths: list, run=_run_elevated, wait_s: float = 120.0) -> dict:
-    """Exclude these folders. {"ok": bool, "cancelled": bool, "present": [...], "error": str}. ``ok`` only when Defender's
-    own list contained every folder after the command, as read back by the elevated script itself."""
-    result = {"ok": False, "cancelled": False, "present": [], "error": ""}
+def _work_dir() -> str:
+    """A fresh per-user folder with ordinary inherited permissions (see the module note on mkdtemp)."""
+    base = os.path.join(os.environ.get("LOCALAPPDATA") or tempfile.gettempdir(), "EqUpdater", "av")
+    os.makedirs(base, exist_ok=True)
+    for old in os.listdir(base):                                          # leftovers of a crash: nothing in them matters
+        d = os.path.join(base, old)
+        try:
+            if os.path.isdir(d) and time.time() - os.path.getmtime(d) > 86400:
+                for n in os.listdir(d):
+                    os.remove(os.path.join(d, n))
+                os.rmdir(d)
+        except OSError:
+            pass
+    work = os.path.join(base, "run-%d-%s" % (os.getpid(), os.urandom(4).hex()))
+    os.makedirs(work)
+    return work
+
+
+def _read_answer(path: str):
+    """The elevated script's answer, or None when it is missing or unreadable (the caller then asks Defender's own log)."""
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            got = json.load(f)
+        return got if isinstance(got, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def apply(paths: list, run=_run_elevated, wait_s: float = 120.0, verify=state, settle_s: float = 6.0) -> dict:
+    """Exclude these folders. {"ok", "cancelled", "unconfirmed", "present", "error", "detail"}. ``ok`` only when Defender itself
+    says so: the elevated script's read-back, or (when its answer cannot be read) Defender's event log. ``error`` is one short
+    sentence for the player, ``detail`` the facts for the log."""
+    result = {"ok": False, "cancelled": False, "unconfirmed": False, "present": [], "error": "", "detail": ""}
     if not platforms.WINDOWS:
         result["error"] = "not Windows"
         return result
-    work = tempfile.mkdtemp(prefix="equ-av-")
+    work = _work_dir()
     plist, script, out = (os.path.join(work, n) for n in ("paths.txt", "apply.ps1", "result.json"))
     with open(plist, "w", encoding="utf-8") as f:
         f.write("\n".join(os.path.normpath(p) for p in paths))
     with open(script, "w", encoding="utf-8") as f:
         f.write(SCRIPT)
-    code = run("powershell.exe", '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%s" "%s" "%s"' % (script, plist, out), wait_s)
-    if code is None:
-        result["cancelled"] = True
-        return result
     try:
-        with open(out, encoding="utf-8-sig") as f:
-            got = json.load(f)
-        result.update(ok=bool(got.get("ok")), present=[str(p) for p in (got.get("present") or [])], error=str(got.get("error") or ""))
-    except (OSError, ValueError):
-        result["error"] = "the elevated command did not report back (exit code %s)" % code
+        code = run("powershell.exe", '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%s" "%s" "%s"' % (script, plist, out), wait_s)
+        if code is None:
+            result["cancelled"] = True
+            return result
+        got = _read_answer(out)
+        started = os.path.exists(out + ".started")
+        facts = "exit code %s, script started=%s, answer file=%s" % (code, started, "read" if got is not None else "missing or unreadable")
+        if got is not None:
+            result.update(ok=bool(got.get("ok")), present=[str(p) for p in (got.get("present") or [])], error=str(got.get("error") or ""),
+                          detail=facts)
+            if not result["ok"] and not result["error"]:
+                result["error"] = "Defender did not list the folder afterwards."
+            return result
+        # No answer. The exit code says nothing about the exclusion; ask Defender's own log instead (it can lag a moment).
+        deadline = time.time() + settle_s
+        seen = UNKNOWN
+        while True:
+            try:
+                seen = verify(paths[0]) if len(paths) == 1 else UNKNOWN
+            except Exception:                                             # noqa: BLE001
+                seen = UNKNOWN
+            if seen == PRESENT or time.time() >= deadline:
+                break
+            time.sleep(1.0)
+        result["detail"] = facts + "; Defender event log says: %s" % seen
+        if seen == PRESENT:
+            result.update(ok=True, present=[os.path.normpath(p) for p in paths])
+        else:
+            result["unconfirmed"] = True
+            result["error"] = ("Windows ran the command but did not report back." if started
+                               else "Windows did not run the command.")
+        return result
     finally:
         try:
             for n in os.listdir(work):
@@ -151,4 +211,3 @@ def apply(paths: list, run=_run_elevated, wait_s: float = 120.0) -> dict:
             os.rmdir(work)
         except OSError:
             pass
-    return result

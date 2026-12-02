@@ -22,7 +22,6 @@ DEFAULTS = {
     "font_override": "",           # "", "arial", "friz", "opendyslexic", "objectsans"
     "game_launcher": None,           # Linux launch command / env, as in 2.x
     "news_seen": {},
-    "show_server_status": True,     # the footer chip (reads OctoBot's static status files)
     "display_compat": True,         # manage which monitor's resolutions the game lists (several monitors); False = hands off
     "game_monitor": "",             # "" = the main display; else the monitor's persistent key (core/display_compat.py)
     "game_monitor_adopted": False,  # an existing hand-set choice was looked at once
@@ -38,6 +37,9 @@ SOCIAL_DEFAULTS = {
     "account_username": "",
     "account_avatar_url": "",
 }
+#: Settings that no longer exist. ``show_server_status`` was the footer chip's off switch: the chip is always on now, so a
+#: stored "off" must not survive (dropping the key is what turns it back on).
+OBSOLETE_KEYS = ("show_server_status",)
 #: Social settings the first beta stored. They no longer exist and are removed on load, so an old
 #: file can never change the behaviour (for example "show_character": true).
 OBSOLETE_SOCIAL_KEYS = ("social_enabled", "sidebar_collapsed", "show_launcher_presence", "show_game_presence",
@@ -98,9 +100,9 @@ def open_social_store(directory: str | None = None):
 
 
 def migrate_social(s) -> None:
-    """Drop the preferences of the removed Social section; keep (or repair) the player's own status."""
+    """Drop the preferences of the removed Social section and every other removed setting; keep (or repair) the player's own status."""
     with s._lock:
-        gone = [k for k in OBSOLETE_SOCIAL_KEYS if k in s.data]
+        gone = [k for k in OBSOLETE_SOCIAL_KEYS + OBSOLETE_KEYS if k in s.data]
         for k in gone:
             del s.data[k]
         if s.data.get("own_status") not in ("online", "away", "dnd", "invisible"):

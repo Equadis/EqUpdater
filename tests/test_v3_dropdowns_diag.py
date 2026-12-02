@@ -239,7 +239,7 @@ class TestOverflow(D):
                         src = f.read()
                     self.assertNotIn("CloseOnPressOutside |", src, n)          # no private dropdown workarounds
         with open(os.path.join(base, "SettingsOverlay.qml"), encoding="utf-8") as f:
-            self.assertEqual(f.read().count("SkinSelect {"), 4)      # + Game monitor
+            self.assertEqual(f.read().count("SkinSelect {"), 5)      # + Game monitor, After starting game
 
 
 class TestBackground(D):
@@ -250,10 +250,10 @@ class TestBackground(D):
         p = self.start()
         self.open_settings()
         texts = [i.property("text") for i in walk(self.overlay) if isinstance(i.property("text"), str)]
-        self.assertIn("Pause animated background on loss of focus", texts)
+        self.assertIn("Pause animation on loss of focus", texts)
         self.assertNotIn("Pause animation when the window is not focused", texts)
         before = p["settings_bridge"].pauseWhenUnfocused
-        self.click(item_with_text(self.overlay, "Pause animated background on loss of focus"))
+        self.click(item_with_text(self.overlay, "Pause animation on loss of focus"))
         self.assertNotEqual(p["settings_bridge"].pauseWhenUnfocused, before)
         self.assertTrue(self.overlay.property("visible"))
 

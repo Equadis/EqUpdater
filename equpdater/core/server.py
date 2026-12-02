@@ -40,7 +40,7 @@ SNAPSHOT_URL: str | None = "https://octobot-population.eqvoice.workers.dev/api/s
 LIVE_URL = "https://equadis.github.io/OctoBot/live.json"
 STATUS_URL = "https://equadis.github.io/OctoBot/status/latest.json"
 ALLOWED_HOSTS = {"equadis.github.io", "octobot-population.eqvoice.workers.dev"}
-SNAPSHOT_RETRY_MISSING_S = 24 * 3600        # not deployed (404): look again tomorrow
+SNAPSHOT_RETRY_MISSING_S = 3600             # not deployed (404): look again within the hour, so a deploy reaches running launchers
 SNAPSHOT_RETRY_ERROR_S = 600                # unreachable or malformed: look again in ten minutes
 
 ACTIVE_S, UNFOCUSED_S, JITTER_S = 60.0, 300.0, 15.0

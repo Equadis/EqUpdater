@@ -20,9 +20,12 @@ Item {
         TapHandler { onTapped: customSrc.close() }
     }
     SkinPanel {
+        id: panel
+        objectName: "customPanel"
         kind: "dialog"
         width: Math.min(580, parent.width - 40)
-        height: Math.min(root.isMod ? 420 : 260, parent.height - 40)
+        // As tall as its content (a status line or the file choices make it grow), never taller than the window.
+        height: Math.min(padTop + padBottom + head.height + 10 + body.implicitHeight, parent.height - 40)
         anchors.centerIn: parent
         TapHandler { }
 
@@ -35,8 +38,16 @@ Item {
             SkinCloseButton { anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                               onClicked: customSrc.close() }
         }
-        Column {
+        Flickable {                                              // scrolls only when the content cannot fit the window
+            id: scroller
             anchors { left: parent.left; right: parent.right; top: head.bottom; topMargin: 10; bottom: parent.bottom }
+            contentWidth: width
+            contentHeight: body.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+        Column {
+            id: body
+            width: scroller.width
             spacing: 8
             SkinText { kind: "text.heading"; text: root.isMod ? app.t("RELEASE LINK") : app.t("REPOSITORY URL") }
             SkinSearchField {
@@ -82,6 +93,7 @@ Item {
                 text: root.isMod ? (customSrc.found ? app.t("Install") : app.t("Find mod files")) : app.t("Install")
                 onClicked: customSrc.submit(link.text)
             }
+        }
         }
     }
 }

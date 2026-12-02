@@ -227,7 +227,7 @@ class TestPolling(unittest.TestCase):
         self.assertFalse(f.fetch_once())                    # 304
         self.assertEqual(calls, [S.SNAPSHOT_URL] * 2)
 
-    def test_until_it_is_deployed_a_404_falls_back_to_the_static_files_and_asks_again_tomorrow(self):
+    def test_until_it_is_deployed_a_404_falls_back_to_the_static_files_and_asks_again_within_the_hour(self):
         fetch, calls = self.snapshot_net(404)
         clock = Clock()
         f, _ = feed(fetch, clock=clock, snapshot_url=None)
@@ -236,10 +236,11 @@ class TestPolling(unittest.TestCase):
         self.assertEqual(f.view()["total"], 1381)
         self.assertFalse(f.unavailable)                     # a missing snapshot is not an outage
         self.assertEqual(calls.count(S.SNAPSHOT_URL), 1)
-        clock.t += 3600
+        clock.t += S.SNAPSHOT_RETRY_MISSING_S // 2
         f.fetch_once()
         f.fetch_once()
-        self.assertEqual(calls.count(S.SNAPSHOT_URL), 1)    # not asked again within the day
+        self.assertEqual(calls.count(S.SNAPSHOT_URL), 1)    # not asked again before the retry time
+        self.assertLessEqual(S.SNAPSHOT_RETRY_MISSING_S, 3600)     # a deploy reaches running launchers within the hour
         clock.t += S.SNAPSHOT_RETRY_MISSING_S
         f.fetch_once()
         self.assertEqual(calls.count(S.SNAPSHOT_URL), 2)

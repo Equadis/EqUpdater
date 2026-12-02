@@ -48,7 +48,7 @@ Automated: 1,190+ tests (core logic, every page and overlay in all six skins, in
 - [ ] Animated background plays smoothly, pauses when minimised, switches off from Settings; skin switch is instant.
 - [ ] Window resize and maximise; minimum size; 125/150/200 % scaling; two monitors with different scaling.
 - [ ] Keyboard only: Tab through the header, a page, a dialog; Escape closes overlays; Narrator/NVDA reads the nav and buttons.
-- [ ] Server chip: dot, number, popover; "Show server status" off removes it.
+- [ ] Server chip: dot, number, popover; it is always shown (no switch).
 
 ## 6b. Account and friends
 - [ ] Sign In (no service yet): the explanation appears; nothing pretends to sign in; "Create account" opens octowow.st in the browser.

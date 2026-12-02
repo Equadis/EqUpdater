@@ -153,24 +153,9 @@ class AddonsOps:
         # "Install recommended addons" (Settings → General): when
         # off, skip the batch install but still verify so the ADDONS tab lists
         # them as available for manual install.
-        if not load_config().get("auto_install_addons", False):
-            self._addons_verify()
-            return
-
-        ap = addons_path(out)
-        recs = [{"folder": name, "status": "available", "git": url,
-                 "branch": None, "ref": None, "toc": {},
-                 "description": None, "error": None}
-                for name, url in RECOMMENDED_ADDONS.items()
-                if not os.path.isdir(os.path.join(ap, name))]
-        if not recs:
-            # Nothing to install (e.g. switched to a folder that already has
-            # the addons) — still run a verify so the ADDONS tab badge shows
-            # any available updates without the user opening the tab.
-            self._addons_verify()
-            return
-        self._log_line("\nInstalling recommended addons...\n", "acct")
-        self._addon_apply(recs)
+        # Never installed on their own: the recommended addons are installed only by the player's explicit request
+        # (Settings -> QUICK INSTALL, or the first-time setup). Here the tab just lists them as available.
+        self._addons_verify()
 
     def _addons_verify(self, force=False, remote_checks=True):
         """Scan Interface/AddOns, match against the catalog, and check every
@@ -485,7 +470,8 @@ class AddonsOps:
                             os.path.join(addons_path(client), rec["folder"])),
                         custom_source=bool(rec.get("custom")))
                     update_config(lambda c, f=rec["folder"], r=record:
-                                  c.setdefault("addons", {}).__setitem__(f, r))
+                                  (c.setdefault("addons", {}).__setitem__(f, r),
+                                   f in (c.get("addons_removed") or []) and c["addons_removed"].remove(f)))
                     self._addon_errors.pop(rec["folder"], None)
                     rec.update(status="upToDate", error=None)
                     log(f"  ✓ Addon {rec['folder']} installed.")
@@ -591,7 +577,12 @@ class AddonsOps:
             dirp = os.path.join(writable_addons_path(client), folder)
             if os.path.isdir(dirp):
                 shutil.rmtree(dirp)
-            update_config(lambda c: c.get("addons", {}).pop(folder, None))
+            def forget(c):
+                c.get("addons", {}).pop(folder, None)
+                gone = c.setdefault("addons_removed", [])        # "Install recommended addons" must not bring it back
+                if folder not in gone:
+                    gone.append(folder)
+            update_config(forget)
             self._log_line(f"Removed addon {folder}\n", "dim")
         except Exception as e:
             self._log_line(f"Failed to remove addon {folder}: {e}\n", "err")

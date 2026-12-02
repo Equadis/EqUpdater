@@ -120,7 +120,21 @@ class TestDefender(Env):
         self.assertFalse(self.host._av_excluded)
         self.assertNotIn("defender_offered_for", config.load_config())            # the answer is not recorded as done
         self.assertTrue(any("NOT excluded" in t and tag == "err" for tag, t in lines))
-        self.assertTrue(shown and "Tamper Protection is on" in shown[0])
+        self.assertTrue(shown and "Windows refused the exclusion" in shown[0])        # short for the player ...
+        self.assertNotIn("Tamper Protection is on", shown[0])
+        self.assertTrue(any("Tamper Protection is on" in t for _tag, t in lines))     # ... the reason is in the log
+
+    def test_an_unconfirmed_result_is_neither_success_nor_a_flat_refusal(self):
+        lines = []
+        self.host._log_line = lambda text, tag="": lines.append((tag, text))
+        shown = []
+        self.dialogs.error = lambda t, b, **k: shown.append(b)
+        self.result = {"ok": False, "cancelled": False, "unconfirmed": True, "present": [], "error": "x", "detail": "exit code 0"}
+        self.host._allow_through_antivirus()
+        self.assertFalse(self.host._av_excluded)
+        self.assertNotIn("defender_offered_for", config.load_config())
+        self.assertTrue(shown and "did not confirm" in shown[0] and "may or may not" in shown[0])
+        self.assertTrue(any("exit code 0" in t for _tag, t in lines))
 
     def test_success_is_reported_only_after_defender_confirms(self):
         lines = []

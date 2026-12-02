@@ -52,15 +52,18 @@ class TestDefenderLog(unittest.TestCase):
 class TestApplyAndVerify(unittest.TestCase):
     """The exclusion counts as applied only when the elevated script read it back from Defender."""
 
-    def run_with(self, payload, code=0):
+    def run_with(self, payload, code=0, verify=None, started=False):
         def run(file, params, wait_s):
             out = params.split('"')[-2]                                   # the third quoted argument is the result file
+            self.seen_dir = os.path.dirname(out)
+            if started:
+                open(out + ".started", "w").close()
             if payload is not None:
                 with open(out, "w", encoding="utf-8") as f:
                     f.write(json.dumps(payload) if not isinstance(payload, str) else payload)
             return code
         with mock.patch.object(defender.platforms, "WINDOWS", True):
-            return defender.apply([r"D:\Game"], run=run)
+            return defender.apply([r"D:\Game"], run=run, verify=verify or (lambda p: defender.UNKNOWN), settle_s=0)
 
     def test_success_needs_the_read_back(self):
         r = self.run_with({"ok": True, "present": [r"D:\Game"], "error": ""})
@@ -79,8 +82,34 @@ class TestApplyAndVerify(unittest.TestCase):
     def test_a_script_that_never_reported_back_is_not_success(self):
         r = self.run_with(None, code=0)
         self.assertFalse(r["ok"])
-        self.assertIn("did not report back", r["error"])
+        self.assertTrue(r["unconfirmed"])                                 # not "failed": we do not know
+        self.assertIn("did not run", r["error"])                          # no start marker: the command never began
+        r = self.run_with(None, code=0, started=True)
+        self.assertIn("did not report back", r["error"])                  # it began, then left no answer
+        self.assertIn("exit code 0", r["detail"])
         self.assertFalse(self.run_with("not json at all")["ok"])
+
+    def test_an_unreadable_answer_is_settled_by_defenders_own_log(self):
+        confirmed = self.run_with(None, code=0, started=True, verify=lambda p: defender.PRESENT)
+        self.assertEqual((confirmed["ok"], confirmed["unconfirmed"]), (True, False))
+        self.assertIn("event log says: present", confirmed["detail"])
+        for seen in (defender.NEVER, defender.REMOVED, defender.UNKNOWN):
+            r = self.run_with(None, code=0, started=True, verify=lambda p, s=seen: s)
+            self.assertEqual((r["ok"], r["unconfirmed"]), (False, True), seen)
+
+    def test_a_nonzero_exit_without_an_answer_is_still_only_unconfirmed_never_success(self):
+        r = self.run_with(None, code=5, started=True)
+        self.assertEqual((r["ok"], r["unconfirmed"]), (False, True))
+
+    def test_the_answer_folder_is_a_plain_per_user_folder_and_is_removed(self):
+        self.run_with({"ok": True, "present": [r"D:\Game"], "error": ""})
+        self.assertFalse(os.path.exists(self.seen_dir))
+        self.assertNotIn("equ-av-", self.seen_dir)                        # not tempfile.mkdtemp's restricted access list
+        self.assertIn(os.path.join("EqUpdater", "av"), self.seen_dir)
+
+    def test_a_script_answer_without_a_reason_still_gets_one(self):
+        r = self.run_with({"ok": False, "present": [], "error": ""})
+        self.assertTrue(r["error"])
 
     def test_the_script_adds_reads_back_and_excludes_only_what_it_was_given(self):
         self.assertIn("Add-MpPreference -ExclusionPath $p", defender.SCRIPT)

@@ -711,31 +711,82 @@ class TestGeneralService(unittest.TestCase):
         self.host = OpsHost(S(), events=lambda n, **kw: self.events.append(n), dialogs=self.dialogs)
         self.svc = GeneralService(self.host, S(), TaskManager(1))
 
-    def test_toggles_use_their_2x_keys(self):
+    def test_clear_wdb_uses_its_2x_key(self):
         from equpdater import config
-        for name, key in (("clearWdb", "clear_wdb_on_launch"), ("closeOnLaunch", "close_on_launch"), ("closeAfterPlay", "close_after_play"),
-                          ("autoMods", "auto_install_mods"), ("autoAddons", "auto_install_addons")):
-            self.assertFalse(self.svc.get(name))
-            self.svc.set(name, True)
-            self.assertTrue(config.load_config()[key], name)
-        self.assertTrue(config.load_config()["essential_mods_asked"])     # a choice is an answer
+        self.assertFalse(self.svc.get("clearWdb"))
+        self.svc.set("clearWdb", True)
+        self.assertTrue(config.load_config()["clear_wdb_on_launch"])
 
-    def test_turning_an_auto_install_on_installs_what_is_missing_only_on_close(self):
+    def test_after_launch_is_one_choice_migrated_from_the_two_old_switches(self):
+        from equpdater import config
+        self.assertEqual(self.svc.after_launch(), "keep")
+        config.update_config(lambda c: c.update(close_on_launch=True))
+        self.assertEqual(self.svc.after_launch(), "minimize")
+        config.update_config(lambda c: c.update(close_after_play=True))      # both on: close wins
+        self.assertEqual(self.svc.after_launch(), "close")
+        self.svc.set_after_launch("minimize")
+        cfg = config.load_config()
+        self.assertEqual((cfg["after_game_start"], cfg["close_on_launch"], cfg["close_after_play"]), ("minimize", True, False))
+        self.svc.set_after_launch("nonsense")
+        self.assertEqual(self.svc.after_launch(), "keep")
+
+    def test_nothing_installs_on_its_own_and_settings_closing_installs_nothing(self):
+        self.assertFalse(hasattr(self.svc, "close"))
+        for name in ("autoMods", "autoAddons", "closeOnLaunch", "closeAfterPlay"):
+            self.assertNotIn(name, self.svc.TOGGLES)
+
+    def _quick_ready(self):
         from unittest import mock
-        with mock.patch.object(self.host, "_install_missing_essential_mods") as em,                 mock.patch.object(self.host, "_install_missing_recommended_addons") as ad:
-            self.svc.set("autoMods", True)
-            self.svc.set("autoAddons", True)
-            em.assert_not_called()
-            self.svc.close()
-            em.assert_called_once()
-            ad.assert_called_once()
-            self.svc.close()                       # once
-            em.assert_called_once()
-        with mock.patch.object(self.host, "_install_missing_essential_mods") as em:
-            self.svc.set("autoMods", True)
-            self.svc.set("autoMods", False)        # turned back off: cancelled
-            self.svc.close()
-            em.assert_not_called()
+        self.svc.quick_poll_s = 0.01
+        with open(os.path.join(self.game, "WoW.exe"), "wb") as f:
+            f.write(b"x")
+
+    def test_quick_install_says_so_when_everything_is_there_and_skips_what_was_removed(self):
+        from unittest import mock
+        self._quick_ready()
+        with mock.patch.object(self.host, "_essential_mods_to_install", return_value=([], ["Alpha"])), \
+                mock.patch.object(self.host, "_install_missing_essential_mods") as start:
+            self.assertEqual(self.svc.quick_install("mods"), "")
+            start.assert_not_called()
+        text = self.svc.quick_state("mods")["text"]
+        self.assertIn("already installed", text)
+        self.assertIn("1 you removed are left out", text)
+        self.assertFalse(self.svc.quick_state("mods")["busy"])
+
+    def test_quick_install_runs_once_reports_a_summary_and_refuses_a_second_start(self):
+        import time
+        from unittest import mock
+        self._quick_ready()
+        todo = [["a", "b"]]
+        self.host._running = False
+        self.host._addons_busy = False
+
+        def start():
+            self.host._running = True
+
+            def end():
+                time.sleep(0.1)
+                todo[0] = ["b"]                              # one installed, one failed
+                self.host._running = False
+            import threading
+            threading.Thread(target=end, daemon=True).start()
+            return True
+        with mock.patch.object(self.host, "_essential_mods_to_install", side_effect=lambda out: (list(todo[0]), [])), \
+                mock.patch.object(self.host, "_install_missing_essential_mods", side_effect=start) as st:
+            self.assertEqual(self.svc.quick_install("mods"), "")
+            self.assertTrue(self.svc.quick_state("mods")["busy"])
+            self.assertTrue(self.svc.quick_install("addons"))        # a second operation is refused
+            self.assertTrue(self.svc.quick_install("mods"))
+            deadline = time.time() + 5
+            while self.svc.quick_state("mods")["busy"] and time.time() < deadline:
+                time.sleep(0.02)
+            st.assert_called_once()
+        text = self.svc.quick_state("mods")["text"]
+        self.assertIn("Installed 1 of 2", text)
+        self.assertIn("1 failed", text)
+
+    def test_quick_install_needs_a_game_folder(self):
+        self.assertIn("game folder", self.svc.quick_install("addons"))
 
     def test_game_folder_change_is_validated_then_resets_state(self):
         other = os.path.join(self.d, "other")
@@ -1163,10 +1214,10 @@ class TestUpdateAllAndFirstRun(unittest.TestCase):
         self.assertIn("Nothing is installed unless you say yes", body)
         cfg = load_config()
         self.assertTrue(cfg["essential_mods_asked"])
-        self.assertFalse(cfg["auto_install_mods"])
+        self.assertNotIn("auto_install_mods", cfg)               # an answer is remembered, never a standing install switch
         self.answer = True
         self.assertTrue(self.host._ask_essential_mods([{"name": "Alpha"}]))
-        self.assertTrue(load_config()["auto_install_mods"])
+        self.assertNotIn("auto_install_mods", load_config())
 
 
 class TestBatchProgress(unittest.TestCase):

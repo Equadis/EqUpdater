@@ -1,5 +1,13 @@
 # EqUpdater 3.0 beta: what changed from 2.1.4
 
+## Beta 2 (in development)
+* **Settings simplified.** *After starting game* is one dropdown (Keep launcher open / Minimise launcher / Close launcher) instead of two checkboxes; if both old boxes were on, Close wins. Minimise and Close act only once the game itself is seen running, never after a failed launch. *Pause animation on loss of focus* sits under *Animated background* and is greyed out (its choice kept) while the animation is off. The footer server-status switch is gone: the chip is always shown (an old "off" is dropped).
+* **QUICK INSTALL** replaces the two standing "install essential mods / recommended addons" checkboxes with two one-off buttons. They install only what is missing, never what you removed yourself, report a short summary, and refuse a second run while one is in progress. Nothing installs on its own any more (folder change, startup, update, repair or migration).
+* **Game folder row**: `[path] [Browse] [Find game] [folder]`. Press Enter in the field to use a typed or pasted path (quotes, `file://` URLs, UNC, Wine `Z:` paths accepted); the old Change button is gone. Applying the folder you already use resets nothing.
+* **Defender exclusion**: the elevated command now reports through a normal per-user folder (the old restricted temp folder could be unwritable for the elevated process, which looked like "did not report back"). Success is reported only when Defender confirms it; an unreadable answer is settled from Defender's own event log, otherwise it is shown as *not confirmed* (not as a failure), with the facts in the log.
+* **Compact Git dialogs** grow with their content instead of fixed 260/420 px boxes. **The version** sits beside the EqUpdater title (small, on its baseline) instead of in the footer (in Battle.net, where the tabs sit beside the logo, it yields to them below 960 px width).
+* **OctoBot statistics**: a missing `/api/snapshot` is looked for again hourly (was daily), so deploying the Worker reaches running launchers within the hour.
+
 ## New
 * **A new interface** (Qt Quick, GPU-drawn) with the same five pages: News, Tweaks, Addons, Mods, MPQ.
 * **Six skins**, selected in Settings: Bubbles (default), Classic (2004), Blizzard, Turtle, Minimal (Dark), Minimal (Light) (the last two are full skins in the style of those launchers, drawn from scratch). A skin is a folder of JSON and images; players can make their own (`SKINNING.md`, `COMPONENTS.md`, `starter-skin/`). There is no skin editor or marketplace, deliberately.

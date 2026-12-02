@@ -316,8 +316,35 @@ class TestSettingsStaysOpen(UI):
         self.click(box)
         self.assertTrue(self.overlay.property("visible"))
         self.assertNotEqual(p["settings_bridge"].animatedBackground, before)
-        self.click(item_with_text(self.overlay, "Pause animated background on loss of focus"))
+        self.click(item_with_text(self.overlay, "Pause animation on loss of focus"))
         self.assertTrue(self.overlay.property("visible"))
+
+    def test_the_pause_option_is_greyed_while_the_animation_is_off_and_its_choice_is_kept(self):
+        p = self.start()
+        self.open_settings()
+        sb = p["settings_bridge"]
+        sb.pauseWhenUnfocused = False
+        sb.animatedBackground = True
+        pump(80)
+        box = self.win.findChild(QObject, "pauseAnimationBox")
+        self.assertTrue(box.property("enabled"))
+        sb.animatedBackground = False
+        pump(80)
+        self.assertFalse(box.property("enabled"))
+        self.assertLess(box.property("opacity"), 1)
+        self.assertFalse(sb.pauseWhenUnfocused)                                    # not changed by switching the animation off
+        sb.pauseWhenUnfocused = True
+        sb.animatedBackground = True
+        pump(80)
+        self.assertTrue(box.property("enabled"))
+        self.assertTrue(sb.pauseWhenUnfocused)
+
+    def test_the_general_page_has_the_dropdown_and_quick_install_buttons(self):
+        self.start()
+        self.open_settings()
+        for name in ("afterLaunchSelect", "installEssentialModsButton", "installRecommendedAddonsButton", "findGameButton"):
+            self.assertIsNotNone(self.win.findChild(QObject, name), name)
+        self.assertIsNone(self.win.findChild(QObject, "serverStatusToggle"))
 
     def test_the_scroll_position_survives_a_skin_change(self):
         p = self.start()

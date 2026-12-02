@@ -349,18 +349,20 @@ class ModsOps:
         # default installed the whole essential set -- VanillaFixes always,
         # even with the option off -- the moment a folder became usable.
         # Every one of these is code the game loads, so the first run asks,
-        # once, and "Install essential mods" (Settings → General) remembers
-        # the answer. VanillaFixes is asked about with the rest: it is the
-        # loader that injects them, which makes it the one that matters most.
+        # once, and only a "yes" given right now installs anything: there is
+        # no standing "install essential mods" setting that acts on every new
+        # folder (Settings → QUICK INSTALL is a one-off button). VanillaFixes
+        # is asked about with the rest: it is the loader that injects them,
+        # which makes it the one that matters most.
         mods_on = cfg.get("mods", {})
         missing = [m for m in MODS_REGISTRY
                    if m.get("essential", False) and m["id"] not in discovered
                    and not any(mods_on.get(t, {}).get("enabled")
                                for t in mod_twins(m["id"]))]
-        auto_mods = bool(cfg.get("auto_install_mods", False))
-        if missing and not auto_mods and not cfg.get("essential_mods_asked"):
-            auto_mods = self._ask_essential_mods(missing)
-        wanted = [m["id"] for m in missing] if auto_mods else []
+        agreed = False
+        if missing and not cfg.get("essential_mods_asked"):
+            agreed = self._ask_essential_mods(missing)
+        wanted = [m["id"] for m in missing] if agreed else []
         for mid in wanted:
             self._mod_pending_state.setdefault(mid, {})["enabled"] = True
 
