@@ -91,3 +91,8 @@ See `BETA.md`. Please include the support ZIP (the wrench beside Settings > Trou
 * **Linux, Wine, UMU and Proton** are not handled by the display check (it needs the Windows display API).
 * **Identical monitor models**: told apart by each monitor's own EDID serial number. A monitor with no serial (or two with the same serial, as some cheap panels report) falls back to Windows' order, which can swap after a reconnect; the choice may then point at the other twin until it is picked again in Settings > Game monitor.
 * **A VanillaMultiMonitorFix build EqUpdater does not recognise** is never overwritten; its monitor number is still managed, but its behaviour is the build's own.
+
+## Presence on connect (found in release validation)
+* A new connection to the account service starts as Online until the client's first status message arrives, so an Invisible player could be seen as Online for the length of one round trip (from the Worker's code; not measured, the local test server does not do it). Fix: treat a new connection as offline until its first status message.
+* When the launcher window closes and the background process takes over, friends see Offline for about 0.8 s.
+* The packaged app and the isolated test runs share the real 2.x `config.json` (the game folder is a shared record): `EQU3_DATA_DIR` does not isolate it.
