@@ -1,6 +1,6 @@
 # EqUpdater 3.0 beta: what changed from 2.1.4
 
-## Beta 2 (in development)
+## Beta 2 (3.0.0-beta.2)
 * **Settings simplified.** *After starting game* is one dropdown (Keep launcher open / Minimise launcher / Close launcher) instead of two checkboxes; if both old boxes were on, Close wins. Minimise and Close act only once the game itself is seen running, never after a failed launch. *Pause animation on loss of focus* sits under *Animated background* and is greyed out (its choice kept) while the animation is off. The footer server-status switch is gone: the chip is always shown (an old "off" is dropped).
 * **QUICK INSTALL** replaces the two standing "install essential mods / recommended addons" checkboxes with two one-off buttons. They install only what is missing, never what you removed yourself, report a short summary, and refuse a second run while one is in progress. Nothing installs on its own any more (folder change, startup, update, repair or migration).
 * **Game folder row**: `[path] [Browse] [Find game] [folder]`. Press Enter in the field to use a typed or pasted path (quotes, `file://` URLs, UNC, Wine `Z:` paths accepted); the old Change button is gone. Applying the folder you already use resets nothing.
