@@ -59,7 +59,7 @@ Item {
         kind: "dialog"
         width: Math.min(900, parent.width - 30)
         // the overview is a short list and is as tall as it needs to be; the tools keep one size between them
-        height: root.view === "overview" ? Math.min(rows.y + rows.implicitHeight + head.y + 26, parent.height - 30)
+        height: root.view === "overview" ? Math.min(box.padTop + head.height + 10 + rows.implicitHeight + box.padBottom + 10, parent.height - 30)
                                          : Math.min(620, parent.height - 30)
         anchors.centerIn: parent
         TapHandler { }                                    // swallow clicks
