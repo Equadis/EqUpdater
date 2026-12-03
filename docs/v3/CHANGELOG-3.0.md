@@ -1,9 +1,7 @@
 # EqUpdater 3.0: what changed from 2.1.4
 
-## 3.0.1
-* **Sign-in uses real accounts** (`accounts.equadis.dev`): you sign in or register on its page in your browser, with a password and a verified e-mail. The passwordless username test service is no longer built in; names and friends made there do not carry over. Background presence uses the same account.
-
 ## 3.0 (final polish)
+* **Sign-in uses real accounts** (`accounts.equadis.dev`): you sign in or register on its page in your browser, with a password and a verified e-mail. The passwordless username test service is no longer built in; names and friends made there do not carry over. Background presence uses the same account.
 * **Header**: profile chip, Troubleshooter and Settings end on the Friends pane's right edge and share the tabs' row when the window is wide enough; in a narrow window they move to the row above, so nothing overlaps the tabs.
 * **Status menu** shows its tick at the far right of the selected row; the coloured dot stays on the left.
 * **Flags**: English is a UK/US diagonal hybrid; Spanish carries its crest.

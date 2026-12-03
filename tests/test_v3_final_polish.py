@@ -67,12 +67,12 @@ class TestHeaderAndFooter(TT.T):
         if chip is not None and chip.property("visible"):
             self.assertGreaterEqual(chip.height(), 36)
 
-    def test_the_version_reads_v3_0_1(self):
+    def test_the_version_reads_v3_0(self):
         p = self.start()
         pump(100)
         from equpdater.version3 import APP_VERSION_V3
-        self.assertEqual(APP_VERSION_V3, "3.0.1")
-        self.assertEqual(find(self.win, "versionLabel").property("text"), "v3.0.1")
+        self.assertEqual(APP_VERSION_V3, "3.0")
+        self.assertEqual(find(self.win, "versionLabel").property("text"), "v3.0")
 
 
 @unittest.skipUnless(HAVE_QT, "needs PySide6")

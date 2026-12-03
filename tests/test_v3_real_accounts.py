@@ -1,4 +1,4 @@
-"""3.0.1: the build signs in with real accounts; the passwordless test service is only used when a developer names it."""
+"""3.0: the build signs in with real accounts; the passwordless test service is only used when a developer names it."""
 import os
 import sys
 import unittest

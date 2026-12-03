@@ -52,7 +52,7 @@ def git(*args, check=False) -> str:
 
 def check_version():
     from equpdater.qtui.bridge import APP_VERSION_V3
-    if APP_VERSION_V3 == "3.0.1":
+    if APP_VERSION_V3 == "3.0":
         add("ok", f"version {APP_VERSION_V3}")
     else:
         add("FAIL", "version", f"{APP_VERSION_V3!r} is not 3.0")
