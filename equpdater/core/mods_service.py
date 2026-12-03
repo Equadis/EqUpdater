@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from ..i18n import tr
 from ..planner import CAUSE_LOOKUP
+from ..config import load_config
 from ..states import Status
 from . import mods as M
 from .ops_host import OpsHost
@@ -198,7 +199,12 @@ class ModsService:
         elif mode == "recover":
             h._mod_force_replace(mod_id)
         elif mode == "retry":
-            h._mod_recheck(mod_id)
+            # A failed install or update is tried again (install clears the old error before it starts); a "can't
+            # check" only asks the source again. Re-checking alone would leave a failed install's error in place.
+            if (load_config().get("mods", {}).get(mod_id) or {}).get("error"):
+                h._mod_install(mod_id)
+            else:
+                h._mod_recheck(mod_id)
 
     def force_replace(self, mod_id):
         self.host._mod_force_replace(mod_id)

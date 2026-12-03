@@ -191,5 +191,20 @@ class TestAssets(unittest.TestCase):
         self.assertIn("fitContent: true", read("equpdater", "qtui", "qml", "SettingsOverlay.qml"))
 
 
+class TestRowsAndSpin(unittest.TestCase):
+    def test_a_row_grows_with_its_problem_text_instead_of_a_fixed_22_px(self):
+        for name in ("AddonRow.qml", "ModsPage.qml"):
+            src = read("equpdater", "qtui", "qml", "pages", name)
+            self.assertIn("id: problemText", src, name)
+            self.assertIn("problemText.implicitHeight", src, name)
+            self.assertNotIn('model.problem !== "" ? 22 : 0', src, name)
+
+    def test_a_refresh_arrow_turns_once_round_when_clicked_and_while_busy(self):
+        src = read("equpdater", "qtui", "qml", "EqUi", "SkinIconButton.qml")
+        self.assertIn('from: 0; to: 360', src)
+        self.assertIn('root.kind === "icon.refresh"', src)
+        self.assertIn("if (root.busy) start()", src)
+
+
 if __name__ == "__main__":
     unittest.main()
