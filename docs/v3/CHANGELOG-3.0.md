@@ -4,10 +4,10 @@
 * **Sign-in uses real accounts** (`accounts.equadis.dev`): you sign in or register on its page in your browser, with a password and a verified e-mail. The passwordless username test service is no longer built in; names and friends made there do not carry over. Background presence uses the same account.
 * **Header**: profile chip, Troubleshooter and Settings end on the Friends pane's right edge and share the tabs' row when the window is wide enough; in a narrow window they move to the row above, so nothing overlaps the tabs.
 * **Status menu** shows its tick at the far right of the selected row; the coloured dot stays on the left.
-* **Flags**: English is a UK/US diagonal hybrid; Spanish carries its crest.
+* **Flags**: English is the UK flag; Spanish carries its crest.
 * **Links** are underlined (colour and hover unchanged). **Tooltips** for Settings, Troubleshooter, Server Population, Discord and Donate through Ko-fi; tooltips are one clean shape with no seam, sit above or below their control and shift at window edges. Auto Loot and FOV tips have line breaks.
 * **Back** buttons are a top-left arrow mirroring the X. **Button groups** share the width of their widest member; the Troubleshooting window fits its buttons and descriptions; skin and font dropdowns match; "Keep launcher open" fits its text.
-* **Removed** the "restore default skin" arrow and the "Skin default" wording. **One reload arrow** everywhere (the one in *Look again*). Server population, Discord and Ko-fi are 50% larger.
+* **Removed** the "restore default skin" arrow and the "Skin default" wording. **One reload arrow** everywhere (the one in *Look again*). Server population is 50% larger; the Discord and Ko-fi icons are a fifth smaller than that, and the Minimal skins use the Discord logo.
 * **Version** is 3.0; the app and installer are named EqUpdater 3 (the old beta shortcut is retired on install).
 
 ## Beta 2 (3.0.0-beta.2)

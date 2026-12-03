@@ -288,12 +288,12 @@ Window {
                         { k: "icon.support", url: app.supportUrl, tip: "Support", label: "Donate through Ko-fi" }]
                 Item {
                     objectName: "footerLink_" + modelData.k
-                    width: 39; height: 39
+                    width: 31; height: 31
                     activeFocusOnTab: true
                     Accessible.role: Accessible.Link
                     Accessible.name: modelData.tip
                     Keys.onSpacePressed: app.openUrl(modelData.url)
-                    SkinIcon { kind: modelData.k; size: 36; anchors.centerIn: parent
+                    SkinIcon { kind: modelData.k; size: 29; anchors.centerIn: parent
                                opacity: lh.hovered ? 1 : 0.8 }
                     SkinToolTipArea { tip: app.t(modelData.label) }
                     HoverHandler { id: lh; cursorShape: Qt.PointingHandCursor }

@@ -181,6 +181,14 @@ def icon_wrench(color):
     return finish(im)
 
 
+def icon_discord(color):
+    """The Discord logo 2.x ships, in the skin's colour."""
+    mark = Image.open(os.path.join(ROOT, "discord.png")).convert("RGBA")
+    im = Image.new("RGBA", mark.size, tuple(color[:3]) + (0,))
+    im.putalpha(mark.getchannel("A"))
+    return im
+
+
 def write_icons(skin, color, extra=True):
     icons = {"refresh": icon_refresh, "settings": icon_settings,
              "arrow-down": icon_arrow_down, "download": icon_download,
@@ -188,7 +196,7 @@ def write_icons(skin, color, extra=True):
              "check": icon_check, "swap": icon_swap,
              "folder": icon_folder, "close": icon_close, "wrench": icon_wrench, "up": icon_up}
     if extra:
-        icons.update({"support": icon_support, "discord": icon_chat})
+        icons.update({"support": icon_support, "discord": icon_discord})
     for name, fn in icons.items():
         fn(color).save(out(skin, "icons", name + ".png"))
 
