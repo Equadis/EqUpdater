@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/skins-showcase.png" alt="EqUpdater v3.0 in its six skins" width="800">
+  <img src="docs/preview.png" alt="EqUpdater v3.0 in the Bubbles skin" width="800">
 </p>
 
 ---
@@ -109,6 +109,10 @@ To get past it: **Windows Security → Virus & threat protection → Protection 
 
 <p align="center">
   <img src="docs/tweaks-v3.png" alt="The Tweaks page" width="700">
+</p>
+
+<p align="center">
+  <img src="docs/skins-collage.png" alt="The other five skins: Battle.net, Classic (2004), Minimal Dark, Minimal Light and Turtle WoW" width="800">
 </p>
 
 ---
