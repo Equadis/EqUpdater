@@ -38,6 +38,7 @@ from . import atomic as _atomic
 from . import fileops
 from .logsink import log
 from .net import ALLOWED_DOWNLOAD_HOSTS, secure_urlopen
+from . import ghlimit
 from .errors import (DDOS_CHECK, DdosCheckError, _api_json,
                      _describe_net_error, _error_chain, _refuse_challenge,
                      describe_install_error)
@@ -509,6 +510,9 @@ def addon_ancestry(git_url: str, installed_sha: str, remote_sha: str,
                 and now - entry.get("timestamp", 0) < ADDON_ANCESTRY_RETRY):
             return known
     result = ancestry(git_url, installed_sha, remote_sha, fetch=_api_json)
+
+    if result is Ancestry.UNKNOWN and ghlimit.blocked_until():
+        return result                      # not asked because of the limit: ask again as soon as it resets
 
     def remember(c):
         cache = c.setdefault("addon_ancestry_cache", {})

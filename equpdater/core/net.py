@@ -12,6 +12,7 @@ import urllib.request
 from urllib.parse import urlsplit
 
 from .. import platforms
+from . import ghlimit
 
 # ──────────────────────────────────────────────────────────────────────────────
 #  Secure networking
@@ -152,4 +153,8 @@ def secure_urlopen(req, timeout, allowed_hosts=None):
         # Tests and benchmarks: no real traffic, ever. A fake that replaces
         # secure_urlopen never gets here; anything that forgot to fails fast.
         raise OSError("network disabled (EQUPDATER_OFFLINE is set): " + url)
-    return _build()["_SECURE_OPENER"].open(req, timeout=timeout)
+    def send():
+        return _build()["_SECURE_OPENER"].open(req, timeout=timeout)
+    if (urlsplit(url).hostname or "").lower() == ghlimit.HOST:
+        return ghlimit.fetch(url, send)          # one shared view of GitHub's allowance
+    return send()

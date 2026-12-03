@@ -538,6 +538,35 @@ def release_asset(mod: dict, rel: dict | None) -> dict | None:
                        src.get("prefer_no"))
 
 
+#: How long an unchanged tag is taken to mean an unchanged release before the API is read again (a file can be replaced
+#: under the same tag).
+_TAG_TRUST = 6 * 3600
+
+
+def _github_latest_tag(owner: str, repo: str) -> str | None:
+    """The newest release's tag, from the redirect github.com answers with. Not an API request: it costs none of the
+    hourly allowance. None when it cannot be told."""
+    from urllib.parse import unquote
+    req = urllib.request.Request(f"https://github.com/{owner}/{repo}/releases/latest",
+                                 headers={"User-Agent": UA}, method="HEAD")
+    try:
+        with secure_urlopen(req, timeout=10) as r:
+            _before, found, tag = r.geturl().partition("/releases/tag/")
+    except Exception:
+        return None
+    return unquote(tag) if found and tag else None
+
+
+def _unchanged_release(src: dict, entry: dict | None, now: float) -> dict | None:
+    """The cached release, when GitHub's newest tag is still its tag."""
+    if (src["kind"] != "github_release" or src.get("version_from") == "asset" or not entry
+            or now - entry.get("fetched", 0) >= _TAG_TRUST):
+        return None
+    rel = entry.get("release") or {}
+    tag = rel.get("tag_name")
+    return rel if tag and _github_latest_tag(src["owner"], src["repo"]) == tag else None
+
+
 def _fetch_release_cached(mod: dict, force: bool = False,
                           max_age: float = _MOD_VERSION_CACHE_TTL) -> dict | None:
     """Latest-release lookup backed by a persistent cache in the config file
@@ -562,6 +591,11 @@ def _fetch_release_cached(mod: dict, force: bool = False,
         entry = load_config().get("mod_release_cache", {}).get(mid)
         if entry and (now - entry.get("timestamp", 0)) < max_age:
             rel, outcome = entry.get("release"), "cached"
+        else:
+            rel = _unchanged_release(src, entry, now)
+            if rel is not None:
+                update_config(lambda c: c.setdefault("mod_release_cache", {}).__setitem__(
+                    mid, {**entry, "timestamp": now}))
     if rel is None:
         try:
             rel = _release_latest(src, raise_errors=True)
@@ -573,7 +607,7 @@ def _fetch_release_cached(mod: dict, force: bool = False,
             return None
         rel = _slim_release(rel)
         update_config(lambda c: c.setdefault("mod_release_cache", {}).__setitem__(
-            mid, {"timestamp": now, "release": rel}))
+            mid, {"timestamp": now, "fetched": now, "release": rel}))
     tag = _release_version(mod, rel)
     if release_asset(mod, rel) is None:
         _note_lookup(mid, "no-asset",

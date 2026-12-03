@@ -297,6 +297,8 @@ class AddonsOps:
                         remote = addon_remote_sha(
                             rec["git"], rec["branch"], rec["ref"],
                             force=force)
+                    elif addon_lookup_reason(rec["git"], rec["branch"], rec["ref"]):
+                        remote = None      # the last real look failed: an old answer is not "current"
                     else:
                         remote = addon_cached_sha(
                             rec["git"], rec["branch"], rec["ref"])
