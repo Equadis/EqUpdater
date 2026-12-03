@@ -249,7 +249,7 @@ Window {
         }
         Row {
             anchors { right: parent.right; rightMargin: win.margin
-                      bottom: parent.bottom; bottomMargin: 14 }
+                      bottom: parent.bottom; bottomMargin: 22 }
             spacing: 14
             // One fixed slot holds both states, so nothing beside it moves when it changes: the Update All icon while idle,
             // the circular refresh arrow turning while the update runs, the Update All icon again when it ends (whether

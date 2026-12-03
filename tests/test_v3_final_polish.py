@@ -65,7 +65,8 @@ class TestHeaderAndFooter(TT.T):
         self.assertIn('app.t("Server Population")', read("equpdater", "qtui", "qml", "ServerChip.qml"))
         chip = find(self.win, "serverChip")
         if chip is not None and chip.property("visible"):
-            self.assertGreaterEqual(chip.height(), 36)
+            link = rect(find(self.win, "footerLink_icon.discord"))
+            self.assertAlmostEqual((rect(chip)[1] + rect(chip)[3]) / 2, (link[1] + link[3]) / 2, delta=0.5)     # level with Discord/Ko-fi
 
     def test_the_version_reads_v3_0(self):
         p = self.start()
