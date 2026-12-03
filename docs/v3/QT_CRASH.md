@@ -1,6 +1,16 @@
-# Intermittent Linux Qt crash: unresolved
+# Intermittent Linux Qt crash: cause addressed, still watched
 
-**Status: not fixed, not reproduced, root cause unknown.** Do not describe it as fixed.
+## Update 2026-12-04
+CI run 46935347277 (2026-12-02 18:00) crashed with a native backtrace: SIGSEGV in `QCoreApplication::notifyInternal2` called from
+`QTimerInfoList::activateTimers`, on the GUI thread, while a test started a new window. A timer fired for an object that had been
+destroyed: Python wrappers of the previous test's window were being freed by a later garbage collection. Commit cbadd23 (same day,
+20:03) made the test teardown drop them and collect at once (`tests/test_v3_qt.py`). No CI run since has segfaulted. This is test
+teardown, not a path the launcher takes. The earlier crashes (in another test) had no stack, so it is not proven they were the same
+fault: if one recurs, read `gdb-backtrace.txt`.
+
+## History
+
+The text below was written before that backtrace.
 
 ## What was seen
 CI's Linux `tests` job ended with `The test process crashed (exit code -11)` while running
