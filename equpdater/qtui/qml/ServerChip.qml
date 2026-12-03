@@ -11,7 +11,7 @@ Item {
     objectName: "serverChip"
     visible: server.enabled
     implicitWidth: row.implicitWidth + 10
-    implicitHeight: 39
+    implicitHeight: 31                       // the footer icons' height, so their middles line up
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: server.summary
@@ -53,14 +53,14 @@ Item {
         Rectangle {
             objectName: "serverDot"
             property string state: server.dot
-            width: 14; height: 14; radius: 7
+            width: 11; height: 11; radius: 5.5
             anchors.verticalCenter: parent.verticalCenter
             color: root.dotColour(state)
             border.width: 1
             border.color: Qt.darker(color, 1.4)
         }
         SkinText { kind: "text.dim"; text: server.chipText; anchors.verticalCenter: parent.verticalCenter
-                   font.pixelSize: Math.round(Style.theme.fonts.dim.size * 1.5)
+                   font.pixelSize: Math.round(Style.theme.fonts.dim.size * 1.2)
                    objectName: "serverChipText" }
     }
     SkinToolTipArea { tip: pop.opened ? "" : app.t("Server Population") }
