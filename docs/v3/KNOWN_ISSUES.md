@@ -1,5 +1,10 @@
 # Known issues and limits (3.0)
 
+## Accounts (3.0.1)
+* The app signs in with real accounts at `accounts.equadis.dev`. **Registration is capped at 50 accounts** and sign-up mail is capped (80 a day); see `ACCOUNTS_PRODUCTION.md` before inviting more people.
+* Names and friends from the old username-only test service do not carry over; sign in or register again.
+* Older notes below that describe the username-only test backend are history: it is no longer built in.
+
 Honest list, most serious first. "Not verified" means the code exists and its logic is tested with fakes, but it has not been seen working for real.
 
 ## New in Beta 2 and not yet seen on a real system

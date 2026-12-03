@@ -26,7 +26,8 @@ def read(*parts):
 class TestHeaderAndFooter(TT.T):
     def test_the_controls_sit_in_the_tabs_row_and_over_the_friends_panes_right_edge(self):
         p = self.start()
-        pump(200)
+        self.win.setProperty("width", 1300)          # real accounts: the signed-out chip is "Sign In  Create account", which needs room
+        pump(250)
         nav, gear, wrench, chip = (find(self.win, n) for n in ("navRow", "settingsGear", "troubleshootingWrench", "accountChip"))
         mid = lambda r: (r[1] + r[3]) / 2                                               # noqa: E731
         for o in (gear, wrench, chip):
@@ -66,12 +67,12 @@ class TestHeaderAndFooter(TT.T):
         if chip is not None and chip.property("visible"):
             self.assertGreaterEqual(chip.height(), 36)
 
-    def test_the_version_reads_v3_0(self):
+    def test_the_version_reads_v3_0_1(self):
         p = self.start()
         pump(100)
         from equpdater.version3 import APP_VERSION_V3
-        self.assertEqual(APP_VERSION_V3, "3.0")
-        self.assertEqual(find(self.win, "versionLabel").property("text"), "v3.0")
+        self.assertEqual(APP_VERSION_V3, "3.0.1")
+        self.assertEqual(find(self.win, "versionLabel").property("text"), "v3.0.1")
 
 
 @unittest.skipUnless(HAVE_QT, "needs PySide6")

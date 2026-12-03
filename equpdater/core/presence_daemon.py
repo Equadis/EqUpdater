@@ -59,20 +59,23 @@ def daemon_running(data_dir: str) -> bool:
 
 def build(data_dir: str):
     """The same Qt-free social stack the launcher uses, over the same settings, credentials and friends cache."""
-    from . import account as _account, credstore, devsocial, presence as _presence, realms as _realms
+    from . import account as _account, credstore, devsocial, octobot_account, presence as _presence, realms as _realms
     from .friends import FriendBook
     from .server import http_fetch
     from .social_service import SocialService
     settings = core_settings.open_settings(data_dir)
     social_store = core_settings.open_social_store(data_dir)
+    # the same choice as the launcher's (qtui/main.py): real accounts, else a development backend named by hand
+    accounts_url = octobot_account.accounts_url()
     test_url = devsocial.backend_url()
-    if not test_url:
+    if not accounts_url and not test_url:
         return None
     cred_store = credstore.open_store()
     realm_list = _realms.RealmList(social_store, fetch=http_fetch)
     book = FriendBook(social_store, realms=realm_list.ids)
-    backend = devsocial.Backend(test_url)
-    auth = devsocial.DevAuthProvider(backend, devsocial.Vault(cred_store, branding.profile()))
+    backend = devsocial.Backend(accounts_url or test_url)
+    auth = (_account.OAuthProvider(octobot_account.provider_config(accounts_url)) if accounts_url
+            else devsocial.DevAuthProvider(backend, devsocial.Vault(cred_store, branding.profile())))
     provider = devsocial.DevPresenceProvider(backend, book)
     account = _account.AccountService(auth, cred_store, settings)
     presence = _presence.PresenceService(book, provider, account)

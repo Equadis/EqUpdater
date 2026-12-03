@@ -43,7 +43,7 @@ from . import wsclient
 #: The hosted test backend (https): the Worker in cloudflare/social. It is a public address, not a secret: using it
 #: Clear it (or set EQU3_SOCIAL_URL=off) to run without any test backend. A release
 #: build must not carry it (tools/beta_check.py warns while it is set).
-DEFAULT_URL = "https://equpdater-social.eqvoice.workers.dev"
+DEFAULT_URL = ""      # the passwordless test service is no longer built in: EQU3_SOCIAL_URL names one for development
 
 NAME_RE = re.compile(r"^[A-Za-z0-9_-]{3,20}$")
 _PRIVATE = re.compile(r"^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$")
