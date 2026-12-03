@@ -95,9 +95,8 @@ jobs:
             echo "Tag $TAG does not match version $VERSION"; exit 1
           fi
 
-      - name: Test suite
-        run: QT_QPA_PLATFORM=offscreen python tools/check.py --log test-log.txt
-
+      # The full suite (including its Tk tests, which need a display) runs for every pull request in tests.yml, and the
+      # Windows job above runs it again before building. This job builds the AppImage and self-tests it.
       - name: Build the AppImage
         run: python tools/build_appimage_v3.py
 
