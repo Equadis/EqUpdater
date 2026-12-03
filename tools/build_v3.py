@@ -168,12 +168,20 @@ def prune(internal: str) -> int:
                     if os.path.isfile(p):
                         freed += os.path.getsize(p)
                         os.remove(p)
-    left = [n for _d, _s, files in os.walk(internal) for n in files if "WebEngine" in n]
-    if left:
-        raise SystemExit("WebEngine files are still in the build (about 80 MB): " + ", ".join(sorted(left)[:5]))
+    # PyInstaller also puts libraries (Linux: links to Qt's) at the folder's top level
+    for name in os.listdir(internal):
+        stem = name[3:] if name.startswith("lib") else name
+        p = os.path.join(internal, name)
+        if stem.startswith(("Qt6WebEngine", "Qt6WebView")) and os.path.isfile(p) and not os.path.islink(p):
+            freed += os.path.getsize(p)
+            os.remove(p)
     removed = drop_dangling_links(internal)
     if removed:
         print(f"  removed {removed} link(s) to pruned libraries")
+    # checked after the links to pruned libraries are gone: a dangling link is not a file in the build
+    left = [n for _d, _s, files in os.walk(internal) for n in files if "WebEngine" in n]
+    if left:
+        raise SystemExit("WebEngine files are still in the build (about 80 MB): " + ", ".join(sorted(left)[:5]))
     return freed
 
 

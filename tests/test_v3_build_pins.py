@@ -41,6 +41,11 @@ class TestBuildPins(unittest.TestCase):
                     os.makedirs(os.path.join(qt, "qml", "QtWebEngine"))
                     os.makedirs(os.path.join(qt, "libexec"))
                     open(os.path.join(qt, "libexec", "QtWebEngineProcess"), "wb").write(b"x")
+                    open(os.path.join(d, "libQt6WebEngineQuick.so.6"), "wb").write(b"x")      # a copy at the top level
+                    try:                                                                      # and a link, as on Linux
+                        os.symlink(os.path.join(folder, "libQt6WebEngineCore.so.6"), os.path.join(d, "libQt6WebEngineCore.so.6"))
+                    except (OSError, NotImplementedError):
+                        pass                                                                  # Windows without symlink rights
                     build_v3.prune(d)
                     left = sorted(n for _d, _s, fs in os.walk(d) for n in fs)
                     self.assertEqual(left, ["Qt6Core.dll"], (qt_rel, lib_rel, left))
