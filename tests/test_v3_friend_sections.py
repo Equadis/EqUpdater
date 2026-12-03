@@ -47,7 +47,7 @@ class TestSections(Tmp):
         order = [r["name"] for r in rows if r["kind"] == "friend"]
         self.assertEqual(order, ["Friend1", "Friend2", "Friend4", "Friend3", "Friend5", "Friend6"])     # in the game first, as before
         lines = {r["name"]: r["statusLine"] for r in rows if r["kind"] == "friend"}
-        self.assertEqual(lines["Friend1"], "Online · C'Thun")
+        self.assertEqual(lines["Friend1"], "In-game · C'Thun")
         self.assertEqual(lines["Friend2"], "Offline · 3 months")
         self.assertEqual(lines["Friend3"], "Away")
         self.assertEqual(lines["Friend4"], "DND · Y'Shaarj")

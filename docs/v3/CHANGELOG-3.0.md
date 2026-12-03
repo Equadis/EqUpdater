@@ -1,5 +1,11 @@
 # EqUpdater 3.0: what changed from 2.1.4
 
+## 3.0 (install and presence fixes)
+* **Install** on an available mod works again (it did nothing in the new interface).
+* **Custom Git mods**: one *Add Mod* button; a release with several files asks you to choose.
+* **Background presence** works again after closing the launcher: the background process now reads the same saved sign-in. An Invisible player's new connection opens as Invisible.
+* **Friends** playing show as *In-game* (with the realm when it is known). Realm names now work: the world server shares the login server's address, and every connection to it was being ignored.
+
 ## 3.0 (final polish)
 * **Sign-in uses real accounts** (`accounts.equadis.dev`): you sign in or register on its page in your browser, with a password and a verified e-mail. The passwordless username test service is no longer built in; names and friends made there do not carry over. Background presence uses the same account.
 * **Header**: profile chip, Troubleshooter and Settings end on the Friends pane's right edge and share the tabs' row when the window is wide enough; in a narrow window they move to the row above, so nothing overlaps the tabs.

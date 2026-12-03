@@ -90,7 +90,7 @@ Item {
                 objectName: "customSubmit"
                 kind: "button.primary"
                 enabled: !customSrc.busy
-                text: root.isMod ? (customSrc.found ? app.t("Install") : app.t("Find mod files")) : app.t("Install")
+                text: root.isMod ? app.t("Add Mod") : app.t("Install")
                 onClicked: customSrc.submit(link.text)
             }
         }

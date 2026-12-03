@@ -303,7 +303,7 @@ class PresenceScenarios(Scenarios):
         a.befriend(b)
         sim.set("in_game", "nzoth")
         b.svc.refresh_activity()
-        self.assertTrue(a.sees(nb, "Online · N'Zoth", 4))
+        self.assertTrue(a.sees(nb, "In-game · N'Zoth", 4))
         mark = len(a.messages)
         b.svc.set_status("invisible")
         self.assertTrue(a.sees(nb, "Offline", 3))
@@ -320,7 +320,7 @@ class PresenceScenarios(Scenarios):
         self.assertEqual(b.svc.add_friend(uname("zz")) != "", True)                           # editing still works
         self.assertEqual(b.account.state, A.SIGNED_IN)
         b.svc.set_status("online")
-        self.assertTrue(a.sees(nb, "Online · C'Thun", 3))                                # visible again, with the realm
+        self.assertTrue(a.sees(nb, "In-game · C'Thun", 3))                                # visible again, with the realm
 
     def test_automatic_away_after_fifteen_minutes_without_overriding_dnd_or_invisible(self):
         a, b, na, nb = self.pair()
@@ -352,7 +352,7 @@ class PresenceScenarios(Scenarios):
         for realm, label in (("nzoth", "N'Zoth"), ("yshaarj", "Y'Shaarj"), ("cthun", "C'Thun")):
             sim.set("in_game", realm)
             b.svc.refresh_activity()
-            self.assertTrue(a.sees(nb, f"Online · {label}", 3), realm)
+            self.assertTrue(a.sees(nb, f"In-game · {label}", 3), realm)
         sim.set("in_game", "")                                                                  # connected, realm not known: no guess
         b.svc.refresh_activity()
         self.assertTrue(a.sees(nb, "In-game", 3))

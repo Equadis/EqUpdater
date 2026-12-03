@@ -301,6 +301,8 @@ class ModsRows:
         the old checkbox asked (a resolution fix that conflicts, two builds of
         one mod), then an Apply for just what they agreed to."""
         if self._btn_mode == "busy":
+            self._log_line("Another install is still running; try again when it finishes.\n", "err")
+            self._status_var.set(tr("Another install is still running."))
             return
         var = self._new_bool_var(True)
         self._toggle_mod(mod_id, var)

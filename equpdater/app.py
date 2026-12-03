@@ -4656,23 +4656,6 @@ class EqUpdaterApp(LaunchOps, SettingsOps, MpqPageOps, ModsRows, AddonsOps, Mods
             lbl.pack_forget()
 
 
-    def _addon_is_commit(self, client_dir: str, folder: str, git: str,
-                         sha: str, fp: str) -> bool | None:
-        """Whether an addon's files are exactly what commit ``sha`` unpacks
-        to. Unpacked into a scratch folder; the game folder is not touched.
-        None when it could not be downloaded."""
-        import tempfile
-        staging = os.path.join(APP_DATA_DIR, "staging")
-        ensure_dir(staging)
-        scratch = tempfile.mkdtemp(prefix="identify-addon-", dir=staging)
-        try:
-            install_addon_files(scratch, folder, git, sha)
-            return folder_hash(os.path.join(addons_path(scratch), folder)) == fp
-        except Exception as e:
-            log(f"  Could not compare {folder}: {describe_install_error(e)}")
-            return None
-        finally:
-            shutil.rmtree(scratch, ignore_errors=True)
 
 
     def _apply_mods(self):

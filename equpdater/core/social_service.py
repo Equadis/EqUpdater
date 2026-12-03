@@ -102,6 +102,7 @@ class SocialService:
         """Keep the live connection up exactly while someone is signed in (a push provider only)."""
         prov = self.presence.provider
         if getattr(prov, "push", False):
+            prov.own = self.own()                 # a new connection opens with the chosen status: Invisible never shows
             prov.ensure_link(bool(self.account and self.account.state == "signed_in"))
 
     def publish(self) -> bool:
@@ -211,8 +212,8 @@ class SocialService:
         status = P.AWAY if (obs and obs.launcher == "away" and state != P.OFFLINE) else             P.DND if (obs and obs.launcher == "dnd" and state != P.OFFLINE) else state
         # The second line: the status word, then the realm while in the game or, for someone offline, how long ago they were seen.
         word = P.status_word(state, obs.launcher if obs else "")
-        if state == P.IN_GAME and not realm and word == P.status_word(P.LAUNCHER):
-            word = P.label(P.IN_GAME)                                   # in the game, realm unknown: still says so
+        if state == P.IN_GAME and word == P.status_word(P.LAUNCHER):
+            word = P.label(P.IN_GAME)                                   # "In-game · Realm", or "In-game" while the realm is unknown
         suffix = realm
         if state == P.OFFLINE and obs and obs.last_seen > 0:
             suffix = P.relative_age(self.presence.now() - obs.last_seen)
