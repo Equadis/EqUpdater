@@ -157,124 +157,230 @@ BUSY_GRADIENT = GradientPalette(
 FONT_MONO   = ("Consolas", 9) if platforms.WINDOWS else ("Monospace", 9)
 
 
-# ──────────────────────────────────────────────────────────────────────────────
-#  Secure networking
-# ──────────────────────────────────────────────────────────────────────────────
+# Tweaks (WoW.exe patches, Config.wtf, stored values) live in core/tweaks.py;
+# every name is re-exported so call sites and tests are unchanged.
+from .core import tweaks as core_tweaks, logsink  # noqa: E402
+from .core.tweaks import (  # noqa: E402,F401
+    PRISTINE_WOW_PATH, _LOCALE_ASSERT_OFFSET, _LOCALE_TAG_OFFSET,
+    _LOCALE_INDEX_OFFSET, _LOCALE_NAME_OFFSET, LOCALE_NAMES, LOCALES,
+    DEFAULT_LOCALE, locale_patches, client_exe_locked, CLOSE_THE_GAME,
+    read_pristine_wow, refresh_pristine_wow, write_config_wtf, sound_channels,
+    update_config_wtf, TWEAKS_DEFAULTS, TWEAKS_ITEMS, TWEAKS_LIMITS, _FOV_REFS,
+    fov_default_for_display, _DISPLAY_FALLBACK, _get_display_info_safe,
+    _query_display_info, load_tweaks_config, save_tweaks_config)
 
-#: System CA bundles on Linux distributions, by family. Used besides certifi:
-#: a frozen build's own OpenSSL looks for the build machine's paths, which
-#: another distribution need not have.
-SYSTEM_CA_BUNDLES = (
-    "/etc/ssl/certs/ca-certificates.crt",                  # Debian, Ubuntu, Arch
-    "/etc/pki/tls/certs/ca-bundle.crt",                    # Fedora, RHEL
-    "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem",   # Fedora, newer
-    "/etc/ssl/ca-bundle.pem",                              # openSUSE
-    "/etc/ssl/cert.pem",                                   # Alpine, others
-)
+# core.errors (lifted by tools/lift.py)
+from .core.errors import (  # noqa: E402,F401
+    _api_json,
+    _describe_net_error,
+    _error_chain,
+    describe_install_error)
 
+# core.mods (lifted by tools/lift.py)
+from .core.mods import (  # noqa: E402,F401
+    CUSTOM_MOD_DIR,
+    CUSTOM_MOD_EXTS,
+    CUSTOM_MOD_HOSTS,
+    CUSTOM_ZIP_MAX_BYTES,
+    DLL_LOAD_ORDER,
+    DXVK_CONF_CONTENT,
+    GAME_TOP_FOLDERS,
+    GITHUB_API,
+    MODS_REGISTRY,
+    MOD_LOOKUPS,
+    RELEASE_KINDS,
+    UPDATER_CHECK_TTL,
+    UPDATER_REPO,
+    _MOD_VERSION_CACHE_TTL,
+    _MOD_VERSION_STARTUP_MAX_AGE,
+    _check_digest,
+    _codeberg_latest,
+    _custom_asset_entry,
+    _custom_mod_host,
+    _custom_mod_id,
+    _custom_rec_id,
+    _dll_key,
+    _dlls_txt_path,
+    _fetch_release_cached,
+    _gitea_latest,
+    _github_latest,
+    _install_mod_zip,
+    _invalidate_dll_cache,
+    _note_lookup,
+    _parse_version,
+    _pick_asset,
+    _read_lines,
+    _release_latest,
+    _release_version,
+    _restore_mod_files,
+    _same_source,
+    _sha256_file,
+    _slim_release,
+    _sorted_dll_lines,
+    _stash_mod_files,
+    _write_dlls_txt,
+    _write_dxvk_conf,
+    _write_whole,
+    add_custom_asset_mod,
+    add_custom_mod,
+    add_dll,
+    backup_component,
+    custom_asset_pattern,
+    custom_files_conflict,
+    custom_mod_conflict,
+    custom_mod_entry,
+    ensure_dll,
+    fetch_mod_latest_version_cached,
+    fetch_updater_latest_tag,
+    forget_custom_mod,
+    identify_installed_release,
+    install_mod,
+    load_custom_mods,
+    mod_component,
+    mod_dll_name,
+    mod_files_on_disk,
+    mod_found_files,
+    mod_has_files,
+    mod_installed_files_present,
+    mod_lookup_line,
+    mod_plan,
+    mod_source_label,
+    mod_supports_update_check,
+    mod_twins,
+    mod_zip_dll,
+    mod_zip_plan,
+    parse_mod_release_link,
+    reconcile_dlls_txt,
+    release_asset,
+    release_by_tag,
+    release_dlls,
+    release_mod_files,
+    remove_dll,
+    uninstall_mod,
+    updater_update_available)
 
-def ca_bundles() -> list:
-    """The CA bundles EqUpdater trusts, besides the system's own store.
+# core.errors (lifted, part 2)
+from .core.errors import (  # noqa: E402,F401
+    DDOS_CHECK,
+    DdosCheckError,
+    _refuse_challenge)
 
-    certifi's curated roots always: on Windows, Python's ssl reads a static
-    snapshot of the root store and never triggers Windows' on-demand root
-    update, and under Wine that store is empty. In a frozen build certifi's
-    file is looked for directly in the bundle as well, so a packaging quirk
-    in certifi's own lookup cannot quietly leave the app with no roots.
-    On Linux the distribution's bundle is added too."""
-    found = []
-    try:
-        import certifi
-        found.append(certifi.where())
-    except Exception:
-        pass
-    bundle = getattr(sys, "_MEIPASS", None)
-    if bundle:
-        found.append(os.path.join(bundle, "certifi", "cacert.pem"))
-    if not platforms.WINDOWS:
-        found.extend(SYSTEM_CA_BUNDLES)
-    out = []
-    for path in found:
-        if path and os.path.isfile(path) and path not in out:
-            out.append(path)
-    return out
+# core.addons (lifted by tools/lift.py)
+from .core.addons import (  # noqa: E402,F401
+    ADDONS_CATALOG_TTL,
+    ADDONS_URL,
+    ADDONS_VERIFY_TTL,
+    ADDON_ANCESTRY_CACHE_MAX,
+    ADDON_ANCESTRY_RETRY,
+    ADDON_FAILURES,
+    ADDON_GIT_HOSTS,
+    ADDON_LOOKUP_FAILURES,
+    ADDON_SHA_CACHE_TTL,
+    ADDON_STATUS_NAMES,
+    ADDON_ZIP_HOSTS,
+    BLOCKED_ADDONS,
+    CURATED_ADDONS,
+    LISTED_ADDONS,
+    PFUI_DEFAULT_PROFILE,
+    RECOMMENDED_ADDONS,
+    _ADDON_CONFLICT_LOGGED,
+    _ARCHIVES,
+    _ARCHIVES_MAX,
+    _ARCHIVE_KEEP,
+    _GIT_REFS_MAX,
+    _MARK,
+    _PFUI_CHAT_BEGIN,
+    _PFUI_CHAT_END,
+    _PFUI_MARK_BEGIN,
+    _PFUI_MARK_END,
+    _PFUI_PREFIXES,
+    _PFUI_STRIP_RE,
+    _SHA,
+    _commit_from_archive,
+    _download_archive,
+    _git_parts,
+    _git_refs_sha,
+    _log_addon_dir_state,
+    _lua_value,
+    _rmtree_force,
+    _same_git_repo,
+    _slim_addon_catalog,
+    addon_ancestry,
+    addon_cached_sha,
+    addon_component,
+    addon_failure,
+    addon_install_source,
+    addon_is_managed,
+    addon_lookup_reason,
+    addon_offers_replace,
+    addon_remote_sha,
+    addon_zip_url,
+    addons_path,
+    archive_commit,
+    check_custom_addon_url,
+    fetch_addons_catalog,
+    install_addon_files,
+    is_allowed_git_url,
+    parse_wow_colored,
+    patch_pfui_default_profile,
+    read_toc_file,
+    strip_wow_colors,
+    writable_addons_path)
 
+from .core.mods_ops import ModsOps  # noqa: E402
+from .core.mods_rows import ModsRows  # noqa: E402
 
-def make_ssl_context():
-    """(context, CA files loaded). Hardened TLS: the server certificate is
-    verified, the hostname must match, and nothing below TLS 1.2 is
-    accepted -- the primary defence against a man-in-the-middle tampering
-    with downloads. Never relaxed for any platform."""
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = True
-    ctx.verify_mode = ssl.CERT_REQUIRED
-    loaded = []
-    for path in ca_bundles():
-        try:
-            ctx.load_verify_locations(path)
-            loaded.append(path)
-        except (OSError, ssl.SSLError):
-            continue
-    try:
-        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
-    except (AttributeError, ValueError):
-        pass
-    return ctx, loaded
+from .core.addons_ops import AddonsOps  # noqa: E402
 
+from .core.mods_rows import ModsRows  # noqa: E402
 
-SSL_CTX, CA_SOURCES = make_ssl_context()
+# core.mpq_ops (lifted by tools/lift.py)
+from .core.mpq_ops import (  # noqa: E402,F401
+    MPQ_PATCHES,
+    download_mpq,
+    fetch_mpq_sha256,
+    mpq_patch_for,
+    resolve_mpq_source,
+    sha256_file)
 
-# Binaries may only be fetched from these hosts. TLS already stops a MITM from
-# impersonating them; this additionally stops a tampered API response from
-# redirecting a download (e.g. a mod DLL) to an unexpected host.
-ALLOWED_DOWNLOAD_HOSTS = {
-    "octowow.st",
-    "dl.octowow.st",
-    "github.com",
-    "raw.githubusercontent.com",
-    "objects.githubusercontent.com",
-    "release-assets.githubusercontent.com",
-    "codeberg.org",
-}
+from .core.mpq_page_ops import MpqPageOps  # noqa: E402
 
+# core.mpq_ops (lifted, part 2)
+from .core.mpq_ops import (  # noqa: E402,F401
+    _MPQ_RELEASE_CACHE,
+    _MPQ_RELEASE_TTL)
 
-def _check_url(url: str, allowed_hosts):
-    """Enforce HTTPS and (optionally) an allowlist on a URL."""
-    parts = urlsplit(url)
-    if parts.scheme != "https":
-        raise RuntimeError(f"Refusing non-HTTPS URL: {url}")
-    if allowed_hosts is not None:
-        host = (parts.hostname or "").lower()
-        if host not in allowed_hosts:
-            raise RuntimeError(f"Refusing download from unexpected host: {host}")
+from .core.settings_ops import SettingsOps  # noqa: E402
 
+# core.launch_funcs (lifted by tools/lift.py)
+from .core.launch_funcs import (  # noqa: E402,F401
+    ENV_PROBLEMS,
+    LAUNCH_OUTPUT,
+    LAUNCH_PROBLEMS,
+    LAUNCH_WATCH_MS,
+    enforce_autoloot,
+    env_problem_text,
+    get_client_version,
+    launch_problem_text,
+    remove_wdb)
 
-class _HttpsOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
-    """Require every redirect target to stay HTTPS (blocks an https→http
-    downgrade). The host allowlist is deliberately *not* re-applied on
-    redirects: an allowlisted host controls its own redirects – legitimately
-    to its CDN (e.g. octowow.st→dl.octowow.st, github.com→codeload) – and TLS
-    protects wherever it lands. The allowlist's job is to vet the *initial*
-    URL (against a tampered API response), which secure_urlopen still does."""
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        _check_url(newurl, None)   # HTTPS-only, no host check
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+from .core.launch_ops import LaunchOps  # noqa: E402
 
+# core.manifest (lifted by tools/lift.py)
+from .core.manifest import (  # noqa: E402,F401
+    CLIENT_TORRENT_URL,
+    _bdecode,
+    _is_torrent_excluded,
+    _torrent_excluded_files,
+    fetch_torrent,
+    torrent_version)
 
-# Shared opener with the hardened TLS context and the HTTPS-only redirect
-# guard, built once.
-_SECURE_OPENER = urllib.request.build_opener(
-    urllib.request.HTTPSHandler(context=SSL_CTX),
-    _HttpsOnlyRedirectHandler())
-
-
-def secure_urlopen(req, timeout, allowed_hosts=None):
-    """urlopen wrapper that enforces HTTPS + an optional host allowlist on the
-    initial URL, keeps redirects on HTTPS, and uses the hardened TLS context.
-    `req` may be a URL string or a urllib Request."""
-    url = req.full_url if isinstance(req, urllib.request.Request) else req
-    _check_url(url, allowed_hosts)
-    return _SECURE_OPENER.open(req, timeout=timeout)
+# Secure networking lives in core/net.py (shared with the Qt front end);
+# re-exported so every existing call site and test keeps its name.
+from .core.net import (  # noqa: E402,F401
+    SYSTEM_CA_BUNDLES, ca_bundles, make_ssl_context, SSL_CTX, CA_SOURCES,
+    ALLOWED_DOWNLOAD_HOSTS, _check_url, _HttpsOnlyRedirectHandler,
+    _SECURE_OPENER, secure_urlopen)
 
 
 # Serializes all config read-modify-write cycles across the many worker
@@ -302,38 +408,12 @@ def log(msg: str, tag: str = ""):
     _LOG_Q.put((msg, tag))
 
 
-def remove_wdb(client_dir: str):
-    """Delete the client's WDB folder (server-data cache, safe to drop)."""
-    wdb = gamepaths.game_path(client_dir, "WDB")
-    if not os.path.isdir(wdb):
-        return
-    try:
-        shutil.rmtree(wdb)
-        log("WDB cache cleared.", "dim")
-    except Exception as e:
-        log(f"Could not clear WDB: {e}", "err")
+# Core modules log through logsink; in the Tk app that is this queue.
+logsink.set_sink(log)
 
 
-def get_client_version(out_dir: str) -> str:
-    """Read version + build from fixed offsets in the client's WoW.exe."""
-    exe_path = os.path.join(out_dir, "WoW.exe")
-    if not os.path.exists(exe_path):
-        return ""
-    try:
-        # Read only the two small fields, not the whole ~5 MB binary.
-        with open(exe_path, "rb") as f:
-            f.seek(0x00437bfc)
-            build   = f.read(4).decode("utf-8", errors="replace").rstrip("\x00")
-            f.seek(0x00437c04)
-            version = f.read(6).decode("utf-8", errors="replace").rstrip("\x00")
-    except Exception:
-        return ""
-    # Unexpected build, or an exe half-written mid-update, reads junk there -
-    # show nothing rather than garbage. A real read looks like version "1.12.1",
-    # build "5875".
-    if not re.fullmatch(r"\d+(?:\.\d+)+", version) or not build.isdigit():
-        return ""
-    return f"{version} ({build})"
+
+
 
 
 def fmt_size(num_bytes: float) -> str:
@@ -360,7 +440,6 @@ def fmt_speed(bytes_per_sec: float) -> str:
 # The download is differential: only files that are missing or the wrong size
 # are pulled.
 
-CLIENT_TORRENT_URL = "https://dl.octowow.st/download/client.torrent"
 
 # aria2 is GPLv2+, run unmodified. Windows: the pinned official build below,
 # fetched on first use and checked against its sha256 (of the release .zip).
@@ -375,52 +454,10 @@ ARIA2C_PATH      = os.path.join(APP_DATA_DIR, "aria2c.exe")
 # so a junction <staging>/client → the real client dir lands them in place.
 TORRENT_NAME       = "client"
 TORRENT_STAGING_DIR = os.path.join(APP_DATA_DIR, "torrent-root")
-PRISTINE_WOW_PATH  = os.path.join(APP_DATA_DIR, "base-WoW.exe")
-
-# The pristine (unpatched) WoW.exe carries 0xa1 at this offset; a patched one
-# carries 0xb8 (see the locale patch). Used to cache a clean base for re-patch.
-_LOCALE_ASSERT_OFFSET = 0x1b2115
-
-# Game-language (WoW.exe locale) patch
-# The language is switched by patching three spots in WoW.exe. 
-# LOCALE_NAMES is the exe's built-in 8-slot locale table (at
-# 0x45591c - index*8). Selectable languages map to a slot index; ruRU and ptBR
-# reuse the unused zhTW / xxYY slots and rename them. Offsets/bytes verified
-# against the pristine base-WoW.exe.
-_LOCALE_TAG_OFFSET   = 0x1b2115                 # the 0xa1/0xb8 assert instruction
-_LOCALE_INDEX_OFFSET = 0x253c
-_LOCALE_NAME_OFFSET  = lambda i: 0x45591c - i * 8
-LOCALE_NAMES = ["enUS", "koKR", "frFR", "deDE",
-                "zhCN", "zhTW", "esES", "xxYY"]
-# selectable code -> (slot index, display label), in menu order
-LOCALES = {
-    "enUS": (0, "English"),
-    "deDE": (3, "Deutsch"),
-    "ruRU": (5, "Русский"),
-    "zhCN": (4, "中文 (简体)"),
-    "esES": (6, "Español"),
-    "ptBR": (7, "Português (BR)"),
-}
-DEFAULT_LOCALE = "enUS"
 
 
-def locale_patches(locale: str):
-    """The three WoW.exe byte edits that force the given game language, as
-    (offset, bytes) tuples applied on top of the pristine base."""
-    if locale not in LOCALES:
-        locale = DEFAULT_LOCALE
-    idx, _ = LOCALES[locale]
-    carrier = LOCALE_NAMES[idx]                 # exe slot name at this index
-    return [
-        # assert instruction: mov eax, <carrier as reversed dword> (was mov eax,[imm])
-        (_LOCALE_TAG_OFFSET,
-         bytes([0xb8]) + bytes(carrier, "latin1")[::-1]),
-        # locale index: mov esi, <index>; jmp +0x1f
-        (_LOCALE_INDEX_OFFSET,
-         bytes([0xbe, idx, 0x00, 0x00, 0x00, 0xeb, 0x1f])),
-        # rename the slot's locale-name string to the selected tag
-        (_LOCALE_NAME_OFFSET(idx), bytes(locale, "latin1")),
-    ]
+
+
 
 
 _NO_WINDOW = platforms.no_window_flags()
@@ -463,72 +500,14 @@ def ensure_aria2c(log_fn=log) -> str:
     return ARIA2C_PATH
 
 
-def _bdecode(buf: bytes, pos: int = 0):
-    """Minimal bencode decoder → (value, next_pos). Strings stay bytes."""
-    ch = buf[pos]
-    if ch == 0x69:                                   # i<int>e
-        end = buf.index(b"e", pos)
-        return int(buf[pos + 1:end]), end + 1
-    if ch == 0x6c:                                   # l<items>e
-        lst, p = [], pos + 1
-        while buf[p] != 0x65:
-            v, p = _bdecode(buf, p)
-            lst.append(v)
-        return lst, p + 1
-    if ch == 0x64:                                   # d<pairs>e
-        d, p = {}, pos + 1
-        while buf[p] != 0x65:
-            k, p = _bdecode(buf, p)
-            v, p = _bdecode(buf, p)
-            d[k] = v
-        return d, p + 1
-    colon = buf.index(b":", pos)                     # <len>:<bytes>
-    n = int(buf[pos:colon])
-    start = colon + 1
-    return buf[start:start + n], start + n
 
 
-def fetch_torrent(url: str = CLIENT_TORRENT_URL) -> tuple:
-    """Download the .torrent → (raw_bytes, files). `files` is a list of
-    (path_parts, length). The raw bytes' SHA-1 is the client 'version'."""
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with secure_urlopen(req, timeout=DOWNLOAD_TIMEOUT,
-                        allowed_hosts=ALLOWED_DOWNLOAD_HOSTS) as r:
-        raw = r.read()
-    decoded, _ = _bdecode(raw)
-    info = decoded.get(b"info", {})
-    files = [([p.decode("latin1") for p in f.get(b"path", [])],
-              int(f.get(b"length", 0)))
-             for f in info.get(b"files", [])]
-    return raw, files
 
 
-def torrent_version(raw: bytes) -> str:
-    """SHA-1 of the whole .torrent file – the client 'version'. Changes whenever
-    the torrent is re-rolled, so it's what we compare to detect a new build and
-    decide whether aria2's resume state is stale. An occasional re-check when
-    only the announce/date changed (content unchanged) is harmless."""
-    return hashlib.sha1(raw).hexdigest()
 
 
-@cache
-def _torrent_excluded_files() -> frozenset:
-    """Lower-cased basenames of every file the Mods tab installs, across all
-    mods – the client-root files the torrent sync leaves to the mod system.
-
-    The torrent ships several of them (VfPatcher.dll, nampower.dll, d3d9.dll,
-    …), but the Mods tab is the single source of truth for installing /
-    disabling / versioning them, so the sync must never fetch, re-add, or flag
-    them. Computed once and memoized (MODS_REGISTRY is static at import)."""
-    return frozenset(
-        os.path.basename(f).lower()
-        for mod in MODS_REGISTRY
-        for f in mod.get("installed_files", [])
-    )
 
 
-def _is_torrent_excluded(parts) -> bool:
-    return len(parts) == 1 and parts[0].lower() in _torrent_excluded_files()
 
 
 def _torrent_skip(parts, ignore_speech: bool, client_dir: str) -> bool:
@@ -716,141 +695,18 @@ def prune_stale_client_files(client_dir: str, files) -> list:
     return removed
 
 
-# Downloadable MPQ content patches (not shipped with the client). Each is
-# a single HTTP file with a `<url>.sha256` sidecar; an update is available when
-# that published sha differs from the on-disk file's.
-MPQ_PATCHES = [
-    {
-        "file": "patch-O.mpq",
-        "name": "Octo Raid Visuals",
-        "description": N_("Adds ground markers and sounds for boss abilities in raids."),
-        "url":  "https://dl.octowow.st/client/latest/Data/patch-O.mpq",
-        # Where the pack is made. Shown as a credit and a link for the user's
-        # browser; downloads still come from OctoWoW's own copy above, which
-        # publishes a checksum and is reachable by an app (octowow.st/git,
-        # like the forum, answers apps with its DDoS check).
-        "author":   "Rook",
-        "homepage": "https://octowow.st/git/Rook/RaidVisuals-OctoWoW",
-    },
-]
 
 
-def mpq_patch_for(filename: str):
-    """The registry entry whose file matches `filename` (case-insensitive)."""
-    lc = filename.lower()
-    return next((e for e in MPQ_PATCHES if e["file"].lower() == lc), None)
 
 
-def sha256_file(path: str) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest().lower()
 
 
-def fetch_mpq_sha256(url: str) -> str:
-    """The published SHA256 of an MPQ patch, from its `<url>.sha256` sidecar."""
-    req = urllib.request.Request(url + ".sha256", headers={"User-Agent": UA})
-    with secure_urlopen(req, timeout=NEWS_TIMEOUT,
-                        allowed_hosts=ALLOWED_DOWNLOAD_HOSTS) as r:
-        return r.read().decode("ascii", "ignore").strip().split()[0].lower()
 
 
-#: Latest-release lookups for linked texture packs, per repository, so that
-#: switching to the MPQ tab does not spend GitHub's unauthenticated rate
-#: limit (60 an hour) on every visit.
-_MPQ_RELEASE_CACHE: dict = {}
-_MPQ_RELEASE_TTL = 600
 
 
-def resolve_mpq_source(src: dict, local_file: str) -> mpq.Remote:
-    """Ask a texture-pack source what it publishes now. Raises on any
-    failure -- the caller treats that as "unable to verify", never as news."""
-    kind = src.get("kind")
-    if kind == "catalogue":
-        entry = mpq_patch_for(src.get("file") or "")
-        if entry is None:
-            raise RuntimeError("no longer in the %s list" % branding.APP_NAME)
-        return mpq.Remote(sha=fetch_mpq_sha256(entry["url"]), marker=None,
-                          url=entry["url"])
-    if kind == "url":
-        return mpq.Remote(sha=fetch_mpq_sha256(src["url"]), marker=None,
-                          url=src["url"])
-    if kind in ("github_release", "codeberg_release", "gitea_release"):
-        key = (kind, src.get("forge"), src["owner"].lower(), src["repo"].lower())
-        hit = _MPQ_RELEASE_CACHE.get(key)
-        if hit and time.time() - hit[0] < _MPQ_RELEASE_TTL:
-            release = hit[1]
-        else:
-            if kind == "gitea_release":
-                forge = forge_named(src.get("forge") or "")
-                if forge is None or forge.kind != "gitea":
-                    raise RuntimeError("unknown source kind %r" % kind)
-                release = _gitea_latest(forge.api, src["owner"], src["repo"],
-                                        raise_errors=True)
-            else:
-                latest = (_github_latest if kind == "github_release"
-                          else _codeberg_latest)
-                release = latest(src["owner"], src["repo"], raise_errors=True)
-            if not release:
-                raise RuntimeError("the repository has no releases")
-            _MPQ_RELEASE_CACHE[key] = (time.time(), release)
-        try:
-            asset = mpq.pick_asset(release.get("assets") or [],
-                                   src.get("asset"), local_file)
-        except ValueError as e:
-            raise RuntimeError(str(e)) from e
-        return mpq.asset_remote(asset)
-    raise RuntimeError("unknown source kind %r" % kind)
 
 
-def download_mpq(remote: mpq.Remote, data_dir: str, filename: str,
-                 keep_existing: bool = False, on_progress=None) -> str:
-    """Fetch `remote` into <data_dir>/<filename> and return its SHA-256.
-
-    Verified against the published checksum whenever the source publishes
-    one; a release asset without a digest is protected by TLS alone, which
-    is exactly what a browser download of it would have been.
-
-    `keep_existing` renames the current file to `<filename>.<stamp>.bak`
-    in the same folder before the new one goes in -- a rename, not a copy,
-    because packs run to hundreds of megabytes. The game only loads
-    patch-?.mpq, so the kept copy is inert until renamed back."""
-    if not remote.url:
-        raise RuntimeError("the source gave no download link")
-    ensure_dir(data_dir)
-    tmp = os.path.join(data_dir, filename + ".part")
-    h = hashlib.sha256()
-    req = urllib.request.Request(remote.url, headers={"User-Agent": UA})
-    with secure_urlopen(req, timeout=DOWNLOAD_TIMEOUT,
-                        allowed_hosts=ALLOWED_DOWNLOAD_HOSTS) as r:
-        total = int(r.headers.get("Content-Length") or 0)
-        done  = 0
-        with open(tmp, "wb") as f:
-            while True:
-                chunk = r.read(256 * 1024)
-                if not chunk:
-                    break
-                f.write(chunk)
-                h.update(chunk)
-                done += len(chunk)
-                if on_progress:
-                    on_progress(done, total)
-    got = h.hexdigest().lower()
-    if remote.sha and got != remote.sha:
-        try:
-            os.remove(tmp)
-        except OSError:
-            pass
-        raise RuntimeError("checksum verification failed")
-    dest = os.path.join(data_dir, filename)
-    if keep_existing and os.path.exists(dest):
-        kept = "%s.%s.bak" % (dest, time.strftime("%Y%m%d-%H%M%S"))
-        os.replace(dest, kept)
-        log("  Kept your previous copy as %s" % os.path.basename(kept), "dim")
-    os.replace(tmp, dest)
-    return got
 
 
 def clear_torrent_resume_state():
@@ -870,29 +726,8 @@ def clear_torrent_resume_state():
         pass
 
 
-def refresh_pristine_wow(client_dir: str):
-    """Cache the freshly-synced (unpatched) WoW.exe as the pristine base, so a
-    later re-patch always starts from clean bytes."""
-    exe = os.path.join(client_dir, "WoW.exe")
-    try:
-        with open(exe, "rb") as f:
-            f.seek(_LOCALE_ASSERT_OFFSET)
-            pristine = f.read(1) == b"\xa1"
-        if pristine:
-            shutil.copyfile(exe, PRISTINE_WOW_PATH)
-            log("Cached pristine WoW.exe base.", "dim")
-    except OSError:
-        pass
 
 
-def read_pristine_wow(client_dir: str) -> bytes:
-    """The clean base to patch from: the cached pristine exe if present, else
-    the on-disk WoW.exe."""
-    if os.path.exists(PRISTINE_WOW_PATH):
-        with open(PRISTINE_WOW_PATH, "rb") as f:
-            return f.read()
-    with open(os.path.join(client_dir, "WoW.exe"), "rb") as f:
-        return f.read()
 
 
 def _ensure_torrent_junction(client_dir: str) -> str:
@@ -1062,37 +897,8 @@ def run_aria2c(client_dir, select_files=None, check_integrity=False,
         raise RuntimeError(f"aria2c exited with code {code}")
 
 
-def client_exe_locked(out_dir: str) -> bool:
-    """True when WoW.exe in *out_dir* must not be written now.
-
-    Windows: asked by trying to open WoW.exe for writing rather than by
-    listing processes, because the question that matters is not "is a
-    program called WoW running somewhere" -- it is "can I write *this*
-    file". Windows locks a running image against writing, so the answer is
-    exact for the file we are about to patch, it needs no extra dependency,
-    and it is right when the player is running a second install from
-    another folder. "r+b" does not truncate, where the "wb" the patcher
-    itself uses would.
-
-    Linux locks nothing: a game running under Wine would simply be
-    overwritten. There the processes are asked whether this client's
-    WoW.exe is running, and a read-only WoW.exe counts as well -- see
-    platforms.client_in_use.
-
-    Named for what it tests rather than for the usual cause. A running game
-    is why this is nearly always true, but a read-only file is the same
-    answer to the same question, and the message below says both rather
-    than asserting the one it cannot know.
-    """
-    exe = os.path.join(out_dir, "WoW.exe")
-    if not os.path.exists(exe):
-        return False
-    return platforms.client_in_use(out_dir)
 
 
-CLOSE_THE_GAME = ("WoW.exe cannot be written. Close World of Warcraft if it is "
-                  "running, then run this again. (If the game is closed, check "
-                  "that WoW.exe is not read-only.)")
 
 
 class VerifyWorker:
@@ -1159,99 +965,11 @@ class UpdateWorker:
         self.prog_q.put((value, label, status))
 
     def build_tweaks(self, buf, tweaks: dict | None = None):
-        if tweaks is None:
-            tweaks = load_tweaks_config()
-
-        fov_deg = tweaks.get("fieldOfView", TWEAKS_DEFAULTS["fieldOfView"])
-        fov     = fov_deg * (math.pi / 180.0)
-        flags   = struct.unpack_from("<H", buf, 0x126)[0] | 0x20
-
-        nameplate = float(tweaks.get("nameplateRange", TWEAKS_DEFAULTS["nameplateRange"]))
-        far_clip  = float(tweaks.get("farClip",        TWEAKS_DEFAULTS["farClip"]))
-        frill     = float(tweaks.get("frillDistance",  TWEAKS_DEFAULTS["frillDistance"]))
-        cam_dist  = float(tweaks.get("cameraDistance", TWEAKS_DEFAULTS["cameraDistance"]))
-        snd_bg    = 0x27 if tweaks.get("soundInBackground", TWEAKS_DEFAULTS["soundInBackground"]) else 0x14
-
-        always_loot = tweaks.get("alwaysAutoLoot", TWEAKS_DEFAULTS["alwaysAutoLoot"])
-        locale      = tweaks.get("locale", TWEAKS_DEFAULTS["locale"])
-
-        # fmt: off
-        return [
-            ("gameLanguage", "bytes", None, locale_patches(locale)),
-            ("largeAddress",          "uint16", 0x126,     flags),
-            ("fieldOfView",           "float",  0x4089b4,  fov),
-            ("cameraDistance",        "float",  0x4089a4,  cam_dist),
-            ("farClip",               "float",  0x40fed8,  far_clip),
-            ("frillDistance",         "float",  0x467958,  frill),
-            ("nameplateRange",        "float",  0x40c448,  nameplate),
-            ("soundInBackground",     "int8",   0x3a4869,  snd_bg),
-            ("alwaysAutoLoot", "bytes", None,
-             lootgate.patches_for(buf, always_loot)),
-            # cameraSkipFix is baked into the torrent's WoW.exe, so we don't
-            # apply it. skillUiGateHijack and octowowUrlAllowlist below are
-            # baked in too, but the official launcher still applies these 2
-            # specific patches, so we mirror it in case the Octo devs drop them
-            # from WoW.exe again.
-            ("octowowUrlAllowlist", "bytes", None, [
-                (0x45ccd8, bytes([
-                    0x6f,0x63,0x74,0x6f,0x77,0x6f,0x77,0x2e,0x73,0x74,
-                    0x00,0x00,0x00,0x00,0x00,0x00,
-                ])),
-            ]),
-            ("skillUiGateHijack", "bytes", None, [
-                (0x002ddf90, bytes([
-                    0x55,0x8b,0xec,0x83,0xec,0x08,0x53,0x56,0x57,0x8b,0x3d,0x60,0xab,0xce,0x00,0x83,
-                    0xff,0xff,0x89,0x55,0xfc,0x89,0x4d,0xf8,0x74,0x79,0x8b,0x75,0x08,0x8b,0x15,0x58,
-                    0xab,0xce,0x00,0x8b,0xc7,0x23,0xc6,0x8d,0x04,0x40,0x8b,0x4c,0x82,0x08,0xf6,0xc1,
-                    0x01,0x8d,0x44,0x82,0x04,0x75,0x04,0x85,0xc9,0x75,0x05,0x33,0xc9,0x8d,0x49,0x00,
-                    0xf6,0xc1,0x01,0x75,0x4e,0x85,0xc9,0x74,0x4a,0x39,0x31,0x74,0x13,0x8b,0xc7,0x23,
-                    0xc6,0x8d,0x04,0x40,0x8d,0x04,0x82,0x8b,0x00,0x03,0xc1,0x8b,0x48,0x04,0xeb,0xe0,
-                    0x8b,0x59,0x1c,0x8b,0x71,0x18,0x33,0xff,0x85,0xdb,0x7e,0x27,0x8d,0x64,0x24,0x00,
-                    0x8b,0x4e,0x0c,0x8b,0x56,0x08,0x6a,0x00,0x6a,0x00,0x51,0x8b,0x4d,0xf8,0x52,0x8b,
-                    0x55,0xfc,0xe8,0xb9,0xfd,0xff,0xff,0x84,0xc0,0x75,0x13,0x47,0x83,0xc6,0x20,0x3b,
-                    0xfb,0x7c,0xdd,0x5f,0x5e,0x33,0xc0,0x5b,0x8b,0xe5,0x5d,0xc2,0x04,0x00,0x5f,0x8b,
-                    0xc6,0x5e,0x5b,0x8b,0xe5,0x5d,0xc2,0x04,0x00,0x90,0x90,0x90,0x90,0x90,0x90,0x90,
-                ])),
-            ]),
-        ]
+        return core_tweaks.build_tweaks(buf, tweaks)
         # fmt: on
 
     def patch_exe(self, tweaks: dict | None = None):
-        exe = os.path.join(self.out_dir, "WoW.exe")
-        if not os.path.exists(exe):
-            raise RuntimeError(f"WoW.exe not found in {self.out_dir}")
-
-        # Its own guard, not only the one on the sync: tweaks and a language
-        # change both reach here on their own. The write below is "wb", which
-        # truncates the file the moment it succeeds -- so the one thing this
-        # must never do is find out too late.
-        if client_exe_locked(self.out_dir):
-            raise RuntimeError(CLOSE_THE_GAME)
-
-        self.log("\nApplying binary tweaks to WoW.exe…")
-        # Patch the pristine (unpatched) base rather than the on-disk exe, so a
-        # re-patch (tweak or language change) never stacks on patched bytes.
-        buf = bytearray(read_pristine_wow(self.out_dir))
-        for label, kind, offset, value in self.build_tweaks(buf, tweaks):
-            self.log(f"  {label}", "dim")
-            if kind == "float":
-                struct.pack_into("<f",  buf, offset, value)
-            elif kind == "int8":
-                struct.pack_into("<b",  buf, offset, value)
-            elif kind == "uint16":
-                struct.pack_into("<H",  buf, offset, value)
-            elif kind == "bytes":
-                for off, data in value:
-                    buf[off: off + len(data)] = data
-        with open(exe, "wb") as f:
-            f.write(buf)
-        self.log("WoW.exe patched.", "ok")
-        # Auto Loot no longer needs an addon; take away the one the first
-        # 2.1.4 builds installed. See equpdater/lootgate.py.
-        try:
-            lootgate.remove_gate(writable_addons_path(self.out_dir))
-        except Exception:
-            pass
+        core_tweaks.patch_exe(self.out_dir, tweaks, self.log)
 
     def run(self):
         # The selection is recomputed here from the live torrent so an
@@ -1415,1215 +1133,98 @@ class UpdateWorker:
             self.log_q.put(("__ERROR__", ""))
 
 
-def write_config_wtf(client_dir: str, tweaks: dict | None = None):
-    """Write a fresh Config.wtf from scratch, overwriting any existing one.
-    Never raises – logs the error if the file can't be written (read-only,
-    locked by a running game, or an unwritable folder)."""
-    if tweaks is None:
-        tweaks = load_tweaks_config()
-    far_clip  = tweaks.get("farClip",        TWEAKS_DEFAULTS["farClip"])
-    cam_dist  = tweaks.get("cameraDistance", TWEAKS_DEFAULTS["cameraDistance"])
-    nameplate = tweaks.get("nameplateRange", TWEAKS_DEFAULTS["nameplateRange"])
-    fov_deg   = tweaks.get("fieldOfView",    TWEAKS_DEFAULTS["fieldOfView"])
-    fov_rad   = round(fov_deg * math.pi / 180.0, 6)
-    bg_sound  = 1 if tweaks.get("soundInBackground",
-                                TWEAKS_DEFAULTS["soundInBackground"]) else 0
-    channels  = sound_channels(tweaks)
-
-    di  = _get_display_info_safe()
-    # No realmList here. The login route lives in realmlist.wtf
-    # (play.octowow.st, see logindoctor.LOGIN_HOST) and the client saves the
-    # value it used back into Config.wtf itself; a realmList written here
-    # could only disagree with it. EqUpdater used to write "octowow.st",
-    # the website's address, which Login Doctor now reports and repairs.
-    vars_ = {
-        "patchList": "octowow.st",
-        "readTOS": 1, "readEULA": 1,
-        "profanityFilter": 0,
-        "gxResolution": f"{di['width']}x{di['height']}",
-        "gxWindow": 1, "gxMaximize": 1,
-        "gxVSync": 0,
-        "gxColorBits": 24, "gxDepthBits": 24,
-        "gxRefresh": di["refresh_rate"],
-        "gxMultisampleQuality": 0, "gxMultisample": 2,
-        "hwDetect": 0,
-        "pixelShaders": 1, "M2UsePixelShaders": 1,
-        "specular": 1,
-        "anisotropic": 16, "trilinear": 1,
-        "lod": 0, "lodDist": 100,
-        "texLodBias": 0,
-        "shadowLevel": 0,
-        "particleDensity": 1,
-        "fullAlpha": 1,
-        "SmallCull": 0.01,
-        "farClip": far_clip,
-        "DistCull": 888.8,
-        "frillDensity": 128,
-        "unitDrawDist": 300,
-        "weatherDensity": 3,
-        "FoV": fov_rad,
-        "NameplateRange": nameplate,
-        "CameraDistanceMax": cam_dist,
-        "cameraDistanceMaxFactor": 1,
-        "scriptMemory": 512000,
-        "uiScale": 1,
-        "mouseSpeed": 1,
-        "autoSelfCast": 1,
-        "movie": 0,
-        "movieSubtitle": 1,
-        "checkAddonVersion": 0,
-        "minimapZoom": 0, "minimapInsideZoom": 0,
-        "EnableErrorSpeech": 0,
-        "SoundZoneMusicNoDelay": 1,
-        "SoundMaxHardwareChannels": channels,
-        "SoundSoftwareChannels": channels,
-        "UncapSounds": 1,
-        "BackgroundSound": bg_sound,
-        "NP_NameplateDistance": nameplate,
-        "NP_SpellQueueWindowMs": 150,
-        "NP_EnableAuraCastEvents": 1,
-        "NP_EnableAutoAttackEvents": 1,
-        "NP_EnableSpellStartEvents": 1,
-        "NP_EnableSpellGoEvents": 1,
-        "NP_EnableSpellHealEvents": 1,
-        "NP_QueueCastTimeSpells": 0,
-        "NP_QueueInstantSpells": 0,
-        "NP_QueueChannelingSpells": 0,
-        "NP_QueueTargetingSpells": 0,
-        "NP_QueueSpellsOnCooldown": 0,
-        "NP_ChatBubbleDistance": 60,
-        "NP_ChatBubblesWhisper": 1,
-        "NP_ChatBubblesRaid": 1,
-        "NP_ChatBubblesBattleground": 1,
-        "ChatBubblesParty": 1,
-    }
-    try:
-        cfg_dir = gamepaths.game_path(client_dir, "WTF")
-        ensure_dir(cfg_dir)
-        with open(gamepaths.game_path(client_dir, "WTF", "Config.wtf"), "w",
-                  encoding="utf-8") as f:
-            for k, v in vars_.items():
-                f.write(f'SET {k} "{v}"\n')
-        log("Config.wtf written.", "ok")
-    except Exception as e:
-        log(f"Could not write Config.wtf: {e}", "err")
 
 
-def sound_channels(tweaks: dict) -> int:
-    """The Sound Channels tweak as a whole number in range: the game reads
-    both of its channel settings as integers, and a hand-edited config can
-    hold anything."""
-    lo, hi = TWEAKS_LIMITS["soundChannels"]
-    try:
-        value = int(round(float(tweaks.get("soundChannels",
-                                           TWEAKS_DEFAULTS["soundChannels"]))))
-    except (TypeError, ValueError):
-        value = TWEAKS_DEFAULTS["soundChannels"]
-    return max(lo, min(hi, value))
 
 
-def update_config_wtf(client_dir: str, tweaks: dict):
-    cfg_path = gamepaths.game_path(client_dir, "WTF", "Config.wtf")
-    if not os.path.exists(cfg_path):
-        write_config_wtf(client_dir, tweaks)
-        return
-
-    far_clip  = tweaks.get("farClip",        TWEAKS_DEFAULTS["farClip"])
-    cam_dist  = tweaks.get("cameraDistance", TWEAKS_DEFAULTS["cameraDistance"])
-    nameplate = tweaks.get("nameplateRange", TWEAKS_DEFAULTS["nameplateRange"])
-    fov_deg   = tweaks.get("fieldOfView",    TWEAKS_DEFAULTS["fieldOfView"])
-    fov_rad   = round(fov_deg * math.pi / 180.0, 6)
-    bg_sound  = 1 if tweaks.get("soundInBackground",
-                                TWEAKS_DEFAULTS["soundInBackground"]) else 0
-    channels  = sound_channels(tweaks)
-    updates = {
-        "farClip":              str(far_clip),
-        "CameraDistanceMax":    str(cam_dist),
-        "NP_NameplateDistance": str(nameplate),
-        "FoV":                  str(fov_rad),
-        "NameplateRange":       str(nameplate),
-        "BackgroundSound":      str(bg_sound),
-        "SoundSoftwareChannels":    str(channels),
-        "SoundMaxHardwareChannels": str(channels),
-    }
-
-    with open(cfg_path, "r", encoding="utf-8") as f:
-        lines = f.readlines()
-
-    updated_keys = set()
-    new_lines = []
-    for line in lines:
-        matched = False
-        for key, val in updates.items():
-            if line.strip().lower().startswith(f"set {key.lower()} "):
-                new_lines.append("SET " + key + ' "' + val + '"\n')
-                updated_keys.add(key)
-                matched = True
-                break
-        if not matched:
-            new_lines.append(line)
-
-    for key, val in updates.items():
-        if key not in updated_keys:
-            new_lines.append("SET " + key + ' "' + val + '"\n')
-
-    with open(cfg_path, "w", encoding="utf-8") as f:
-        f.writelines(new_lines)
-
-    log(f"  Config.wtf updated: farClip={far_clip}, CameraDistanceMax={cam_dist}, "
-        f"NameplateRange={nameplate}, NP_NameplateDistance={nameplate}, "
-        f"FoV={fov_rad}", "dim")
 
 
 # ──────────────────────────────────────────────────────────────────────────────
 #  Mods definition & engine
 # ──────────────────────────────────────────────────────────────────────────────
 
-# Registry order == install order: VanillaFixes first (it provides the
-# loader the other mods rely on). The UI sorts alphabetically for display.
-MODS_REGISTRY = [
-    {
-        "id":          "VanillaFixes",
-        "essential": True,
-        "name":        "VanillaFixes",
-        "description": N_("Eliminates stuttering and animation lag and enables mod loading. Required by other mods."),
-        "repo_url":    "https://github.com/hannesmann/vanillafixes",
-        "source": {
-            "kind":          "github_release",
-            "owner":         "hannesmann",
-            "repo":          "vanillafixes",
-            "asset_pattern": "vanillafixes-*.zip",
-            "prefer_no":     "-dxvk",
-            "extract_map":   {"VfPatcher.dll": "VfPatcher.dll",
-                              "VanillaFixes.exe": "VanillaFixes.exe"},
-        },
-        "register_dll":    None,   # the DLL loader itself
-        "installed_files": ["VfPatcher.dll", "VanillaFixes.exe"],
-    },
-    {
-        "id":          "ClassicAPI",
-        "essential": True,
-        "name":        "ClassicAPI",
-        "description": N_("Expands the addon API with functions from later WoW versions."),
-        "repo_url":    "https://github.com/brues-code/ClassicAPI",
-        "source": {
-            "kind":          "github_release",
-            "owner":         "brues-code",
-            "repo":          "ClassicAPI",
-            "asset_pattern": "ClassicAPI.dll",
-            "prefer_no":     None,
-            "extract_map":   None,
-        },
-        "register_dll":    "ClassicAPI.dll",
-        "installed_files": ["ClassicAPI.dll"],
-    },
-    {
-        "id":          "AuctionQueryThrottle",
-        "essential": True,
-        "name":        "AuctionQueryThrottle",
-        "description": N_("Removes the fixed 5-second wait between auction house searches."),
-        "repo_url":    "https://github.com/brues-code/AuctionQueryThrottle",
-        "source": {
-            "kind":          "github_release",
-            "owner":         "brues-code",
-            "repo":          "AuctionQueryThrottle",
-            "asset_pattern": "AuctionQueryThrottle.dll",
-            "prefer_no":     None,
-            "extract_map":   None,
-        },
-        "register_dll":    "AuctionQueryThrottle.dll",
-        "installed_files": ["AuctionQueryThrottle.dll"],
-    },
-    {
-        "id":          "dxvk",
-        "essential": True,
-        "name":        "DXVK",
-        "description": N_("Enables Vulkan-based rendering for improved performance."),
-        "repo_url":    "https://github.com/doitsujin/dxvk",
-        "source": {
-            "kind":          "github_release",
-            "owner":         "doitsujin",
-            "repo":          "dxvk",
-            "asset_pattern": "dxvk-[0-9]*.tar.gz",
-            "prefer_no":     "-native",
-            "extract_map":   {"dxvk-*/x32/d3d9.dll": "d3d9.dll"},
-            "post_install":  ["write_dxvk_conf"],
-        },
-        "register_dll":    None,   # d3d9.dll auto-loads as a DirectX proxy
-        "installed_files": ["d3d9.dll", "dxvk.conf"],
-    },
-    {
-        "id":          "nampower",
-        "essential": True,
-        "name":        "Nampower",
-        "description": N_("Reduces input lag and expands the addon API."),
-        "repo_url":    "https://github.com/Emyrk/nampower",
-        "source": {
-            "kind":          "github_release",
-            "owner":         "Emyrk",
-            "repo":          "nampower",
-            "asset_pattern": "nampower.dll",
-            "prefer_no":     None,
-            "extract_map":   None,
-        },
-        "register_dll":    "nampower.dll",
-        "installed_files": ["nampower.dll"],
-    },
-    {
-        "id":          "SuperWoW",
-        "essential": True,
-        "name":        "SuperWoW",
-        "description": N_("Adds new features, including healing combat text, chat links of spells and recipes, and expands the addon API."),
-        "repo_url":    "https://github.com/balakethelock/SuperWoW",
-        "source": {
-            "kind":          "github_release",
-            "owner":         "balakethelock",
-            "repo":          "SuperWoW",
-            "asset_pattern": "SuperWoW*.zip",
-            "prefer_no":     None,
-            # SuperWoW keeps a static "Release" tag and edits it in place, so
-            # the version comes from the asset filename (e.g. …2.2.zip), not
-            # the tag.
-            "version_from":  "asset",
-            "extract_map":   {"SuperWoWhook.dll": "SuperWoWhook.dll"},
-        },
-        "register_dll":    "SuperWoWhook.dll",
-        "installed_files": ["SuperWoWhook.dll"],
-    },
-    {
-        "id":          "transmogfix",
-        "essential": True,
-        "name":        "TransmogFix",
-        "description": N_("Prevents frame drops on character death caused by the server-side transmogrification durability recalculation."),
-        "repo_url":    "https://codeberg.org/MarcelineVQ/WeirdUtils",
-        "source": {
-            "kind":          "direct_file",
-            "url":           "https://codeberg.org/MarcelineVQ/WeirdUtils/releases/download/v0.7.0/transmogfix.dll",
-            "dest":          "transmogfix.dll",
-            "pinned_version": "v0.7.0",
-        },
-        "register_dll":    "transmogfix.dll",
-        "installed_files": ["transmogfix.dll"],
-    },
-    {
-        "id":          "UnitXP_SP3",
-        "essential": True,
-        "name":        "UnitXP_SP3",
-        "description": N_("Adds new features, including frame limiter, improved targeting, and anti-aliased combat text, and expands the addon API."),
-        "repo_url":    "https://codeberg.org/konaka/UnitXP_SP3",
-        "source": {
-            "kind":          "codeberg_release",
-            "owner":         "konaka",
-            "repo":          "UnitXP_SP3",
-            "asset_pattern": "UnitXP_SP3 v*.zip",
-            "prefer_no":     "-debug",
-            "extract_map":   {"UnitXP_SP3.dll": "UnitXP_SP3.dll"},
-        },
-        "register_dll":    "UnitXP_SP3.dll",
-        "installed_files": ["UnitXP_SP3.dll"],
-    },
-    {
-        "id":          "VanillaHelpers",
-        "essential": True,
-        "name":        "VanillaHelpers",
-        "description": N_("Increases the maximum supported texture resolution and improves memory allocation."),
-        "repo_url":    "https://github.com/isfir/VanillaHelpers",
-        "source": {
-            "kind":          "github_release",
-            "owner":         "isfir",
-            "repo":          "VanillaHelpers",
-            "asset_pattern": "VanillaHelpers.dll",
-            "prefer_no":     None,
-            "extract_map":   None,
-        },
-        "register_dll":    "VanillaHelpers.dll",
-        "installed_files": ["VanillaHelpers.dll"],
-    },
-    {
-        "id":          "VanillaMultiMonitorFix",
-        "essential": False,
-        "name":        "VanillaMultiMonitorFix",
-        "description": N_("Fixes incorrect game resolution on multi-monitor setups with different resolutions. Set the desired monitor's index in VMMFix_preferred_monitor.txt; use ShowAllDisplayDevices.exe to find the index."),
-        "repo_url":    "https://github.com/Mates1500/VanillaMultiMonitorFix",
-        "source": {
-            "kind":          "github_release",
-            "owner":         "Mates1500",
-            "repo":          "VanillaMultiMonitorFix",
-            "asset_pattern": "release.zip",
-            "prefer_no":     None,
-            "extract_map":   {"VanillaMultiMonitorFix.dll":
-                              "VanillaMultiMonitorFix.dll",
-                              "VMMFix_preferred_monitor.txt":
-                              "VMMFix_preferred_monitor.txt",
-                              "ShowAllDisplayDevices.exe":
-                              "ShowAllDisplayDevices.exe"},
-        },
-        "register_dll":    "VanillaMultiMonitorFix.dll",
-        "installed_files": ["VanillaMultiMonitorFix.dll",
-                            "VMMFix_preferred_monitor.txt",
-                            "ShowAllDisplayDevices.exe"],
-        # The DLL is the mod. OctoLauncher installs only that, and the text
-        # file is the player's to edit.
-        "core_files":      ["VanillaMultiMonitorFix.dll"],
-    },
-    {
-        "id":          "no1600x1200",
-        "essential": False,
-        "name":        "No1600x1200",
-        "description": N_("Fixes incorrect game resolution when your monitor native resolution isn't detected or 1600x1200 is listed as the maximum."),
-        "repo_url":    "https://github.com/RetroCro/TurtleWoW-Mods",
-        "source": {
-            "kind":          "direct_file",
-            "url":           "https://raw.githubusercontent.com/RetroCro/TurtleWoW-Mods/refs/heads/main/Archive/DLL%20BACKUP/no1600x1200.dll",
-            "dest":          "no1600x1200.dll",
-            "pinned_version": "1.0",
-        },
-        "register_dll":    "no1600x1200.dll",
-        "installed_files": ["no1600x1200.dll"],
-    },
-    {
-        "id":          "OctoLogin",
-        "essential": True,
-        "name":        "OctoLogin",
-        "description": N_("Picks the OctoWoW login server that answers first and the world server with the lowest ping. Its settings and log are in the mods folder."),
-        # By Mustafa Yaman (fmustafayaman), MIT. Its own repository is gone
-        # (404 since October 2026), so its last release, v1.1.0, is hosted
-        # unchanged at Equadis/OctoLogin; same tag, so an installed copy
-        # reads as up to date. Point this back if the author republishes.
-        "repo_url":    "https://github.com/Equadis/OctoLogin",
-        "source": {
-            "kind":          "github_release",
-            "owner":         "Equadis",
-            "repo":          "OctoLogin",
-            # The bare DLL, not the zip: the zip nests it under a folder
-            # named after the version, which changes every release.
-            "asset_pattern": "OctoLogin.dll",
-            "prefer_no":     None,
-            "extract_map":   None,
-            # Where its own installer puts it; it reads OctoLogin.ini and
-            # writes OctoLogin.log beside the DLL.
-            "dest":          "mods/OctoLogin.dll",
-        },
-        "register_dll":    "mods/OctoLogin.dll",
-        "installed_files": ["mods/OctoLogin.dll"],
-    },
-]
-
-GITHUB_API = "https://api.github.com"
-
-# Self-update: the updater checks its own GitHub releases once a day.
-# This product's own releases. Octo Updater's version line stopped being
-# comparable with EqUpdater's the moment the schema and the safety model
-# changed, so the daily check watches this repository; upstream is credited
-# in the About box and in NOTICE rather than polled.
-UPDATER_REPO      = branding.PROJECT_REPO
-UPDATER_CHECK_TTL = 86400   # 1 day, cached in the config file
-
-
-def _parse_version(v: str) -> tuple:
-    """'v1.2.0' → (1, 2, 0); non-numeric parts become 0."""
-    parts = []
-    for p in (v or "").strip().lstrip("vV").split("."):
-        digits = "".join(ch for ch in p if ch.isdigit())
-        parts.append(int(digits) if digits else 0)
-    return tuple(parts) or (0,)
-
-
-def fetch_updater_latest_tag(force: bool = False) -> str | None:
-    """Latest release tag of the updater's own repo, cached for a day. Returns
-    None when there are no releases yet (GitHub 404) or on any error."""
-    now = time.time()
-    if not force:
-        entry = load_config().get("updater_release_cache", {})
-        if (entry.get("tag") is not None
-                and (now - entry.get("timestamp", 0)) < UPDATER_CHECK_TTL):
-            return entry["tag"]
-    try:
-        req = urllib.request.Request(
-            f"{GITHUB_API}/repos/{UPDATER_REPO}/releases/latest",
-            headers={"User-Agent": UA})
-        with secure_urlopen(req, timeout=10) as r:
-            tag = json.load(r).get("tag_name")
-    except Exception:
-        return None
-    if tag:
-        update_config(lambda c: c.__setitem__(
-            "updater_release_cache", {"timestamp": now, "tag": tag}))
-    return tag
-
-
-def updater_update_available(latest_tag: str) -> bool:
-    if not latest_tag:
-        return False
-    a, b = _parse_version(latest_tag), _parse_version(UPDATER_VERSION)
-    n = max(len(a), len(b))               # zero-pad so 1.1 == 1.1.0
-    a += (0,) * (n - len(a))
-    b += (0,) * (n - len(b))
-    return a > b
-
-
-def _codeberg_latest(owner: str, repo: str, raise_errors=False) -> dict | None:
-    return _gitea_latest("https://codeberg.org/api/v1", owner, repo,
-                         raise_errors=raise_errors)
-
-
-def _gitea_latest(api: str, owner: str, repo: str,
-                  raise_errors=False) -> dict | None:
-    """The newest full release of a repository on a Gitea (Codeberg,
-    OctoWoW Git), from its API root."""
-    url = f"{api}/repos/{owner}/{repo}/releases?limit=10&pre-release=false"
-    try:
-        releases = _api_json(url)
-        for rel in releases:
-            if not rel.get("prerelease", False) and not rel.get("draft", False):
-                return rel
-        return releases[0] if releases else None
-    except Exception as e:
-        if raise_errors:
-            raise RuntimeError(_describe_net_error(e)) from e
-        return None
-
-
-DXVK_CONF_CONTENT = """# Low latency - limit queued frames - helps input lag
-d3d9.maxFrameLatency = 1
-# Forces clamp for AF through DXVK - if you see grass textures shimmering or shaking try false
-d3d9.clampNegativeLodBias = True
-# Disable logging for performance
-dxvk.logLevel = none
-# Overrides synchronization interval (Vsync) for presentation.
-# Setting this to 0 disables vertical synchronization entirely.
-# A positive value 'n' will enable Vsync and repeat the same
-# image n times, and a negative value will have no effect.
-#
-# Value -1 uses the application's setting
-d3d9.presentInterval = -1
-# VanillaFix handles DPI awareness; avoid double-scaling
-d3d9.dpiAware = False
-# Enable GPL if supported to reduce stuttering (NVIDIA 473.33+, AMD 24.6.1+)
-dxvk.enableGraphicsPipelineLibrary = Auto
-# Track pipeline lifetimes to reduce memory usage
-dxvk.trackPipelineLifetime = True
-# Limit compiler threads to reduce memory usage
-dxvk.numCompilerThreads = 2
-"""
-
-
-def _write_dxvk_conf(client_dir: str):
-    path = os.path.join(client_dir, "dxvk.conf")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(DXVK_CONF_CONTENT)
-    log("  Wrote dxvk.conf")
-
-
-def _github_latest(owner: str, repo: str, raise_errors=False) -> dict | None:
-    url = f"{GITHUB_API}/repos/{owner}/{repo}/releases/latest"
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": UA})
-        with secure_urlopen(req, timeout=10) as r:
-            return json.load(r)
-    except Exception as e:
-        if raise_errors:
-            raise RuntimeError(_describe_net_error(e)) from e
-        return None
-
-
-def _pick_asset(assets: list, pattern: str, prefer_no) -> dict | None:
-    import fnmatch
-    candidates = [a for a in assets if fnmatch.fnmatch(a["name"], pattern)]
-    if prefer_no:
-        preferred = [a for a in candidates if prefer_no not in a["name"]]
-        if preferred:
-            candidates = preferred
-    return candidates[0] if candidates else None
-
-
-#: Release-based mod sources, by kind.
-RELEASE_KINDS = ("github_release", "codeberg_release", "gitea_release")
-
-
-def _release_latest(src: dict, raise_errors: bool = False) -> dict | None:
-    """The newest release a release-based mod source publishes."""
-    kind = src["kind"]
-    if kind == "github_release":
-        return _github_latest(src["owner"], src["repo"], raise_errors)
-    if kind == "codeberg_release":
-        return _codeberg_latest(src["owner"], src["repo"], raise_errors)
-    if kind == "gitea_release":
-        forge = forge_named(src.get("forge") or "")
-        if forge is None or forge.kind != "gitea":
-            if raise_errors:
-                raise RuntimeError("unknown git host %r" % src.get("forge"))
-            return None
-        return _gitea_latest(forge.api, src["owner"], src["repo"],
-                             raise_errors=raise_errors)
-    return None
-
-
-def _release_version(mod: dict, rel: dict) -> str | None:
-    """Version string for a github/codeberg release. Normally the tag name –
-    but some mods (e.g. SuperWoW) keep a static tag and edit the release in
-    place, so their tag never changes. For those, derive the version from the
-    matched asset instead: its filename embeds the real version."""
-    src = mod["source"]
-    if src.get("version_from") == "asset":
-        asset = _pick_asset(rel.get("assets", []), src["asset_pattern"],
-                            src.get("prefer_no"))
-        if asset and asset.get("name"):
-            import re
-            m = re.search(r"\d+(?:[._]\d+)+", asset["name"])
-            return m.group(0) if m else asset["name"]
-    return rel.get("tag_name")
-
-
-_MOD_VERSION_CACHE_TTL = 3600
-#: How old a cached release may be at launch. Each launch looks again: with
-#: only the hour above, a release published minutes after a check stayed
-#: invisible through every restart in that hour (a tester's ClassicAPI sat
-#: on 1.15.16 after 1.16.0 was out). The floor keeps a burst of restarts
-#: from spending GitHub's 60-requests-an-hour allowance for apps.
-_MOD_VERSION_STARTUP_MAX_AGE = 300
-
-
-def _slim_release(rel: dict) -> dict:
-    """Reduce an API release object to the fields the updater actually uses,
-    so the persisted cache stays small."""
-    return {
-        "tag_name": rel.get("tag_name"),
-        # `digest` is GitHub's published SHA-256 of the file ("sha256:..."),
-        # absent elsewhere and on older releases. It lets a download be
-        # checked, and a file on disk be matched to a release unread.
-        "assets": [{"name": a.get("name"),
-                    "size": a.get("size", 0),
-                    "browser_download_url": a.get("browser_download_url"),
-                    "digest": a.get("digest")}
-                   for a in rel.get("assets", [])],
-    }
-
-
-#: What the last latest-release lookup of each mod came to, for the row's
-#: tooltip and the log: {mod_id: {"outcome", "reason", "tag", "at"}}.
-#: Outcomes: "cached" (a recent enough answer was reused), "fetched",
-#: "failed" (the source could not be asked; `reason` says why), "no-asset" (a
-#: release exists but carries no file this mod installs) and "pinned" (a
-#: fixed download, no release feed to ask).
-MOD_LOOKUPS: dict = {}
-
-
-def _note_lookup(mid: str, outcome: str, reason: str | None = None,
-                 tag: str | None = None):
-    MOD_LOOKUPS[mid] = {"outcome": outcome, "reason": reason, "tag": tag,
-                        "at": time.time()}
-
-
-def release_asset(mod: dict, rel: dict | None) -> dict | None:
-    """The file in ``rel`` this mod installs, or None."""
-    if not rel:
-        return None
-    src = mod["source"]
-    return _pick_asset(rel.get("assets", []), src.get("asset_pattern") or "*",
-                       src.get("prefer_no"))
-
-
-def _fetch_release_cached(mod: dict, force: bool = False,
-                          max_age: float = _MOD_VERSION_CACHE_TTL) -> dict | None:
-    """Latest-release lookup backed by a persistent cache in the config file
-    ({"mod_release_cache": {mod_id: {"timestamp": epoch, "release": {…}}}}):
-    an entry younger than ``max_age`` seconds is used as it is.
-
-    A failed lookup returns None, never the old entry, so the row says it
-    could not check rather than presenting a stale release as current. Nor
-    is a failure cached: the next look asks again. Either way the outcome
-    and its reason land in MOD_LOOKUPS.
-
-    A release without a file this mod installs is no answer either: its tag
-    would read as an update that cannot then be downloaded."""
-    src  = mod["source"]
-    kind = src["kind"]
-    if kind not in RELEASE_KINDS:
-        return None
-    mid = mod["id"]
-    now = time.time()
-    rel, outcome = None, "fetched"
-    if not force:
-        entry = load_config().get("mod_release_cache", {}).get(mid)
-        if entry and (now - entry.get("timestamp", 0)) < max_age:
-            rel, outcome = entry.get("release"), "cached"
-    if rel is None:
-        try:
-            rel = _release_latest(src, raise_errors=True)
-        except Exception as e:
-            _note_lookup(mid, "failed", tr(str(e)))
-            return None
-        if rel is None:
-            _note_lookup(mid, "failed", tr("the source has no published release"))
-            return None
-        rel = _slim_release(rel)
-        update_config(lambda c: c.setdefault("mod_release_cache", {}).__setitem__(
-            mid, {"timestamp": now, "release": rel}))
-    tag = _release_version(mod, rel)
-    if release_asset(mod, rel) is None:
-        _note_lookup(mid, "no-asset",
-                     tr("its latest release ({tag}) has no file matching "
-                        "{pattern}", tag=tag, pattern=src.get("asset_pattern")),
-                     tag)
-        return None
-    _note_lookup(mid, outcome, tag=tag)
-    return rel
-
-
-def mod_source_label(mod: dict) -> str:
-    """Where a mod comes from, for the log: host and owner/repository, or
-    the pinned file. Never a URL with anything in it but the path."""
-    src = mod["source"]
-    kind = src["kind"]
-    if kind in RELEASE_KINDS:
-        host = {"github_release": "GitHub", "codeberg_release": "Codeberg"}.get(
-            kind, src.get("forge") or "git")
-        return f"{host} {src.get('owner')}/{src.get('repo')}"
-    name = urlsplit(src.get("url") or "").path.rsplit("/", 1)[-1]
-    return f"pinned download {name} ({src.get('pinned_version') or '?'})"
-
-
-def mod_lookup_line(mod: dict, state: dict | None = None) -> str:
-    """One diagnostic line: which mod, from where, what the latest-release
-    lookup came to and why, and what is known about the installed copy."""
-    look = MOD_LOOKUPS.get(mod["id"]) or {}
-    line = (f"{mod['name']} [{mod['id']}] from {mod_source_label(mod)}: "
-            f"latest release {look.get('outcome') or 'not checked'}")
-    if look.get("tag"):
-        line += f" ({look['tag']})"
-    if look.get("reason"):
-        line += f" - {look['reason']}"
-    if state is not None:
-        ver = state.get("installed_version")
-        line += "; installed version " + (
-            f"{ver}" + (f" ({state['version_evidence']})"
-                        if state.get("version_evidence") else "")
-            if ver else "unknown")
-    return line
-
-
-def fetch_mod_latest_version_cached(mod: dict, force: bool = False,
-                                    max_age: float = _MOD_VERSION_CACHE_TTL
-                                    ) -> str | None:
-    src  = mod["source"]
-    kind = src["kind"]
-    if kind in ("direct_file", "direct_tar"):
-        _note_lookup(mod["id"], "pinned", tag=src.get("pinned_version"))
-        return src.get("pinned_version")
-    rel = _fetch_release_cached(mod, force=force, max_age=max_age)
-    if rel:
-        return _release_version(mod, rel)
-    return None
-
-
-def _sha256_file(path: str) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
-def _check_digest(asset: dict, data: bytes):
-    """Refuse a download that is not the file its release publishes."""
-    digest = (asset or {}).get("digest") or ""
-    if digest.startswith("sha256:") and \
-            hashlib.sha256(data).hexdigest() != digest[7:].lower():
-        raise RuntimeError(N_("the download does not match the checksum its "
-                              "release publishes"))
-
-
-def release_by_tag(src: dict, tag: str) -> dict | None:
-    """One named release of a release-based source, slimmed; None when it
-    does not exist or the source cannot be asked."""
-    from urllib.parse import quote
-    t = quote(tag, safe="")
-    owner, repo = src.get("owner"), src.get("repo")
-    kind = src["kind"]
-    if kind == "github_release":
-        url = f"{GITHUB_API}/repos/{owner}/{repo}/releases/tags/{t}"
-    elif kind == "codeberg_release":
-        url = f"https://codeberg.org/api/v1/repos/{owner}/{repo}/releases/tags/{t}"
-    elif kind == "gitea_release":
-        forge = forge_named(src.get("forge") or "")
-        if forge is None or forge.kind != "gitea":
-            return None
-        url = f"{forge.api}/repos/{owner}/{repo}/releases/tags/{t}"
-    else:
-        return None
-    try:
-        return _slim_release(_api_json(url))
-    except Exception:
-        return None
-
-
-def identify_installed_release(mod: dict, files: list, client_dir: str,
-                               rel: dict | None = None) -> bool:
-    """Whether the files on disk are exactly what installing this mod from
-    ``rel`` (or from its pinned download) writes: same names, same bytes.
-
-    The only evidence that names an installed release. A fingerprint taken
-    at adoption says the files have not changed since; it says nothing about
-    which release they were. A version some other tool wrote down is a hint
-    of which release to compare with, not an answer (see octolauncher.py).
-
-    A single file whose release publishes its SHA-256 is compared without a
-    download. Anything else is installed into a scratch folder, compared
-    and thrown away -- the game folder is not touched."""
-    files = [f for f in files or [] if f]
-    src = mod["source"]
-    if not files or (src["kind"] in RELEASE_KINDS and not rel):
-        return False
-    try:
-        local = {f.lower(): _sha256_file(os.path.join(client_dir, f))
-                 for f in files}
-    except OSError:
-        return False
-    asset = release_asset(mod, rel) if rel else None
-    if src["kind"] in RELEASE_KINDS and asset is None:
-        return False
-    digest = (asset or {}).get("digest") or ""
-    if (asset and len(files) == 1 and src.get("extract_map") is None
-            and not src.get("extract_all") and digest.startswith("sha256:")
-            and (src.get("dest") or asset["name"]).lower() == files[0].lower()):
-        return digest[7:].lower() == local[files[0].lower()]
-    import tempfile
-    staging = os.path.join(APP_DATA_DIR, "staging")
-    ensure_dir(staging)
-    scratch = tempfile.mkdtemp(prefix="identify-", dir=staging)
-    try:
-        log(f"  Comparing {mod['name']} with its published files...")
-        written = install_mod(dict(mod), scratch, release=rel)
-        theirs = {w.lower(): _sha256_file(os.path.join(scratch, w))
-                  for w in written}
-        core = {f.lower() for f in mod.get("core_files") or []}
-        if core:
-            return all(k in local and theirs.get(k) == local[k] for k in core)
-        return bool(theirs) and theirs == local
-    except Exception as e:
-        log(f"  Could not compare {mod['name']}: {describe_install_error(e)}")
-        return False
-    finally:
-        shutil.rmtree(scratch, ignore_errors=True)
-
-
-def _stash_mod_files(client_dir: str, rels: list) -> str:
-    """Copy a mod's files aside before they are replaced, so a download or
-    install that fails part-way can put them back."""
-    import tempfile
-    staging = os.path.join(APP_DATA_DIR, "staging")
-    ensure_dir(staging)
-    stash = tempfile.mkdtemp(prefix="replace-", dir=staging)
-    for rel in rels:
-        dest = os.path.join(stash, rel)
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-        shutil.copy2(os.path.join(client_dir, rel), dest)
-    return stash
-
-
-def _restore_mod_files(client_dir: str, stash: str, rels: list) -> bool:
-    try:
-        for rel in rels:
-            dest = os.path.join(client_dir, rel)
-            os.makedirs(os.path.dirname(dest) or client_dir, exist_ok=True)
-            shutil.copy2(os.path.join(stash, rel), dest)
-        return True
-    except OSError as e:
-        log(f"  Could not put the previous files back: {e}. "
-            f"A copy is in {stash}")
-        return False
-
-
-def _write_whole(dest: str, data: bytes):
-    """Write a mod file whole or not at all: a temporary file beside it,
-    moved over it once complete. A download or an antivirus interrupting the
-    write otherwise leaves a cut-off program, which Windows will not start
-    ("WinError 193")."""
-    tmp = dest + ".equpdater-new"
-    try:
-        with open(tmp, "wb") as f:
-            f.write(data)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp, dest)
-    except BaseException:
-        try:
-            os.remove(tmp)
-        except OSError:
-            pass
-        raise
-
-
-def install_mod(mod: dict, client_dir: str, release: dict | None = None) -> list:
-    src     = mod["source"]
-    written = []
-
-    if src["kind"] in ("codeberg_release", "gitea_release"):
-        rel = release if release is not None else \
-            _release_latest(src, raise_errors=True)
-        if not rel:
-            raise RuntimeError(N_("no release found on Codeberg")
-                               if src["kind"] == "codeberg_release"
-                               else N_("no release found on OctoWoW Git"))
-        import fnmatch
-        assets = rel.get("assets", [])
-        asset  = next(
-            (a for a in assets if fnmatch.fnmatch(a["name"], src["asset_pattern"])
-             and (not src.get("prefer_no") or src["prefer_no"] not in a["name"])),
-            None
-        )
-        if not asset:
-            raise RuntimeError(
-                f"No matching asset '{src['asset_pattern']}' in {mod['id']} release")
-        log(f"  Downloading {asset['name']} ({asset['size']//1024} KB)...")
-        req = urllib.request.Request(asset["browser_download_url"],
-                                     headers={"User-Agent": UA})
-        with secure_urlopen(req, timeout=120,
-                            allowed_hosts=ALLOWED_DOWNLOAD_HOSTS) as r:
-            data = r.read()
-        _check_digest(asset, data)
-        if src.get("extract_all"):
-            written.extend(_install_mod_zip(mod, data, client_dir))
-        elif src.get("extract_map") is None:
-            dest_rel = src.get("dest") or asset["name"]
-            dest     = os.path.join(client_dir, dest_rel)
-            os.makedirs(os.path.dirname(dest) or client_dir, exist_ok=True)
-            _write_whole(dest, data)
-            written.append(dest_rel)
-            log(f"  Installed {dest_rel}")
-        else:
-            import zipfile
-            tmp_path = os.path.join(client_dir, f"_mod_tmp_{mod['id']}.zip")
-            try:
-                with open(tmp_path, "wb") as f:
-                    f.write(data)
-                with zipfile.ZipFile(tmp_path) as zf:
-                    for zip_path, dest_rel in src["extract_map"].items():
-                        try:
-                            zip_data = zf.read(zip_path)
-                        except KeyError:
-                            log(f"  Warning: {zip_path} not in zip, skipping")
-                            continue
-                        dest = os.path.join(client_dir, dest_rel)
-                        os.makedirs(os.path.dirname(dest) or client_dir, exist_ok=True)
-                        _write_whole(dest, zip_data)
-                        written.append(dest_rel)
-                        log(f"  Installed {dest_rel}")
-            finally:
-                if os.path.exists(tmp_path):
-                    os.unlink(tmp_path)
-
-    elif src["kind"] == "github_release":
-        rel = release if release is not None else \
-            _github_latest(src["owner"], src["repo"], raise_errors=True)
-        if not rel:
-            raise RuntimeError(N_("no release found on GitHub"))
-        asset = _pick_asset(rel.get("assets", []), src["asset_pattern"], src["prefer_no"])
-        if not asset:
-            raise RuntimeError(
-                f"No matching asset '{src['asset_pattern']}' in {mod['id']} release")
-        log(f"  Downloading {asset['name']} ({asset['size']//1024} KB)...")
-        req = urllib.request.Request(asset["browser_download_url"],
-                                     headers={"User-Agent": UA})
-        with secure_urlopen(req, timeout=120,
-                            allowed_hosts=ALLOWED_DOWNLOAD_HOSTS) as r:
-            data = r.read()
-        _check_digest(asset, data)
-
-        if src.get("extract_all"):
-            written.extend(_install_mod_zip(mod, data, client_dir))
-        elif src.get("extract_map") is None:
-            dest_rel = src.get("dest") or asset["name"]
-            dest     = os.path.join(client_dir, dest_rel)
-            os.makedirs(os.path.dirname(dest) or client_dir, exist_ok=True)
-            _write_whole(dest, data)
-            written.append(dest_rel)
-            log(f"  Installed {dest_rel}")
-        elif asset["name"].endswith(".tar.gz") or asset["name"].endswith(".tgz"):
-            import tarfile, io, fnmatch as _fnmatch
-            with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tf:
-                all_names = tf.getnames()
-                for pattern, dest_rel in src["extract_map"].items():
-                    matched = (
-                        pattern if pattern in all_names
-                        else next(
-                            (n for n in all_names if _fnmatch.fnmatch(n, pattern)),
-                            None
-                        )
-                    )
-                    if matched is None:
-                        log(f"  Warning: no file matching '{pattern}' in tar, skipping")
-                        continue
-                    f_obj    = tf.extractfile(tf.getmember(matched))
-                    tar_data = f_obj.read()
-                    dest = os.path.join(client_dir, dest_rel)
-                    os.makedirs(os.path.dirname(dest) or client_dir, exist_ok=True)
-                    _write_whole(dest, tar_data)
-                    written.append(dest_rel)
-                    log(f"  Installed {dest_rel}")
-        else:
-            import zipfile
-            tmp_path = os.path.join(client_dir, f"_mod_tmp_{mod['id']}.zip")
-            try:
-                with open(tmp_path, "wb") as f:
-                    f.write(data)
-                with zipfile.ZipFile(tmp_path) as zf:
-                    for zip_path, dest_rel in src["extract_map"].items():
-                        try:
-                            zip_data = zf.read(zip_path)
-                        except KeyError:
-                            log(f"  Warning: {zip_path} not found in zip, skipping")
-                            continue
-                        dest = os.path.join(client_dir, dest_rel)
-                        os.makedirs(os.path.dirname(dest) or client_dir, exist_ok=True)
-                        _write_whole(dest, zip_data)
-                        written.append(dest_rel)
-                        log(f"  Installed {dest_rel}")
-            finally:
-                if os.path.exists(tmp_path):
-                    os.unlink(tmp_path)
-
-    elif src["kind"] == "direct_tar":
-        log(f"  Downloading {src['url'].split('/')[-1]}...")
-        req = urllib.request.Request(src["url"], headers={"User-Agent": UA})
-        with secure_urlopen(req, timeout=120,
-                            allowed_hosts=ALLOWED_DOWNLOAD_HOSTS) as r:
-            data = r.read()
-        import tarfile, io as _io, fnmatch as _fnmatch
-        with tarfile.open(fileobj=_io.BytesIO(data), mode="r:gz") as tf:
-            all_names = tf.getnames()
-            for pattern, dest_rel in src["extract_map"].items():
-                matched = pattern if pattern in all_names else next(
-                    (n for n in all_names if _fnmatch.fnmatch(n, pattern)), None)
-                if matched is None:
-                    log(f"  Warning: no file matching '{pattern}' in tar, skipping")
-                    continue
-                tar_data = tf.extractfile(tf.getmember(matched)).read()
-                dest = os.path.join(client_dir, dest_rel)
-                os.makedirs(os.path.dirname(dest) or client_dir, exist_ok=True)
-                _write_whole(dest, tar_data)
-                written.append(dest_rel)
-                log(f"  Installed {dest_rel}")
-        if src.get("pinned_version"):
-            mod["_resolved_version"] = src["pinned_version"]
-
-    elif src["kind"] == "direct_file":
-        url = src["url"]
-        log(f"  Downloading {url.rsplit('/', 1)[-1]}...")
-        req = urllib.request.Request(url, headers={"User-Agent": UA})
-        with secure_urlopen(req, timeout=120,
-                            allowed_hosts=ALLOWED_DOWNLOAD_HOSTS) as r:
-            data = r.read()
-
-        if src.get("extract_map") is None:
-            dest_rel = src["dest"]
-            dest     = os.path.join(client_dir, dest_rel)
-            os.makedirs(os.path.dirname(dest) or client_dir, exist_ok=True)
-            _write_whole(dest, data)
-            written.append(dest_rel)
-            log(f"  Installed {dest_rel}")
-        elif url.endswith(".tar.gz") or url.endswith(".tgz"):
-            import tarfile, io, fnmatch as _fnmatch
-            with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tf:
-                all_names = tf.getnames()
-                for pattern, dest_rel in src["extract_map"].items():
-                    matched = (
-                        pattern if pattern in all_names
-                        else next(
-                            (n for n in all_names if _fnmatch.fnmatch(n, pattern)),
-                            None
-                        )
-                    )
-                    if matched is None:
-                        log(f"  Warning: no file matching '{pattern}' in tar, skipping")
-                        continue
-                    f_obj    = tf.extractfile(tf.getmember(matched))
-                    tar_data = f_obj.read()
-                    dest = os.path.join(client_dir, dest_rel)
-                    os.makedirs(os.path.dirname(dest) or client_dir, exist_ok=True)
-                    _write_whole(dest, tar_data)
-                    written.append(dest_rel)
-                    log(f"  Installed {dest_rel}")
-        else:
-            import zipfile
-            tmp_path = os.path.join(client_dir, f"_mod_tmp_{mod['id']}.zip")
-            try:
-                with open(tmp_path, "wb") as f:
-                    f.write(data)
-                with zipfile.ZipFile(tmp_path) as zf:
-                    for zip_path, dest_rel in src["extract_map"].items():
-                        try:
-                            zip_data = zf.read(zip_path)
-                        except KeyError:
-                            log(f"  Warning: {zip_path} not in zip, skipping")
-                            continue
-                        dest = os.path.join(client_dir, dest_rel)
-                        os.makedirs(os.path.dirname(dest) or client_dir, exist_ok=True)
-                        _write_whole(dest, zip_data)
-                        written.append(dest_rel)
-                        log(f"  Installed {dest_rel}")
-            finally:
-                if os.path.exists(tmp_path):
-                    os.unlink(tmp_path)
-
-        if src.get("pinned_version"):
-            mod["_resolved_version"] = src["pinned_version"]
-
-    for hook in src.get("post_install", []):
-        if hook == "write_dxvk_conf":
-            _write_dxvk_conf(client_dir)
-            written.append("dxvk.conf")
-
-    return written
-
-
-def uninstall_mod(mod: dict, client_dir: str):
-    cfg   = load_config()
-    state = cfg.get("mods", {}).get(mod["id"], {})
-    files = state.get("installed_files", mod.get("installed_files", []))
-    for rel in files:
-        full = os.path.join(client_dir, rel)
-        if os.path.exists(full):
-            os.remove(full)
-            log(f"  Removed {rel}")
-    if mod.get("source", {}).get("extract_all"):
-        # A ZIP mod's folders, emptied: gone too, deepest first. Never the
-        # game folder's own top folders (Interface, Data, mods...).
-        dirs = {os.path.dirname(rel.replace("\\", "/")) for rel in files}
-        parents = set()
-        for d in dirs:
-            while "/" in d:
-                parents.add(d)
-                d = d.rsplit("/", 1)[0]
-        for d in sorted(parents, key=lambda p: -p.count("/")):
-            if d.lower() in ("interface/addons",):
-                continue
-            try:
-                os.rmdir(os.path.join(client_dir, d))
-            except OSError:
-                pass            # not empty, or not there
-
-
-def _read_lines(path: str) -> list:
-    """A text file's lines, with the file closed again."""
-    with open(path) as f:
-        return f.read().splitlines()
-
-
-def _dlls_txt_path(client_dir: str) -> str:
-    return os.path.join(client_dir, "dlls.txt")
-
-
-# VanillaFixes injects the DLLs listed in dlls.txt from top to bottom, and
-# several of them hook the same client functions. The display and memory
-# patches have to land before SuperWoW installs its hooks, and everything that
-# builds on SuperWoW's API (nampower, ClassicAPI, AuctionQueryThrottle,
-# UnitXP_SP3) has to come after it. Appending each mod as it installed produced
-# roughly the reverse of that, which is its own source of instability.
-DLL_LOAD_ORDER = [
-    "VanillaMultiMonitorFix.dll",
-    "no1600x1200.dll",
-    "transmogfix.dll",
-    "VanillaHelpers.dll",
-    "SuperWoWhook.dll",
-    "nampower.dll",
-    "ClassicAPI.dll",
-    "AuctionQueryThrottle.dll",
-    "UnitXP_SP3.dll",
-    # Hooks only the client's connect import, and leaves it alone if anything
-    # else got there first: last, so it never displaces another mod's hook.
-    "mods/OctoLogin.dll",
-]
-
-
-def _dll_key(entry: str) -> str:
-    """What a dlls.txt entry names, for comparing: case and the direction of
-    the slash do not matter (``mods/OctoLogin.dll`` is ``MODS\\OctoLogin.dll``)."""
-    return entry.strip().replace("\\", "/").lower()
-
-
-def _sorted_dll_lines(lines: list) -> list:
-    """dlls.txt entries in load order. Entries we do not know about (added by
-    hand by the player) keep their relative order and go last - sorted is
-    stable."""
-    rank = {_dll_key(n): i for i, n in enumerate(DLL_LOAD_ORDER)}
-    return sorted((l for l in lines if l.strip()),
-                  key=lambda l: rank.get(_dll_key(l), len(rank)))
-
-
-def _invalidate_dll_cache(client_dir: str):
-    """VanillaFixes caches dlls.txt as *absolute* paths in dlls.txt.cache.
-    Those paths go stale the moment the game folder is moved or renamed, and a
-    stale cache means the mods silently never load. Drop it whenever dlls.txt
-    is rewritten so the loader rebuilds it against the current folder."""
-    cache = _dlls_txt_path(client_dir) + ".cache"
-    try:
-        if os.path.exists(cache):
-            os.remove(cache)
-    except OSError:
-        pass
-
-
-def _write_dlls_txt(client_dir: str, lines: list):
-    path = _dlls_txt_path(client_dir)
-    with open(path, "w") as f:
-        f.write("\n".join(_sorted_dll_lines(lines)) + "\n")
-    _invalidate_dll_cache(client_dir)
-
-
-def add_dll(client_dir: str, name: str):
-    path  = _dlls_txt_path(client_dir)
-    lines = _read_lines(path) if os.path.exists(path) else []
-    if not any(_dll_key(l) == _dll_key(name) for l in lines):
-        lines = [l for l in lines if l.strip()] + [name]
-    # Rewrite even when the entry was already present: a dlls.txt left behind
-    # by an older build can still be in the wrong order.
-    _write_dlls_txt(client_dir, lines)
-
-
-def ensure_dll(client_dir: str, name: str) -> bool:
-    """add_dll, but only when the entry is genuinely absent.
-
-    Every write drops dlls.txt.cache and makes VanillaFixes rebuild it on the
-    next launch, so a mod that is already registered must not be rewritten just
-    to confirm it. Returns True when something was actually repaired."""
-    path  = _dlls_txt_path(client_dir)
-    lines = _read_lines(path) if os.path.exists(path) else []
-    if any(_dll_key(l) == _dll_key(name) for l in lines):
-        return False
-    add_dll(client_dir, name)
-    return True
-
-
-def reconcile_dlls_txt(client_dir: str, mods_cfg: dict) -> list:
-    """Put every enabled, installed mod's DLL back into dlls.txt if it has
-    gone missing. Returns the names that were re-registered.
-
-    ensure_dll repairs one mod when the Apply loop visits it - and a targeted
-    single-mod update visits only that one mod, so the loop skips the others
-    and their entries never get checked. That is exactly how UnitXP_SP3 was
-    lost a second time: something outside this updater (the official launcher
-    rewrites dlls.txt with its own list) dropped it, and the next thing to run
-    was a one-click ClassicAPI update, which wrote the file back without it.
-
-    So the sweep is its own step, run on every Apply regardless of scope, and
-    on PLAY - the last thing between the file and the loader. Cheap: one read
-    of dlls.txt per mod, a write only when something is actually absent."""
-    repaired = []
-    for mod in MODS_REGISTRY:
-        name = mod.get("register_dll")
-        if not name:
-            continue
-        state = mods_cfg.get(mod["id"], {})
-        if not state.get("enabled") or not state.get("installed_version"):
-            continue
-        files = state.get("installed_files") or mod.get("installed_files") or []
-        if not all(os.path.exists(os.path.join(client_dir, f)) for f in files):
-            continue   # the DLL itself is gone; registering it would only break the loader
-        if ensure_dll(client_dir, name):
-            repaired.append(name)
-    return repaired
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 # ── Custom mods ─────────────────────────────────────────────────────────────
@@ -2645,529 +1246,66 @@ def reconcile_dlls_txt(client_dir: str, mods_cfg: dict) -> list:
 # A mod may run code inside the game, so nothing is installed without the
 # player confirming a warning that says so.
 
-CUSTOM_MOD_HOSTS = {"github.com": "github_release",
-                    "codeberg.org": "codeberg_release",
-                    "octowow.st/git": "gitea_release"}
-CUSTOM_MOD_DIR = "mods"
-#: The release files a custom mod can be: a DLL, a ZIP unpacked into the
-#: game folder, or an MPQ patch for Data/.
-CUSTOM_MOD_EXTS = (".dll", ".zip", ".mpq")
-#: Top folders a mod's ZIP may put files in as they are. Any other single
-#: top folder (``ModName-1.2/``) is the archive's own and is dropped.
-GAME_TOP_FOLDERS = {"interface", "data", "wtf", "fonts", "mods"}
-#: Unpacked size past which a mod's ZIP is refused.
-CUSTOM_ZIP_MAX_BYTES = 512 * 1024 * 1024
-
-
-def parse_mod_release_link(text: str) -> dict:
-    """A custom mod's source from a pasted link, or ValueError with a
-    sentence the player can act on (an N_ message).
-
-    Accepted: a repository, its /releases page, or one of its release
-    downloads (which also names the file), on GitHub, Codeberg or OctoWoW Git.
-    """
-    url = (text or "").strip()
-    if not url:
-        raise ValueError(N_("Paste a link to the mod's repository or release."))
-    if not url.lower().startswith("https://"):
-        raise ValueError(N_("The link must start with https://"))
-    split = split_repo_url(url)
-    if split is None or split[0].label not in CUSTOM_MOD_HOSTS:
-        raise ValueError(N_("Mods can be added from GitHub, Codeberg or "
-                            "OctoWoW Git releases."))
-    forge, owner, repo, rest = split
-    asset = None
-    if len(rest) >= 4 and rest[0] == "releases" and rest[1] == "download":
-        from urllib.parse import unquote
-        asset = unquote(rest[-1])
-        if not asset.lower().endswith(CUSTOM_MOD_EXTS):
-            raise ValueError(N_("That download is not a .dll, .zip or .mpq "
-                                "file."))
-    elif rest and rest[0] != "releases":
-        raise ValueError(N_("Link the repository or one of its release "
-                            "downloads, not a page inside it."))
-    src = {"kind": CUSTOM_MOD_HOSTS[forge.label], "owner": owner,
-           "repo": repo, "asset": asset}
-    if src["kind"] == "gitea_release":
-        src["forge"] = forge.label
-    return src
-
-
-def _custom_mod_host(src: dict) -> str:
-    return {"github_release": "github.com",
-            "codeberg_release": "codeberg.org"}.get(src["kind"]) \
-        or src.get("forge") or ""
-
-
-def release_dlls(release: dict | None) -> list:
-    """The .dll files a release offers, by name."""
-    return sorted((a.get("name") for a in (release or {}).get("assets") or []
-                   if (a.get("name") or "").lower().endswith(".dll")),
-                  key=str.lower)
-
-
-def release_mod_files(release: dict | None) -> list:
-    """The files a release offers that can be a custom mod: its .dll files
-    first (as before), then .zip and .mpq, each by name."""
-    names = [a.get("name") or "" for a in (release or {}).get("assets") or []]
-    return sorted((n for n in names if n.lower().endswith(CUSTOM_MOD_EXTS)),
-                  key=lambda n: (CUSTOM_MOD_EXTS.index(
-                      os.path.splitext(n.lower())[1]), n.lower()))
-
-
-def custom_asset_pattern(name: str) -> str:
-    """The pattern that finds ``name`` again in a later release: each run
-    of digits matches any (``Mod-1.2.zip`` finds ``Mod-1.3.zip``)."""
-    import glob
-    return re.sub(r"\d+", "*", glob.escape(name))
-
-
-def _custom_mod_id(dll: str) -> str:
-    return "custom:" + dll.lower()
-
-
-def _custom_rec_id(rec: dict) -> str:
-    """A custom-mod record's registry id. A DLL mod is known by its file
-    name (as it always was); a ZIP or MPQ mod, whose file name changes with
-    each release, by its repository."""
-    if not rec.get("asset"):
-        return _custom_mod_id(rec.get("dll") or "")
-    where = "/".join(p for p in (rec.get("forge") or rec.get("kind"),
-                                 rec.get("owner"), rec.get("repo")) if p)
-    return "custom:" + where.lower()
-
-
-def mod_zip_plan(names: list) -> list:
-    """Where each file of a mod's ZIP goes, as (member, path in the game
-    folder) pairs. Folders are skipped; one top folder that is not a game
-    folder (``ComfyAtmosphere-1.2/``) is dropped. ValueError (an N_
-    message) for a ZIP that would write outside the game folder, or that
-    carries a program."""
-    files = []
-    for name in names:
-        rel = name.replace("\\", "/")
-        if rel.endswith("/"):
-            continue
-        parts = rel.split("/")
-        if (rel.startswith("/") or ":" in rel
-                or any(p in ("", ".", "..") for p in parts)):
-            raise ValueError(N_("The archive has a file that would land "
-                                "outside the game folder."))
-        files.append((name, parts))
-    if not files:
-        raise ValueError(N_("The archive is empty."))
-    tops = {parts[0].lower() for _, parts in files}
-    if (len(tops) == 1 and all(len(parts) > 1 for _, parts in files)
-            and next(iter(tops)) not in GAME_TOP_FOLDERS):
-        files = [(name, parts[1:]) for name, parts in files]
-    plan = [(name, "/".join(parts)) for name, parts in files]
-    if any(dest.lower().endswith((".exe", ".bat", ".cmd", ".ps1", ".scr"))
-           for _, dest in plan):
-        raise ValueError(N_("The archive has a program in it. EqUpdater "
-                            "installs mods, not programs."))
-    return plan
-
-
-def mod_zip_dll(files: list) -> str | None:
-    """The DLL a mod's ZIP has loaded through dlls.txt: its one .dll in the
-    game folder itself or in mods/, or None (none, or more than one -- which
-    one to load is then not EqUpdater's guess)."""
-    dlls = [f for f in files if f.lower().endswith(".dll")
-            and (f.count("/") == 0
-                 or (f.count("/") == 1 and f.lower().startswith("mods/")))]
-    return dlls[0] if len(dlls) == 1 else None
-
-
-def _install_mod_zip(mod: dict, data: bytes, client_dir: str) -> list:
-    """Unpack a custom mod's ZIP into the game folder (mod_zip_plan).
-    Refused: a file another mod installs, a file of the game's own in Data/,
-    and an archive past CUSTOM_ZIP_MAX_BYTES unpacked."""
-    import io
-    import zipfile
-    with zipfile.ZipFile(io.BytesIO(data)) as zf:
-        infos = {i.filename: i for i in zf.infolist()}
-        plan = mod_zip_plan(list(infos))
-        if sum(infos[m].file_size for m, _ in plan) > CUSTOM_ZIP_MAX_BYTES:
-            raise RuntimeError(N_("The archive is too large to be a mod."))
-        problem = custom_files_conflict([d for _, d in plan], mod_id=mod["id"])
-        if problem:
-            raise RuntimeError(problem)
-        for _, dest_rel in plan:
-            full = os.path.join(client_dir, dest_rel)
-            if (dest_rel.lower().startswith("data/") and dest_rel.count("/") == 1
-                    and os.path.exists(full)):
-                raise RuntimeError(N_("The archive would replace one of the "
-                                      "game's own files in Data."))
-        written = []
-        for member, dest_rel in plan:
-            full = os.path.join(client_dir, dest_rel)
-            os.makedirs(os.path.dirname(full) or client_dir, exist_ok=True)
-            with zf.open(member) as src_f, open(full, "wb") as out:
-                shutil.copyfileobj(src_f, out)
-            written.append(dest_rel)
-        log(f"  Installed {len(written)} files")
-        return written
-
-
-def _same_source(mod: dict, src: dict) -> bool:
-    """Whether a registry entry installs from the repository ``src`` names."""
-    a = mod.get("source") or {}
-    return (a.get("kind") == src.get("kind")
-            and (a.get("forge") or "") == (src.get("forge") or "")
-            and (a.get("owner") or "").lower() == (src.get("owner") or "").lower()
-            and (a.get("repo") or "").lower() == (src.get("repo") or "").lower())
-
-
-def custom_mod_conflict(dll: str, src: dict | None = None) -> str | None:
-    """Why ``dll`` cannot be added (an N_ message), or None.
-
-    It must be a plain .dll file name, and no listed or custom mod may
-    already install to mods/<dll> -- the same file on disk, which two
-    entries cannot share. A mod elsewhere with the same file name is *not*
-    a conflict: UnitXP_SP3.dll from a GitHub fork goes to mods/ beside the
-    listed Codeberg build in the game folder. Those are two builds of one
-    mod, and mod_twins() keeps them from being loaded together."""
-    if (not dll or not dll.lower().endswith(".dll")
-            or os.path.basename(dll) != dll or dll.startswith(".")
-            or any(c in dll for c in '\\/:*?"<>|')):
-        return N_("That is not a .dll file name EqUpdater can use.")
-    dest = _dll_key(f"{CUSTOM_MOD_DIR}/{dll}")
-    name = dll.lower()
-    for m in MODS_REGISTRY:
-        files = [_dll_key(f) for f in m.get("installed_files", [])]
-        if dest in files:
-            if src is not None and m.get("custom") and _same_source(m, src):
-                return N_("That mod is already in the Mods list.")
-            return N_("A mod with that file name is already in the Mods list.")
-        # The same name elsewhere is only another build of a mod loaded
-        # through dlls.txt. VanillaFixes' VfPatcher.dll or DXVK's d3d9.dll
-        # are not loaded that way, and listing one would break the game.
-        if (any(os.path.basename(f) == name for f in files)
-                and mod_dll_name(m) != name):
-            return N_("A mod with that file name is already in the Mods list.")
-    return None
-
-
-def custom_files_conflict(files: list, src: dict | None = None,
-                          mod_id: str | None = None) -> str | None:
-    """Why a mod installing ``files`` (paths in the game folder) cannot be
-    added (an N_ message), or None: no other listed or custom mod may
-    install one of the same files. ``mod_id`` is the mod itself, on an
-    update."""
-    want = {_dll_key(f) for f in files}
-    for m in MODS_REGISTRY:
-        if m["id"] == mod_id:
-            continue
-        if want & {_dll_key(f) for f in m.get("installed_files", [])}:
-            if src is not None and m.get("custom") and _same_source(m, src):
-                return N_("That mod is already in the Mods list.")
-            return N_("Another mod in the Mods list installs the same files.")
-    return None
-
-
-def mod_dll_name(mod: dict) -> str:
-    """The file name of the DLL a mod has loaded through dlls.txt
-    (lower case), or "" for one that is not loaded that way."""
-    reg = mod.get("register_dll") or ""
-    return os.path.basename(reg.replace("\\", "/")).lower()
-
-
-def mod_twins(mod_id: str) -> list:
-    """Other mods that load a DLL of the same file name: two builds of one
-    mod (UnitXP_SP3 from Codeberg and from a GitHub fork). The loader would
-    inject both, hooking the same functions twice, so only one may be on."""
-    me = next((m for m in MODS_REGISTRY if m["id"] == mod_id), None)
-    name = mod_dll_name(me) if me else ""
-    if not name:
-        return []
-    return [m["id"] for m in MODS_REGISTRY
-            if m["id"] != mod_id and mod_dll_name(m) == name]
-
-
-def custom_mod_entry(rec: dict) -> dict:
-    """A MODS_REGISTRY entry for a custom-mod record."""
-    import glob
-    if rec.get("asset"):
-        return _custom_asset_entry(rec)
-    dll = rec["dll"]
-    dest = f"{CUSTOM_MOD_DIR}/{dll}"
-    src = {"kind": rec["kind"], "owner": rec["owner"], "repo": rec["repo"],
-           # An exact file name, matched with fnmatch: escape its wildcards.
-           "asset_pattern": glob.escape(dll), "prefer_no": None,
-           "extract_map": None, "dest": dest}
-    if rec.get("forge"):
-        src["forge"] = rec["forge"]
-    host = _custom_mod_host(rec)
-    return {
-        "id": _custom_mod_id(dll),
-        "custom": True,
-        "essential": False,
-        "name": os.path.splitext(dll)[0],
-        "description": tr("Custom mod from {source}.",
-                          source=f"{host}/{rec['owner']}/{rec['repo']}"),
-        "repo_url": f"https://{host}/{rec['owner']}/{rec['repo']}",
-        "source": src,
-        "register_dll": dest,
-        "installed_files": [dest],
-    }
-
-
-def _custom_asset_entry(rec: dict) -> dict:
-    """The entry for a ZIP or MPQ mod: ``asset`` the pattern of its release
-    file, ``files`` where it goes in the game folder (as of when it was
-    added; each install records what it wrote), ``dll`` the one it has
-    loaded through dlls.txt, if any."""
-    files = [str(f) for f in rec["files"]]
-    if not files:
-        raise KeyError("files")
-    is_zip = rec["asset"].lower().endswith(".zip")
-    src = {"kind": rec["kind"], "owner": rec["owner"], "repo": rec["repo"],
-           "asset_pattern": rec["asset"], "prefer_no": None,
-           "extract_map": None}
-    if is_zip:
-        src["extract_all"] = True
-    else:
-        src["dest"] = files[0]
-    if rec.get("forge"):
-        src["forge"] = rec["forge"]
-    host = _custom_mod_host(rec)
-    return {
-        "id": _custom_rec_id(rec),
-        "custom": True,
-        "essential": False,
-        "name": rec.get("name") or rec["repo"],
-        "description": tr("Custom mod from {source}.",
-                          source=f"{host}/{rec['owner']}/{rec['repo']}"),
-        "repo_url": f"https://{host}/{rec['owner']}/{rec['repo']}",
-        "source": src,
-        "register_dll": rec.get("dll") or None,
-        "installed_files": files,
-    }
-
-
-def load_custom_mods(cfg: dict | None = None) -> list:
-    """Put the configured custom mods into MODS_REGISTRY (in place, so every
-    reader sees them), replacing any put there before. Returns their ids."""
-    recs = (cfg if cfg is not None else load_config()).get("custom_mods") or []
-    MODS_REGISTRY[:] = [m for m in MODS_REGISTRY if not m.get("custom")]
-    ids = []
-    for rec in recs:
-        try:
-            entry = custom_mod_entry(rec)
-        except (KeyError, TypeError):
-            continue
-        if entry["id"] in ids or (
-                custom_files_conflict(entry["installed_files"]) if rec.get("asset")
-                else custom_mod_conflict(rec["dll"])):
-            continue
-        MODS_REGISTRY.append(entry)
-        ids.append(entry["id"])
-    return ids
-
-
-def add_custom_asset_mod(src: dict, asset: str, files: list,
-                         dll: str | None = None) -> str:
-    """Record a ZIP or MPQ custom mod (``asset`` the release file's name,
-    ``files`` where it goes, ``dll`` the one to load, if any) and add it to
-    the registry; returns its id."""
-    rec = {"kind": src["kind"], "owner": src["owner"], "repo": src["repo"],
-           "asset": custom_asset_pattern(asset),
-           "name": src["repo"], "files": list(files)}
-    if dll:
-        rec["dll"] = dll
-    if src.get("forge"):
-        rec["forge"] = src["forge"]
-    mid = _custom_rec_id(rec)
-    if any(m["id"] == mid for m in MODS_REGISTRY):
-        raise ValueError(N_("That mod is already in the Mods list."))
-    problem = custom_files_conflict(files, src)
-    if problem:
-        raise ValueError(problem)
-    cfg = update_config(lambda c: c.setdefault("custom_mods", []).append(rec))
-    load_custom_mods(cfg)
-    return mid
-
-
-def add_custom_mod(src: dict, dll: str) -> str:
-    """Record a custom mod and add it to the registry; returns its id."""
-    problem = custom_mod_conflict(dll, src)
-    if problem:
-        raise ValueError(problem)
-    rec = {"kind": src["kind"], "owner": src["owner"], "repo": src["repo"],
-           "dll": dll}
-    if src.get("forge"):
-        rec["forge"] = src["forge"]
-    cfg = update_config(lambda c: c.setdefault("custom_mods", []).append(rec))
-    load_custom_mods(cfg)
-    return _custom_mod_id(dll)
-
-
-def forget_custom_mod(mod_id: str) -> None:
-    """Drop a custom mod's record, its mods entry and its release cache, and
-    take it out of the registry. Its files are the caller's to remove."""
-    def _drop(c):
-        c["custom_mods"] = [r for r in c.get("custom_mods") or []
-                            if _custom_rec_id(r) != mod_id]
-        c.get("mods", {}).pop(mod_id, None)
-        c.get("mod_release_cache", {}).pop(mod_id, None)
-    load_custom_mods(update_config(_drop))
-
-
-def remove_dll(client_dir: str, name: str):
-    path = _dlls_txt_path(client_dir)
-    if not os.path.exists(path):
-        return
-    lines = [l for l in _read_lines(path)
-             if l.strip() and _dll_key(l) != _dll_key(name)]
-    if not lines:
-        os.remove(path)
-        _invalidate_dll_cache(client_dir)
-    else:
-        _write_dlls_txt(client_dir, lines)
-
-
-def mod_has_files(state: dict) -> bool:
-    """Whether a record says EqUpdater looks after files for this mod --
-    installed or adopted, version known or not. Version knowledge decides
-    updates; it never decides whether the mod is there."""
-    return bool(state.get("installed_version")
-                or (state.get("managed") and state.get("installed_files")))
-
-
-def mod_installed_files_present(mod: dict, client_dir: str) -> bool:
-    cfg   = load_config()
-    state = cfg.get("mods", {}).get(mod["id"], {})
-    files = state.get("installed_files", [])
-    return bool(files) and all(
-        os.path.exists(os.path.join(client_dir, f)) for f in files)
-
-
-def backup_component(path: str, label: str) -> str | None:
-    """Copy a file or folder aside before something destructive happens to it.
-
-    Only ever called from an explicit force/replace path. Routine updates do
-    not back anything up: an updater that copied every addon on every update
-    would fill the disk with noise nobody reads, and the noise is what makes
-    the one useful backup impossible to find.
-
-    Returns where it went, or None. **A failed backup is not fatal** - it is
-    reported and the caller decides. Refusing to proceed because a copy could
-    not be made would leave somebody unable to fix a broken addon on a full
-    disk."""
-    if not path or not os.path.exists(path):
-        return None
-    stamp = time.strftime("%Y%m%d-%H%M%S")
-    dest_dir = os.path.join(BACKUP_DIR, label, stamp)
-    try:
-        ensure_dir(dest_dir)
-        dest = os.path.join(dest_dir, os.path.basename(path.rstrip("/\\")))
-        if os.path.isdir(path):
-            shutil.copytree(path, dest, dirs_exist_ok=True)
-        else:
-            shutil.copy2(path, dest)
-        return dest
-    except Exception as e:
-        log(f"  Could not back up {os.path.basename(path)}: {e}")
-        return None
-
-
-def mod_supports_update_check(mod: dict) -> bool:
-    """Whether this mod's source can be asked what the latest version is.
-
-    A pinned direct file has no release feed, so there is nothing to compare
-    against and nothing to update to. That is a fact about the source, not a
-    judgement about the files."""
-    return mod["source"]["kind"] not in ("direct_file", "direct_tar")
-
-
-def mod_files_on_disk(mod: dict, client_dir: str) -> bool:
-    """Whether the files that identify this mod are all present.
-
-    Distinct from `mod_installed_files_present`, which asks about the files a
-    previous install recorded. This one answers "is something that looks like
-    this mod already here" for a client EqUpdater has never touched -- the
-    first-run discovery question. `core_files` is for a mod whose other files
-    are optional: without it, VanillaMultiMonitorFix as OctoLauncher installs
-    it read as not installed, and ticking it wrote over the DLL unasked."""
-    files = mod.get("core_files") or mod.get("installed_files") or []
-    return bool(files) and all(
-        os.path.exists(os.path.join(client_dir, f)) for f in files)
-
-
-def mod_found_files(mod: dict, client_dir: str) -> list:
-    """The files of this mod actually here: what a record of files found on
-    disk should name. A file it never had is not one it has lost."""
-    return [f for f in mod.get("installed_files") or []
-            if os.path.exists(os.path.join(client_dir, f))]
-
-
-def mod_component(mod: dict, state: dict, live: dict | None,
-                  client_dir: str = "") -> Component:
-    """Gather everything the planner needs about one DLL mod.
-
-    **This function decides nothing.** It reads config, disk and the cached
-    release lookup, and hands the facts to `plan()`. Every consumer -- the
-    row, the badge, Apply, Update All -- goes through here, so they cannot
-    disagree about what a mod's state is.
-
-    Two subtleties worth naming:
-
-    `managed` defaults to whether a version was ever recorded, because a
-    record written by the inherited schema has no `managed` key and a
-    recorded version is the only evidence that updater installed it. Files
-    found on disk with no record at all are *not* managed: that is somebody
-    else's DLL, or one from another updater, and EqUpdater's job there is to
-    show it, not to replace it with its own preferred build.
-
-    `lookup_failed` is true whenever a version check was wanted and did not
-    produce an answer. It has to be distinguishable from "no update", because
-    an unreachable GitHub must never be the reason files get replaced."""
-    installed_ver = state.get("installed_version")
-    recorded = bool(installed_ver) or bool(state.get("installed_files"))
-    managed = bool(state.get("managed", recorded))
-    files = state.get("installed_files") or mod.get("installed_files") or []
-
-    present = bool(files) and all(
-        os.path.exists(os.path.join(client_dir, f)) for f in files) \
-        if client_dir else True
-
-    # Something on disk that no record claims: discovered, never owned.
-    installed = recorded or (bool(client_dir) and mod_files_on_disk(mod, client_dir))
-
-    remote_ver = (live or {}).get("latest_version")
-    checkable = mod_supports_update_check(mod)
-    lookup_failed = bool(checkable and managed and installed
-                         and not remote_ver)
-
-    recorded_hash = state.get("content_hash")
-    current_hash = (files_hash(client_dir, files)
-                    if recorded_hash and client_dir and present else None)
-
-    return Component(
-        id=mod["id"], kind="mod", name=mod.get("name") or mod["id"],
-        installed=installed, managed=managed,
-        # Unticked means "EqUpdater, leave this out". It cannot describe files
-        # EqUpdater never owned: those read "disabled" with nothing to click,
-        # when first-run discovery had not recorded them. Not managed is the
-        # truth, and it comes with the way in.
-        enabled=bool(state.get("enabled", False)) or (installed and not managed),
-        ignore_updates=bool(state.get("ignore_updates", False)),
-        files_present=present,
-        installed_version=installed_ver,
-        # A pinned source has no newer release to offer: a known copy is
-        # compared with itself. An unknown one is compared with the pinned
-        # version, which is what a reinstall would put there.
-        remote_version=(remote_ver if checkable else
-                        installed_ver or mod["source"].get("pinned_version")),
-        recorded_hash=recorded_hash, current_hash=current_hash,
-        lookup_failed=lookup_failed,
-        error=state.get("error"),
-    )
-
-
-def mod_plan(mod: dict, state: dict, live: dict | None,
-             client_dir: str = "") -> Plan:
-    return plan(mod_component(mod, state, live, client_dir))
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -3175,218 +1313,26 @@ def mod_plan(mod: dict, state: dict, live: dict | None,
 #  commit sha, so no full git client is needed)
 # ──────────────────────────────────────────────────────────────────────────────
 
-ADDONS_URL          = f"{SERVER}/api/addons.json"
-ADDONS_CATALOG_TTL  = 86400   # 1 day, persisted in the config file
-ADDON_SHA_CACHE_TTL = 3600
-ADDONS_VERIFY_TTL   = 300     # skip re-verify on tab switches within this
-
-# Curated recommended addons: {folder_name: git_url}. Every entry carries
-# its git link explicitly, so a recommended addon always appears — even if
-# addons.json renames or drops it. Where the link differs from the catalog,
-# it's a deliberate fork preference.
-#: The curated sources: for each addon folder, the repository EqUpdater
-#: recommends when *it* installs that addon.
-#:
-#: **A recommendation, and nothing more.** It is not a claim over a folder of
-#: that name: an addon already on disk is never re-pointed at the entry here,
-#: and one installed from a different repository is offered a switch rather
-#: than given one. A user-chosen source outranks this list permanently.
-#:
-#: Audited 2026-09-24 against the GitHub API for existence and activity.
-#: Community forks are the maintained versions on a 1.12 server and are
-#: preferred deliberately over upstreams that stopped at Vanilla. Removed in
-#: that pass: LevelRange-Octo (repository deleted, no replacement exists).
-#: Re-pointed: NampowerSettings, whose repository was deleted, to
-#: brues-code's maintained mirror.
-#:
-#: Known-stale but kept, because no better source exists and the addons still
-#: work: ShaguDPS (upstream archived), TurtleMail (sica42's fork, quiet since
-#: 2025-09).
-RECOMMENDED_ADDONS = {
-    "AtlasLoot":            "https://github.com/Otari98/AtlasLoot",
-    "aux-addon":            "https://github.com/OldManAlpha/aux-addon",
-    "BetterCharacterStats": "https://github.com/pepopo978/BetterCharacterStats",
-    "DoiteAuras":           "https://github.com/deceius/DoiteAuras",
-    "FlightTracker":        "https://github.com/Lexxoi/FlightTracker",
-    "InstanceJournal":      "https://github.com/Arthur-Helias/InstanceJournal",
-    "ModernMapMarkers":     "https://github.com/tilare/ModernMapMarkers",
-    "NampowerSettings":     "https://github.com/brues-code/NampowerSettings",
-    # Folder name from the repository's Questie-Octo.toc.
-    "Questie-Octo":         "https://github.com/SandreaSub/Questie-Octo",
-    "ShaguDPS":             "https://github.com/shagu/ShaguDPS",
-    "SuperAPI":             "https://github.com/balakethelock/SuperAPI",
-    "SuperCleveRoidMacros": "https://github.com/brues-code/SuperCleveRoidMacros",
-    "Tmog":                 "https://github.com/Otari98/Tmog",
-    "TrinketMenu":          "https://github.com/jrc13245/TrinketMenu",
-    "TurtleCalendar":       "https://github.com/Wayoff333/TurtleCalendar",
-    "TurtleMail":           "https://github.com/sica42/TurtleMail",
-    "UnitXP_SP3_Addon":     "https://github.com/rebasedkon/UnitXP_SP3_Addon",
-    "WhatsTraining_Turtle": "https://github.com/rebasedkon/WhatsTraining_Turtle",
-}
-
-#: Offered on the ADDONS page from these sources, but **not recommended**:
-#: no star, not sorted first, never installed by "Install recommended
-#: addons". Several are not in addons.json at all, so without an entry here
-#: they would not be offered; the others are pinned to the maintained forks
-#: rather than the catalogue's original upstreams.
-#:
-#: Taken off the recommended list 2026-09-24 at the maintainer's request:
-#: ItemRack, Magnify, PallyPowerTW, pfQuest, pfQuest-turtle, pfUI, SUCC-bag.
-#: Questie-Octo was added here the same day, then promoted to recommended.
-LISTED_ADDONS = {
-    "ItemRack":             "https://github.com/Otari98/ItemRack",
-    "Magnify":              "https://github.com/paokkerkir/Magnify",
-    "PallyPowerTW":         "https://github.com/ShikawaLePaladin/PallyPowerTW",
-    "pfQuest":              "https://github.com/The-Kludge-Bureau/pfQuest",
-    "pfQuest-turtle":       "https://github.com/KameleonUK/pfQuest-turtle",
-    "pfUI":                 "https://github.com/brues-code/pfUI",
-    "SUCC-bag":             "https://github.com/Otari98/SUCC-bag",
-}
-
-#: Every folder EqUpdater has a preferred source for: listed or recommended.
-CURATED_ADDONS = {**LISTED_ADDONS, **RECOMMENDED_ADDONS}
-
-# Never *offered* by the updater, even when present in addons.json. Blocking
-# hides an entry from the AVAILABLE list; it has no effect on one already
-# installed, which is shown and left alone like everything else.
-#
-# Each entry names what replaces it, because a block whose replacement has
-# since disappeared is how somebody ends up with neither -- which is exactly
-# what happened to LevelRange below.
-BLOCKED_ADDONS = {
-    "SuperMacro",        # SuperMacro - SuperWoW Support
-    "Rested",            # Rested XP (hazlema)
-    "CleveRoidMacros",   # SuperCleveRoidMacros replaces it
-    "BlizzPlates",       # Blizzard Plates
-    "PallyPower",        # CosminPOP PallyPower — PallyPowerTW replaces it
-    # "LevelRange-Turtle" was blocked in favour of LevelRange-Octo, whose
-    # repository has since been deleted with nothing replacing it (audit,
-    # 2026-09-24). The block is lifted rather than leaving no LevelRange at
-    # all. Unblocking only makes it offerable again; no install changes.
-}
 
 
-def _same_git_repo(a, b) -> bool:
-    """Compare git URLs ignoring a trailing '.git' / slash and case.
-
-    Delegates to gitcompare.same_repo so the UI, the planner and this file
-    agree on what "the same repository" means. They did not before: a
-    difference the planner would call a source change could read here as the
-    same repo, or the other way about, and the two answers drove different
-    buttons."""
-    return same_repo(a, b)
 
 
-def addon_is_managed(saved: dict | None) -> bool:
-    """Whether EqUpdater owns this addon.
-
-    The v2 schema says so outright. A record inherited from Octo Updater does
-    not have the field, and for those the evidence is a recorded commit sha
-    *and* the repository it came from -- which together mean that updater
-    installed it. A folder with neither is on disk because somebody put it
-    there, and it stays theirs until they say otherwise."""
-    if not saved:
-        return False
-    if "managed" in saved:
-        return bool(saved["managed"])
-    return bool(saved.get("sha") and saved.get("git"))
 
 
-def addon_offers_replace(rec: dict) -> bool:
-    """Whether an installed addon's row offers Replace: the held-back
-    states, and "unable to verify" when the source does have a different
-    commit -- something to replace with, just not provably newer."""
-    status = rec.get("status")
-    if status in ("modified", "localNewer", "diverged"):
-        return True
-    return (status == "unverifiable" and bool(rec.get("remote_sha"))
-            and rec.get("remote_sha") != rec.get("installed_sha"))
 
 
-def addon_component(folder: str, saved: dict | None, *,
-                    installed: bool, remote_sha=None,
-                    configured_source=None, current_hash=None,
-                    ancestry_result=None, lookup_failed: bool = False,
-                    error=None, installed_version=None) -> Component:
-    """Gather one addon's facts for the planner.
-
-    The one thing worth spelling out: `installed_source` is the repository
-    the files *came from*, and `configured_source` is the one the catalogue
-    currently recommends. Keeping them apart is what turns "this addon is out
-    of date" back into the two different questions it always was -- is there
-    a newer commit on the source you installed from, and separately, would
-    you like to switch to a different fork."""
-    saved = saved or {}
-    managed = addon_is_managed(saved)
-    return Component(
-        id=folder, kind="addon", name=folder,
-        installed=installed, managed=managed, enabled=True,
-        ignore_updates=bool(saved.get("ignore_updates", False)),
-        files_present=installed,
-        installed_sha=saved.get("sha"), remote_sha=remote_sha,
-        ancestry=ancestry_result,
-        installed_source=saved.get("git"),
-        configured_source=configured_source,
-        custom_source=bool(saved.get("custom_source",
-                                     saved.get("custom", False))),
-        recorded_hash=saved.get("content_hash"), current_hash=current_hash,
-        installed_version=installed_version,
-        lookup_failed=lookup_failed, error=error,
-    )
 
 
-#: Planner status -> the short machine string the addon rows and badges use.
-#: One mapping, so a status cannot mean one thing to the badge and another to
-#: the row -- which is what "outOfDate" managed to do for four situations at
-#: once.
-ADDON_STATUS_NAMES = {
-    Status.UPDATE_AVAILABLE: "updateAvailable",
-    Status.UP_TO_DATE:       "upToDate",
-    Status.LOCAL_NEWER:      "localNewer",
-    Status.UNMANAGED:        "unmanaged",
-    Status.MODIFIED:         "modified",
-    Status.DIFFERENT_SOURCE: "differentSource",
-    Status.DIVERGED:         "diverged",
-    Status.UNVERIFIABLE:     "unverifiable",
-    Status.VERSION_UNKNOWN:  "unverifiable",
-    Status.IGNORED:          "ignored",
-    Status.ERROR:            "invalid",
-    Status.MISSING_FILES:    "invalid",
-    Status.NOT_INSTALLED:    "available",
-    Status.DISABLED:         "upToDate",
-}
-
-#: Where addon sources may live, as people type them -- the git host
-#: registry in gitcompare, so a new host (prefixed Gitea included) is added
-#: there once.
-ADDON_GIT_HOSTS = tuple(h.label for h in GIT_HOSTS)
-
-#: Where an addon archive may be downloaded from.
-ADDON_ZIP_HOSTS = frozenset().union(*(h.downloads_from for h in GIT_HOSTS))
 
 
-#: The last conflict set logged, so a standing conflict is logged once.
-_ADDON_CONFLICT_LOGGED: list = []
 
 
-def _log_addon_dir_state(state) -> None:
-    if state.renamed:
-        log(f"Addons folder: renamed Interface/{state.renamed} to "
-            f"Interface/{gamepaths.ADDONS} (letter case only; no addon changed).", "ok")
-    for entry in state.moved:
-        log(f"Addons folder: moved Interface/{entry} into Interface/{gamepaths.ADDONS}.", "ok")
-    for entry in state.collapsed:
-        log(f"Addons folder: Interface/{entry} was identical to the copy in "
-            f"Interface/{gamepaths.ADDONS}; kept one.", "dim")
-    for note in state.notes:
-        log(f"Addons folder: {note}.", "dim")
-    names = sorted(c[0] for c in state.conflicts)
-    if names != _ADDON_CONFLICT_LOGGED:
-        _ADDON_CONFLICT_LOGGED[:] = names
-        for entry, other, mine in state.conflicts:
-            log(f"Addons folder: {entry} exists in both {other} and {mine} with "
-                f"different contents; both kept. Addon changes are paused until "
-                f"you choose which to keep.", "err")
+
+
+
+
+
+
 
 
 #: How a mouse wheel reaches Tk. Windows (and macOS) send <MouseWheel> with a
@@ -3412,203 +1358,42 @@ def wheel_steps(event) -> int:
     return steps or (-1 if delta > 0 else 1)
 
 
-def addons_path(client_dir: str) -> str:
-    """Interface/AddOns of ``client_dir``, the one place the addons folder is
-    named. On a case-sensitive filesystem an existing Interface/Addons (or
-    any other case) is found and settled first -- see equpdater.gamepaths."""
-    state = gamepaths.prepare_addons_dir(client_dir)
-    _log_addon_dir_state(state)
-    return state.path
 
 
-def writable_addons_path(client_dir: str) -> str:
-    """addons_path for installing, updating or removing: raises
-    gamepaths.AddonDirConflict while two case variants of the folder hold
-    different copies of the same addon."""
-    state = gamepaths.prepare_addons_dir(client_dir)
-    _log_addon_dir_state(state)
-    if state.conflicts:
-        raise gamepaths.AddonDirConflict(state)
-    return state.path
 
 
-def check_custom_addon_url(text: str):
-    """(repository URL, folder, None) for a link the custom-addon dialog
-    can install, or (None, None, message) saying why not."""
-    url = canonical_repo_url((text or "").strip()).rstrip("/")
-    if url.lower().endswith(".git"):
-        url = url[:-4]
-    if not is_allowed_git_url(url):
-        return None, None, N_("URL must be https from an allowed host.")
-    folder = repo_ref(url).repo
-    if not folder or folder in (".", "..") or "\\" in folder:
-        return None, None, N_("Could not derive addon folder name.")
-    return url, folder, None
 
 
-#: What is wrong with a line of the Game launcher's environment variables,
-#: by platforms.parse_env_lines reason.
-ENV_PROBLEMS = {
-    "no_equals": N_("Line {line}: write it as NAME=value."),
-    "bad_name":  N_("Line {line}: a name starts with a letter or _ and has "
-                    "only letters, digits and _."),
-    "nul":       N_("Line {line}: the value contains a character that "
-                    "cannot be used."),
-}
 
 
-def env_problem_text(problems) -> str:
-    """One translated line per unusable environment variable line."""
-    return "\n".join(tr(ENV_PROBLEMS[reason], line=number)
-                     for number, reason in problems)
 
 
-#: Why a Linux launch would fail at once, by platforms.launch_problems reason.
-LAUNCH_PROBLEMS = {
-    "runner_missing":     N_("'{value}' was not found in PATH."),
-    "runner_not_file":    N_("The launcher program does not exist or cannot "
-                             "be run:\n{value}"),
-    "prefix_relative":    N_("The Wine prefix is not a full path:\n{value}"),
-    "prefix_not_dir":     N_("The Wine prefix is a file, not a folder:\n{value}"),
-    "prefix_parent":      N_("The Wine prefix's parent folder does not "
-                             "exist:\n{value}"),
-    "protonpath_missing": N_("PROTONPATH does not exist:\n{value}"),
-}
 
 
-def launch_problem_text(problems) -> str:
-    """One translated paragraph per launch problem."""
-    return "\n\n".join(tr(LAUNCH_PROBLEMS[reason], value=value)
-                       for reason, value in problems)
 
 
-#: How long after PLAY a runner that quits with an error counts as one that
-#: could not start the game, and where its output goes (Linux).
-LAUNCH_WATCH_MS = 8000
-LAUNCH_OUTPUT = os.path.join(APP_DATA_DIR, "last-launch.log")
 
 
-def addon_install_source(git):
-    """The URL an addon is installed from, and recorded as its source: the
-    canonical form of ``git``. Raises when it is not a repository on an
-    allowed host -- the check is the same one, made on the canonical URL."""
-    url = canonical_repo_url(git) if git else git
-    if not url or not is_allowed_git_url(url):
-        raise RuntimeError(N_("Addon URL is not from an allowed git host"))
-    return url
 
 
-def is_allowed_git_url(url: str) -> bool:
-    """An https link to a repository on one of the known git hosts."""
-    if not (url or "").strip().lower().startswith("https://"):
-        return False
-    ref = repo_ref(url)
-    return ref is not None and ref.forge is not None
 
 
-def _slim_addon_catalog(catalog: list) -> list:
-    """Keep only the catalog fields the updater actually uses, so the
-    persisted cache stays small."""
-    slim = []
-    for a in catalog:
-        toc = a.get("toc") or {}
-        slim.append({
-            "name":        a.get("name"),
-            "git":         a.get("git"),
-            "branch":      a.get("branch"),
-            "ref":         a.get("ref"),
-            "description": a.get("description"),
-            "toc": {k: toc[k] for k in ("Title", "Notes", "Interface")
-                    if k in toc},
-        })
-    return slim
 
 
-def fetch_addons_catalog(force=False) -> list:
-    """Addon catalog, cached in the config file for a day
-    ({"addons_catalog_cache": {"timestamp": epoch, "catalog": […]}})."""
-    now = time.time()
-    if not force:
-        entry = load_config().get("addons_catalog_cache", {})
-        if (entry.get("catalog") is not None
-                and (now - entry.get("timestamp", 0)) < ADDONS_CATALOG_TTL):
-            return entry["catalog"]
-    req = urllib.request.Request(ADDONS_URL, headers={"User-Agent": UA})
-    with secure_urlopen(req, timeout=10) as r:
-        catalog = _slim_addon_catalog(json.load(r))
-    update_config(lambda c: c.__setitem__(
-        "addons_catalog_cache", {"timestamp": now, "catalog": catalog}))
-    return catalog
 
 
-def read_toc_file(path: str) -> dict:
-    """Parse '## Key: Value' metadata lines from a WoW addon .toc file."""
-    toc = {}
-    try:
-        with open(path, "r", encoding="utf-8", errors="replace") as f:
-            content = f.read()
-    except OSError:
-        return toc
-    if content.startswith("\ufeff"):   # strip UTF-8 BOM
-        content = content[1:]
-    for line in content.splitlines():
-        if not line.startswith("## "):
-            continue
-        key, sep, value = line[3:].partition(":")
-        if sep:
-            toc[key.strip()] = value.strip()
-    return toc
 
 
-def parse_wow_colored(text: str):
-    """Split a string containing WoW colour escapes (|cAARRGGBB … |r) into
-    [(segment, "#rrggbb" | None), …] for rendering."""
-    import re
-    segments = []
-    color = None
-    pos = 0
-    for m in re.finditer(r"\|c[0-9a-fA-F]{8}|\|r", text):
-        if m.start() > pos:
-            segments.append((text[pos:m.start()], color))
-        tok = m.group(0)
-        color = f"#{tok[4:]}" if tok.startswith("|c") else None
-        pos = m.end()
-    if pos < len(text):
-        segments.append((text[pos:], color))
-    return [(t, c) for t, c in segments if t]
 
 
-def strip_wow_colors(text: str) -> str:
-    return "".join(t for t, _c in parse_wow_colored(text))
 
 
-def _git_parts(git_url: str):
-    """→ (kind, repo_url, owner, repo, api_base); kind ∈ github/gitlab/gitea.
-    From the git host registry, so a forge mounted under a path prefix
-    (octowow.st/git/<owner>/<repo>, API at /git/api/v1) needs no special
-    case here. An unknown host is refused rather than guessed at."""
-    ref = repo_ref(git_url)
-    if ref is None or ref.forge is None:
-        raise ValueError(f"Unsupported git URL: {git_url}")
-    return ref.forge.kind, ref.url, ref.owner, ref.repo, ref.forge.api
 
 
-#: What a host behind DDoS protection sends an app instead of the answer
-#: (octowow.st today). Said plainly, rather than as "not JSON" or "corrupted
-#: archive".
-DDOS_CHECK = N_("octowow.st is showing its DDoS-protection check to apps "
-                "right now")
 
 
-class DdosCheckError(RuntimeError):
-    """A host answered with its DDoS-protection page instead of the data."""
 
 
-def _refuse_challenge(body: bytes, headers) -> None:
-    if body[:2] == b"PK" or body[:1] in (b"{", b"["):
-        return
-    if is_challenge_page(body[:4096].decode("utf-8", "replace"), headers):
-        raise DdosCheckError(DDOS_CHECK)
 
 
 # ── Commits from archives, while a Gitea's API is behind its DDoS check ────
@@ -3623,152 +1408,23 @@ def _refuse_challenge(body: bytes, headers) -> None:
 # and is never updated automatically; Replace is offered instead. Once the
 # API answers again none of this runs.
 
-#: Archives fetched to read their commit, kept briefly so installing that
-#: commit does not download it a second time. {sha: (time, bytes)}
-_ARCHIVES: dict = {}
-_ARCHIVE_KEEP = 600
-_ARCHIVES_MAX = 4
-
-_SHA = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 
 
-def archive_commit(data: bytes) -> str | None:
-    """The commit a git-archive zip was made from (its comment), or None."""
-    import zipfile
-    import io
-    try:
-        with zipfile.ZipFile(io.BytesIO(data)) as zf:
-            comment = zf.comment.decode("ascii", "replace").strip().lower()
-    except (zipfile.BadZipFile, OSError, ValueError):
-        return None
-    return comment if _SHA.fullmatch(comment) else None
 
 
-def _download_archive(url: str) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with secure_urlopen(req, timeout=120, allowed_hosts=ADDON_ZIP_HOSTS) as r:
-        data = r.read()
-        _refuse_challenge(data, r.headers)
-    return data
 
 
-def _commit_from_archive(git_url: str, pin=None) -> str:
-    """The latest commit of the default branch (or ``pin``), read from the
-    repository's archive. Raises when the archive does not say."""
-    from urllib.parse import quote
-    _kind, repo_url, _owner, _repo, _api = _git_parts(git_url)
-    data = _download_archive(f"{repo_url}/archive/{quote(pin or 'HEAD', safe='')}.zip")
-    sha = archive_commit(data)
-    if not sha:
-        raise DdosCheckError(DDOS_CHECK)
-    now = time.time()
-    for old in [k for k, (t, _d) in _ARCHIVES.items() if now - t > _ARCHIVE_KEEP]:
-        _ARCHIVES.pop(old, None)
-    while len(_ARCHIVES) >= _ARCHIVES_MAX:
-        _ARCHIVES.pop(next(iter(_ARCHIVES)))
-    _ARCHIVES[sha] = (now, data)
-    return sha
 
 
-def _api_json(url: str, timeout=10):
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with secure_urlopen(req, timeout=timeout) as r:
-        body = r.read()
-        _refuse_challenge(body, r.headers)
-    return json.loads(body)
 
 
-#: How long "could not tell" is remembered for one commit pair before the
-#: compare endpoint is asked again. A definite answer is kept for good: which
-#: of two commits came first cannot change.
-ADDON_ANCESTRY_RETRY = 3600
-#: Pairs remembered at most; the oldest go first.
-ADDON_ANCESTRY_CACHE_MAX = 200
 
 
-def addon_ancestry(git_url: str, installed_sha: str, remote_sha: str,
-                   force: bool = False) -> Ancestry:
-    """ancestry(), asking the host's compare endpoint only for a commit pair
-    it has not answered before.
-
-    OctoWoW asked that the compare endpoint be called only when the latest
-    commit has actually changed. The verify already skips it when the latest
-    commit is the installed one; this also skips it while an update stays
-    pending, when every verify (each launch, each Addons tab visit after a
-    few minutes) would otherwise ask the same question again. ``force``
-    (a refresh the player asked for) retries an "unknown", never a
-    definite answer."""
-    if not installed_sha or not remote_sha:
-        return Ancestry.UNKNOWN
-    if installed_sha == remote_sha:
-        return Ancestry.IDENTICAL
-    ref = repo_ref(git_url)
-    where = ref.url.lower() if ref else (git_url or "").strip().lower()
-    key = f"{where}|{installed_sha}|{remote_sha}"
-    now = time.time()
-    entry = load_config().get("addon_ancestry_cache", {}).get(key)
-    if entry:
-        try:
-            known = Ancestry(entry.get("result"))
-        except ValueError:
-            known = None
-        if known is not None and known is not Ancestry.UNKNOWN:
-            return known
-        if (known is Ancestry.UNKNOWN and not force
-                and now - entry.get("timestamp", 0) < ADDON_ANCESTRY_RETRY):
-            return known
-    result = ancestry(git_url, installed_sha, remote_sha, fetch=_api_json)
-
-    def remember(c):
-        cache = c.setdefault("addon_ancestry_cache", {})
-        cache[key] = {"result": result.value, "timestamp": now}
-        for old in sorted(cache, key=lambda k: cache[k].get("timestamp", 0)
-                          )[:max(0, len(cache) - ADDON_ANCESTRY_CACHE_MAX)]:
-            cache.pop(old, None)
-    update_config(remember)
-    return result
 
 
-def _describe_net_error(e: Exception) -> str:
-    """Human-readable cause for a failed API request."""
-    import urllib.error
-    if isinstance(e, urllib.error.HTTPError):
-        headers = e.headers or {}
-        limited = (headers.get("X-RateLimit-Remaining") == "0"
-                   or bool(headers.get("Retry-After")))
-        if e.code == 429 or (e.code == 403 and limited):
-            reset = headers.get("X-RateLimit-Reset")
-            if str(reset or "").isdigit():
-                return tr("API rate limit reached until {time}",
-                          time=time.strftime("%H:%M", time.localtime(int(reset))))
-            return N_("API rate limit exceeded – try again in 1 hour")
-        if e.code == 403 and "X-RateLimit-Remaining" not in headers \
-                and "api.github.com" in (e.url or ""):
-            return N_("API rate limit exceeded – try again in 1 hour")
-        if e.code == 404:
-            return N_("repository or branch not found")
-        host = (e.url or "").split("/")[2] if (e.url or "").count("/") >= 2 \
-            else "server"
-        return f"HTTP {e.code} from {host}"
-    if isinstance(e, urllib.error.URLError):
-        return f"network error ({e.reason})"
-    return str(e)
 
 
-def describe_install_error(e: Exception) -> str:
-    """Map an install/update failure to a message the user can act on."""
-    import zipfile
-    import urllib.error
-    if isinstance(e, (urllib.error.HTTPError, urllib.error.URLError)):
-        return _describe_net_error(e)
-    if (platforms.WINDOWS and isinstance(e, OSError)
-            and getattr(e, "errno", None) in (2, 13, 22)):
-        # The archive/file vanished or got locked mid-operation — on Windows
-        # that's almost always the antivirus quarantining the download.
-        return N_("Blocked by antivirus – open Settings (⚙) → 'Exclude from Defender', then retry")
-    if isinstance(e, zipfile.BadZipFile):
-        return N_("Downloaded archive is corrupted (possibly blocked by antivirus) – retry, or use Settings (⚙) → 'Exclude from Defender'")
-    return str(e)
+
 
 
 
@@ -3779,356 +1435,27 @@ def describe_install_error(e: Exception) -> str:
 # DDoS check is not the player's internet. The English text and the full
 # exception chain go to the log; the dialog shows the translated sentence.
 
-ADDON_FAILURES = {
-    "challenge": N_("{host} is showing its DDoS-protection check instead of "
-                    "the download. Try again later."),
-    "forbidden": N_("{host} refused the download (HTTP 403). It may be "
-                    "limiting automated downloads. Try again later."),
-    "rate_limit": N_("{host} is limiting requests (HTTP 429). Try again "
-                     "later."),
-    "not_found": N_("{host} says the repository or version does not exist "
-                    "(HTTP 404)."),
-    "server": N_("{host} is having problems (HTTP {code}). Try again later."),
-    "http": N_("{host} refused the download (HTTP {code})."),
-    "timeout": N_("{host} did not answer in time. Try again later."),
-    "dns": N_("Could not look up {host}. Check your internet connection or "
-              "DNS."),
-    "tls": N_("The secure connection to {host} failed (TLS/certificate "
-              "error)."),
-    "connection": N_("{host} refused or dropped the connection. Try again "
-                     "later."),
-    "network": N_("Could not connect to {host}."),
-    "archive": N_("The file from {host} is not a valid addon archive. Try "
-                  "again later."),
-    "lookup": N_("Could not find the latest version of the addon at "
-                 "{host}."),
-    "conflict": N_("The AddOns folder exists twice with different copies of "
-                   "this addon. Choose which to keep, then try again."),
-    "source": N_("The addon's address is not on an allowed git host."),
-    "no_space": N_("Not enough disk space to write the addon files."),
-    "permission": N_("No permission to write to the AddOns folder."),
-    "antivirus": N_("The files were blocked or removed while being written – usually antivirus. Open Settings (⚙) → 'Exclude from Defender', then retry."),
-    "write": N_("Could not write the addon files ({error})."),
-    "unknown": N_("Unexpected error ({error})."),
-}
 
 
-def _error_chain(e: BaseException) -> list:
-    """``e`` and every exception it was raised from, outermost first."""
-    chain, seen = [], set()
-    while e is not None and id(e) not in seen:
-        seen.add(id(e))
-        chain.append(e)
-        e = e.__cause__ or e.__context__
-    return chain
 
 
-def addon_failure(e: BaseException, url: str | None = None) -> tuple:
-    """(category, ADDON_FAILURES template, values) for a failed addon
-    install or update. ``url`` is the addon's source, for the host name when
-    the exception does not carry one."""
-    import errno as _errno
-    import socket
-    import urllib.error
-    import zipfile
-    from urllib.parse import urlsplit
-
-    def host_of(u):
-        try:
-            return urlsplit(u or "").hostname or ""
-        except ValueError:
-            return ""
-
-    chain = _error_chain(e)
-    host = ""
-    for x in chain:
-        if isinstance(x, urllib.error.HTTPError):
-            host = host_of(getattr(x, "url", None) or x.geturl())
-            break
-    host = host or host_of(url) or "?"
-
-    def out(category, **values):
-        return category, ADDON_FAILURES[category], dict(host=host, **values)
-
-    for x in chain:
-        if isinstance(x, gamepaths.AddonDirConflict):
-            return out("conflict")
-        if isinstance(x, DdosCheckError):
-            return out("challenge")
-        if isinstance(x, urllib.error.HTTPError):
-            if x.code == 403:
-                return out("forbidden", code=x.code)
-            if x.code == 429:
-                return out("rate_limit", code=x.code)
-            if x.code == 404:
-                return out("not_found", code=x.code)
-            if x.code >= 500:
-                return out("server", code=x.code)
-            return out("http", code=x.code)
-        if isinstance(x, zipfile.BadZipFile):
-            return out("archive")
-    for x in chain:
-        reason = getattr(x, "reason", None) if isinstance(
-            x, urllib.error.URLError) else x
-        for r in (x, reason):
-            if isinstance(r, (socket.timeout, TimeoutError)) or (
-                    isinstance(r, str) and "timed out" in r.lower()):
-                return out("timeout")
-            if isinstance(r, socket.gaierror):
-                return out("dns")
-            if isinstance(r, ssl.SSLError) or isinstance(
-                    r, getattr(ssl, "CertificateError", ssl.SSLError)):
-                return out("tls")
-            if isinstance(r, (ConnectionRefusedError, ConnectionResetError,
-                              ConnectionAbortedError, BrokenPipeError)):
-                return out("connection")
-        if isinstance(x, urllib.error.URLError):
-            return out("network")
-    first = chain[0]
-    text = str(first)
-    if text == "Addon URL is not from an allowed git host":
-        return out("source")
-    if text == "Could not resolve remote commit":
-        return out("lookup")
-    if isinstance(first, OSError):
-        code = getattr(first, "errno", None)
-        if code == _errno.ENOSPC:
-            return out("no_space")
-        if platforms.WINDOWS and code in (2, 13, 22):
-            return out("antivirus")
-        if code in (_errno.EACCES, _errno.EPERM, _errno.EROFS):
-            return out("permission")
-        return out("write", error=first.strerror or text)
-    if any(isinstance(x, (ValueError, KeyError, IndexError, TypeError))
-           for x in chain[1:]) and len(chain) > 1:
-        return out("lookup")
-    return out("unknown", error=text or type(first).__name__)
 
 
-#: Why the last look at an addon's source failed: {cache key: reason}.
-#: Cleared by the next look that succeeds. A failure is never cached, so the
-#: next look -- any verify, or the row's "can't check" -- asks again.
-ADDON_LOOKUP_FAILURES: dict = {}
-
-#: Most of a ref advertisement read while looking for a pinned branch or tag.
-_GIT_REFS_MAX = 4 * 1024 * 1024
 
 
-def _git_refs_sha(repo_url: str, pin=None) -> str | None:
-    """The latest commit of the default branch (or ``pin``), from git's own
-    ref advertisement: what ``git ls-remote`` reads.
-
-    GitHub's REST API allows an address 60 requests an hour, shared by every
-    addon, every mod release check and anyone else behind that address.
-    Twenty addons and a few refreshes use it up, and then every addon fails
-    at once, whatever its repository. This endpoint does not count against
-    that allowance, and the default branch's commit is its first line. Returns
-    None when the source does not list the commit; raises when it cannot be
-    asked."""
-    req = urllib.request.Request(
-        f"{repo_url}.git/info/refs?service=git-upload-pack",
-        headers={"User-Agent": UA})
-    wanted = {f"refs/heads/{pin}", f"refs/tags/{pin}", f"refs/tags/{pin}^{{}}",
-              str(pin)} if pin else {"HEAD"}
-    found = {}
-    with secure_urlopen(req, timeout=15) as r:
-        if not (r.headers.get("Content-Type") or "").startswith(
-                "application/x-git-upload-pack"):
-            raise ValueError("the source did not answer as a git repository")
-        seen = 0
-        while seen < _GIT_REFS_MAX:
-            size = r.read(4)
-            if len(size) < 4:
-                break
-            n = int(size, 16)
-            if n < 4:           # a flush between the service line and the refs
-                seen += 4
-                continue
-            line = r.read(n - 4)
-            seen += n
-            head = line.split(b"\0", 1)[0].rstrip(b"\n").decode("utf-8", "replace")
-            sha, _, name = head.partition(" ")
-            if name in wanted and _SHA.fullmatch(sha):
-                found[name] = sha
-                if not pin:
-                    return sha
-                if not name.startswith("refs/tags/") or name.endswith("^{}"):
-                    return sha
-    # A pinned annotated tag: the commit it peels to, if it was listed.
-    return (found.get(f"refs/tags/{pin}^{{}}") or found.get(f"refs/tags/{pin}")
-            if pin else None)
 
 
-def addon_lookup_reason(git_url: str, branch=None, ref=None) -> str | None:
-    return ADDON_LOOKUP_FAILURES.get(f"{git_url}#{ref or branch or ''}")
 
 
-def addon_remote_sha(git_url: str, branch=None, ref=None,
-                     force=False, raise_errors=False) -> str | None:
-    """Latest commit sha of a repo's branch (or pinned ref), cached in the
-    config file so repeated verifies don't burn API quota. Returns None on
-    failure, with the cause in ADDON_LOOKUP_FAILURES -- or raises with that
-    cause when raise_errors is set."""
-    key = f"{git_url}#{ref or branch or ''}"
-    now = time.time()
-    if not force:
-        entry = load_config().get("addon_sha_cache", {}).get(key)
-        if entry and (now - entry.get("timestamp", 0)) < ADDON_SHA_CACHE_TTL:
-            ADDON_LOOKUP_FAILURES.pop(key, None)
-            return entry.get("sha")
-
-    pin = ref or branch          # explicit branch/ref when the caller has one
-    sha = None
-    try:
-        kind, _repo_url, owner, repo, api = _git_parts(git_url)
-        if kind == "github":
-            # A full commit id is not a ref the advertisement lists.
-            if not (pin and _SHA.fullmatch(pin)):
-                try:
-                    sha = _git_refs_sha(_repo_url, pin)
-                except Exception as e:
-                    log(f"{owner}/{repo}: git refs not available "
-                        f"({_describe_net_error(e)}), asking the API")
-            if sha:
-                pass
-            elif pin:
-                sha = _api_json(
-                    f"{api}/repos/{owner}/{repo}/commits/{pin}").get("sha")
-            else:
-                lst = _api_json(
-                    f"{api}/repos/{owner}/{repo}/commits?per_page=1")
-                sha = lst[0].get("sha") if lst else None
-        elif kind == "gitlab":
-            from urllib.parse import quote
-            proj = quote(f"{owner}/{repo}", safe="")
-            if pin:
-                sha = _api_json(
-                    f"{api}/projects/{proj}/repository/commits/"
-                    f"{quote(pin, safe='')}").get("id")
-            else:
-                lst = _api_json(
-                    f"{api}/projects/{proj}/repository/commits?per_page=1")
-                sha = lst[0].get("id") if lst else None
-        else:  # gitea / codeberg / OctoWoW Git
-            q = f"?sha={pin}&limit=1" if pin else "?limit=1"
-            try:
-                lst = _api_json(f"{api}/repos/{owner}/{repo}/commits{q}")
-                sha = lst[0].get("sha") if lst else None
-            except DdosCheckError:
-                # The API is behind the host's DDoS check; its archives are
-                # not, and say which commit they are. See _commit_from_archive.
-                sha = _commit_from_archive(git_url, pin)
-    except Exception as e:
-        reason = _describe_net_error(e)
-        ADDON_LOOKUP_FAILURES[key] = reason
-        if raise_errors:
-            raise RuntimeError(reason) from e
-        return None
-    if sha:
-        ADDON_LOOKUP_FAILURES.pop(key, None)
-        update_config(lambda c: c.setdefault("addon_sha_cache", {}).__setitem__(
-            key, {"timestamp": now, "sha": sha}))
-    else:
-        ADDON_LOOKUP_FAILURES[key] = N_("the source lists no commits")
-    return sha
 
 
-def addon_cached_sha(git_url: str, branch=None, ref=None):
-    """Cached remote sha regardless of age – never touches the network."""
-    key = f"{git_url}#{ref or branch or ''}"
-    entry = load_config().get("addon_sha_cache", {}).get(key)
-    return entry.get("sha") if entry else None
 
 
-def addon_zip_url(git_url: str, sha: str) -> str:
-    kind, repo_url, _owner, repo, _api = _git_parts(git_url)
-    if kind == "gitlab":
-        return f"{repo_url}/-/archive/{sha}/{repo}-{sha}.zip"
-    return f"{repo_url}/archive/{sha}.zip"
 
 
-def _rmtree_force(path):
-    """Like shutil.rmtree, but also removes read-only files. Plain rmtree
-    raises PermissionError on Windows when it meets a read-only file (e.g. a
-    .git object store from a manual clone, or a read-only addon shipped in an
-    old zip); this clears the read-only bit and retries."""
-    def handler(func, p, _exc):
-        os.chmod(p, stat.S_IWRITE)
-        func(p)
-    if sys.version_info >= (3, 12):
-        shutil.rmtree(path, onexc=handler)      # onerror deprecated in 3.12
-    else:
-        shutil.rmtree(path, onerror=handler)
 
 
-def install_addon_files(client_dir: str, folder: str, git_url: str, sha: str):
-    """Download the repo archive at `sha` and unpack it into
-    Interface/AddOns/<folder>, atomically replacing any existing copy.
-    Refused (gamepaths.AddonDirConflict) before anything is downloaded while
-    the addons folder has a case conflict."""
-    addons_root = writable_addons_path(client_dir)
-    kept = _ARCHIVES.pop(sha, None)
-    if kept and time.time() - kept[0] <= _ARCHIVE_KEEP:
-        data = kept[1]               # fetched moments ago to read its commit
-        log(f"  Installing {folder} @ {sha[:10]}…")
-    else:
-        log(f"  Downloading {folder} @ {sha[:10]}…")
-        data = _download_archive(addon_zip_url(git_url, sha))
 
-    import zipfile
-    import io
-    dest_root = os.path.join(addons_root, folder)
-    tmp_root  = dest_root + ".tmp_install"
-    tmp_abs   = os.path.abspath(tmp_root)
-    if os.path.isdir(tmp_root):
-        _rmtree_force(tmp_root)
-    try:
-        with zipfile.ZipFile(io.BytesIO(data)) as zf:
-            for info in zf.infolist():
-                if info.is_dir():
-                    continue
-                # Strip the archive's top-level "<repo>-<sha>/" directory and
-                # normalise separators (a zip entry may use "/" or "\").
-                parts = [p for p in info.filename.replace("\\", "/").split("/")[1:]
-                         if p not in ("", ".")]
-                if not parts or ".." in parts:
-                    continue
-                target = os.path.join(tmp_root, *parts)
-                # Defence in depth: never write outside the target folder even
-                # if the guards above are somehow bypassed.
-                if not os.path.abspath(target).startswith(tmp_abs + os.sep):
-                    continue
-                os.makedirs(os.path.dirname(target), exist_ok=True)
-                with zf.open(info) as src, open(target, "wb") as dst:
-                    shutil.copyfileobj(src, dst)
-        # The installed copy is moved aside, not deleted, until the new one
-        # is in place: a failed replace puts it back as it was.
-        old_root = dest_root + ".old_install"
-        if os.path.isdir(old_root):
-            _rmtree_force(old_root)
-        had_old = os.path.isdir(dest_root)
-        if had_old:
-            os.replace(dest_root, old_root)
-        try:
-            os.replace(tmp_root, dest_root)
-        except BaseException:
-            if had_old:
-                os.replace(old_root, dest_root)
-            raise
-        if had_old:
-            try:
-                _rmtree_force(old_root)
-            except OSError as e:
-                log(f"  Could not remove {old_root}: {e}")
-    except BaseException:
-        # Never leave a half-written ".tmp_install" behind on failure
-        if os.path.isdir(tmp_root):
-            try:
-                _rmtree_force(tmp_root)
-            except Exception:
-                pass
-        raise
-    log(f"  Installed addon {folder}")
 
 
 # ── pfUI "Default" profile patch ─────────────────────────────────────────────
@@ -4137,371 +1464,38 @@ def install_addon_files(client_dir: str, folder: str, git_url: str, sha: str):
 # an update overwrites pfUI's files, the patch is re-applied each time and is
 # idempotent (marked blocks are replaced, not duplicated).
 
-# The curated profile (JSON captured from a configured pfUI, profile renamed to
-# "Default"). Loaded as a Python dict and emitted as a Lua table at patch time.
-PFUI_DEFAULT_PROFILE = json.loads(r'''
-{"appearance":{"border":{"default":"-1"},"castbar":{"castbarcolor":"1,0.796,0.251,0.8"},"cd":{"debuffs":"1","font":"Interface\\AddOns\\pfUI\\fonts\\Myriad-Pro.ttf","milliseconds":"0"},"infight":{"health":"0"},"minimap":{"arrowscale":"2"}},"buffs":{"hidelist":"","showoverflow":"1","showspillover":"1"},"castbar":{"focus":{"showicon":"1","showtimer":"0"},"player":{"hide_blizz":"0","hide_pfui":"1","showtimer":"0"},"target":{"showicon":"1","showtimer":"0"}},"character":{"inventory":{"durability":"0"},"reputation":{"repRequired":"0"}},"disabled":{"actionbar":"1","addonbuttons":"0","addoncompat":"0","addons":"0","afkcam":"0","autoshift":"0","autovendor":"0","bags":"1","bgscore":"0","bubbles":"1","buff":"1","buffwatch":"0","castbar":"0","chat":"1","chatcopy":"0","combopoints":"0","cooldown":"0","custom":"0","easteregg":"0","energytick":"0","eqcompare":"0","equipmentmanager":"0","farmmode":"0","feigndeath":"0","firstrun":"0","focus":"0","gm":"0","group":"0","gryphons":"0","hdgraphic":"0","hoverbind":"0","hunterbar":"0","infight":"0","innervatecall":"0","itemclick":"0","itemcount":"1","loot":"1","macrotweak":"0","map":"0","mapcolors":"0","mapreveal":"0","marktracking":"0","minimap":"0","mirrortimers":"0","mouseover":"0","nameplates":"0","nampower":"0","panel":"0","pet":"0","pettarget":"0","pixelperfect":"0","player":"0","questitem":"0","raid":"0","roll":"1","screenshot":"0","sellvalue":"0","share":"0","skin":"0","skin_Auctionhouse":"0","skin_Barbershop":"0","skin_Battlefield":"0","skin_Battlefield Minimap":"0","skin_Battlefield Score":"0","skin_Books":"0","skin_Character":"0","skin_Coin Pickup":"0","skin_Color Picker":"0","skin_Dress Up Frame":"0","skin_Everlook Broadcasting":"0","skin_Flightmaster":"1","skin_Friends":"1","skin_GM Survey":"0","skin_Game Menu":"0","skin_Gossip and Quest":"1","skin_Guild Registrar":"0","skin_Guild Tabard":"0","skin_Help":"0","skin_Inspect":"0","skin_KeyBindings":"0","skin_Macro":"0","skin_Mailbox":"1","skin_Merchant":"1","skin_Opacity":"0","skin_Options - Interface":"0","skin_Options - New":"0","skin_Options - Sound":"0","skin_Options - Video":"0","skin_Pet Stable Master":"0","skin_Petition":"0","skin_Popup Dialogs":"0","skin_Profession":"1","skin_Quest Log":"1","skin_Quest Timer":"0","skin_RaidUI":"0","skin_Readycheck":"0","skin_Spellbook":"1","skin_Stack Split":"0","skin_Talents":"1","skin_Tooltips":"0","skin_Trade":"1","skin_Trainer":"1","skin_Transmog":"0","skin_Turtle LFT":"0","skin_Turtle Shop":"0","skin_TurtleCalendar":"0","skin_TurtleMail":"0","skin_Tutorial":"0","socialmod":"0","superwow":"0","swingtimer":"0","target":"0","targettarget":"0","targettargettarget":"0","thirdparty":"0","thirdparty-vanilla":"0","tooltip":"0","totems":"0","tracking":"0","turtle-wow":"0","uf_tukui":"0","unitxp":"0","unlock":"0","unusable":"0","updatenotify":"0","whisperproxy":"0","xpbar":"1"},"global":{"autosell":"1","font_blizzard":"1","font_unit":"Interface\\AddOns\\pfUI\\fonts\\Myriad-Pro.ttf","font_unit_name":"Interface\\AddOns\\pfUI\\fonts\\Continuum.ttf","profile":"Default"},"gui":{"showdisabled":"0"},"nameplates":{"barcombatstate":"0","ccombatnothreat":"0","ccombatofftank":"0","ccombatstun":"0","ccombatthreat":"0","debuffanim":"1","debuffs":{"blacklist":"#Mana Attuned#Mercenary","filter":"blacklist","showstacks":"1"},"debuffsize":"20","guessdebuffs":"1","outcombatstate":"0","overlap":"1","spellname":"1"},"panel":{"left":{"center":"none","left":"none","right":"none"},"other":{"minimap":"time"},"right":{"center":"none","left":"none","right":"none"},"seconds":"0"},"position":{"TicketStatusFrame":{"anchor":"CENTER","parent":"UIParent","xpos":1100,"ypos":300},"WorldMapFrame":{"alpha":1,"anchor":"TOPLEFT","scale":0.69999998807907104,"xpos":1434,"ypos":-150},"pfFocus":{"anchor":"CENTER","parent":"UIParent","xpos":-200,"ypos":220},"pfFocusCastbar":{"anchor":"CENTER","parent":"UIParent","xpos":-200,"ypos":162},"pfGroup1":{"anchor":"TOP","parent":"UIParent","scale":1,"xpos":-468,"ypos":-135},"pfGroup2":{"anchor":"TOP","parent":"UIParent","xpos":-468,"ypos":-210},"pfGroup3":{"anchor":"TOP","parent":"UIParent","xpos":-468,"ypos":-285},"pfGroup4":{"anchor":"TOP","parent":"UIParent","xpos":-468,"ypos":-360},"pfMarkTracking":{"anchor":"CENTER","parent":"UIParent","xpos":270,"ypos":270},"pfPartyPet1":{"scale":0.90000000000000002},"pfPartyPet2":{"scale":0.90000000000000002},"pfPartyPet3":{"scale":0.90000000000000002},"pfPartyPet4":{"scale":0.90000000000000002},"pfPet":{"anchor":"CENTER","parent":"UIParent","scale":1,"xpos":-490,"ypos":338},"pfPlayer":{"anchor":"CENTER","parent":"UIParent","xpos":-445,"ypos":380},"pfRaidCluster":{"anchor":"CENTER","parent":"UIParent","xpos":-1420,"ypos":-120},"pfSwingTimerMainhand":{"anchor":"CENTER","parent":"UIParent","xpos":0,"ypos":-252},"pfSwingTimerRanged":{"anchor":"CENTER","parent":"UIParent","xpos":0,"ypos":-228},"pfTarget":{"anchor":"CENTER","parent":"UIParent","xpos":-215,"ypos":380},"pfTargetCastbar":{"anchor":"CENTER","parent":"UIParent","xpos":-215,"ypos":290},"pfTargetTarget":{"anchor":"CENTER","parent":"UIParent","scale":0.90000000000000002,"xpos":-116,"ypos":385},"pfTargetTargetTarget":{"anchor":"CENTER","parent":"UIParent","scale":0.90000000000000002,"xpos":-8,"ypos":385},"pfTooltipAnchor":{"anchor":"CENTER","parent":"UIParent","xpos":720,"ypos":-386},"pfTotems":{"anchor":"CENTER","parent":"UIParent","xpos":-482,"ypos":334}},"thirdparty":{"statcompare":{"enable":"1"},"wim":{"enable":"0"}},"tooltip":{"position":"free","vendor":{"showalways":"0"}},"unitframes":{"abbrevnum":"0","always2dportrait":"1","animation_speed":"1","castbardecimals":"1","custombgcolor":"0.502,0.2,0.2,1","customcolor":"0.055,0.749,0,1","druidmanaheight":"2","druidmanatext":"0","fallback":{"debuff_ind_range":"0"},"focus":{"buffs":"BOTTOMLEFT","buffsize":"18","cooldown_anim":"1","debuff_ind_range":"0","debuffs":"BOTTOMLEFT","debuffsize":"20","hitindicatorfont":"Interface\\AddOns\\pfUI\\fonts\\Myriad-Pro.ttf","hitindicatorsize":"16","portrait":"right","powercolor":"0","txthpright":"health"},"focustarget":{"debuff_ind_range":"0"},"group":{"buffs":"off","debuff_ind_range":"0","height":"22","txthpright":"none","width":"144"},"grouppet":{"debuff_ind_range":"0"},"grouptarget":{"debuff_ind_range":"0","visible":"0"},"nampower_buffs":"1","pet":{"debuff_ind_range":"0"},"player":{"buffs":"off","debuff_ind_range":"0","debuffs":"off","display_spellpower":"0","height":"26","hitindicator":"1","hitindicatorfont":"Interface\\AddOns\\pfUI\\fonts\\Myriad-Pro.ttf","hitindicatorsize":"16","portrait":"left","powercolor":"0","txthpright":"health","txtpowerright":"power","width":"150"},"ptarget":{"debuff_ind_range":"0"},"raid":{"debuff_ind_range":"0"},"rangecheck_mode":"unitxp","rangechecki":"4","spellqueue":"0","swingtimerattackspeed":"1","swingtimerfontsize":"14","swingtimerlabel":"0","swingtimermhcolor":"0.31,0.596,1,1","swingtimerrangedcolor":"0.686,0.447,1,1","swingtimerwidth":"192","target":{"buffperrow":"7","buffs":"BOTTOMLEFT","buffsize":"18","cooldown_anim":"1","debuff_ind_range":"0","debuffperrow":"6","debuffs":"BOTTOMLEFT","debuffsize":"22","height":"26","hitindicator":"1","hitindicatorfont":"Interface\\AddOns\\pfUI\\fonts\\Myriad-Pro.ttf","hitindicatorsize":"16","portrait":"right","powercolor":"0","showPVP":"1","txthpright":"health","txtpowerright":"power","width":"150"},"track_group":"1","ttarget":{"debuff_ind_range":"0","portrait":"off","powercolor":"0"},"tttarget":{"debuff_ind_range":"0","portrait":"off"}},"version":"999.999.999"}
-''')
 
 
-def _lua_value(v, indent: int = 0) -> str:
-    """Serialize a JSON-derived value to a pfUI-style Lua literal."""
-    if isinstance(v, dict):
-        pad, cpad = " " * (indent + 2), " " * indent
-        items = "".join(f'{pad}["{k}"] = {_lua_value(val, indent + 2)},\n'
-                        for k, val in v.items())
-        return "{\n" + items + cpad + "}"
-    if isinstance(v, bool):
-        return "true" if v else "false"
-    if isinstance(v, (int, float)):
-        return repr(v)
-    s = str(v).replace("\\", "\\\\").replace('"', '\\"')
-    return f'"{s}"'
 
 
-_MARK = branding.PFUI_MARK_PREFIX
-_PFUI_MARK_BEGIN = f"-- {_MARK}_DEFAULT_PROFILE_BEGIN"
-_PFUI_MARK_END   = f"-- {_MARK}_DEFAULT_PROFILE_END"
-_PFUI_CHAT_BEGIN = f"-- {_MARK}_CHAT_SKIP_BEGIN"
-_PFUI_CHAT_END   = f"-- {_MARK}_CHAT_SKIP_END"
-
-# Strips an injected block whichever marker pair it carries -- **including
-# the previous product's**. A profile written by Octo Updater has
-# OCTO_UPDATER_ markers in it, and a stripper that only knew the new spelling
-# would leave that block behind and add a second one beside it, doubling the
-# injected settings every launch.
-_PFUI_PREFIXES = "|".join([_MARK, *branding.PFUI_LEGACY_MARK_PREFIXES])
-_PFUI_STRIP_RE = (r"[ \t]*-- (?:" + _PFUI_PREFIXES +
-                  r")_[A-Z_]+?_BEGIN.*?-- (?:" + _PFUI_PREFIXES +
-                  r")_[A-Z_]+?_END\n?")
 
 
-def patch_pfui_default_profile(client_dir: str):
-    """Add the curated 'Default' profile to a freshly installed/updated pfUI
-    and make it the firstrun default. Idempotent; degrades gracefully if
-    pfUI's file layout has changed."""
-    import re
 
-    base = os.path.join(addons_path(client_dir), "pfUI")
-    profiles_lua = os.path.join(base, "env", "profiles.lua")
-    firstrun_lua = os.path.join(base, "modules", "firstrun.lua")
-    if not os.path.exists(profiles_lua):
-        return
-
-    # 1) profiles.lua — append (or replace) a marked block defining Default.
-    block = (f"{_PFUI_MARK_BEGIN}\n"
-             f"local octo_default = {_lua_value(PFUI_DEFAULT_PROFILE)}\n"
-             f'pfUI_profiles["Default"] = octo_default\n'
-             f"{_PFUI_MARK_END}\n")
-    try:
-        with open(profiles_lua, encoding="utf-8", errors="replace") as f:
-            txt = f.read()
-        txt = re.sub(re.escape(_PFUI_MARK_BEGIN) + r".*?"
-                     + re.escape(_PFUI_MARK_END) + r"\n?", "", txt, flags=re.S)
-        with open(profiles_lua, "w", encoding="utf-8") as f:
-            f.write(txt.rstrip() + "\n\n" + block)
-        log("  pfUI: 'Default' profile installed.")
-    except OSError as e:
-        log(f"  pfUI: could not patch profiles.lua ({e})")
-        return
-
-    # 2) pfUI.lua — use 'Default' (not 'Modern') as the fresh-install config,
-    #    so the very first login already lands in the Default profile.
-    pfui_lua = os.path.join(base, "pfUI.lua")
-    if os.path.exists(pfui_lua):
-        try:
-            with open(pfui_lua, encoding="utf-8", errors="replace") as f:
-                pf = f.read()
-            old = 'CopyTable(pfUI_profiles["Modern"]) or {}'
-            if old in pf:
-                pf = pf.replace(
-                    old, 'CopyTable(pfUI_profiles["Default"]) or {}', 1)
-                with open(pfui_lua, "w", encoding="utf-8") as f:
-                    f.write(pf)
-                log("  pfUI: 'Default' set as the fresh-install profile.")
-        except OSError as e:
-            log(f"  pfUI: could not patch pfUI.lua ({e})")
-
-    # 3) firstrun.lua — add a 'Default' button, make it the fallback profile,
-    #    and skip the chat wizard steps whenever the chat module is disabled.
-    if not os.path.exists(firstrun_lua):
-        return
-    try:
-        with open(firstrun_lua, encoding="utf-8", errors="replace") as f:
-            fr = f.read()
-
-        # Remove any previous injections (idempotent re-apply after updates).
-        fr = re.sub(_PFUI_STRIP_RE, "", fr, flags=re.S)
-
-        # When the chat module is disabled (e.g. the "Default" profile), the
-        # chat firstrun steps can't apply anything, so pre-mark them done to
-        # keep them from showing. Injected right after the step table is made.
-        chat_skip = (
-            f"  {_PFUI_CHAT_BEGIN}\n"
-            "  if pfUI_config and pfUI_config.disabled"
-            ' and pfUI_config.disabled.chat == "1" then\n'
-            "    pfUI_init = pfUI_init or {}\n"
-            '    pfUI_init["chat_right"] = true\n'
-            '    pfUI_init["chat_position"] = true\n'
-            '    pfUI_init["chat_channels"] = true\n'
-            "  end\n"
-            f"  {_PFUI_CHAT_END}\n")
-        chat_anchor = "  pfUI.firstrun.steps = {}\n"
-        if chat_anchor in fr:
-            fr = fr.replace(chat_anchor, chat_anchor + chat_skip, 1)
-
-        # Insert a Default button just before the built-in "Modern" button.
-        button = (
-            f"    {_PFUI_MARK_BEGIN}\n"
-            '    f.Default = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")\n'
-            "    f.Default:SetWidth(250)\n"
-            "    f.Default:SetHeight(20)\n"
-            '    f.Default:SetPoint("BOTTOM", 0, 120)\n'
-            "    f.Default:SetTextColor(1,1,1)\n"
-            '    f.Default:SetText("Default (recommended)")\n'
-            "    f.Default:SetScript(\"OnClick\", function()\n"
-            '      _G["pfUI_config"] = CopyTable(pfUI_profiles["Default"])\n'
-            '      pfUI_init.selected_profile = "Default"\n'
-            "      pfUI:LoadConfig()\n"
-            "      ReloadUI()\n"
-            "    end)\n"
-            "    SkinButton(f.Default)\n"
-            f"    {_PFUI_MARK_END}\n\n")
-        anchor = '    f.Modern = CreateFrame("Button"'
-        if anchor in fr:
-            fr = fr.replace(anchor, button + anchor, 1)
-
-        # Make Default the profile used when the user doesn't pick one.
-        fr = fr.replace('pfUI_init.selected_profile or "Modern"',
-                        'pfUI_init.selected_profile or "Default"')
-
-        with open(firstrun_lua, "w", encoding="utf-8") as f:
-            f.write(fr)
-        log("  pfUI: 'Default' added to the firstrun profile picker.")
-    except OSError as e:
-        log(f"  pfUI: could not patch firstrun.lua ({e})")
 
 
 # ──────────────────────────────────────────────────────────────────────────────
 #  Tweaks definition
 # ──────────────────────────────────────────────────────────────────────────────
 
-# These defaults deliberately match what the stock OctoWoW client and its
-# official launcher already write into WoW.exe, so installing the updater does
-# not change how the game looks until the player asks for a change. The
-# upstream farClip 777 / frillDistance 120 / cameraDistance 50 silently
-# replaced the launcher's 1000 / 70 / 100 on a fresh install: a shorter world
-# draw distance, nearly double the ground clutter to render, and half the
-# camera zoom-out.
-TWEAKS_DEFAULTS = {
-    "locale":          DEFAULT_LOCALE,
-    "alwaysAutoLoot":  True,
-    "nameplateRange":  41,
-    "fieldOfView":     110,
-    "farClip":         1000,
-    "frillDistance":   70,
-    "cameraDistance":  100,
-    "soundInBackground": True,
-    # What EqUpdater has always written for both channel settings.
-    "soundChannels":   64,
-}
-
-TWEAKS_ITEMS = [
-    (None, N_("GENERAL"), "section", False, None, None, None, None, None),
-
-    ("locale",            N_("Language"),    "dropdown", False, None,
-     None,
-     None, None, None),
-
-    ("alwaysAutoLoot",    N_("Auto Loot"),        "checkbox", True,  None,
-     N_("On: looting takes everything, and Shift opens the loot window. Off: "
-        "looting opens the window, and Shift takes everything. This wins over "
-        "addons with an auto-loot of their own."),
-     None, None, None),
-
-    ("nameplateRange",    N_("Nameplate Range"),          "number",   False, None,
-     N_("Distance at which nameplates are visible. [0–41]"),
-     0, 41, 1),
-
-    (None, N_("CAMERA"), "section", False, None, None, None, None, None),
-
-    ("fieldOfView",       N_("Field of View"),            "number",   False, None,
-     N_("Recommended values by aspect ratio: [4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]"),
-     90, 180, 5),
-
-    ("cameraDistance",    N_("Camera Distance"),          "number",   False, None,
-         N_("Maximum camera zoom-out distance. [50–100]"),
-         50, 100, 1),
-
-    (None, N_("GRAPHICS"), "section", False, None, None, None, None, None),
-
-    ("farClip",           N_("World Distance"),          "number",   False, None,
-     N_("How far terrain and world objects are drawn. [100–10,000]"),
-     100, 10000, 1),
-
-    ("frillDistance",     N_("Ground Clutter Distance"),  "number",   False, None,
-     N_("How far grass and small rocks are drawn. [0–300]"),
-     0, 300, 1),
-
-    (None, N_("SOUND"), "section", False, None, None, None, None, None),
-
-    ("soundInBackground", N_("Sound in Background"),        "checkbox", True,  None,
-     N_("Allows game sounds to play in the background."),
-     None, None, None),
-
-    ("soundChannels",     N_("Sound Channels"),           "number",   False, None,
-     N_("How many sounds can play at once. More keeps sounds from cutting out in busy fights. [12–64]"),
-     12, 64, 1),
-]
 
 
-# {tweak_id: (min, max)} for every numeric tweak — the single source of
-# truth for clamping, wherever the value is read from the UI.
-TWEAKS_LIMITS = {t[0]: (t[6], t[7]) for t in TWEAKS_ITEMS
-                 if t[0] is not None and t[2] == "number"}
 
 
-_FOV_REFS = [
-    (4  / 3,   90),
-    (16 / 9,  110),
-    (21 / 9,  150),
-    (32 / 9,  180),
-]
 
 
-def fov_default_for_display() -> int:
-    try:
-        info  = _get_display_info_safe()
-        ratio = info["width"] / info["height"] if info["height"] else 16 / 9
-    except Exception:
-        ratio = 16 / 9
-
-    if ratio <= _FOV_REFS[0][0]:
-        return _FOV_REFS[0][1]
-    if ratio >= _FOV_REFS[-1][0]:
-        return _FOV_REFS[-1][1]
-    for i in range(len(_FOV_REFS) - 1):
-        r0, f0 = _FOV_REFS[i]
-        r1, f1 = _FOV_REFS[i + 1]
-        if r0 <= ratio <= r1:
-            t   = (ratio - r0) / (r1 - r0)
-            raw = f0 + t * (f1 - f0)
-            return round(round(raw / 5) * 5)
-    return 110
 
 
-#: What Config.wtf gets where the display cannot be asked (Linux, or a
-#: failed query). The game runs windowed and maximised (gxWindow,
-#: gxMaximize), so the window still fills the screen.
-_DISPLAY_FALLBACK = {"width": 1920, "height": 1080, "refresh_rate": 60}
 
 
-def _get_display_info_safe() -> dict:
-    """The primary display's mode; never raises. Windows asks the display
-    driver. Elsewhere -- this runs on worker threads, where Tk may not be
-    asked -- it is the fallback: before, ctypes.windll raised on Linux and
-    a fresh Config.wtf was never written there."""
-    if not platforms.WINDOWS:
-        return dict(_DISPLAY_FALLBACK)
-    try:
-        info = _query_display_info()
-    except Exception:
-        return dict(_DISPLAY_FALLBACK)
-    if not info["width"] or not info["height"]:
-        return dict(_DISPLAY_FALLBACK)
-    return info
 
 
-def _query_display_info() -> dict:
-    import ctypes
-    ENUM_CURRENT_SETTINGS = -1
-
-    class DEVMODE(ctypes.Structure):
-        _fields_ = [
-            ("dmDeviceName",         ctypes.c_wchar * 32),
-            ("dmSpecVersion",        ctypes.c_ushort),
-            ("dmDriverVersion",      ctypes.c_ushort),
-            ("dmSize",               ctypes.c_ushort),
-            ("dmDriverExtra",        ctypes.c_ushort),
-            ("dmFields",             ctypes.c_ulong),
-            ("dmPositionX",          ctypes.c_long),
-            ("dmPositionY",          ctypes.c_long),
-            ("dmDisplayOrientation", ctypes.c_ulong),
-            ("dmDisplayFixedOutput", ctypes.c_ulong),
-            ("dmColor",              ctypes.c_short),
-            ("dmDuplex",             ctypes.c_short),
-            ("dmYResolution",        ctypes.c_short),
-            ("dmTTOption",           ctypes.c_short),
-            ("dmCollate",            ctypes.c_short),
-            ("dmFormName",           ctypes.c_wchar * 32),
-            ("dmLogPixels",          ctypes.c_ushort),
-            ("dmBitsPerPel",         ctypes.c_ulong),
-            ("dmPelsWidth",          ctypes.c_ulong),
-            ("dmPelsHeight",         ctypes.c_ulong),
-            ("dmDisplayFlags",       ctypes.c_ulong),
-            ("dmDisplayFrequency",   ctypes.c_ulong),
-        ]
-
-    dm = DEVMODE()
-    dm.dmSize = ctypes.sizeof(DEVMODE)
-    ctypes.windll.user32.EnumDisplaySettingsW(
-        None, ENUM_CURRENT_SETTINGS, ctypes.byref(dm))
-    return {"width": dm.dmPelsWidth, "height": dm.dmPelsHeight,
-            "refresh_rate": dm.dmDisplayFrequency}
 
 
-def load_tweaks_config() -> dict:
-    cfg    = load_config()
-    stored = cfg.get("tweaks", {})
-    # The aspect-ratio figure from fov_default_for_display() is a *suggestion*
-    # shown beside the Field of View box - it is never applied on its own.
-    # Seeding the default from it rewrote WoW.exe's field of view behind the
-    # player's back: a 3440x1440 display silently became 150 degrees.
-    values = {k: stored.get(k, v) for k, v in TWEAKS_DEFAULTS.items()}
-    # Never set here: an existing client (OctoLauncher's, say) already does
-    # one or the other, and the checkbox says which rather than a default
-    # that a later Apply would then write over the player's choice.
-    if "alwaysAutoLoot" not in stored and cfg.get("out_dir"):
-        state = lootgate.exe_state(os.path.join(cfg["out_dir"], "WoW.exe"))
-        if state is not None:
-            values["alwaysAutoLoot"] = state
-    return values
 
 
-def enforce_autoloot(client_dir: str) -> list:
-    """Make WoW.exe say what the Auto Loot checkbox says,
-    just before the game starts. OctoLauncher patches WoW.exe to its own
-    setting whenever it plays, so the bytes can change behind the checkbox.
-    Returns what it did, for the log. Never prevents a launch."""
-    notes = []
-    wanted = load_tweaks_config().get("alwaysAutoLoot")
-    exe = os.path.join(client_dir, "WoW.exe")
-    state = lootgate.exe_state(exe)
-    target = state if wanted is None else bool(wanted)
-    if state is not None and (state != target
-                              or not lootgate.exe_complete(exe, target)):
-        if client_exe_locked(client_dir):
-            notes.append("Auto Loot: WoW.exe does not match the setting, and "
-                         "it is in use so it was left as it is.")
-        else:
-            lootgate.set_exe_state(exe, target)
-            notes.append(
-                f"Auto Loot: WoW.exe did not match the setting (another "
-                f"launcher, or an older EqUpdater, patched it); set to "
-                f"{'on' if target else 'off'}." if state != target else
-                f"Auto Loot: WoW.exe now reads Shift when you loot "
-                f"(set to {'on' if target else 'off'}).")
-    try:
-        if lootgate.remove_gate(writable_addons_path(client_dir)):
-            notes.append("Auto Loot: removed the !EqLootGate addon; "
-                         "WoW.exe does its job now.")
-    except Exception:
-        pass
-    return notes
 
 
-def save_tweaks_config(values: dict):
-    update_config(lambda c: c.__setitem__("tweaks", values))
+
 
 # ──────────────────────────────────────────────────────────────────────────────
 #  News feed
@@ -4750,7 +1744,7 @@ class SlimScrollbar(tk.Canvas):
         if self.command:
             self.command("moveto", first)
 
-class EqUpdaterApp(tk.Tk):
+class EqUpdaterApp(LaunchOps, SettingsOps, MpqPageOps, ModsRows, AddonsOps, ModsOps, tk.Tk):
     def __init__(self):
         # Give EqUpdater its own Windows taskbar identity before Tk creates
         # the native window. This prevents Windows from grouping it under an
@@ -7171,23 +4165,6 @@ class EqUpdaterApp(tk.Tk):
         # half-written.
         self.after(0, self._offer_language_restart)
 
-    def _offer_language_restart(self):
-        """EqUpdater's text is drawn once, so a new Language shows in
-        EqUpdater after a restart. Offered, never forced, and asked in the
-        language just chosen -- the one the player can read."""
-        wanted = i18n.ui_language(
-            load_tweaks_config().get("locale", DEFAULT_LOCALE))
-        current = i18n.language()
-        if wanted == current:
-            return
-        from tkinter import messagebox
-        i18n.set_language(wanted)
-        title = tr("Restart {app}?", app=branding.APP_NAME)
-        body = tr("{app} restarts to show its text in the language you "
-                  "chose.\n\nRestart now?", app=branding.APP_NAME)
-        i18n.set_language(current)
-        if messagebox.askyesno(title, body, parent=self):
-            self._restart()
 
     def _restart(self):
         """Start a fresh EqUpdater, then close this one."""
@@ -7202,123 +4179,7 @@ class EqUpdaterApp(tk.Tk):
 
     # ── version migrations ─────────────────────────────────────────────────────────
 
-    def _new_version_installed(self):
-        """One-time, version-gated migrations run at launch.
 
-        The config key ``app_version`` records the updater version
-        whose migrations have already been applied to this install (absent on
-        installs predating this mechanism, < 1.3). When it already matches the
-        running ``UPDATER_VERSION`` there's nothing to do.
-
-        Otherwise replay every migration step newer than the stored version,
-        then stamp the current one so each runs exactly once. Runs
-        synchronously (before the normal startup verify is scheduled), so any
-        WoW.exe re-patch is settled before verify reads the exe – no read/write
-        race, and the standard verify still runs and can surface a pending
-        client update. Future versions add their own ``if from_ver < (x, y): …``
-        block below."""
-        cfg = load_config()
-        if cfg.get("app_version") == UPDATER_VERSION:
-            return
-
-        if not self._first_run:
-            from_ver = _parse_version(cfg.get("app_version", ""))
-            if from_ver < (1, 3):
-                self._migrate_1_3()
-
-        self._cfg = update_config(
-            lambda c: c.__setitem__("app_version", UPDATER_VERSION))
-
-    def _migrate_1_3(self):
-        """1.3: raise the ground-clutter defaults for existing installs.
-
-        frillDistance is a VanillaTweak baked into WoW.exe, so bumping the old
-        70 → 120 default needs a re-patch (skipped for a user who already set a
-        higher value). frillDensity is a plain Config.wtf value; if it's still
-        below 128 we lift it to the new default in place."""
-        out = self._game_path.get().strip()
-
-        # frillDistance (VanillaTweak / WoW.exe). Raise to 120 if it's lower
-        stored = dict(load_config().get("tweaks", {}))
-        if int(stored.get("frillDistance", 70)) < 120:
-            stored["frillDistance"] = 120
-            save_tweaks_config(stored)
-            self._log_line(
-                "Ground clutter distance raised to 120 (new default).\n", "acct")
-            if out and os.path.exists(os.path.join(out, "WoW.exe")):
-                self._log_line("Re-patching WoW.exe for v1.3…\n", "acct")
-                self._apply_tweaks_worker(out, load_tweaks_config())
-
-        # frillDensity (Config.wtf value). Raise to 128 if it's lower
-        cfg_path = gamepaths.game_path(out, "WTF", "Config.wtf") if out else ""
-        if cfg_path and os.path.exists(cfg_path):
-            try:
-                with open(cfg_path, "r", encoding="utf-8") as f:
-                    lines = f.readlines()
-                changed = False
-                for i, line in enumerate(lines):
-                    if not line.strip().lower().startswith("set frilldensity "):
-                        continue
-                    parts = line.split('"')
-                    cur = (int(parts[1]) if len(parts) >= 2
-                           and parts[1].strip().lstrip("-").isdigit() else None)
-                    if cur is not None and cur < 128:
-                        lines[i] = 'SET frillDensity "128"\n'
-                        changed = True
-                    break
-                if changed:
-                    with open(cfg_path, "w", encoding="utf-8") as f:
-                        f.writelines(lines)
-                    self._log_line(
-                        "Ground clutter density raised to 128 (new default).\n",
-                        "acct")
-            except Exception as e:
-                self._log_line(
-                    f"Could not update frillDensity in Config.wtf: {e}\n", "err")
-
-        # dlls.txt cleanup: earlier versions wrongly registered the loader
-        # (VfPatcher.dll) and dxvk here — neither is loaded via dlls.txt, so a
-        # loader that walks the list would try to load itself / a missing file.
-        dlls_path = _dlls_txt_path(out) if out else ""
-        if dlls_path and os.path.exists(dlls_path):
-            try:
-                present = {l.strip().lower()
-                           for l in _read_lines(dlls_path)}
-                stale = [n for n in ("VfPatcher.dll", "dxvk")
-                         if n.lower() in present]
-                for n in stale:
-                    remove_dll(out, n)
-                if stale:
-                    self._log_line(
-                        f"Removed stale dlls.txt entries: {', '.join(stale)}.\n",
-                        "acct")
-            except Exception as e:
-                self._log_line(f"Could not clean dlls.txt: {e}\n", "err")
-
-        # dxvk.conf: refresh an existing config to the current template
-        # (d3d9.presentInterval, no cursor / numBackBuffers). Only when DXVK is
-        # actually present — a missing dxvk.conf is left alone.
-        if out and os.path.exists(os.path.join(out, "dxvk.conf")):
-            _write_dxvk_conf(out)
-            self._log_line("dxvk.conf updated to the new defaults.\n", "acct")
-
-        # Legacy game-hash cache: the torrent-based download no longer keeps a
-        # per-file SHA-1 cache. Delete the pre-1.3 cache file beside the app.
-        stale_cache = os.path.join(APP_DIR, "octo_updater_hash_cache.json")
-        try:
-            if os.path.exists(stale_cache):
-                os.remove(stale_cache)
-        except OSError:
-            pass
-
-        # Drop the vestigial WoW.exe hash keys from config — unused since the
-        # download revamp (verify is size-based, patching reads the pristine
-        # base), so they'd otherwise linger in every migrated config.
-        self._cfg = update_config(
-            lambda c: (c.pop("expected_patched_wow_hash", None),
-                       c.pop("original_server_wow_hash", None)))
-
-        self._set_pending_reconcile("keep-config")
 
     # ── mods panel ───────────────────────────────────────────────────────────────
 
@@ -7360,7 +4221,7 @@ class EqUpdaterApp(tk.Tk):
         mods_win = canvas.create_window((0, 0), window=self._mods_inner,
                                         anchor="nw")
         # Stretch rows to the full canvas width so right-side controls
-        # (Ignore updates) sit flush against the scrollbar.
+        # (the row icons) sit flush against the scrollbar.
         canvas.bind("<Configure>", self._list_stretch(canvas, lambda: mods_win))
         canvas.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")
@@ -7429,8 +4290,6 @@ class EqUpdaterApp(tk.Tk):
                 if mid not in self._mod_pending_state:
                     if "enabled" in refs:
                         refs["enabled"].set(state.get("enabled", False))
-                    if "ignore" in refs:
-                        refs["ignore"].set(state.get("ignore_updates", False))
 
                 has_error = bool(state.get("error"))
                 installed = mod_has_files(state)
@@ -7475,7 +4334,6 @@ class EqUpdaterApp(tk.Tk):
             # a registry default. Pending (not-yet-applied) UI changes still
             # win so an in-progress toggle survives a background re-render.
             enabled     = self._mod_pending_state.get(mid, {}).get("enabled", state.get("enabled", False))
-            ignore_upd  = state.get("ignore_updates", False)
             essential   = mod.get("essential", False)
             installed   = mod_has_files(state)
             # Installed mods are highlighted green; the name is neutral text
@@ -7515,19 +4373,6 @@ class EqUpdaterApp(tk.Tk):
 
             # Right-side widgets are packed first so they stay pinned to the
             # panel's right edge; the description then fills the middle.
-            ignore_var = tk.BooleanVar(value=ignore_upd)
-            ig_f = tk.Frame(row, bg=C_PANEL)
-            ig_f.pack(side="right", padx=(self._px(8), 0))
-            tk.Checkbutton(ig_f, variable=ignore_var,
-                           bg=C_PANEL, activebackground=C_PANEL,
-                           fg=C_TEXT, selectcolor=C_PANEL,
-                           highlightthickness=0, bd=0,
-                           relief="flat", cursor="hand2",
-                           command=lambda m=mid, v=ignore_var: self._set_ignore(m, v)
-                           ).pack(side="left")
-            tk.Label(ig_f, text=tr("Ignore updates"),
-                     font=self._font(9), fg=C_TEXT_DIM, bg=C_PANEL).pack(side="left")
-
             # Uninstall, stop managing, then the repository: in that order
             # from the right edge, as on an addon row.
             client = self._game_path.get().strip()
@@ -7600,7 +4445,6 @@ class EqUpdaterApp(tk.Tk):
 
             self._mod_row_vars[mid] = {
                 "enabled":      enabled_var,
-                "ignore":       ignore_var,
                 "ver_label":    ver_label,
                 "name_label":   name_label,
                 "desc_label":   desc_label,
@@ -7609,144 +4453,9 @@ class EqUpdaterApp(tk.Tk):
                 "icons":        self._mod_icon_state(mod, state),
             }
 
-    def _load_mods_state(self, max_age: float = _MOD_VERSION_CACHE_TTL):
-        state = []
-        for mod in MODS_REGISTRY:
-            try:
-                v = fetch_mod_latest_version_cached(mod, max_age=max_age)
-            except Exception as e:
-                _note_lookup(mod["id"], "failed", tr(str(e)))
-                v = None
-            if v:
-                state.append({"id": mod["id"], "latest_version": v})
-        self._mods_state = state
-        client = load_config().get("out_dir") or ""
-        try:
-            self._identify_unversioned_mods(client)
-        except Exception as e:
-            log(f"Could not identify installed mod versions: {e}")
-        self._log_mod_diagnostics()
-        self.after(0, self._render_mod_rows)
-        self.after(0, self._refresh_mods_badge)
 
-    def _identify_unversioned_mods(self, client_dir: str, force: bool = False,
-                                   only: str | None = None) -> list:
-        """Name the release of mods whose files are here but whose version is
-        not -- adopted or discovered ones, OctoLauncher's included -- by exact
-        file match only (identify_installed_release). Records the version
-        when one matches; otherwise leaves "unknown", which is the truth.
 
-        Compared with: the latest release, and the version OctoLauncher
-        wrote down when it is another one. A comparison's answer is kept per
-        release and fingerprint, so files are downloaded to compare once,
-        not on every start. Returns the names identified."""
-        if not client_dir or not os.path.isdir(client_dir):
-            return []
-        cfg = load_config()
-        mods_cfg = cfg.get("mods", {})
-        cache = cfg.get("mod_identify_cache", {})
-        hints = None
-        found, seen = {}, {}
-        for mod in MODS_REGISTRY:
-            mid = mod["id"]
-            st = mods_cfg.get(mid) or {}
-            files = st.get("installed_files") or []
-            if only is not None and mid != only:
-                continue
-            if (st.get("installed_version") or not files or st.get("error")
-                    or not (st.get("managed") or st.get("discovered"))):
-                continue
-            if not all(os.path.exists(os.path.join(client_dir, f))
-                       for f in files):
-                continue
-            fp = files_hash(client_dir, files)
-            src = mod["source"]
-            candidates = []
-            if src["kind"] in RELEASE_KINDS:
-                rel = _fetch_release_cached(mod)
-                if rel:
-                    candidates.append((_release_version(mod, rel), rel))
-                if hints is None:
-                    hints = octolauncher.version_hints(client_dir, MODS_REGISTRY)
-                hint = hints.get(mid)
-                if (hint and src.get("version_from") != "asset"
-                        and all(hint != v for v, _ in candidates)):
-                    candidates.append((hint, None))
-            elif src.get("pinned_version"):
-                candidates.append((src["pinned_version"], None))
-            for ver, rel in candidates:
-                key = f"{ver}|{fp}"
-                known = (cache.get(mid) or {}).get(key)
-                if known is not None and not force:
-                    match = known
-                else:
-                    if rel is None and src["kind"] in RELEASE_KINDS:
-                        rel = release_by_tag(src, ver)
-                        if rel is None:
-                            continue        # not answerable now; ask again later
-                    match = identify_installed_release(mod, files, client_dir, rel)
-                    seen.setdefault(mid, {})[key] = match
-                if match:
-                    found[mid] = (ver, fp)
-                    break
 
-        if not found and not seen:
-            return []
-
-        def _merge(c):
-            mods = c.setdefault("mods", {})
-            for mid, (ver, fp) in found.items():
-                rec = mods.get(mid)
-                if not rec or rec.get("installed_version"):
-                    continue
-                rec["installed_version"] = ver
-                rec["version_evidence"] = "files match the published release"
-                # The files are that release, byte for byte: the strongest
-                # baseline there is for telling later edits apart.
-                rec["content_hash"] = fp
-                rec["hash_baseline"] = "release"
-            ident = c.setdefault("mod_identify_cache", {})
-            for mid, answers in seen.items():
-                kept = dict(ident.get(mid) or {})
-                kept.update(answers)
-                ident[mid] = dict(list(kept.items())[-6:])
-        self._cfg = update_config(_merge)
-        names = []
-        for mid, (ver, _fp) in found.items():
-            mod = next(m for m in MODS_REGISTRY if m["id"] == mid)
-            names.append(mod["name"])
-            log(f"{mod['name']}: the installed files are release {ver}, "
-                f"byte for byte - version recorded.")
-        return names
-
-    def _log_mod_diagnostics(self):
-        """Say, once per check, why a mod that is here cannot be updated
-        automatically: no answer from its source, or no known version."""
-        mods_cfg = load_config().get("mods", {})
-        lines = []
-        for mod in MODS_REGISTRY:
-            st = mods_cfg.get(mod["id"]) or {}
-            if not st.get("installed_files"):
-                continue
-            look = MOD_LOOKUPS.get(mod["id"]) or {}
-            if (look.get("outcome") in ("failed", "no-asset")
-                    or not st.get("installed_version")):
-                lines.append("  " + mod_lookup_line(mod, st))
-        if lines:
-            log("\nMods that cannot be checked or updated automatically:")
-            for line in lines:
-                log(line)
-
-    def _mod_version_text(self, state: dict, live: dict | None) -> str:
-        """The version beside a mod's name: what is installed, "unknown"
-        when files are here and their release is not known, and the latest
-        release only for a mod that is not installed. The latest release is
-        never shown as if it were the installed one."""
-        if state.get("installed_version"):
-            return state["installed_version"]
-        if state.get("installed_files"):
-            return tr("unknown")
-        return (live or {}).get("latest_version") or tr("unknown")
 
     def _show_mod_problem(self, label, state: dict):
         """The line under a mod row: an install that failed (red; PLAY waits
@@ -7765,30 +4474,7 @@ class EqUpdaterApp(tk.Tk):
             return
         label.pack(fill="x", pady=(0, self._px(4)))
 
-    def _mod_plans(self) -> dict:
-        """Every mod's decision, keyed by id.
 
-        The rows, the badge, Apply and Update All all read this. Before the
-        planner existed each computed its own answer and they drifted: a row
-        could offer an update the worker then skipped, and Update All could
-        sweep a mod no row had ever offered."""
-        client = self._game_path.get().strip()
-        mods_cfg = load_config().get("mods", {})
-        out = {}
-        for mod in MODS_REGISTRY:
-            state = mods_cfg.get(mod["id"], {})
-            live = next((m for m in self._mods_state
-                         if m["id"] == mod["id"]), None)
-            out[mod["id"]] = mod_plan(mod, state, live, client)
-        return out
-
-    def _count_mod_updates(self) -> int:
-        """The badge: mods that can be safely updated, and nothing else.
-
-        A local-newer, modified or unmanaged mod is not a pending task and
-        counting it as one is how a badge trains people to click Update All
-        without reading."""
-        return sum(1 for p in self._mod_plans().values() if p.will_update)
 
     def _refresh_mods_badge(self):
         try:
@@ -7800,132 +4486,11 @@ class EqUpdaterApp(tk.Tk):
             self._draw_nav_tab("MODS")
         self._refresh_update_all_btn()
 
-    # The two game-resolution fixes can't coexist: enabling one prompts to
-    # replace the other (see _confirm_res_fix_toggle).
-    _RES_FIX_CONFLICTS = {"no1600x1200": "VanillaMultiMonitorFix",
-                          "VanillaMultiMonitorFix": "no1600x1200"}
 
-    # Per-mod (title, message, confirm) shown when enabling either resolution
-    # fix. confirm=True asks Yes/No and only proceeds on Yes; confirm=False is
-    # an OK-only acknowledgement that always proceeds.
-    _RES_FIX_NOTICE = {
-        "no1600x1200": (
-            "No1600x1200",
-            N_("No1600x1200 mod may cause the game to crash on launch on some "
-            "systems.\n\n"
-            "VanillaMultiMonitorFix is the recommended resolution fix. Use "
-            "No1600x1200 only if VanillaMultiMonitorFix doesn't solve your "
-            "problem.\n\n"
-            "Enable No1600x1200 anyway?"),
-            True),
-        "VanillaMultiMonitorFix": (
-            "VanillaMultiMonitorFix",
-            N_("Enable this mod only if the game doesn't detect your monitor's "
-            "native resolution.\n\n"
-            "VanillaMultiMonitorFix may interfere with correct resolution "
-            "detection. By default, it's recommended to first try launching the "
-            "game with DXVK, which may fix the resolution detection issue.\n\n"
-            "Enable VanillaMultiMonitorFix only if you're actually experiencing "
-            "resolution issues."),
-            False),
-    }
 
-    def _toggle_mod(self, mod_id: str, var: tk.BooleanVar):
-        # Turning on one of the conflicting resolution fixes needs confirmation
-        # before it becomes a pending change.
-        if var.get() and mod_id in self._RES_FIX_CONFLICTS:
-            if not self._confirm_res_fix_toggle(mod_id, var):
-                return   # backed out — var + pending already reset
-        if var.get():
-            twins_on = [m for m in MODS_REGISTRY
-                        if m["id"] in mod_twins(mod_id)
-                        and self._mod_is_on(m["id"])]
-            me = next(m for m in MODS_REGISTRY if m["id"] == mod_id)
-            if twins_on:
-                if not self._confirm_replace_twins(
-                        (me.get("repo_url") or me["name"]).replace("https://", ""),
-                        os.path.basename(me["register_dll"]), twins_on):
-                    var.set(False)
-                    self._mod_pending_state.pop(mod_id, None)
-                    self._refresh_apply_btn_visibility()
-                    return
-                for m in twins_on:
-                    self._mod_pending_state.setdefault(
-                        m["id"], {})["enabled"] = False
-                    twin_var = self._mod_row_vars.get(m["id"], {}).get("enabled")
-                    if twin_var is not None:
-                        twin_var.set(False)
-        self._mod_pending_state.setdefault(mod_id, {})["enabled"] = var.get()
-        self._refresh_apply_btn_visibility()
 
-    def _mod_is_on(self, mod_id: str) -> bool:
-        """Whether a mod is currently on in the UI: a pending toggle wins,
-        otherwise its saved enabled state."""
-        pending = self._mod_pending_state.get(mod_id, {})
-        if "enabled" in pending:
-            return bool(pending["enabled"])
-        return bool(load_config().get("mods", {}).get(mod_id, {}).get("enabled"))
 
-    def _confirm_res_fix_toggle(self, mod_id: str, var: tk.BooleanVar) -> bool:
-        """Confirm enabling no1600x1200 / VanillaMultiMonitorFix. They conflict,
-        so first offer to replace the other one, then show that mod's own notice
-        (_RES_FIX_NOTICE). Returns True to proceed, or False if the user backed
-        out – in which case the checkbox and pending state are reset to 'off'."""
-        from tkinter import messagebox
-        other = self._RES_FIX_CONFLICTS[mod_id]
-        name  = next(m["name"] for m in MODS_REGISTRY if m["id"] == mod_id)
-        oname = next(m["name"] for m in MODS_REGISTRY if m["id"] == other)
 
-        def _cancel():
-            var.set(False)
-            self._mod_pending_state.pop(mod_id, None)
-            self._refresh_apply_btn_visibility()
-
-        # 1) Conflict — only when the other fix is currently on.
-        replace_other = self._mod_is_on(other)
-        if replace_other and not messagebox.askyesno(
-                tr("Conflicting mods"),
-                tr("{name} and {other} both affect the game's resolution "
-                   "detection and can't be used together – only one can be "
-                   "active at a time.\n\n"
-                   "VanillaMultiMonitorFix is recommended if you experience "
-                   "resolution issues in the game.\n\n"
-                   "Replace {other} with {name}?", name=name, other=oname),
-                parent=self):
-            _cancel()
-            return False
-
-        # 2) That mod's own notice (crash risk / usage guidance). A confirm
-        # notice can still cancel the toggle; an OK-only one just informs.
-        title, message, confirm = self._RES_FIX_NOTICE[mod_id]
-        message = tr(message)
-        if confirm:
-            if not messagebox.askyesno(title, message, parent=self):
-                _cancel()
-                return False
-        else:
-            messagebox.showinfo(title, message, parent=self)
-
-        # Confirmed — schedule the other fix for removal and untick its box.
-        if replace_other:
-            self._mod_pending_state.setdefault(other, {})["enabled"] = False
-            other_var = self._mod_row_vars.get(other, {}).get("enabled")
-            if other_var is not None:
-                other_var.set(False)
-        return True
-
-    def _set_ignore(self, mod_id: str, var: tk.BooleanVar):
-        """Saved at once: with no on/off boxes left, there is no Apply to
-        wait for."""
-        value = bool(var.get())
-        self._cfg = update_config(lambda c: c.setdefault("mods", {}).setdefault(
-            mod_id, {}).__setitem__("ignore_updates", value))
-        self._mod_pending_state.get(mod_id, {}).pop("ignore_updates", None)
-        if not self._mod_pending_state.get(mod_id, True):
-            self._mod_pending_state.pop(mod_id, None)
-        self._render_mod_rows()
-        self._refresh_mods_badge()
-        self._refresh_apply_btn_visibility()
 
     def _refresh_apply_btn_visibility(self):
         """Apply is offered only when there is something to apply: pending
@@ -7945,42 +4510,6 @@ class EqUpdaterApp(tk.Tk):
         except OSError as e:
             self._log_line(f"Could not open {url}: {e}\n", "err")
 
-    #: What each planner status offers on a mod row: the label, its colour,
-    #: whether clicking it does anything, and the tooltip that explains it.
-    #: Gold means "this will act"; olive and dim mean "this is information".
-    #: A status the user cannot act on must not look like a button -- that is
-    #: how a warning gets clicked through.
-    _MOD_ACTIONS = {
-        Status.UPDATE_AVAILABLE: (N_("update"), "act",
-                                  N_("Install the newer version from the "
-                                  "configured source.")),
-        Status.MISSING_FILES:    (N_("reinstall"), "act",
-                                  N_("The installed files are gone. Reinstall "
-                                  "to put them back.")),
-        Status.LOCAL_NEWER:      (N_("local newer"), "info",
-                                  N_("The installed version is newer than the "
-                                  "one the configured source offers. "
-                                  "EqUpdater will not replace it.")),
-        Status.UNMANAGED:        (N_("not managed"), "adopt",
-                                  N_("Found on disk, installed by something "
-                                  "else. EqUpdater will not touch it until "
-                                  "you ask it to.")),
-        Status.MODIFIED:         (N_("modified"), "info",
-                                  N_("These files differ from the ones "
-                                  "EqUpdater installed. Automatic updates "
-                                  "are held back.")),
-        Status.UNVERIFIABLE:     (N_("can't verify"), "info",
-                                  N_("The installed version and the one the "
-                                  "source offers cannot be put in order, so "
-                                  "nothing is replaced automatically.")),
-        Status.VERSION_UNKNOWN:  (N_("version unknown"), "recover",
-                                  N_("EqUpdater looks after these files but "
-                                  "cannot tell which version they are, so it "
-                                  "does not update them automatically.")),
-        Status.DIFFERENT_SOURCE: (N_("other source"), "info",
-                                  N_("Installed from a different repository "
-                                  "than the one now configured.")),
-    }
 
     def _style_mod_action_label(self, lbl, mod, state, live, plan_=None):
         """Drive the per-row action label from the mod's plan.
@@ -8077,154 +4606,13 @@ class EqUpdaterApp(tk.Tk):
         elif mode == "retry":
             self._mod_recheck(mod_id)
 
-    def _mod_recheck(self, mod_id: str, force: bool = True):
-        """Ask the mod's source again, now, past the cache -- and compare the
-        installed files with what it publishes. Changes nothing on disk."""
-        mod = next((m for m in MODS_REGISTRY if m["id"] == mod_id), None)
-        if not mod:
-            return
-        client = self._game_path.get().strip()
-        self._log_line(f"\nChecking {mod['name']} again...\n", "acct")
 
-        def work():
-            try:
-                v = fetch_mod_latest_version_cached(mod, force=force)
-            except Exception as e:
-                _note_lookup(mod_id, "failed", tr(str(e)))
-                v = None
-            try:
-                self._identify_unversioned_mods(client, force=force, only=mod_id)
-            except Exception as e:
-                log(f"  Could not compare {mod['name']}: {e}")
-            st = load_config().get("mods", {}).get(mod_id)
-            log("  " + mod_lookup_line(mod, st))
 
-            def done():
-                self._mods_state = [m for m in self._mods_state
-                                    if m["id"] != mod_id]
-                if v:
-                    self._mods_state.append({"id": mod_id, "latest_version": v})
-                self._render_mod_rows()
-                self._refresh_mods_badge()
-            self.after(0, done)
-        threading.Thread(target=work, daemon=True).start()
-
-    def _adopt_mod(self, mod_id: str):
-        """Hand a discovered DLL over to EqUpdater, with consent.
-
-        Adoption records ownership and a fingerprint of the files *as they
-        are* -- it does not install anything. The user keeps the exact build
-        they had; EqUpdater simply gains permission to offer them updates to
-        it from here on, and can tell if those files change afterwards."""
-        from tkinter import messagebox
-        mod = next((m for m in MODS_REGISTRY if m["id"] == mod_id), None)
-        if not mod:
-            return
-        if not messagebox.askyesno(
-                tr("Manage {name} with {app}?", name=mod["name"],
-                   app=branding.APP_NAME),
-                tr("{name} is already installed and {app} did not install "
-                   "it.\n\n"
-                   "Managing it means {app} may offer updates for it from the "
-                   "configured source. Your current files are not changed "
-                   "now, and a newer local build will still never be "
-                   "replaced automatically.\n\n"
-                   "Manage it?", name=mod["name"], app=branding.APP_NAME)):
-            return
-        self._record_mod_adoption(mod)
-        self._log_line(f"\n{mod['name']} is now managed by "
-                       f"{branding.APP_NAME}.\n", "acct")
-        self._render_mod_rows()
-        self._refresh_mods_badge()
-        # Which release is it? Only an exact match with a published release
-        # can say; until one does, the row reads "version unknown".
-        self._mod_recheck(mod_id, force=False)
-
-    def _record_mod_adoption(self, mod: dict):
-        """Write down that EqUpdater looks after this mod's files as they are
-        now. Installs nothing; the caller has the player's consent."""
-        mod_id = mod["id"]
-        client = self._game_path.get().strip()
-        files = mod_found_files(mod, client)
-
-        def _merge(c):
-            mods = c.setdefault("mods", {})
-            rec = dict(mods.get(mod_id) or {})
-            rec.update(new_mod_record(
-                managed=True, adopted=True,
-                installed_version=rec.get("installed_version"),
-                installed_files=files,
-                content_hash=files_hash(client, files),
-                enabled=True))
-            rec["ignore_updates"] = bool(
-                (mods.get(mod_id) or {}).get("ignore_updates", False))
-            rec.pop("released", None)
-            mods[mod_id] = rec
-        self._cfg = update_config(_merge)
 
     # ── bringing in what another tool installed ──────────────────────────────
 
-    def _found_mods(self) -> list:
-        """Mods here that EqUpdater does not manage."""
-        client = self._game_path.get().strip()
-        if not client:
-            return []
-        mods_cfg = load_config().get("mods", {})
-        return [m for m in MODS_REGISTRY
-                if not (mods_cfg.get(m["id"]) or {}).get("released")
-                and mod_plan(m, mods_cfg.get(m["id"], {}), None,
-                             client).status is Status.UNMANAGED]
 
-    def _found_addons(self) -> list:
-        """Addons here that EqUpdater does not manage, that have a source to
-        track, and that nobody released from management on purpose."""
-        saved = load_config().get("addons", {}) or {}
-        return [r for r in self._addons_status["addons"].values()
-                if r.get("status") == "unmanaged"
-                and (r.get("suggested_git") or r.get("git"))
-                and not (saved.get(r["folder"]) or {}).get("released")]
 
-    def _manage_all_found(self):
-        """One question for everything OctoLauncher (or anything else) left
-        here, instead of one click per row. Consent, not assumption: it says
-        what will be managed, and no file changes."""
-        from tkinter import messagebox
-        mods, addons = self._found_mods(), self._found_addons()
-        if not mods and not addons:
-            return
-        if not messagebox.askyesno(
-                tr("Manage what is already installed?"),
-                tr("{app} found {mods} mods and {addons} addons it did not "
-                   "install, from OctoLauncher or by hand.\n\n"
-                   "Managing them means {app} can update and remove them. "
-                   "Your current files are not changed now. Anything it "
-                   "cannot prove is safe to update stays as it is until you "
-                   "choose, and a build newer than the source's is never "
-                   "replaced automatically.\n\n"
-                   "Manage them all?", app=branding.APP_NAME,
-                   mods=len(mods), addons=len(addons)),
-                parent=self):
-            return
-        for mod in mods:
-            self._record_mod_adoption(mod)
-        for rec in addons:
-            self._record_addon_adoption(rec)
-        self._log_line(f"\n{branding.APP_NAME} now manages {len(mods)} mods and "
-                       f"{len(addons)} addons it found here. "
-                       f"No files were changed.\n", "acct")
-        self._render_mod_rows()
-        self._refresh_mods_badge()
-        self._refresh_manage_all()
-        client = self._game_path.get().strip()
-
-        def work():
-            try:
-                self._identify_unversioned_mods(client)
-                self._identify_adopted_addons(client)
-            except Exception as e:
-                log(f"Could not identify everything found here: {e}")
-            self.after(0, self._after_identify)
-        threading.Thread(target=work, daemon=True).start()
 
     def _after_identify(self):
         self._render_mod_rows()
@@ -8267,62 +4655,6 @@ class EqUpdaterApp(tk.Tk):
         else:
             lbl.pack_forget()
 
-    def _identify_adopted_addons(self, client_dir: str):
-        """Find the commit of managed addons that have none: from their own
-        clone when its files still match it, otherwise by comparing them
-        with the source's latest commit. Only an exact match records a sha.
-        An answer is kept per commit and fingerprint, so an addon is
-        downloaded to compare once, not on every check."""
-        if not client_dir:
-            return
-        cfg = load_config()
-        cache = cfg.get("addon_identify_cache", {})
-        found, seen = {}, {}
-        root = addons_path(client_dir)
-        for folder, saved in list((cfg.get("addons") or {}).items()):
-            dirp = os.path.join(root, folder)
-            git = saved.get("git")
-            if (not addon_is_managed(saved) or saved.get("sha") or not git
-                    or not os.path.isdir(dirp)):
-                continue
-            fp = folder_hash(dirp)
-            clone = gitlocal.read_clone(dirp)
-            if (clone and clone.sha and same_repo(clone.remote, git)
-                    and gitlocal.clone_is_clean(dirp)):
-                found[folder] = (clone.sha, clone.branch, fp)
-                continue
-            remote = addon_remote_sha(git, saved.get("branch"), saved.get("ref"))
-            if not remote:
-                continue
-            key = f"{remote}|{fp}"
-            if (cache.get(folder) or {}).get(key) is False:
-                continue
-            match = self._addon_is_commit(client_dir, folder, git, remote, fp)
-            if match is None:
-                continue                    # no answer; ask again later
-            seen.setdefault(folder, {})[key] = match
-            if match:
-                found[folder] = (remote, saved.get("branch"), fp)
-
-        def _merge(c):
-            addons = c.setdefault("addons", {})
-            for folder, (sha, branch, fp) in found.items():
-                rec = addons.get(folder)
-                if not rec or rec.get("sha"):
-                    continue
-                rec["sha"] = sha
-                rec["branch"] = rec.get("branch") or branch
-                rec["content_hash"] = fp
-                rec["hash_baseline"] = "commit"
-            ident = c.setdefault("addon_identify_cache", {})
-            for folder, answers in seen.items():
-                kept = dict(ident.get(folder) or {})
-                kept.update(answers)
-                ident[folder] = dict(list(kept.items())[-4:])
-        if found or seen:
-            update_config(_merge)
-        for folder, (sha, _b, _f) in found.items():
-            log(f"{folder}: the installed files are commit {sha[:10]} - recorded.")
 
     def _addon_is_commit(self, client_dir: str, folder: str, git: str,
                          sha: str, fp: str) -> bool | None:
@@ -8342,19 +4674,6 @@ class EqUpdaterApp(tk.Tk):
         finally:
             shutil.rmtree(scratch, ignore_errors=True)
 
-    def _update_mod(self, mod_id: str):
-        """Download and install the newest release of a single mod (the
-        per-row "update" label). Runs through the normal apply worker so
-        errors/versions are recorded exactly like a manual Apply."""
-        out = self._game_path.get().strip()
-        if not out:
-            return
-        mod = next(m for m in MODS_REGISTRY if m["id"] == mod_id)
-        self._log_line(f"\nUpdating {mod['name']}...\n", "acct")
-        self._set_btn_busy(tr("Installing…"))
-        self._status_var.set(tr("Downloading mods…"))
-        threading.Thread(target=self._apply_mods_worker,
-                         args=(out, mod_id), daemon=True).start()
 
     def _apply_mods(self):
         out = self._game_path.get().strip()
@@ -8366,122 +4685,7 @@ class EqUpdaterApp(tk.Tk):
         threading.Thread(target=self._apply_mods_worker,
                          args=(out,), daemon=True).start()
 
-    def _maybe_install_default_addons(self):
-        """Auto-install the recommended addons the first time this game
-        folder is ready – the same one-shot mechanism as the default mods:
-        the absence of the "addons" key in config means "never initialized
-        for this folder", and a game-folder change wipes it to re-arm.
-        Runs after the default mods finished (chained from the mods apply
-        completion) or directly when mods were already initialized."""
-        if self._default_addons_install_started:
-            return
-        if load_config().get("addons") is not None:
-            return  # already initialized for this folder
 
-        out = self._game_path.get().strip()
-        if not out or not os.path.exists(os.path.join(out, "WoW.exe")):
-            return  # game isn't actually installed here yet
-
-        self._default_addons_install_started = True
-
-        # Mark this folder as initialized even if every install fails, so
-        # the batch doesn't re-fire on the next verify.
-        update_config(lambda c: c.setdefault("addons", {}))
-
-        # "Install recommended addons" (Settings → General): when
-        # off, skip the batch install but still verify so the ADDONS tab lists
-        # them as available for manual install.
-        if not load_config().get("auto_install_addons", False):
-            self._addons_verify()
-            return
-
-        ap = addons_path(out)
-        recs = [{"folder": name, "status": "available", "git": url,
-                 "branch": None, "ref": None, "toc": {},
-                 "description": None, "error": None}
-                for name, url in RECOMMENDED_ADDONS.items()
-                if not os.path.isdir(os.path.join(ap, name))]
-        if not recs:
-            # Nothing to install (e.g. switched to a folder that already has
-            # the addons) — still run a verify so the ADDONS tab badge shows
-            # any available updates without the user opening the tab.
-            self._addons_verify()
-            return
-        self._log_line("\nInstalling recommended addons...\n", "acct")
-        self._addon_apply(recs)
-
-    def _maybe_install_essential_mods(self):
-        """Auto-install every mod flagged essential the first time this game
-        folder is ready to use – i.e. on a brand-new install, or right after
-        the game folder was changed to a new location. Both cases wipe the
-        "mods" key from config, which is what this checks for, so once this
-        has run (successfully or not – failures are recorded per-mod) it
-        won't fire again until the folder changes.
-
-        Reuses the normal apply worker so failures land in config exactly
-        like a manual Apply would (per-mod "error" field, mod left disabled,
-        installed_version cached the same way).
-
-        **Discovery happens first, and it is the part that changed.** The
-        inherited version installed its own preferred build of every
-        essential mod the moment a game folder became usable -- including
-        over a client that already had them, possibly at newer versions,
-        possibly customised. A first run against somebody's existing install
-        is not a fresh install and must not be treated as one.
-
-        So anything already on disk is *recorded as found* rather than
-        replaced: unmanaged, visible on the MODS page, and offered for
-        adoption. Only the genuinely absent ones are installed."""
-        if self._default_mods_install_started:
-            return
-
-        cfg = load_config()
-        if cfg.get("mods"):
-            return  # already initialized for this folder
-
-        out = self._game_path.get().strip()
-        if not out or not os.path.exists(os.path.join(out, "WoW.exe")):
-            return  # game isn't actually installed here yet
-
-        self._default_mods_install_started = True
-
-        discovered = self._discover_existing_mods(out)
-
-        # **DLLs go into the client only with consent.** The inherited
-        # default installed the whole essential set -- VanillaFixes always,
-        # even with the option off -- the moment a folder became usable.
-        # Every one of these is code the game loads, so the first run asks,
-        # once, and "Install essential mods" (Settings → General) remembers
-        # the answer. VanillaFixes is asked about with the rest: it is the
-        # loader that injects them, which makes it the one that matters most.
-        mods_on = cfg.get("mods", {})
-        missing = [m for m in MODS_REGISTRY
-                   if m.get("essential", False) and m["id"] not in discovered
-                   and not any(mods_on.get(t, {}).get("enabled")
-                               for t in mod_twins(m["id"]))]
-        auto_mods = bool(cfg.get("auto_install_mods", False))
-        if missing and not auto_mods and not cfg.get("essential_mods_asked"):
-            auto_mods = self._ask_essential_mods(missing)
-        wanted = [m["id"] for m in missing] if auto_mods else []
-        for mid in wanted:
-            self._mod_pending_state.setdefault(mid, {})["enabled"] = True
-
-        if discovered:
-            self._log_line(
-                "\nFound %d mod(s) already installed here: %s.\n"
-                "Left untouched – open the MODS tab to have %s manage "
-                "them.\n" % (len(discovered), ", ".join(sorted(discovered)),
-                             branding.APP_NAME), "acct")
-
-        if not wanted:
-            self._refresh_mods_badge()
-            return
-
-        self._log_line("\nInstalling essential mods...\n", "acct")
-        self._set_btn_busy(tr("Installing…"))
-        self._status_var.set(tr("Downloading mods…"))
-        threading.Thread(target=self._apply_mods_worker,
-                         args=(out,), daemon=True).start()
 
     def _ask_essential_mods(self, mods: list) -> bool:
         """The one-time first-run question. Records that it was asked, and
@@ -8505,383 +4709,100 @@ class EqUpdaterApp(tk.Tk):
         self._auto_mods_var.set(bool(yes))
         return bool(yes)
 
-    def _discover_existing_mods(self, client_dir: str) -> set:
-        """Record every registry mod whose files are already in the client.
 
-        Recorded as unmanaged with a fingerprint of the files as found, so
-        the MODS page can show what is there, name it, and offer to manage
-        it -- and so that if the user later adopts it, EqUpdater can tell
-        whether the files changed in between.
 
-        No version is claimed. The files were not installed by this updater
-        and their release cannot be inferred from a DLL on disk; the row says
-        "version not tracked" rather than guessing, because a guessed version
-        is what a comparison would then act on."""
-        found = {}
+    def _mods_finished(self, fresh_mods):
+        """Everything the Tk window does when an Apply run ends: repaint the
+        rows in place, the Apply button, badge, chained steps. The logic-only
+        part is in core.mods_ops; a Qt host implements its own."""
+        if self._mod_icons_stale(fresh_mods):
+            self._rebuild_mod_rows()
         for mod in MODS_REGISTRY:
-            if not mod_files_on_disk(mod, client_dir):
+            mid         = mod["id"]
+            state       = fresh_mods.get(mid, {})
+            refs        = self._mod_row_vars.get(mid, {})
+            if not refs:
                 continue
-            files = mod_found_files(mod, client_dir)
-            rec = new_mod_record(
-                managed=False, enabled=True,
-                installed_files=files,
-                content_hash=files_hash(client_dir, files),
-                source_url=mod.get("repo_url"))
-            rec["discovered"] = True
-            found[mod["id"]] = rec
+            has_error   = bool(state.get("error"))
+            installed   = mod_has_files(state)
 
-        if found:
-            def _merge(c):
-                mods = c.setdefault("mods", {})
-                for mid, rec in found.items():
-                    mods.setdefault(mid, rec)
-            self._cfg = update_config(_merge)
-        return set(found)
+            if mid not in self._mod_pending_state:
+                refs["enabled"].set(state.get("enabled", False))
 
-    def _apply_mods_worker(self, client_dir: str, only_mod_id: str | None = None,
-                           force: bool = False):
-        """Install, update and remove mods according to the plan.
+            live = next((m for m in self._mods_state if m["id"] == mid), {})
+            if "ver_label" in refs:
+                refs["ver_label"].configure(
+                    text=f"  {self._mod_version_text(state, live)}")
 
-        `force` is the only way a downgrade or a replacement of modified
-        files can ever happen, and nothing sets it except an explicit user
-        action that said so in a dialog first. Update All and every ordinary
-        Apply leave it false."""
-        # Work on a detached copy of the "mods" section; it's merged back into
-        # the live config atomically at the end (update_config).
-        mods_cfg = load_config().get("mods", {})
+            if "name_label" in refs:
+                refs["name_label"].configure(
+                    fg=C_ERR if has_error else (C_MOD_HL if installed else C_TEXT))
 
-        # Registry order is install order (VanillaFixes first).
-        ordered = MODS_REGISTRY
+            if "desc_label" in refs:
+                refs["desc_label"].configure(
+                    fg=C_TEXT if state.get("enabled", False) else C_TEXT_DIM)
 
-        pending = self._mod_pending_state
-        # Arm the one-time "DXVK first launch" notice if DXVK gets (re)installed
-        # this run — the new d3d9.dll invalidates the shader cache.
-        set_dxvk_notice = False
+            if "error_label" in refs:
+                self._show_mod_problem(refs["error_label"], state)
 
-        for mod in ordered:
-            mid   = mod["id"]
-            if only_mod_id is not None and mid != only_mod_id:
-                continue
-            state = mods_cfg.get(mid, {})
+            if "update_label" in refs:
+                self._style_mod_action_label(refs["update_label"],
+                                             mod, state, live)
 
-            # Read enabled/ignore from pending UI changes first, fall back to
-            # saved config. No registry-default fallback here: a mod is only
-            # ever "enabled" because the user (or the one-time default-mods
-            # seed in _maybe_install_essential_mods) explicitly said so.
-            enabled    = pending.get(mid, {}).get("enabled",        state.get("enabled", False))
-            ignore_upd = pending.get(mid, {}).get("ignore_updates", state.get("ignore_updates", False))
+        self._apply_btn.configure(text="Apply", bg=C_PANEL_BDR, fg=C_TEXT)
+        self._refresh_apply_btn_visibility()
+        self._refresh_mods_badge()
+        # Fresh setup chain: once the default mods finished installing,
+        # the recommended addons follow (no-op if already initialized).
+        self._maybe_install_default_addons()
+        # Update all: the mods half is done; the addons half follows.
+        if self._update_all_chain:
+            self.after(0, self._chain_addon_update_all)
 
-            # A targeted single-mod update/retry always means "install this
-            # mod". Without this, retrying a failed install is a no-op: the
-            # error handler recorded enabled=False, so needs_install stays
-            # False and the mod is skipped (only its error gets cleared).
-            if only_mod_id is not None and mid == only_mod_id:
-                enabled = True
+        # Any mod in an error state (download blocked, API limit, AV
+        # deleted the archive, …) — bring the MODS tab up so the error
+        # is visible. PLAY stays disabled via _refresh_ready_state.
+        if any(bool(s.get("error")) for s in fresh_mods.values()):
+            self._switch_tab("MODS")
+        self._refresh_ready_state()
 
-            installed_ver = state.get("installed_version")
-            # Adopted mods can have real files but no known release version.
-            # Version knowledge governs updates, never presence/removal.
-            tracked = state.get("installed_files") or []
-            on_disk = [rel for rel in tracked
-                       if os.path.exists(os.path.join(client_dir, rel))]
-            is_installed = bool(tracked) and len(on_disk) == len(tracked)
-            owned = bool(state.get("managed", bool(installed_ver)))
-            explicit = force or only_mod_id == mid
 
-            needs_install   = enabled and not is_installed
-            needs_uninstall = not enabled and owned and bool(on_disk)
+    def _new_bool_var(self, value=False):
+        return tk.BooleanVar(master=self, value=value)
 
-            # Some files are gone and some are not. Putting the set back
-            # writes over the rest -- fine for EqUpdater's own install of a
-            # known version, not for an adopted copy nobody has identified.
-            # That waits for the row's reinstall, which asks first.
-            if (needs_install and on_disk and not explicit
-                    and not (installed_ver and state.get("installed_by"))):
-                needs_install = False
-                log("")
-                log(f"{mod['name']}: some files are missing and the installed "
-                    f"version is unknown - not reinstalled automatically.")
+    def _refresh_mpq_badge(self):
+        self._draw_nav_tab("MPQ")
 
-            # **Never install over files nobody gave us.** A discovered mod is
-            # recorded unmanaged, enabled, and with no version -- which reads
-            # as "wanted and not installed" above, so any Apply (the first-run
-            # install included) would have written EqUpdater's build over the
-            # user's own DLL. Adoption is the way in, not this. A record that
-            # carries an error was ours when the install failed, so a retry
-            # may still finish the job.
-            if (needs_install and not force and not owned
-                    and not state.get("error")
-                    and mod_files_on_disk(mod, client_dir)):
-                needs_install = False
-                if mid in pending:
-                    log("")
-                    log(f"{mod['name']}: already here and not managed by "
-                        f"{branding.APP_NAME}, so it was left alone. Click "
-                        f"\"not managed\" on its row to manage it.")
+    def _show_page(self, page):
+        self._switch_tab(page)
 
-            needs_version_lookup = needs_install or (enabled and is_installed and not ignore_upd)
-            latest_ver  = None
-            mod_release = None
-            if needs_version_lookup:
-                try:
-                    if mod["source"]["kind"] in RELEASE_KINDS:
-                        mod_release = _fetch_release_cached(mod)
-                        latest_ver  = _release_version(mod, mod_release) if mod_release else None
-                    else:
-                        latest_ver = fetch_mod_latest_version_cached(mod)
-                except Exception:
-                    pass
+    def _minimize_window(self):
+        self.iconify()
 
-            # **The decision, and the only place it is made.** Whether an
-            # installed mod gets replaced is the planner's answer, not this
-            # worker's opinion -- so the row, the badge, Update All and this
-            # loop cannot disagree, and the safety invariants hold here
-            # because they hold in one function that is tested directly.
-            #
-            # The old line here was `latest_ver != installed_ver`, which is
-            # how V90 became V89.
-            mod_state = dict(state)
-            mod_state.update({"enabled": enabled, "ignore_updates": ignore_upd})
-            decision = mod_plan(
-                mod, mod_state,
-                {"latest_version": latest_ver} if latest_ver else None,
-                client_dir)
+    def _refresh_nav_badges(self):
+        for tab in ("MODS", "ADDONS", "MPQ"):
+            self._draw_nav_tab(tab)
 
-            needs_update = enabled and is_installed and (
-                decision.will_update or (force and latest_ver is not None))
+    # ── dialog hooks used by the lifted logic (core/mods_ops, addons_ops) ──
+    def _ask_yes_no(self, title, body, **kw):
+        from tkinter import messagebox
+        return messagebox.askyesno(title, body, parent=self, **kw)
 
-            # Asked to replace, with nothing to replace with: say so, and
-            # keep what is here. Never a silent no-op.
-            if force and enabled and is_installed and latest_ver is None:
-                look = MOD_LOOKUPS.get(mid) or {}
-                reason = look.get("reason") or tr("the source did not answer")
-                log("")
-                log(f"{mod['name']}: not replaced - could not check the latest "
-                    f"release ({reason}).")
-                mods_cfg.setdefault(mid, dict(state))["update_error"] = reason
+    def _ask_yes_no_cancel(self, title, body, **kw):
+        from tkinter import messagebox
+        return messagebox.askyesnocancel(title, body, parent=self, **kw)
 
-            # Anything that looked like it wanted updating and deliberately
-            # was not gets said out loud. A silent skip is indistinguishable
-            # from a bug, and from the outside it looks exactly like the
-            # updater not working.
-            if (enabled and is_installed and not needs_update
-                    and not needs_uninstall and decision.skipped
-                    and decision.action not in (Action.SKIP_UP_TO_DATE,
-                                                Action.SKIP_NOT_INSTALLED,
-                                                Action.SKIP_DISABLED)):
-                log("")
-                log(decision.log_line())
+    def _ask_ok_cancel(self, title, body, **kw):
+        from tkinter import messagebox
+        return messagebox.askokcancel(title, body, parent=self, **kw)
 
-            if not (needs_install or needs_uninstall or needs_update):
-                if mid in pending:
-                    mods_cfg.setdefault(mid, {}).update({
-                        "enabled":        enabled,
-                        "ignore_updates": ignore_upd,
-                    })
-                # A previously failed mod that the user leaves disabled on a
-                # later Apply counts as dismissed — clear the error so it
-                # stops blocking the PLAY button.
-                if not enabled and state.get("error"):
-                    mods_cfg.setdefault(mid, {})["error"] = None
-                # An installed, enabled, up-to-date mod still has to be listed
-                # in dlls.txt to load, and nothing else re-checks that. The
-                # three paths that write the file are install, update and
-                # uninstall, so once it drifts out of step with the config --
-                # a restore from one of the installer's backups, an interrupted
-                # run, a mod installed before DLL_LOAD_ORDER existed -- the mods
-                # list reports the mod as enabled forever while VanillaFixes
-                # never injects it. That is a silent failure with nothing to
-                # find: the UI and the config both say yes, and only the file
-                # says no.
-                if enabled and is_installed and mod.get("register_dll"):
-                    if ensure_dll(client_dir, mod["register_dll"]):
-                        log("")
-                        log(f"{mod['name']} was enabled but missing "
-                            f"from dlls.txt - re-registered "
-                            f"{mod['register_dll']}.")
-                continue
+    def _show_info(self, title, body, **kw):
+        from tkinter import messagebox
+        return messagebox.showinfo(title, body, parent=self, **kw)
 
-            status = (tr("Installing {name}…", name=mod["name"]) if needs_install
-                      else tr("Updating {name}…", name=mod["name"]) if needs_update
-                      else tr("Removing {name}…", name=mod["name"]))
-            self.after(0, lambda t=status: self._status_var.set(t))
-
-            # Files that are here and about to be written over are copied
-            # aside first, so a download or install that fails part-way
-            # leaves the mod as it was instead of half gone.
-            stash, touched, keep_stash = None, False, False
-            try:
-                if (needs_install or needs_update) and on_disk:
-                    stash = _stash_mod_files(client_dir, on_disk)
-                touched = True
-                if needs_install:
-                    log(f"\nInstalling {mod['name']} {latest_ver}...")
-                    written = install_mod(mod, client_dir, release=mod_release)
-                    if not written:
-                        raise RuntimeError(N_("the download did not contain "
-                                              "the mod's files"))
-                    if mod.get("register_dll"):
-                        add_dll(client_dir, mod["register_dll"])
-                    resolved_ver = mod.pop("_resolved_version", None) or latest_ver or "unknown"
-                    # A full provenance record, fingerprint included: without
-                    # one a first install could never be told apart from one
-                    # the user has since edited.
-                    mods_cfg[mid] = new_mod_record(
-                        managed=True, enabled=True,
-                        installed_version=resolved_ver,
-                        installed_files=written,
-                        content_hash=files_hash(client_dir, written),
-                        source_url=mod.get("repo_url"))
-                    mods_cfg[mid]["ignore_updates"] = ignore_upd
-                    if mid == "dxvk":
-                        set_dxvk_notice = True
-                    log(f"  \u2713 {mod['name']} installed.")
-
-                elif needs_uninstall:
-                    log(f"\nUninstalling {mod['name']}...")
-                    uninstall_mod(mod, client_dir)
-                    if mod.get("register_dll"):
-                        remove_dll(client_dir, mod["register_dll"])
-                    # The record stays, saying we no longer own anything
-                    # here. Dropping the key would make the mod look
-                    # never-seen -- and a never-seen mod whose files are
-                    # still on disk is exactly the unmanaged case, which
-                    # would then be offered for adoption seconds after the
-                    # user asked for it to be removed.
-                    mods_cfg[mid] = new_mod_record(managed=False, enabled=False)
-                    mods_cfg[mid]["ignore_updates"] = ignore_upd
-                    log(f"  \u2713 {mod['name']} uninstalled.")
-
-                elif needs_update:
-                    log(f"\nUpdating {mod['name']} "
-                        f"{installed_ver or tr('unknown')} \u2192 {latest_ver}...")
-                    uninstall_mod(mod, client_dir)
-                    written = install_mod(mod, client_dir, release=mod_release)
-                    if not written:
-                        raise RuntimeError(N_("the download did not contain "
-                                              "the mod's files"))
-                    if mod.get("register_dll"):
-                        add_dll(client_dir, mod["register_dll"])
-                    mods_cfg[mid] = new_mod_record(
-                        managed=True, enabled=True,
-                        installed_version=latest_ver,
-                        installed_files=written,
-                        content_hash=files_hash(client_dir, written),
-                        source_url=mod.get("repo_url"))
-                    mods_cfg[mid]["ignore_updates"] = ignore_upd
-                    if mid == "dxvk":
-                        set_dxvk_notice = True
-                    log(f"  \u2713 {mod['name']} updated.")
-
-            except Exception as e:
-                err = describe_install_error(e)
-                log(f"  \u2717 {mod['name']}: {err}")
-                kept = bool(on_disk) and not needs_uninstall and (
-                    not touched or (stash is not None and
-                                    _restore_mod_files(client_dir, stash,
-                                                       on_disk)))
-                if kept:
-                    # The mod is as it was: same files, same record, and the
-                    # failure noted beside it -- the mod still works, so this
-                    # does not hold PLAY back.
-                    rec = dict(state)
-                    rec.update(enabled=enabled, ignore_updates=ignore_upd,
-                               update_error=err)
-                    mods_cfg[mid] = rec
-                    log(f"  Your previous {mod['name']} files were kept.")
-                elif on_disk:
-                    # Could not put them back. The record keeps naming the
-                    # files, so they are not lost from view, and the error
-                    # holds PLAY until it is dealt with. The copy stays where
-                    # the log says it is.
-                    rec = dict(state)
-                    rec["error"] = err
-                    mods_cfg[mid] = rec
-                    keep_stash = True
-                else:
-                    mods_cfg[mid] = new_mod_record(managed=False, enabled=False)
-                    mods_cfg[mid]["ignore_updates"] = ignore_upd
-                    mods_cfg[mid]["error"] = err
-            finally:
-                if stash is not None and not keep_stash:
-                    shutil.rmtree(stash, ignore_errors=True)
-
-        # Merge just the "mods" key into the current on-disk config (which
-        # other threads may have written to during this long install), rather
-        # than saving our stale whole-config snapshot.
-        sorted_mods = dict(sorted(mods_cfg.items(),
-                                  key=lambda kv: kv[0].lower()))
-        def _merge(c):
-            c["mods"] = sorted_mods
-            if set_dxvk_notice:
-                c["dxvk_notice_pending"] = True
-        fresh_cfg  = update_config(_merge)
-        fresh_mods = fresh_cfg.get("mods", {})
-        # Keep pending checkbox toggles on a targeted single-mod update —
-        # they were never applied and would be lost otherwise.
-        if only_mod_id is None:
-            self._mod_pending_state = {}
-
-        # Whatever the scope of this run, every enabled mod must be in
-        # dlls.txt when it ends. See reconcile_dlls_txt for the case that
-        # made this a separate step.
-        for name in reconcile_dlls_txt(client_dir, fresh_mods):
-            log(f"{name} was enabled but missing from dlls.txt - re-registered.")
-
-        def _do_inplace_update():
-            if self._mod_icons_stale(fresh_mods):
-                self._rebuild_mod_rows()
-            for mod in MODS_REGISTRY:
-                mid         = mod["id"]
-                state       = fresh_mods.get(mid, {})
-                refs        = self._mod_row_vars.get(mid, {})
-                if not refs:
-                    continue
-                has_error   = bool(state.get("error"))
-                installed   = mod_has_files(state)
-
-                if mid not in self._mod_pending_state:
-                    refs["enabled"].set(state.get("enabled", False))
-                    refs["ignore"].set(state.get("ignore_updates", False))
-
-                live = next((m for m in self._mods_state if m["id"] == mid), {})
-                if "ver_label" in refs:
-                    refs["ver_label"].configure(
-                        text=f"  {self._mod_version_text(state, live)}")
-
-                if "name_label" in refs:
-                    refs["name_label"].configure(
-                        fg=C_ERR if has_error else (C_MOD_HL if installed else C_TEXT))
-
-                if "desc_label" in refs:
-                    refs["desc_label"].configure(
-                        fg=C_TEXT if state.get("enabled", False) else C_TEXT_DIM)
-
-                if "error_label" in refs:
-                    self._show_mod_problem(refs["error_label"], state)
-
-                if "update_label" in refs:
-                    self._style_mod_action_label(refs["update_label"],
-                                                 mod, state, live)
-
-            self._apply_btn.configure(text="Apply", bg=C_PANEL_BDR, fg=C_TEXT)
-            self._refresh_apply_btn_visibility()
-            self._refresh_mods_badge()
-            # Fresh setup chain: once the default mods finished installing,
-            # the recommended addons follow (no-op if already initialized).
-            self._maybe_install_default_addons()
-            # Update all: the mods half is done; the addons half follows.
-            if self._update_all_chain:
-                self.after(0, self._chain_addon_update_all)
-
-            # Any mod in an error state (download blocked, API limit, AV
-            # deleted the archive, …) — bring the MODS tab up so the error
-            # is visible. PLAY stays disabled via _refresh_ready_state.
-            if any(bool(s.get("error")) for s in fresh_mods.values()):
-                self._switch_tab("MODS")
-            self._refresh_ready_state()
-
-        self.after(0, _do_inplace_update)
+    def _show_error(self, title, body, **kw):
+        from tkinter import messagebox
+        return messagebox.showerror(title, body, parent=self, **kw)
 
     # ── addons panel ─────────────────────────────────────────────────────────
 
@@ -9035,105 +4956,9 @@ class EqUpdaterApp(tk.Tk):
         cv.yview_moveto(0)
         self._mpq_inner = inner
 
-    def _scan_mpq_patches(self) -> list:
-        """Lettered patch archives (patch-<letter>.mpq, case-insensitive) present in the
-        game's Data folder, e.g. Patch-A.mpq / patch-b.MPQ. Sorted by letter."""
-        out = self._game_path.get().strip()
-        data_dir = gamepaths.game_path(out, "Data") if out else ""
-        found = []
-        if data_dir and os.path.isdir(data_dir):
-            for name in os.listdir(data_dir):
-                if re.fullmatch(r"patch-[a-z]\.mpq", name, re.IGNORECASE):
-                    found.append(name)
-        found.sort(key=str.lower)
-        return found
 
-    @staticmethod
-    def _mpq_record(records: dict, filename: str):
-        """A pack's record, matched case-insensitively: Windows does not care
-        whether the file is patch-O.mpq or Patch-O.MPQ, so neither may this."""
-        lc = filename.lower()
-        return next((r for k, r in (records or {}).items()
-                     if k.lower() == lc and isinstance(r, dict)), None)
 
-    @staticmethod
-    def _mpq_save_record(filename: str, record):
-        """Write (or, with None, drop) one pack's record. Safe from a worker
-        thread: update_config holds the config lock."""
-        def _merge(c):
-            recs = c.setdefault("mpq", {})
-            for k in [k for k in recs if k.lower() == filename.lower()]:
-                del recs[k]
-            if record is not None:
-                recs[filename] = record
-        update_config(_merge)
 
-    def _mpq_check(self):
-        """Scan Data/ for lettered patches and ask each *linked* pack's source
-        what it publishes now. Feeds the INSTALLED/AVAILABLE lists and the
-        tab badge; the source checks run in the background so the list
-        appears immediately.
-
-        A pack nobody linked is not checked at all. Its file name matching
-        one of ours is not evidence of where it came from, and comparing it
-        with a source it may have nothing to do with would produce exactly
-        the confident wrong answer this updater exists to avoid."""
-        installed_files = self._scan_mpq_patches()
-        installed_lc    = {f.lower() for f in installed_files}
-        records = load_config().get("mpq", {}) or {}
-        rows = []
-        for f in installed_files:
-            rec = self._mpq_record(records, f)
-            src = mpq.source_of(rec, f)
-            rows.append({"file": f, "entry": mpq_patch_for(f), "record": rec,
-                         "source": src,
-                         "state": None if src else "unmanaged",
-                         "update": False})
-        self._mpq_installed_rows = rows
-        self._mpq_available_rows = [
-            e for e in MPQ_PATCHES if e["file"].lower() not in installed_lc]
-        self._render_mpq()
-
-        out = self._game_path.get().strip()
-        data_dir = gamepaths.game_path(out, "Data") if out else ""
-        linked = [r for r in rows if r["source"]]
-        if not (linked and data_dir):
-            self._mpq_updates_count = 0
-            self._draw_nav_tab("MPQ")
-            return
-
-        def worker():
-            results = {}
-            for row in linked:
-                name, rec = row["file"], row["record"]
-                try:
-                    local = sha256_file(os.path.join(data_dir, name))
-                except OSError:
-                    results[name] = ("unverifiable", False)
-                    continue
-                try:
-                    remote, failed = resolve_mpq_source(row["source"], name), False
-                except Exception:
-                    # Could not ask. Not an update, not an error the user has
-                    # to clear - just an unknown, and unknowns are left alone.
-                    remote, failed = None, True
-                results[name] = mpq.judge(rec, local, remote, failed)
-                settled = mpq.settle(rec, local, remote)
-                if settled:
-                    self._mpq_save_record(name, settled)
-
-            def apply():
-                count = 0
-                for row in self._mpq_installed_rows:
-                    state = results.get(row["file"])
-                    if state:
-                        row["state"], row["update"] = state
-                        count += bool(row["update"])
-                self._mpq_updates_count = count
-                self._draw_nav_tab("MPQ")
-                self._render_mpq()
-            self.after(0, apply)
-        threading.Thread(target=worker, daemon=True).start()
 
     def _render_mpq(self):
         if not hasattr(self, "_mpq_inner"):
@@ -9215,26 +5040,6 @@ class EqUpdaterApp(tk.Tk):
                      fg=C_TEXT_DIM, bg=C_PANEL).pack(anchor="w",
                                                      padx=self._px(8))
 
-    #: MPQ state -> (label, colour, tooltip). A patch MPQ carries no version,
-    #: so "differs from what the source ships today" is the only comparison
-    #: available -- and it is equally true of an older pack, a newer one, and
-    #: one somebody made themselves. These say which is which instead of
-    #: calling all three out of date and offering to replace them.
-    _MPQ_STATES = {
-        "modified":      (N_("Modified locally"), "#d4b43c",
-                          N_("This file has changed since EqUpdater installed "
-                          "or linked it. Automatic updates are held back.")),
-        "unverifiable":  (N_("Unable to verify"), None,
-                          N_("The source could not be checked, so nothing is "
-                          "replaced.")),
-        "sourceDiffers": (N_("Differs from source"), "#d4b43c",
-                          N_("This is not the file its source publishes now. An MPQ carries no version, so it could be older, newer or edited – it is left alone. Replace installs the source's copy and keeps yours as a .bak file.")),
-        "unconfirmed":   (N_("Source not confirmed"), None,
-                          N_("The source publishes no checksum, so EqUpdater "
-                          "cannot prove this file is its copy. Replace "
-                          "installs the source's copy, keeps yours as a "
-                          ".bak file, and tracks updates from then on.")),
-    }
 
     def _mpq_row(self, name, filename, description, busy=None, button=None,
                  state=None, replace=None, source_line=None, credit=None,
@@ -9345,153 +5150,12 @@ class EqUpdaterApp(tk.Tk):
                         "know where it came from, so it cannot check it for "
                         "updates. Linking its source changes no files."))
 
-    def _mpq_start(self, filename: str, text: str) -> str | None:
-        """Mark one pack busy and return the Data folder, or None if another
-        pack is busy or there is no game folder."""
-        if getattr(self, "_mpq_busy", None):
-            return None                              # one at a time
-        out = self._game_path.get().strip()
-        if not out:
-            self._log_line("Set the game folder first.\n", "err")
-            return None
-        self._mpq_busy, self._mpq_busy_text = filename, text
-        self._render_mpq()
-        return gamepaths.game_path(out, "Data")
 
-    def _mpq_finish(self):
-        self._mpq_busy = None
-        self._mpq_check()                            # re-scan + re-check + badge
 
-    def _mpq_fetch(self, filename: str, source: dict, label: str,
-                   replace: bool = False):
-        """Install, update or replace one pack from `source`.
 
-        An ordinary update only goes ahead if the file is still exactly what
-        was recorded -- it may have changed since the row was drawn -- and
-        then overwrites it, because it is the source's own older copy. A
-        replace is the user overruling a held-back state after a warning,
-        and keeps their file beside the new one."""
-        data_dir = self._mpq_start(filename, tr("Downloading…"))
-        if data_dir is None:
-            return
-        self._log_line(f"\nDownloading {label}…\n", "acct")
-        path = os.path.join(data_dir, filename)
 
-        def worker():
-            err = None
-            try:
-                if not replace and os.path.exists(path):
-                    rec = self._mpq_record(load_config().get("mpq", {}), filename)
-                    if not (rec and rec.get("sha")
-                            and sha256_file(path) == rec["sha"]):
-                        raise RuntimeError(
-                            "the file changed since it was checked; "
-                            "nothing was replaced")
-                remote = resolve_mpq_source(source, filename)
-                sha = download_mpq(remote, data_dir, filename,
-                                   keep_existing=replace)
-                # Ours now, and this is the fingerprint of what we wrote -
-                # which is what lets a later run tell an edited pack from an
-                # untouched one, instead of calling both "out of date".
-                self._mpq_save_record(filename, mpq.installed_record(
-                    sha=sha, source=source, remote=remote,
-                    installed_by=branding.APP_NAME))
-            except Exception as e:
-                err = str(e)
 
-            def done():
-                if err:
-                    self._log_line(f"✗  {label} failed: {err}\n", "err")
-                else:
-                    self._log_line(f"✓  {label} installed.\n", "ok")
-                self._mpq_finish()
-            self.after(0, done)
-        threading.Thread(target=worker, daemon=True).start()
 
-    def _mpq_replace(self, row):
-        from tkinter import messagebox
-        fname = row["file"]
-        if not messagebox.askyesno(
-                tr("Replace {name}?", name=fname),
-                tr("{file} will be replaced with the copy from:\n    {source}\n\n"
-                   "Your current file is not deleted. It is renamed to\n"
-                   "    {file}.<date>.bak\n"
-                   "in the Data folder, where the game ignores it. Rename it "
-                   "back to undo.\n\nReplace it?",
-                   file=fname, source=mpq.describe_source(row["source"])),
-                parent=self):
-            return
-        entry = row.get("entry")
-        self._mpq_fetch(fname, row["source"],
-                        entry["name"] if entry else fname, replace=True)
-
-    def _mpq_uninstall(self, filename: str):
-        """Delete a pack from Data, after asking, and forget its record."""
-        from tkinter import messagebox
-        out = self._game_path.get().strip()
-        if not out or getattr(self, "_mpq_busy", None):
-            return
-        if not messagebox.askyesno(
-                tr("Uninstall {name}?", name=filename),
-                tr("{file} is deleted from the game's Data folder.",
-                   file=filename), parent=self):
-            return
-        try:
-            os.remove(os.path.join(gamepaths.game_path(out, "Data"), filename))
-        except FileNotFoundError:
-            pass
-        except OSError as e:
-            self._log_line(f"Could not uninstall {filename}: {e}\n", "err")
-            return
-        self._mpq_save_record(filename, None)
-        self._log_line(f"\n{filename} uninstalled.\n", "acct")
-        self._mpq_check()
-
-    def _mpq_unlink(self, filename: str):
-        """Forget where a pack came from. The file stays exactly where it is;
-        it simply stops being checked, as if it had been installed by hand."""
-        self._mpq_save_record(filename, None)
-        self._log_line("\n%s is no longer linked to a source; the file is "
-                       "untouched.\n" % filename, "acct")
-        self._mpq_check()
-
-    def _mpq_link(self, filename: str, source: dict):
-        """Record that `filename` comes from `source`. **Changes no file.**
-
-        The source is asked what it publishes now and the pack is
-        fingerprinted as it is. If the two agree, the pack is tracked from
-        here like one EqUpdater installed; if they do not, the link is kept
-        and the pack is held as differing from its source. If the source
-        cannot be reached, nothing is recorded: a link that was never
-        checked would read as one that was."""
-        data_dir = self._mpq_start(filename, tr("Checking…"))
-        if data_dir is None:
-            return
-        where = mpq.describe_source(source)
-
-        def worker():
-            err, rec = None, None
-            try:
-                local = sha256_file(os.path.join(data_dir, filename))
-                remote = resolve_mpq_source(source, filename)
-                rec = mpq.linked_record(sha=local, source=source, remote=remote)
-                self._mpq_save_record(filename, rec)
-            except Exception as e:
-                err = str(e)
-
-            def done():
-                if err:
-                    self._log_line("\n✗  Could not link %s to %s: %s\n"
-                                   "Nothing was changed.\n"
-                                   % (filename, where, err), "err")
-                else:
-                    self._log_line("\n%s is now linked to %s. Its file was "
-                                   "not changed.\n%s\n"
-                                   % (filename, where, mpq.link_outcome(rec)),
-                                   "acct")
-                self._mpq_finish()
-            self.after(0, done)
-        threading.Thread(target=worker, daemon=True).start()
 
     def _open_mpq_link_dialog(self, filename: str):
         """Ask where a manually installed pack comes from: one of the packs
@@ -9590,482 +5254,11 @@ class EqUpdaterApp(tk.Tk):
 
     # ── addons engine (app side) ─────────────────────────────────────────────
 
-    def _addon_dir_conflict_prompt(self, client: str) -> bool:
-        """When Interface/AddOns and another case of it (Interface/Addons)
-        both hold different copies of the same addon: ask, once per
-        session, which copies to keep. The others are moved aside, never
-        deleted. Returns True when the scan should wait (the player chose
-        to decide later), False to go on."""
-        try:
-            state = gamepaths.prepare_addons_dir(client)
-        except OSError as e:
-            self._log_line(f"Could not check the addons folder: {e}\n", "err")
-            return False
-        _log_addon_dir_state(state)
-        if not state.conflicts or getattr(self, "_addon_conflict_asked", False):
-            return False
-        self._addon_conflict_asked = True
-        from tkinter import messagebox
-        other = os.path.dirname(state.conflicts[0][1])
-        names = "\n".join("    " + c[0] for c in state.conflicts)
-        choice = messagebox.askyesnocancel(
-            tr("Two addon folders"),
-            tr("This game folder has two addon folders whose names differ only "
-               "in letter case:\n    {other}\n    {addons}\n\nEverything that "
-               "was in only one of them is now in {addons}. These addons are "
-               "in both, with different files:\n{names}\n\nYes: keep the "
-               "copies from {other}.\nNo: keep the copies in {addons}.\n"
-               "Cancel: decide later. Until then {app} installs, updates and "
-               "removes no addons.\n\nThe copies you do not keep are moved "
-               "into an AddOns-conflicts folder next to them, not deleted.",
-               other=other, addons=state.path, names=names,
-               app=branding.APP_NAME),
-            icon="warning", parent=self)
-        if choice is None:
-            self._log_line("Addon changes are paused until the two addon "
-                           "folders are resolved (ADDONS tab, Check for "
-                           "updates, asks again after a restart).\n", "err")
-            return False
-        try:
-            aside, moved = gamepaths.resolve_conflicts(
-                client, "other" if choice else "addons")
-        except OSError as e:
-            self._log_line(f"Could not resolve the addon folders: {e}\n", "err")
-            return False
-        _ADDON_CONFLICT_LOGGED[:] = []
-        for entry in moved:
-            self._log_line(f"Moved {entry} aside to {aside}\n", "ok")
-        return False
 
-    def _addons_verify(self, force=False, remote_checks=True):
-        """Scan Interface/AddOns, match against the catalog, and check every
-        tracked addon's remote commit sha (config-cached). With
-        remote_checks=False the scan is guaranteed network-free: shas come
-        from the cache only (used for post-install/update refreshes)."""
-        if self._addons_busy:
-            return
-        # A recent verify result is already rendered — plain tab switches
-        # within the TTL don't need a rescan or a rebuild at all.
-        if (not force and self._addons_status["state"] == "done"
-                and (time.time() - self._addons_verified_ts)
-                < ADDONS_VERIFY_TTL):
-            return
-        client = self._game_path.get().strip()
-        if client and self._addon_dir_conflict_prompt(client):
-            return
-        self._addons_busy = True
-        had_content = bool(self._addons_status["addons"]
-                           or self._addons_status["available"])
-        self._addons_status = {**self._addons_status, "state": "verifying"}
-        if had_content:
-            # Keep showing the existing list while checking in background.
-            self._refresh_addons_footer()
-        else:
-            self._render_addons()
 
-        def worker():
-            try:
-                catalog = fetch_addons_catalog(force=force)
-            except Exception:
-                # offline — fall back to whatever the config still holds
-                catalog = (load_config().get("addons_catalog_cache", {})
-                           .get("catalog") or [])
 
-            # The catalogue writes some OctoWoW Git sources under another
-            # name for the same forge; read them as the canonical URL so
-            # they validate, and are saved, as octowow.st/git.
-            available = [{"folder": a.get("name"), "status": "available",
-                          "git": canonical_repo_url(a.get("git")),
-                          "branch": a.get("branch"),
-                          "ref": a.get("ref"), "toc": a.get("toc") or {},
-                          "description": a.get("description"), "error": None}
-                         for a in catalog
-                         if a.get("name") and a["name"] not in BLOCKED_ADDONS]
 
-            # Curated recommendations: apply git-URL overrides on top of the
-            # catalog, and synthesize entries for recommended addons the
-            # catalog doesn't carry (or has renamed). Overridden forks may
-            # use a different default branch, so branch/ref are reset.
-            by_name = {a["folder"]: a for a in available}
-            for name, override in CURATED_ADDONS.items():
-                rec = by_name.get(name)
-                if rec is None:
-                    available.append(
-                        {"folder": name, "status": "available",
-                         "git": override, "branch": None, "ref": None,
-                         "toc": {}, "description": None, "error": None})
-                elif not _same_git_repo(rec.get("git"), override):
-                    rec.update(git=override, branch=None, ref=None)
 
-            addons = {}
-            records = load_config().get("addons", {})
-            ap = addons_path(client) if client else ""
-            if ap and os.path.isdir(ap):
-                for name in sorted(os.listdir(ap)):
-                    if name == lootgate.FOLDER:
-                        continue        # part of the Auto Loot setting
-                    if name.startswith(("Blizzard_", "Turtle_")):
-                        continue
-                    dirp = os.path.join(ap, name)
-                    if not os.path.isdir(dirp):
-                        continue
-                    rec = {"folder": name, "status": "unknown", "git": None,
-                           "branch": None, "ref": None, "toc": {},
-                           "description": None, "error": None}
-                    toc_path = os.path.join(dirp, f"{name}.toc")
-                    if not os.path.exists(toc_path):
-                        rec.update(status="invalid",
-                                   error=N_("Missing .toc file"))
-                        addons[name] = rec
-                        continue
-                    rec["toc"] = read_toc_file(toc_path)
-                    avail = next((a for a in available
-                                  if a["folder"] == name), None)
-                    if avail:
-                        rec["description"] = avail["description"]
-                    saved = records.get(name)
-                    override = CURATED_ADDONS.get(name)
-
-                    # What the catalogue currently recommends for this folder
-                    # name. A *suggestion*, and never more than that until
-                    # the user says so: a folder called Questie matching a
-                    # Questie entry is a coincidence of naming, not a claim
-                    # of ownership over whatever is in it.
-                    suggested = override or (avail or {}).get("git")
-                    rec["suggested_git"] = suggested
-                    rec["managed"] = addon_is_managed(saved)
-                    if not rec["managed"]:
-                        # A clone knows where it came from, which outranks
-                        # what the catalogue would recommend for the name --
-                        # and works for an addon the catalogue has never heard
-                        # of. OctoLauncher's addons are all clones.
-                        clone = gitlocal.read_clone(dirp)
-                        if clone and is_allowed_git_url(
-                                canonical_repo_url(clone.remote).removesuffix(".git")):
-                            rec["suggested_git"] = canonical_repo_url(
-                                clone.remote).removesuffix(".git")
-                        rec["catalog_git"] = suggested
-                        rec["catalog_ref"] = (avail or {}).get("ref")
-                        rec["catalog_branch"] = (avail or {}).get("branch")
-
-                    if not rec["managed"]:
-                        # **Found, not owned.** The inherited updater matched
-                        # this folder against the catalogue and offered to
-                        # "update" it -- which meant deleting somebody's
-                        # manually installed addon and putting a different
-                        # copy there. It is shown, its .toc is read, a
-                        # possible source is offered, and nothing is touched.
-                        rec.update(git=canonical_repo_url(saved.get("git"))
-                                   if saved else None,
-                                   status="unmanaged")
-                        addons[name] = rec
-                        continue
-
-                    # Managed: everything below asks about the source the
-                    # files actually came from, never about the catalogue's
-                    # current preference. Asking a different fork for "the
-                    # latest commit" and comparing it with ours is not a
-                    # question with a meaningful answer.
-                    rec.update(git=canonical_repo_url(saved.get("git")),
-                               branch=saved.get("branch"),
-                               ref=saved.get("ref"),
-                               custom=saved.get("custom_source",
-                                                saved.get("custom", False)))
-
-                    lookup_failed = False
-                    if remote_checks:
-                        remote = addon_remote_sha(
-                            rec["git"], rec["branch"], rec["ref"],
-                            force=force)
-                    else:
-                        remote = addon_cached_sha(
-                            rec["git"], rec["branch"], rec["ref"])
-                        if remote is None:
-                            # No cached answer and no network wanted: treat
-                            # it as current rather than guessing, and do not
-                            # record a failure the user would have to clear.
-                            remote = saved.get("sha")
-                    if remote is None:
-                        lookup_failed = True
-
-                    # Which came first. A different sha is an observation;
-                    # this is the question. Skipped when the answer cannot
-                    # change anything -- same sha, or nothing to compare.
-                    anc = None
-                    if (remote and saved.get("sha")
-                            and remote != saved.get("sha") and remote_checks):
-                        anc = addon_ancestry(rec["git"], saved["sha"], remote,
-                                             force=force)
-                    elif remote and remote == saved.get("sha"):
-                        anc = Ancestry.IDENTICAL
-
-                    comp = addon_component(
-                        name, saved, installed=True, remote_sha=remote,
-                        configured_source=suggested,
-                        current_hash=(folder_hash(dirp)
-                                      if saved.get("content_hash") else None),
-                        ancestry_result=anc, lookup_failed=lookup_failed,
-                        installed_version=rec["toc"].get("Version"))
-                    decision = plan(comp)
-                    rec["plan"] = decision
-                    rec["status"] = ADDON_STATUS_NAMES.get(
-                        decision.status, "unverifiable")
-                    rec["reason"] = decision.reason
-                    rec["remote_sha"] = remote
-                    rec["installed_sha"] = saved.get("sha")
-                    if decision.status is Status.UNVERIFIABLE and lookup_failed:
-                        # Not an addon error: nothing is wrong with the files,
-                        # which stay as they are, nor with the record. The
-                        # next look asks again.
-                        rec["check_failed"] = (
-                            addon_lookup_reason(rec["git"], rec["branch"],
-                                                rec["ref"])
-                            or N_("the source did not answer"))
-                        log(f"Addon source check failed: {name} from "
-                            f"{rec['git']}: {rec['check_failed']}")
-                    addons[name] = rec
-
-            # Overlay install failures from this session: the rescan drops
-            # them (a failed install leaves no folder on disk), so re-attach
-            # errors to the matching available row — or synthesize one for a
-            # failed custom addon. Errors for now-installed folders are stale
-            # and dropped.
-            for folder in [f for f in self._addon_errors if f in addons]:
-                self._addon_errors.pop(folder, None)
-            by_name = {a["folder"]: a for a in available}
-            for folder, info in self._addon_errors.items():
-                rec = by_name.get(folder)
-                if rec is None:
-                    rec = {"folder": folder, "status": "available",
-                           "git": info.get("git"), "branch": None,
-                           "ref": None, "toc": {}, "description": None,
-                           "error": None}
-                    available.append(rec)
-                rec["error"] = info["error"]
-
-            def done():
-                changed = (addons != self._addons_status["addons"]
-                           or available != self._addons_status["available"])
-                self._addons_status = {"state": "done", "addons": addons,
-                                       "available": available}
-                self._addons_verified_ts = time.time()
-                self._addons_busy = False
-                self._refresh_addons_badge()
-                if changed:
-                    self._render_addons(keep_scroll=True)
-                else:
-                    self._refresh_addons_footer()
-                self._refresh_manage_all()
-                self.after(500, self._offer_manage_found)
-                self._identify_addons_once()
-            self.after(0, done)
-        threading.Thread(target=worker, daemon=True).start()
-
-    def _addon_apply(self, recs, force: bool = False):
-        """Install/update the given addon records sequentially.
-
-        **The last line of defence, and it belongs here.** Every addon
-        install in the application funnels through this one method, so this
-        is the one place that can guarantee invariant 2 no matter which
-        caller got confused: a folder that exists on disk and is not managed
-        by EqUpdater is not written over.
-
-        The guard is redundant with the planner, deliberately. The planner
-        decides correctly and every caller consults it -- but "every caller"
-        is a claim about code that will be edited by people who have not read
-        this docstring, and the cost of it being false once is somebody's
-        addon. `force` is the explicit path (see _addon_force_replace) and is
-        never set by a sweep."""
-        client = self._game_path.get().strip()
-        if not client or self._addons_busy or not recs:
-            return
-
-        if not force:
-            managed = load_config().get("addons", {})
-            safe, refused = [], []
-            for rec in recs:
-                folder = rec.get("folder")
-                on_disk = bool(client) and os.path.isdir(
-                    os.path.join(addons_path(client), folder or ""))
-                if on_disk and not addon_is_managed(managed.get(folder)):
-                    refused.append(folder)
-                else:
-                    safe.append(rec)
-            for folder in refused:
-                log("")
-                log(f"{folder}:")
-                log(f"  Installed on disk, and not managed by "
-                    f"{branding.APP_NAME}.")
-                log("  Skipping: refusing to overwrite an addon this "
-                    "updater did not install.")
-            recs = safe
-            if not recs:
-                self._addons_verify(remote_checks=False)
-                return
-
-        self._addons_busy = True
-        self._addons_installing = True
-        before = {}          # folder -> (status, was it listed as installed)
-        for rec in recs:
-            before[rec["folder"]] = (
-                rec.get("status"),
-                rec["folder"] in self._addons_status["addons"])
-            rec["status"] = "downloading"
-            self._addons_status["addons"].setdefault(rec["folder"], rec)
-        self._render_addons(keep_scroll=True)
-        # PLAY is inactive while addons download/install, same as for mods.
-        self._set_btn_busy(tr("Installing…"))
-        self._status_var.set(tr("Downloading addons…"))
-
-        failures = []        # (folder, update?, template, values)
-
-        def worker():
-            for rec in recs:
-                self.after(0, lambda n=rec["folder"]: self._status_var.set(
-                    tr("Installing {name}…", name=n)))
-                updating = before[rec["folder"]][1] or os.path.isdir(
-                    os.path.join(addons_path(client), rec["folder"]))
-                try:
-                    rec["git"] = addon_install_source(rec.get("git"))
-                    sha = addon_remote_sha(rec["git"], rec.get("branch"),
-                                           rec.get("ref"), raise_errors=True)
-                    if not sha:
-                        raise RuntimeError(N_("Could not resolve remote commit"))
-                    install_addon_files(client, rec["folder"], rec["git"], sha)
-                    if rec["folder"] == "pfUI":
-                        patch_pfui_default_profile(client)
-                    # Provenance, written the moment the files land: we
-                    # installed this, from this repository, at this commit,
-                    # and this is the fingerprint of what arrived. The
-                    # fingerprint is what lets a later run tell "the user
-                    # edited this" from "the user did not", which the commit
-                    # sha alone never could.
-                    record = new_addon_record(
-                        managed=True, git=rec["git"],
-                        branch=rec.get("branch"), ref=rec.get("ref"),
-                        sha=sha,
-                        content_hash=folder_hash(
-                            os.path.join(addons_path(client), rec["folder"])),
-                        custom_source=bool(rec.get("custom")))
-                    old_rec = load_config().get("addons", {}).get(
-                        rec["folder"]) or {}
-                    record["ignore_updates"] = bool(
-                        old_rec.get("ignore_updates", False))
-                    update_config(lambda c, f=rec["folder"], r=record:
-                                  c.setdefault("addons", {}).__setitem__(f, r))
-                    self._addon_errors.pop(rec["folder"], None)
-                    rec.update(status="upToDate", error=None)
-                    log(f"  ✓ Addon {rec['folder']} installed.")
-                except Exception as e:
-                    _cat, template, values = addon_failure(e, rec.get("git"))
-                    op = "update" if updating else "install"
-                    log(f"  ✗ Addon {rec['folder']} ({op} failed): "
-                        f"{template.format(**values)}", "err")
-                    log("    " + " <- ".join(
-                        f"{type(x).__name__}: {x}" for x in _error_chain(e)),
-                        "dim")
-                    failures.append((rec["folder"], updating, template,
-                                     values))
-                    rec["error"] = None
-                    if not updating:
-                        # Shown under the catalogue row until it installs.
-                        self._addon_errors[rec["folder"]] = {
-                            "error": tr(template, **values),
-                            "git": rec.get("git")}
-
-            def done():
-                self._addons_busy = False
-                self._addons_installing = False
-                self._addons_verified_ts = 0.0   # make the re-verify run
-                self._refresh_ready_state()      # PLAY active again
-                # No row is left reading "downloading…": a failed one is put
-                # back the way it was before it was asked for.
-                for folder, *_ in failures:
-                    status, listed = before.get(folder, (None, False))
-                    rec = next((r for r in recs if r["folder"] == folder), None)
-                    if rec is not None:
-                        rec["status"] = status or "available"
-                    if not listed:
-                        self._addons_status["addons"].pop(folder, None)
-                if failures:
-                    self._status_error(
-                        tr("Some addons failed – see the message for details"),
-                        lambda f=list(failures), n=len(recs):
-                            self._report_addon_failures(f, n))
-                # Cache-only refresh: the install itself already resolved and
-                # cached the shas — no further API requests are needed.
-                self._addons_verify(remote_checks=False)
-                if not self._addons_busy:        # the verify did not start
-                    self._render_addons(keep_scroll=True)
-                if failures:
-                    self._report_addon_failures(failures, len(recs))
-            self.after(0, done)
-        threading.Thread(target=worker, daemon=True).start()
-
-    def _report_addon_failures(self, failures, total: int):
-        """One dialog for whatever failed: the addon and the reason when one
-        did, a single summary when several did. Offers the log, which has
-        the detail."""
-        from tkinter import messagebox
-        if len(failures) == 1:
-            folder, updating, template, values = failures[0]
-            title = (tr("Failed to update {name}", name=folder) if updating
-                     else tr("Failed to install {name}", name=folder))
-            body = tr(template, **values)
-            if updating:
-                body += "\n\n" + tr("The installed copy was left as it was.")
-        else:
-            title = tr("Addons: {n} of {total} failed", n=len(failures),
-                       total=total)
-            lines = []
-            for folder, updating, template, values in failures[:12]:
-                lines.append("• " + (tr("{name} (update)", name=folder)
-                                     if updating else folder)
-                             + ": " + tr(template, **values))
-            if len(failures) > 12:
-                lines.append(tr("…and {n} more", n=len(failures) - 12))
-            body = "\n".join(lines)
-            if total > len(failures):
-                body += "\n\n" + tr("The other {n} finished.",
-                                       n=total - len(failures))
-        body += "\n\n" + tr("Open the log for details?")
-        self._last_addon_failure = (title, body)
-        if messagebox.askyesno(title, body, icon="error", parent=self):
-            self._show_logs()
-
-    def _addon_update_all(self):
-        """Every addon that can be *proved* to have a newer commit on the
-        source it was installed from. Nothing else.
-
-        The old version swept `status == "outOfDate"`, which covered four
-        unrelated situations -- a newer remote, a manually installed addon, a
-        locally edited one, and a catalogue preferring a different fork -- and
-        replaced all four."""
-        recs = [r for r in self._addons_status["addons"].values()
-                if r["status"] == "updateAvailable"]
-        self._addon_apply(recs)
-
-    def _addon_remove(self, folder: str):
-        from tkinter import messagebox
-        if not messagebox.askyesno(
-                tr("Remove addon"),
-                tr("Delete {folder} and all of its files?", folder=folder)):
-            return
-        client = self._game_path.get().strip()
-        if not client or self._addons_busy:
-            return
-        try:
-            dirp = os.path.join(writable_addons_path(client), folder)
-            if os.path.isdir(dirp):
-                shutil.rmtree(dirp)
-            update_config(lambda c: c.get("addons", {}).pop(folder, None))
-            self._log_line(f"Removed addon {folder}\n", "dim")
-        except Exception as e:
-            self._log_line(f"Failed to remove addon {folder}: {e}\n", "err")
-        self._addons_status["addons"].pop(folder, None)
-        self._addon_errors.pop(folder, None)
-        self._refresh_addons_badge()
-        self._render_addons(keep_scroll=True)
 
     # ── custom mods ──────────────────────────────────────────────────────────
 
@@ -10324,20 +5517,6 @@ class EqUpdaterApp(tk.Tk):
         url_entry.bind("<Return>", lambda e: click())
         url_entry.focus_set()
 
-    def _confirm_replace_twins(self, source: str, dll: str,
-                               twins: list) -> bool:
-        """Ask to turn off the other build(s) of ``dll`` that are on."""
-        from tkinter import messagebox
-        others = ", ".join(sorted(
-            (m.get("repo_url") or m["name"]).replace("https://", "")
-            for m in twins))
-        return messagebox.askyesno(
-            tr("Two builds of one mod"),
-            tr("{dll} from {source} and {dll} from {other} are two builds of "
-               "the same mod. Only one can be loaded.\n\n"
-               "Turn off the one from {other} and use {source}?",
-               dll=dll, source=source, other=others),
-            parent=self)
 
     def _confirm_custom_mod(self, src: dict, dll: str) -> bool:
         from tkinter import messagebox
@@ -10382,30 +5561,8 @@ class EqUpdaterApp(tk.Tk):
                where=shown, loads=loads, app=branding.APP_NAME),
             icon="warning", parent=self)
 
-    #: The Mods tab's sections, in order.
-    MOD_SECTIONS = (N_("MANAGED"), N_("INSTALLED LOCALLY"), N_("AVAILABLE"))
 
-    def _mod_section(self, mod: dict, state: dict) -> str:
-        """MANAGED: files here that EqUpdater looks after. INSTALLED
-        LOCALLY: files here that it does not. AVAILABLE: not here."""
-        here, managed = self._mod_icon_state(mod, state)
-        if not here:
-            return "AVAILABLE"
-        return "MANAGED" if managed else "INSTALLED LOCALLY"
 
-    def _mod_build_list(self, mods_sorted, mods_cfg) -> list:
-        """The rows to build, each section's header first: (title, count)
-        for a header, the mod for a row. A closed section has no rows."""
-        groups = {t: [] for t in self.MOD_SECTIONS}
-        for mod in mods_sorted:
-            groups[self._mod_section(mod, mods_cfg.get(mod["id"], {}))].append(mod)
-        out = []
-        opened = getattr(self, "_mod_sections_open", {})
-        for title in self.MOD_SECTIONS:
-            out.append((title, len(groups[title])))
-            if opened.get(title, True):
-                out.extend(groups[title])
-        return out
 
     def _mod_section_header(self, title: str, count: int):
         """A section's title and count, opening and closing it -- drawn as
@@ -10444,104 +5601,10 @@ class EqUpdaterApp(tk.Tk):
                      fg=C_TEXT_DIM, bg=C_PANEL).pack(anchor="w",
                                                      padx=self._px(8))
 
-    def _mod_install(self, mod_id: str):
-        """Install a mod from its row's download icon: the same questions
-        the old checkbox asked (a resolution fix that conflicts, two builds of
-        one mod), then an Apply for just what they agreed to."""
-        if self._btn_mode == "busy":
-            return
-        var = tk.BooleanVar(master=self, value=True)
-        self._toggle_mod(mod_id, var)
-        if not var.get() or not self._mod_pending_state.get(
-                mod_id, {}).get("enabled"):
-            return                              # backed out of a question
-        self._apply_mods()
 
-    def _mod_icon_state(self, mod: dict, state: dict) -> tuple:
-        """What decides a mod row's icons: whether its files are here, and
-        whether EqUpdater manages them."""
-        client = self._game_path.get().strip()
-        return (bool(client) and bool(mod_found_files(mod, client)),
-                bool(state.get("managed")))
 
-    def _mod_icons_stale(self, mods_cfg: dict) -> bool:
-        """Whether any built row shows icons for a state it is no longer in
-        (installed, uninstalled, adopted or released since it was drawn)."""
-        built = getattr(self, "_mod_built_sections", {})
-        for mod in MODS_REGISTRY:
-            state = mods_cfg.get(mod["id"], {})
-            refs = self._mod_row_vars.get(mod["id"])
-            if refs is not None and refs.get("icons") != self._mod_icon_state(
-                    mod, state):
-                return True
-            # Moved section -- into one that is closed, or out of one.
-            if built and built.get(mod["id"]) != self._mod_section(mod, state):
-                return True
-        return False
 
-    def _mod_release(self, mod_id: str):
-        """Stop managing a mod. Its files stay exactly where they are and it
-        still loads; EqUpdater just stops updating it, and "Manage all"
-        leaves it out. The row's "not managed" takes it back."""
-        mod = next((m for m in MODS_REGISTRY if m["id"] == mod_id), None)
-        if mod is None:
-            return
 
-        def _merge(c):
-            rec = c.setdefault("mods", {}).setdefault(mod_id, {})
-            rec.update(managed=False, adopted=False, installed_by=None,
-                       released=True, error=None)
-        self._cfg = update_config(_merge)
-        self._mod_pending_state.pop(mod_id, None)
-        self._log_line("\n%s is no longer managed by %s; its files are "
-                       "untouched.\n" % (mod["name"], branding.APP_NAME), "acct")
-        self._rebuild_mod_rows()
-        self._refresh_mods_badge()
-        self._refresh_apply_btn_visibility()
-
-    def _mod_uninstall(self, mod_id: str):
-        """Uninstall a mod now: its files are deleted and its dlls.txt line
-        removed, managed or not, without a release lookup -- the same as
-        unticking it and pressing Apply, for this one mod."""
-        from tkinter import messagebox
-        mod = next((m for m in MODS_REGISTRY if m["id"] == mod_id), None)
-        client = self._game_path.get().strip()
-        if mod is None or not client or self._btn_mode == "busy":
-            return
-        if not messagebox.askyesno(
-                tr("Uninstall {name}?", name=mod["name"]),
-                tr("{name}'s files are deleted from the game folder and it is "
-                   "taken out of dlls.txt.", name=mod["name"]),
-                parent=self):
-            return
-        state = load_config().get("mods", {}).get(mod_id, {})
-        try:
-            if not state.get("installed_files"):
-                # Never recorded: the files found here, and only those.
-                mod = dict(mod, installed_files=mod_found_files(mod, client))
-                update_config(lambda c: c.setdefault("mods", {}).setdefault(
-                    mod_id, {}).__setitem__("installed_files",
-                                            mod["installed_files"]))
-            uninstall_mod(mod, client)
-            if mod.get("register_dll"):
-                remove_dll(client, mod["register_dll"])
-        except OSError as e:
-            self._log_line(f"Could not uninstall {mod['name']}: {e}\n", "err")
-            return
-
-        def _merge(c):
-            mods = c.setdefault("mods", {})
-            rec = new_mod_record(managed=False, enabled=False)
-            rec["ignore_updates"] = bool((mods.get(mod_id) or {}).get(
-                "ignore_updates", False))
-            mods[mod_id] = rec
-        self._cfg = update_config(_merge)
-        self._mod_pending_state.pop(mod_id, None)
-        self._log_line(f"\n{mod['name']} uninstalled.\n", "acct")
-        self._rebuild_mod_rows()
-        self._refresh_mods_badge()
-        self._refresh_apply_btn_visibility()
-        self._refresh_ready_state()
 
     def _remove_custom_mod(self, mod_id: str):
         """Take a custom mod out of the list: its file is deleted, its
@@ -10955,30 +6018,6 @@ class EqUpdaterApp(tk.Tk):
         tk.Frame(f, bg=C_DIVIDER, height=self._px(1)).pack(
             fill="x", pady=(self._px(3), 0))
 
-    #: Addon status -> (label, colour, tooltip). Anything that is not an
-    #: offer to act reads as plain text in a muted colour: a state the user
-    #: cannot act on is not drawn to look like a button.
-    _ADDON_STATES = {
-        "localNewer":      (N_("Local version newer"), "#d4b43c",
-                            N_("The installed commit is ahead of the source's. "
-                            "EqUpdater will not roll it back.")),
-        "modified":        (N_("Modified locally"), "#d4b43c",
-                            N_("These files differ from the ones EqUpdater "
-                            "installed. Automatic updates are held back so "
-                            "your changes survive.")),
-        "differentSource": (N_("Different source"), "#d4b43c",
-                            N_("Installed from a different repository than the "
-                            "one now recommended. Switching forks is a "
-                            "choice, not an update.")),
-        "diverged":        (N_("Different revision"), "#d4b43c",
-                            N_("The installed commit and the remote one do not contain each other – another branch, a fork, or rebased history.")),
-        "unverifiable":    (N_("Unable to verify"), C_TEXT_DIM,
-                            N_("Which side is newer could not be established, "
-                            "so nothing is replaced.")),
-        "ignored":         (N_("Ignored"), C_TEXT_DIM,
-                            N_("Excluded from updates at your request.")),
-        "unknown":         (N_("Not versioned"), C_TEXT_DIM, ""),
-    }
 
     def _addon_row_status(self, row, rec, installed, warnings):
         """The right-hand end of an addon row: what it is, and what may be
@@ -11084,154 +6123,10 @@ class EqUpdaterApp(tk.Tk):
             if tip:
                 self._set_tooltip(lbl, tip)
 
-    def _addon_adopt(self, rec):
-        """Hand a manually installed addon over to EqUpdater, with consent.
 
-        **This installs nothing.** It records that the user wants EqUpdater
-        to look after the folder, pins the source it should track, and
-        fingerprints the files exactly as they are. The addon on disk is
-        untouched; what changes is that EqUpdater may now offer updates for
-        it, and can tell afterwards whether those files changed.
 
-        No commit sha is claimed unless the files prove one: a clean clone
-        of that source, or an exact match with its latest commit. Whatever
-        else is in the folder did not necessarily come from the repository
-        the catalogue suggests, and inventing a sha would let the next run
-        "update" a fork into a different fork. With no sha the planner answers
-        "unable to verify", and Replace is the way out."""
-        from tkinter import messagebox
-        folder = rec["folder"]
-        git = rec.get("suggested_git") or rec.get("git")
-        if not git:
-            return
-        if not messagebox.askyesno(
-                tr("Manage {name} with {app}?", name=folder,
-                   app=branding.APP_NAME),
-                tr("{name} is installed and {app} did not install it.\n\n"
-                   "Managing it means {app} will track:\n    {source}\n\n"
-                   "Your current files are not changed now. {app} will tell "
-                   "you when that source has a newer version, and will never "
-                   "replace files you have edited without asking.\n\n"
-                   "Manage it?", name=folder, app=branding.APP_NAME,
-                   source=git)):
-            return
-        self._record_addon_adoption(rec)
-        self._log_line("\n%s is now managed by %s, tracking %s.\n"
-                       "Its files were not changed.\n"
-                       % (folder, branding.APP_NAME, git), "acct")
-        client = self._game_path.get().strip()
 
-        def work():
-            try:
-                self._identify_adopted_addons(client)
-            except Exception as e:
-                log(f"Could not identify {folder}: {e}")
-            self.after(0, self._after_identify)
-        threading.Thread(target=work, daemon=True).start()
 
-    def _record_addon_adoption(self, rec: dict):
-        """Write down that EqUpdater looks after this folder, tracking the
-        source it came from. Installs nothing; the caller has the player's
-        consent. A source other than the catalogue's stays the player's: the
-        addon keeps updating from where it came from, and is not offered as
-        "installed from a different source" for the next fork along."""
-        folder = rec["folder"]
-        git = rec.get("suggested_git") or rec.get("git")
-        client = self._game_path.get().strip()
-        catalog = rec.get("catalog_git")
-        same = bool(catalog) and same_repo(catalog, git)
-        record = new_addon_record(
-            managed=True, adopted=True, git=git,
-            branch=rec.get("catalog_branch") if same else None,
-            ref=rec.get("catalog_ref") if same else None,
-            custom_source=bool(catalog) and not same,
-            content_hash=folder_hash(
-                os.path.join(addons_path(client), folder)) if client else None)
-        update_config(lambda c, f=folder, r=record:
-                      c.setdefault("addons", {}).__setitem__(f, r))
-
-    def _identify_addons_once(self):
-        """Once a session: find the commit of addons adopted before this
-        could, and of any since. Records written by an older version get
-        theirs here, with no click needed."""
-        if getattr(self, "_addons_identify_started", False):
-            return
-        client = self._game_path.get().strip()
-        pending = [f for f, r in (load_config().get("addons") or {}).items()
-                   if addon_is_managed(r) and not r.get("sha") and r.get("git")]
-        if not client or not pending:
-            return
-        self._addons_identify_started = True
-
-        def work():
-            before = {f: r.get("sha") for f, r in
-                      (load_config().get("addons") or {}).items()}
-            try:
-                self._identify_adopted_addons(client)
-            except Exception as e:
-                log(f"Could not identify adopted addons: {e}")
-            after = {f: r.get("sha") for f, r in
-                     (load_config().get("addons") or {}).items()}
-            if before != after:
-                self.after(0, self._after_identify)
-        threading.Thread(target=work, daemon=True).start()
-
-    def _addon_release(self, folder: str):
-        """Stop managing an addon. The files stay exactly where they are.
-
-        Releasing ownership is not uninstalling: the row moves to INSTALLED
-        MANUALLY and every automatic flow stops considering it. This is the
-        escape hatch for somebody who wants to look after one addon by hand
-        without turning the whole updater off."""
-        rec = (load_config().get("addons", {}) or {}).get(folder)
-        if not rec:
-            return
-
-        def _merge(c):
-            r = c.setdefault("addons", {}).setdefault(folder, {})
-            r["managed"] = False
-            r["installed_by"] = None
-            r["released"] = True        # "Manage all" leaves this one out
-        update_config(_merge)
-        self._log_line("\n%s is no longer managed by %s; its files are "
-                       "untouched.\n" % (folder, branding.APP_NAME), "acct")
-        self._addons_verified_ts = 0.0
-        self._addons_verify(force=False)
-
-    def _addon_switch_source(self, folder: str, new_git: str):
-        """Point a managed addon at a different repository, deliberately.
-
-        Recorded as a *custom* source, which means the catalogue will not
-        quietly point it somewhere else again later. The installed sha is
-        dropped: it belongs to the old repository's history and comparing it
-        against the new one's commits would be meaningless. The addon then
-        reads "unable to verify" until it is installed from the new source
-        once -- which is accurate, and better than a confident wrong answer."""
-        from tkinter import messagebox
-        current = (load_config().get("addons", {}) or {}).get(folder, {})
-        if not messagebox.askyesno(
-                tr("Switch source for {name}?", name=folder),
-                tr("{name} is currently tracked from:\n    {current}\n\n"
-                   "Switch to:\n    {new}\n\n"
-                   "This does not change any files now. The next update for "
-                   "this addon will come from the new repository, which may "
-                   "be a different project with different content.\n\n"
-                   "Switch?", name=folder,
-                   current=current.get("git") or tr("(none)"), new=new_git)):
-            return
-
-        def _merge(c):
-            r = c.setdefault("addons", {}).setdefault(folder, {})
-            r["git"] = new_git
-            r["branch"] = None
-            r["ref"] = None
-            r["sha"] = None
-            r["custom_source"] = True
-            r["managed"] = True
-        update_config(_merge)
-        self._log_line("\n%s now tracks %s.\n" % (folder, new_git), "acct")
-        self._addons_verified_ts = 0.0
-        self._addons_verify(force=True)
 
     def _refresh_addons_badge(self):
         """Addons that can be safely updated. An unmanaged, modified or
@@ -11329,7 +6224,7 @@ class EqUpdaterApp(tk.Tk):
         self._build_update_all_button()
         self._layout_footer()
 
-    def _status_error(self, text: str, action):
+    def _status_error(self, text: str, action, page: str = ""):
         """Show an error in the status line as a link: an arrow after it,
         and a click runs ``action`` -- the log, the message, the tab the
         text points at."""
@@ -11591,9 +6486,6 @@ class EqUpdaterApp(tk.Tk):
         except (tk.TclError, RuntimeError):
             self._updall_spin = 0
 
-    def _all_plans(self) -> list:
-        """Everything EqUpdater has an opinion about, mods and addons."""
-        return list(self._mod_plans().values()) + self._addon_plans()
 
     def _update_all_preview(self, plans) -> bool:
         """Show what the update will and will not do; True to go ahead.
@@ -11636,54 +6528,7 @@ class EqUpdaterApp(tk.Tk):
             return False
         return messagebox.askokcancel(tr("Update all"), "\n".join(lines))
 
-    def _update_all(self):
-        """Update everything EqUpdater manages and can prove is behind.
 
-        It does **not** mean "make this installation match the catalogue".
-        Mods run through the normal Apply worker, which asks the planner per
-        mod; when it finishes, `_update_all_chain` hands over to the addons.
-        Both halves consult the same decisions the preview just showed, so
-        what runs is what was agreed to."""
-        if self._update_all_running or self._btn_mode == "busy" \
-                or self._addons_busy or getattr(self, "_running", False):
-            return                          # a second click while it runs
-        out = self._game_path.get().strip()
-        if not out or self._update_all_count() <= 0:
-            return
-
-        plans = self._all_plans()
-        if not self._update_all_preview(plans):
-            self._refresh_update_all_btn()
-            return
-
-        mods = self._mod_updates_count
-        addons = self._addon_updates_count
-        self._log_line("\nUpdating everything: %d mod(s), %d addon(s)...\n"
-                       % (mods, addons), "acct")
-        # Every hold-back, in the log, with its reason. A skip nobody is told
-        # about is indistinguishable from the updater not working.
-        for p in skipped_notably(plans):
-            self._log_line("  \u2022 %s \u2014 %s\n"
-                           % (p.component_id, p.reason), "")
-
-        self._update_all_running = True
-        if mods > 0:
-            self._update_all_chain = addons > 0
-            self._set_btn_busy(tr("Installing\u2026"))
-            self._status_var.set(tr("Downloading mods\u2026"))
-            threading.Thread(target=self._apply_mods_worker,
-                             args=(out,), daemon=True).start()
-        else:
-            self._addon_update_all()
-        self._refresh_update_all_btn()
-
-    def _chain_addon_update_all(self):
-        """The addons half of an update-all, once the mods are done. The
-        chain flag stays up until the addons are busy, so the spinner does not
-        blink out in between."""
-        self._addon_update_all()
-        self._update_all_chain = False
-        self._refresh_update_all_btn()
 
     def _layout_footer(self):
         """Place the footer from the current font's line height, so a larger
@@ -11774,61 +6619,6 @@ class EqUpdaterApp(tk.Tk):
 
     # ── helpers ───────────────────────────────────────────────────────────────
 
-    def _game_folder_changed(self, new_val: str):
-        """Wipe all state tied to the previous game folder – the folder-scoped
-        config (mods/addons install records) and session TTLs/badges – and
-        point everything at new_val. Called from _close_settings when the user
-        has switched to a different folder."""
-        if os.path.exists(os.path.join(new_val, "WoW.exe")):
-            remove_wdb(new_val)
-
-        # Wipe folder-scoped config and set the new path in one atomic merge.
-        # This also re-arms the default-mods / recommended-addons auto-install.
-        # Settings copied from a Windows or Wine install name the old folder
-        # as a Windows path, which is no folder here at all: choosing the
-        # game folder then is moving the settings across, not switching to
-        # another game, so the mod and addon records are kept. Each is
-        # checked against the files in the new folder as usual -- a record
-        # whose files differ shows as changed, never as up to date.
-        old_dir = self._cfg.get("out_dir") or ""
-        keep_records = platforms.foreign_windows_path(old_dir)
-
-        def _wipe(c):
-            c["out_dir"] = new_val
-            if not keep_records:
-                for k in ("mods", "addons"):
-                    c.pop(k, None)
-        self._cfg = update_config(_wipe)
-        if keep_records:
-            self._log_line(f"Settings came from a Windows/Wine install "
-                           f"({old_dir}); mod and addon records kept and "
-                           f"checked against the new folder.\n", "acct")
-
-        self._mod_pending_state = {}
-        self._default_mods_install_started = False
-        self._default_addons_install_started = False
-        self._client_ready = False
-
-        # Reset session-level state so nothing from the previous folder is
-        # served from memory: addons verify + rendered list, news timers, badges.
-        self._addons_verified_ts = 0.0
-        self._addons_status = {"state": "idle", "addons": {}, "available": []}
-        self._addon_errors = {}
-        self._mod_updates_count = 0
-        self._addon_updates_count = 0
-        self._mpq_updates_count = 0
-        self._mpq_installed_rows = []
-        self._mpq_available_rows = list(MPQ_PATCHES)
-        self._draw_nav_tab("MODS")
-        self._draw_nav_tab("ADDONS")
-        self._draw_nav_tab("MPQ")
-        self._update_all_chain = False
-        self._update_all_running = False
-        self._refresh_update_all_btn()
-        self._render_addons()
-        self._render_mpq()
-
-        self._log_line("\nGame folder changed – state reset.\n", "acct")
 
     def _set_pending_reconcile(self, mode):
         """Set the pending-reconcile mode (None / 'full' / 'keep-config') and
@@ -12783,56 +7573,7 @@ class EqUpdaterApp(tk.Tk):
             lambda c: c.__setitem__("ignore_speech",
                                     self._ignore_speech_var.get()))
 
-    def _install_missing_essential_mods(self):
-        """Install every essential mod not already present. Used when the user
-        turns 'Install essential mods' on after the fact."""
-        if self._running:
-            return
-        out = self._game_path.get().strip()
-        if not out or not os.path.exists(os.path.join(out, "WoW.exe")):
-            return  # no client yet — the fresh-folder auto-install handles it
-        mods_cfg = load_config().get("mods", {})
-        pending = False
-        for mod in MODS_REGISTRY:
-            if not mod.get("essential", False):
-                continue
-            state = mods_cfg.get(mod["id"], {})
-            if (state.get("installed_version")
-                    and mod_installed_files_present(mod, out)):
-                continue  # already installed
-            if mod_files_on_disk(mod, out):
-                continue  # somebody else's copy: shown for adoption, not replaced
-            if any(mods_cfg.get(t, {}).get("enabled")
-                   for t in mod_twins(mod["id"])):
-                continue  # another build of it is on (a custom fork)
-            self._mod_pending_state.setdefault(mod["id"], {})["enabled"] = True
-            pending = True
-        if not pending:
-            return
-        self._log_line("\nInstalling essential mods...\n", "acct")
-        self._set_btn_busy(tr("Installing…"))
-        self._status_var.set(tr("Downloading mods…"))
-        threading.Thread(target=self._apply_mods_worker,
-                         args=(out,), daemon=True).start()
 
-    def _install_missing_recommended_addons(self):
-        """Install every recommended addon not already present. Used when the
-        user turns 'Install recommended addons' on afterwards."""
-        if self._addons_busy:
-            return
-        out = self._game_path.get().strip()
-        if not out or not os.path.exists(os.path.join(out, "WoW.exe")):
-            return
-        ap = addons_path(out)
-        recs = [{"folder": name, "status": "available", "git": url,
-                 "branch": None, "ref": None, "toc": {},
-                 "description": None, "error": None}
-                for name, url in RECOMMENDED_ADDONS.items()
-                if not os.path.isdir(os.path.join(ap, name))]
-        if not recs:
-            return
-        self._log_line("\nInstalling recommended addons...\n", "acct")
-        self._addon_apply(recs)
 
     def _verify_game_files(self):
         """Full integrity pass: aria2 hash-checks every game file's pieces
@@ -12906,129 +7647,9 @@ class EqUpdaterApp(tk.Tk):
 
     # ── button helpers ───────────────────────────────────────────────────────────
 
-    def _addon_plans(self) -> list:
-        """The addons' decisions, taken from the last verify.
-
-        Addon state is expensive to establish -- a commit lookup and possibly
-        an ancestry call per addon -- so the verify records each decision on
-        the row and this reads them back rather than asking again."""
-        out = []
-        for rec in self._addons_status["addons"].values():
-            p = rec.get("plan")
-            if p is not None:
-                out.append(p)
-        return out
 
 
-    def _addon_force_replace(self, rec):
-        """Overwrite a managed addon with the latest from its source, after
-        saying plainly what will be lost.
 
-        This is the way out of "modified locally", "local version newer" and
-        "different revision" - the three states that hold an update back. It
-        exists precisely so those states can be strict: a user who genuinely
-        wants the remote copy has one button, and everybody else is not
-        silently given it.
-
-        The folder is copied into the backups directory first, and where it
-        went is printed in the log, because "replace my changes" is only a
-        reasonable thing to agree to if the changes are recoverable."""
-        from tkinter import messagebox
-        folder = rec["folder"]
-        client = self._game_path.get().strip()
-        if not client or not rec.get("git"):
-            return
-
-        why = {
-            "modified": tr("Your local changes to this addon will be lost."),
-            "localNewer": tr("The installed copy is NEWER than the source's. "
-                             "Replacing it is a downgrade."),
-            "diverged": tr("The installed copy came from different history – another branch or fork. Its contents may differ substantially."),
-            "unverifiable": tr("The source has a different version, but "
-                               "whether it is newer or older than yours "
-                               "could not be checked."),
-        }.get(rec.get("status"),
-              tr("The installed copy will be replaced."))
-
-        if not messagebox.askokcancel(
-                tr("Replace {name}?", name=folder),
-                why + "\n\n"
-                + tr("A copy of the current folder is saved to {backups} "
-                     "first.\n\nReplace it with the latest from:\n    {source}",
-                     backups=BACKUP_DIR, source=rec["git"])):
-            return
-
-        dest = backup_component(
-            os.path.join(addons_path(client), folder), "addons")
-        if dest:
-            self._log_line("\nBacked up %s to %s\n" % (folder, dest), "acct")
-        self._log_line("Replacing %s at your request "
-                       "(%s).\n" % (folder, rec.get("reason") or "forced"),
-                       "acct")
-        # The one caller that passes force: the user has read what will be
-        # lost, agreed to it, and the backup is already taken.
-        self._addon_apply([rec], force=True)
-
-    def _mod_force_replace(self, mod_id: str):
-        """The same escape hatch for a DLL mod.
-
-        The V90 -> V89 case is the reason it is worded the way it is: this is
-        the *only* path that can install an older release over a newer one,
-        and it says so before it does."""
-        from tkinter import messagebox
-        mod = next((m for m in MODS_REGISTRY if m["id"] == mod_id), None)
-        client = self._game_path.get().strip()
-        if not mod or not client:
-            return
-
-        state = load_config().get("mods", {}).get(mod_id, {})
-        live = next((m for m in self._mods_state if m["id"] == mod_id), None)
-        decision = mod_plan(mod, state, live, client)
-        if (decision.status is Status.UNVERIFIABLE
-                and decision.detail.get("cause") == CAUSE_LOOKUP) \
-                or not decision.remote:
-            # Nothing to install: the source has not said what its release
-            # is. Replacing files with "whatever downloads" is not a repair.
-            look = MOD_LOOKUPS.get(mod_id) or {}
-            messagebox.showinfo(
-                tr("Replace {name}?", name=mod["name"]),
-                tr("Could not check the latest release: {reason}.",
-                   reason=look.get("reason") or tr("the source did not answer"))
-                + "\n\n" + tr("Nothing is changed. Click to check again."))
-            return
-        remote = decision.remote
-
-        note = ""
-        if decision.status is Status.LOCAL_NEWER:
-            note = "\n\n" + tr("This is a DOWNGRADE: {local} is installed and "
-                               "{remote} is what the source offers.",
-                               local=decision.local, remote=decision.remote)
-        elif decision.status is Status.MODIFIED:
-            note = "\n\n" + tr("The files here differ from the ones EqUpdater "
-                               "installed.")
-        elif not decision.local:
-            note = "\n\n" + tr("EqUpdater cannot tell which version is "
-                               "installed now. If yours is newer, or a custom "
-                               "build, this replaces it with an older one.")
-
-        if not messagebox.askokcancel(
-                tr("Replace {name}?", name=mod["name"]),
-                tr("Install {version} over the copy already here.",
-                   version=remote) + note + "\n\n"
-                + tr("The current files are backed up to {backups} first.",
-                     backups=BACKUP_DIR) + " "
-                + tr("If the download fails, they stay as they are.")):
-            return
-
-        for rel in (state.get("installed_files")
-                    or mod.get("installed_files") or []):
-            backup_component(os.path.join(client, rel), "mods")
-
-        self._log_line("\nReplacing %s at your request.\n" % mod["name"],
-                       "acct")
-        self._set_btn_busy(tr("Installing\u2026"))
-        threading.Thread(target=self._apply_mods_worker,
-                         args=(client, mod_id, True), daemon=True).start()
 
     def _set_btn_play(self):
         self._btn_mode = "play"
@@ -13059,42 +7680,10 @@ class EqUpdaterApp(tk.Tk):
         self._btn_glow.configure(bg="#1b2c43")
         self._refresh_update_all_btn()
 
-    def _mods_have_errors(self) -> bool:
-        return any(bool(s.get("error"))
-                   for s in load_config().get("mods", {}).values())
 
-    def _refresh_ready_state(self):
-        """Recompute the footer status/button after an operation finishes.
-        PLAY is only offered when the client files are up to date AND no mod
-        is in an error state – otherwise the button stays grey and inactive."""
-        self._refresh_launch_menu()
-        # Never re-enable PLAY while addons are actively installing — this
-        # guards against a stray call during the mods→addons setup chain or a
-        # post-install verify flipping the button back on mid-download.
-        if self._addons_installing:
-            self._set_btn_busy(tr("Installing…"))
-            self._status_var.set(tr("Downloading addons…"))
-            return
-        if not self._client_ready:
-            self._status_var.set(tr("Update available!"))
-            self._set_btn_update()
-            return
-        if self._mods_have_errors():
-            self._set_btn_busy(tr("PLAY"))
-            self._status_error(tr("Mod errors – check the MODS tab"),
-                               lambda: self._switch_tab("MODS"))
-        else:
-            self._set_btn_play()
-            self._status_var.set(tr("Everything up to date!"))
 
     # ── what PLAY starts ─────────────────────────────────────────────────────
 
-    def _launch_target(self, client_dir: str) -> str | None:
-        """The file PLAY starts in this folder, looked up on disk each time:
-        a game-folder change or a mod install needs nothing else to notice."""
-        return platforms.resolve_launch_target(
-            platforms.launch_options(client_dir),
-            load_config().get("launch_default"))
 
     def _toggle_launch_menu(self):
         if getattr(self, "_launch_menu", None) is not None:
@@ -13193,63 +7782,10 @@ class EqUpdaterApp(tk.Tk):
         if getattr(self, "_launch_menu", None) is not None:
             self._open_launch_menu()
 
-    def _btn_click(self):
-        self._close_launch_menu()
-        if self._btn_mode == "play":
-            self._launch_game()
-        elif self._btn_mode == "update":
-            self._start_update()
 
-    def _diag_store(self):
-        store = getattr(self, "_diag_store_obj", None)
-        if store is None:
-            store = self._diag_store_obj = diagnostics.Store(
-                os.path.join(APP_DATA_DIR, "diagnostics"))
-        return store
 
-    def _diag_probe(self):
-        if not hasattr(self, "_diag_probe_obj"):
-            self._diag_probe_obj = diagnostics.default_probe()
-        return self._diag_probe_obj
 
-    def _diag_begin(self, client_dir: str, diagnostic: bool):
-        """The record of one PLAY, on disk before anything else happens. If
-        it cannot be made the game still starts: the view reports the error."""
-        try:
-            attempt = diagnostics.Attempt(
-                self._diag_store(), client_dir, UPDATER_VERSION,
-                sys.platform, diagnostic)
-            if client_dir and os.path.isdir(client_dir):
-                attempt.data["client_build"] = get_client_version(client_dir) or None
-            diagnostics.begin_baseline(attempt, self._diag_probe())
-            return attempt
-        except Exception as e:
-            self._log_line(f"Game Diagnostics could not record this launch: {e}\n",
-                           "err")
-            return diagnostics.NullAttempt()
 
-    def _diag_watch(self, attempt, proc, exe_lbl: str, output):
-        """Watch this attempt on its own thread. It outlives nothing it
-        needs: what it sees is on disk, for whichever EqUpdater looks next."""
-        if isinstance(attempt, diagnostics.NullAttempt):
-            return
-        try:
-            direct = exe_lbl.lower() == platforms.GAME_EXE.lower() \
-                and attempt.data["route"].get("runner") == "windows"
-            role = "game" if direct else "launcher"
-            attempt.process(role, proc.pid, exe_lbl)
-            attempt.stage("process_created")
-            attempt.event("spawned", role=role, pid=proc.pid, name=exe_lbl)
-            observer = diagnostics.Observer(
-                attempt, self._diag_probe(), proc, role, exe_lbl, output,
-                on_change=self._diag_changed,
-                output_copy=LAUNCH_OUTPUT if output else None)
-            self._diag_observers = [o for o in getattr(self, "_diag_observers", [])
-                                    if not o.done] + [observer]
-            observer.start()
-        except Exception as e:
-            self._log_line(f"Game Diagnostics could not watch this launch: {e}\n",
-                           "err")
 
     def _diag_changed(self, _attempt=None):
         """From an observer's thread: redraw the view if it is open."""
@@ -13260,255 +7796,14 @@ class EqUpdaterApp(tk.Tk):
             except (tk.TclError, RuntimeError):
                 pass
 
-    def _diag_recover(self):
-        """Attempts the last EqUpdater left open: settle them with whatever
-        evidence is there now, and carry on watching a game still running."""
-        try:
-            probe = self._diag_probe()
-            store = self._diag_store()
-            for data in diagnostics.recover(store, probe):
-                diagnostics.watch_again(store, data, probe,
-                                        on_change=self._diag_changed).start()
-        except Exception as e:
-            log(f"Game Diagnostics could not read its earlier attempts: {e}")
 
     def _open_game_diagnostics(self):
         from . import diagnostics_ui
         diagnostics_ui.open_view(self)
 
-    def _launch_game(self, diagnostic: bool = False):
-        """Launch the game detached.
-        If VanillaFixes is installed use VanillaFixes.exe (it injects dlls then
-        starts WoW.exe itself). Otherwise fall back to WoW.exe directly. On
-        Linux either one is started through the game runner (see
-        platforms.launch_plan)."""
-        client_dir = self._game_path.get().strip()
-        cfg        = load_config()
-        attempt    = self._diag_begin(client_dir, diagnostic)
 
-        # The loader reads dlls.txt in a moment. Anything that edited that file
-        # since the last Apply - the official launcher, a restore, a hand edit
-        # - can have dropped an enabled mod, and a mod dropped here is a mod
-        # that silently does not exist in the game. Last chance to put it back.
-        try:
-            for name in reconcile_dlls_txt(client_dir, cfg.get("mods", {})):
-                self._log_line(f"{name} was missing from dlls.txt - "
-                               f"re-registered before launch.\n", "acct")
-        except Exception as e:
-            self._log_line(f"Could not check dlls.txt before launch: {e}\n", "err")
-        try:
-            for note in enforce_autoloot(client_dir):
-                self._log_line(note + "\n", "acct")
-        except Exception as e:
-            self._log_line(f"Could not check Auto Loot before launch: {e}\n", "err")
 
-        # Trust VanillaFixes.exe on disk, not the config record. That record
-        # is absent after a game-folder switch, after a config reset, and on
-        # any install this updater did not perform itself - and falling back
-        # to WoW.exe in those cases launches the game with *none* of the
-        # dlls.txt mods loaded, silently. Whether the loader is actually there
-        # is the thing that matters. Unless the player chose otherwise, it is
-        # what starts.
-        exe_lbl = self._launch_target(client_dir) or platforms.GAME_EXE
-        exe     = os.path.join(client_dir, exe_lbl)
-        vf_installed = os.path.exists(os.path.join(client_dir,
-                                                   platforms.LOADER_EXE))
 
-        if os.path.exists(_dlls_txt_path(client_dir)):
-            if not vf_installed:
-                self._log_line(
-                    "VanillaFixes.exe is missing, so the mods listed in "
-                    "dlls.txt will NOT load. Install VanillaFixes from the "
-                    "Mods tab.\n", "err")
-            elif exe_lbl.lower() == platforms.GAME_EXE.lower():
-                self._log_line(
-                    "Starting WoW.exe directly, as chosen: the mods listed "
-                    "in dlls.txt will not load.\n", "acct")
-
-        if not os.path.exists(exe):
-            self._log_line(f"{exe_lbl} not found at: {exe}\n", "err")
-            attempt.block("executable", f"The launch target {exe_lbl} was not "
-                          f"found in the game folder.")
-            return
-        if exe_lbl.lower().endswith(".exe") and self._launch_target_damaged(
-                exe, exe_lbl, attempt):
-            return
-
-        # One-time DXVK first-launch notice (armed when DXVK was installed).
-        if cfg.get("dxvk_notice_pending"):
-            self._cfg = update_config(
-                lambda c: c.pop("dxvk_notice_pending", None))
-            from tkinter import messagebox
-            messagebox.showinfo(
-                tr("DXVK mod first launch"),
-                tr("Initial shader compilation may cause temporary in-game stuttering during the first launch. This is a normal process while the game builds its shader cache.\n\nUsers with AMD GPUs experiencing stability issues can switch to DXVK 2.5.3."),
-                parent=self)
-
-        # How to start it: the executable itself on Windows; on Linux the
-        # player's launch command, else Wine, else UMU (platforms.launch_plan).
-        plan = platforms.launch_plan(client_dir, exe,
-                                     load_config().get("game_launcher"))
-        if plan.env_problems:
-            from tkinter import messagebox
-            attempt.block("launch_settings",
-                          "The launcher's environment variables have lines "
-                          "that cannot be used: " + env_problem_text(plan.env_problems))
-            self._log_line("Not launched: the game launcher's environment "
-                           "variables have lines that cannot be used.\n",
-                           "err")
-            messagebox.showerror(
-                tr("Cannot start the game"),
-                tr("Fix the environment variables in Settings → Game "
-                   "launcher:\n\n{problems}",
-                   problems=env_problem_text(plan.env_problems)),
-                parent=self)
-            return
-        if not plan.ok:
-            from tkinter import messagebox
-            attempt.block("launch_settings",
-                          "No way to run the game was found: no usable launch "
-                          "command, and no wine or umu-run on PATH.")
-            self._log_line("No way to run the Windows game client was found "
-                           "(no launch command set, no wine or umu-run on "
-                           "PATH).\n", "err")
-            messagebox.showerror(
-                tr("Cannot start the game"),
-                tr("{app} found no way to run the Windows game client. "
-                   "Install Wine, or set a launch command in Settings \u2192 "
-                   "Game launcher.", app=branding.APP_NAME),
-                parent=self)
-            return
-
-        attempt.route(plan, exe, exe_lbl)
-        diagnostics.preflight(attempt, client_dir, exe, plan)
-        problems = platforms.launch_problems(plan)
-        if problems:
-            attempt.block("launch_settings", "; ".join(
-                f"{reason}: {value}" for reason, value in problems))
-            self._launch_failed(
-                launch_problem_text(problems),
-                "Not launched: " + "; ".join(f"{r}: {v}" for r, v in problems)
-                + f"\n  command: {plan.argv}\n")
-            return
-
-        if self._cfg.get("clear_wdb_on_launch", False):
-            remove_wdb(client_dir)
-
-        output = None
-        if plan.runner != "windows":
-            try:
-                ensure_dir(os.path.dirname(LAUNCH_OUTPUT))
-                output = attempt.output_path() or LAUNCH_OUTPUT
-            except OSError:
-                pass
-        if diagnostic:
-            # This launch only: in its own environment, never saved anywhere.
-            extra = diagnostics.diagnostic_env(plan.runner,
-                                               attempt.folder() or APP_DATA_DIR)
-            plan.env = {**(plan.env or platforms.child_env()), **extra}
-            attempt.route(plan, exe, exe_lbl)
-        try:
-            proc = platforms.spawn_detached(plan.argv, cwd=plan.cwd,
-                                            env=plan.env, output=output,
-                                            console=plan.console)
-        except OSError as e:
-            attempt.block("process_creation",
-                          f"{exe_lbl} could not be started: {e.strerror or e}", e)
-            self._launch_failed(
-                tr("{program} could not be started: {error}",
-                   program=plan.argv[0], error=e.strerror or e),
-                f"Failed to launch {exe_lbl}: {e}\n  command: {plan.argv}\n")
-            return
-        try:
-            how = "" if plan.runner == "windows" else f" with {plan.runner}"
-            self._log_line(f"Launched {exe_lbl}{how}!\n", "ok")
-            self._diag_watch(attempt, proc, exe_lbl, output)
-            if output:
-                self._watch_launch(proc, plan.argv, output, 0)
-            # Briefly disable PLAY so a double-click can't spawn two clients.
-            self._set_btn_busy(tr("PLAY"))
-            self._status_var.set(tr("Launching…"))
-            # Optionally minimize (close) the updater to the taskbar shortly after launch
-            if self._cfg.get("close_on_launch", False):
-                self.after(1000, self.iconify) # self._on_close and return
-            self.after(5000, self._refresh_ready_state)
-        except Exception as e:
-            self._log_line(f"Failed to launch {exe_lbl}: {e}\n", "err")
-
-    def _launch_target_damaged(self, exe: str, exe_lbl: str, attempt) -> bool:
-        """Stop before starting a file that is not a whole Windows program,
-        and say what to do. Started anyway, Windows answers only "WinError
-        193: %1 is not a valid Win32 application" -- which is what players saw
-        when VanillaFixes.exe was empty or cut short. True when stopped."""
-        from tkinter import messagebox
-        try:
-            problem = platforms.program_problem(exe)
-        except OSError as e:
-            problem, size = None, None
-            self._log_line(f"Could not read {exe_lbl} before launch: {e}\n", "err")
-        if problem is None:
-            return False
-        size = os.path.getsize(exe)
-        attempt.block("executable", f"{exe_lbl} is {problem} ({size} bytes): "
-                      f"not a complete Windows program.")
-        self._log_line(f"Not launched: {exe_lbl} is {problem} ({size} bytes), "
-                       f"not a complete Windows program.\n", "err")
-        what = (tr("{program} is empty.", program=exe_lbl) if problem == "empty"
-                else tr("{program} is damaged: it is not a complete Windows "
-                        "program.", program=exe_lbl))
-        loader = exe_lbl.lower() == platforms.LOADER_EXE.lower()
-        if loader:
-            if messagebox.askyesno(
-                    tr("Cannot start the game"),
-                    what + " " + tr("An interrupted download or an antivirus "
-                                    "can leave it like this.") + "\n\n"
-                    + tr("Reinstall VanillaFixes now?"), parent=self):
-                self._switch_tab("MODS")
-                self._mod_force_replace("VanillaFixes")
-        else:
-            messagebox.showerror(
-                tr("Cannot start the game"),
-                what + " " + tr("Run Settings → Verify game files to repair "
-                                "it."), parent=self)
-        self._refresh_ready_state()
-        return True
-
-    def _launch_failed(self, message: str, details: str):
-        """PLAY did not start the game: the details to the log, a short
-        reason to the player, PLAY ready again."""
-        from tkinter import messagebox
-        self._log_line(details, "err")
-        messagebox.showerror(tr("Cannot start the game"),
-                             tr("Could not launch the game.") + "\n\n" + message,
-                             parent=self)
-        self._refresh_ready_state()
-
-    def _watch_launch(self, proc, argv, output, waited: int):
-        """Linux: a runner that quits with an error within LAUNCH_WATCH_MS
-        of PLAY did not start the game -- a bad prefix, a Proton that is not
-        there. Say so, with the end of what it printed, rather than let
-        PLAY come back as if nothing happened. Quitting cleanly is fine:
-        VanillaFixes.exe exits once it has started WoW.exe."""
-        code = proc.poll()
-        if code is None:
-            if waited < LAUNCH_WATCH_MS:
-                self.after(250, lambda: self._watch_launch(
-                    proc, argv, output, waited + 250))
-            return
-        if code == 0:
-            return
-        try:
-            with open(output, encoding="utf-8", errors="replace") as f:
-                lines = [l.rstrip() for l in f.read().splitlines() if l.strip()]
-        except OSError:
-            lines = []
-        tail = "\n".join(lines[-40:])
-        self._launch_failed(
-            tr("{program} stopped at once (exit code {code}).",
-               program=os.path.basename(argv[0]), code=code)
-            + ("\n\n" + "\n".join(lines[-6:]) if lines else ""),
-            f"The game runner exited with code {code} right after launch.\n"
-            f"  command: {argv}\n  output ({output}):\n{tail}\n")
 
     # ── verify lifecycle ──────────────────────────────────────────────────────────
 

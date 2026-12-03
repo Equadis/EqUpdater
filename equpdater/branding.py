@@ -65,13 +65,41 @@ PFUI_MARK_PREFIX = "EQUPDATER"
 PFUI_LEGACY_MARK_PREFIXES = ("OCTO_UPDATER",)
 
 
+def data_dir_override() -> str | None:
+    """The folder named by ``EQU3_DATA_DIR``, or None. When it is set, **everything** this program reads or writes outside the
+    program folder lives under it: 3.0's own files, the 2.x-shaped shared records (``config.json``: the game folder, the launch
+    choice, the mod and addon records), locks, caches and the credential keys. An isolated instance can then never touch a real
+    player's configuration (it used to write the real ``config.json``'s game folder)."""
+    value = os.environ.get("EQU3_DATA_DIR", "").strip()
+    return os.path.abspath(value) if value else None
+
+
+def profile() -> str:
+    """A name that keeps credential-manager entries apart: ``EQU3_PROFILE`` if given, else one derived from an
+    ``EQU3_DATA_DIR`` override (so an isolated instance never reads or replaces a real session), else "" (a normal install)."""
+    named = os.environ.get("EQU3_PROFILE", "").strip()
+    if named:
+        return named
+    override = data_dir_override()
+    if override:
+        import hashlib
+        return "d" + hashlib.sha1(os.path.normcase(override).encode("utf-8")).hexdigest()[:10]
+    return ""
+
+
 def app_data_dir(app_name: str = APP_NAME) -> str:
     """Where this product keeps its settings, per platform.
 
     Windows: %LOCALAPPDATA%\\EqUpdater. Linux/macOS: the XDG data directory,
     falling back to ~/.local/share. Never beside the executable: that breaks
     the moment the app lives somewhere read-only, which is most places an
-    installer puts it."""
+    installer puts it.
+
+    With ``EQU3_DATA_DIR`` set the whole tree moves inside that folder: ``<override>/shared`` for this product and
+    ``<override>/legacy/<name>`` for a previous one, so nothing real is read or written (see ``data_dir_override``)."""
+    override = data_dir_override()
+    if override:
+        return os.path.join(override, "shared" if app_name == APP_NAME else os.path.join("legacy", app_name))
     if os.name == "nt":
         base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
     else:
@@ -91,6 +119,13 @@ def app_dir() -> str:
     if getattr(sys, "frozen", False):
         return os.path.dirname(sys.executable)
     return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def resource_dir() -> str:
+    """Where bundled read-only files (skins, fonts, icon) are: PyInstaller's
+    data folder when frozen (``_internal`` beside the executable), else the
+    folder the application sits in."""
+    return getattr(sys, "_MEIPASS", None) or app_dir()
 
 
 def icon_candidates() -> list:

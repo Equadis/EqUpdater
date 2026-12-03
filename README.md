@@ -2,7 +2,7 @@
   <img src="icon.png" alt="EqUpdater" width="96">
 </p>
 
-<h1 align="center">EqUpdater</h1>
+<h1 align="center">EqUpdater 3</h1>
 
 <p align="center">
   A desktop updater and mod manager for <b>OctoWoW</b>, on <b>Windows and Linux</b>.<br>
@@ -19,9 +19,9 @@
 
 - [**Windows**](https://github.com/Equadis/EqUpdater/releases/latest/download/EqUpdater-Windows-Installer.exe): `EqUpdater-Windows-Installer.exe`
 - [**Linux x86_64**](https://github.com/Equadis/EqUpdater/releases/latest/download/EqUpdater-Linux-x86_64.AppImage): `EqUpdater-Linux-x86_64.AppImage`
-- [**All releases**](https://github.com/Equadis/EqUpdater/releases): release notes and every version
+- [**All releases**](https://github.com/Equadis/EqUpdater/releases): release notes and every version, including 2.x
 
-These links always fetch the newest release. No Python or build tools needed.
+These links always fetch the newest release (**EqUpdater 3.0**). No Python or build tools needed. Older versions stay on the releases page.
 
 > **Windows Defender may wrongly flag the unsigned installer as
 > `Trojan:Win32/Wacatac.B!ml`.** This is a known false positive for new,
@@ -29,6 +29,8 @@ These links always fetch the newest release. No Python or build tools needed.
 > protection → Protection history**, open the entry, **Actions → Allow on
 > device**, then download again. If Windows says "Windows protected your PC",
 > choose **More info → Run anyway**.
+
+> **EqUpdater 3.0 is the current release.** It has a new interface (six skins), optional accounts and a friends list, a 4GB Memory Patch tweak and an option to close the launcher after the game starts. What changed: [release notes](docs/v3/CHANGELOG-3.0.md); what is not finished: [known issues](docs/v3/KNOWN_ISSUES.md). The 2.x text below still describes the shared features; moving from 2.x: [migration notes](docs/v3/MIGRATION.md).
 
 <p align="center">
   <img src="docs/mods.png" alt="The MODS tab: Managed, Installed locally and Available" width="720">
@@ -38,8 +40,8 @@ These links always fetch the newest release. No Python or build tools needed.
 
 ### Windows
 
-Run `EqUpdater-Windows-Installer.exe`. It installs to
-`%LOCALAPPDATA%\Programs\EqUpdater`, adds a Start menu entry (and optionally a
+Run `EqUpdater-Windows-Installer.exe` (`EqUpdater3-v3.0-Windows-Installer.exe` on the releases page). It installs to
+`%LOCALAPPDATA%\Programs\EqUpdater3`, adds a Start menu entry (and optionally a
 desktop shortcut), and launches the app.
 
 - No administrator rights needed. It never touches your game folder.

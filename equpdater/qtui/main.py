@@ -1,0 +1,485 @@
+"""EqUpdater 3.0 (proof of concept) entry point.
+
+    python -m equpdater.qtui
+
+Start-up order is deliberate: the window is created from the skin and the
+*cached* news immediately; everything that can be slow (the news refresh,
+launch-file detection) is queued after the first frame and runs on workers.
+
+Test/benchmark hooks (environment, all optional):
+    EQU3_DATA_DIR        use this folder instead of <app data>/v3
+    EQU3_MARKS=file      write start-up timing marks to this JSON file
+    EQU3_EXIT_AFTER_MS   quit after this long (benchmarks)
+    EQU3_NEWS_FIXTURE    serve news from a JSON fixture (no network)
+    EQU3_FAKE_SITE       same fixture, served as forum HTML to the real parsers
+    EQU3_OFFLINE=1       every request fails (offline behaviour)
+    EQU3_FAKE_ADDONS=N   N synthetic addons in the Addons page (no disk/network)
+    EQU3_SKIN=<id>       override the saved skin for this run
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+import time
+
+_T0 = time.perf_counter()
+os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Basic")
+
+from PySide6.QtCore import QTimer, QUrl                      # noqa: E402
+from PySide6.QtGui import QGuiApplication, QIcon             # noqa: E402
+from PySide6.QtQml import QQmlApplicationEngine              # noqa: E402
+
+from .. import branding                                      # noqa: E402
+from ..core import settings as core_settings                 # noqa: E402
+from ..core.launch import LaunchService                      # noqa: E402
+from ..core.news_service import Fetcher                      # noqa: E402
+from ..core.tasks import TaskManager                         # noqa: E402
+from ..core.tweaks_service import TweaksService              # noqa: E402
+from . import bridge, ops_bridge                             # noqa: E402
+from ..core.mods_service import ModsService                  # noqa: E402
+from ..core.addons_service import AddonsService              # noqa: E402
+from ..core.mpq_service import MpqService                    # noqa: E402
+from ..core.settings_service import GeneralService          # noqa: E402
+from ..core.diagnostics_service import DiagnosticsService  # noqa: E402
+from ..core.custom_service import CustomSourceService      # noqa: E402
+from ..core.setup_service import SetupService                # noqa: E402
+from ..core.server import ServerFeed                        # noqa: E402
+from .. import i18n                                          # noqa: E402
+
+QML_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "qml")
+
+
+class OfflineFetcher:
+    requests = 0
+
+    def listing(self, forum, start=0):
+        raise OSError("offline")
+
+    first_post = feed = lambda self, *a, **k: (_ for _ in ()).throw(OSError("offline"))
+
+
+#: the only font files read from the install's fonts folder (and the only ones packaged: tools/build_v3.py)
+BUNDLED_FONT_PREFIXES = ("opendyslexic",)
+
+
+def _register_bundled_fonts():
+    """Only OpenDyslexic ships in fonts/ (see fonts/README.txt); Arial is the system's. Fonts the player
+    downloaded (Friz Quadrata, Object Sans: core/fontstore.py) or added by hand sit in <app data>/v3/fonts."""
+    from PySide6.QtGui import QFontDatabase
+    bundled = os.path.join(branding.resource_dir(), "fonts")
+    own = os.path.join(os.environ.get("EQU3_DATA_DIR") or core_settings.data_dir(), "fonts")
+    for d in (bundled, own):
+        try:
+            for n in os.listdir(d):
+                if not n.lower().endswith((".ttf", ".otf")):
+                    continue
+                # the bundled folder is read for OpenDyslexic only: a font that is not redistributable
+                # must come from the player's own folder, never from a stray file in the install
+                if d == bundled and not n.lower().startswith(BUNDLED_FONT_PREFIXES):
+                    continue
+                QFontDatabase.addApplicationFont(os.path.join(d, n))
+        except OSError:
+            pass
+
+
+def build(argv=None):
+    """Create everything and return (app, engine, parts). No window shown yet
+    beyond what the QML itself declares."""
+    marks = {"process_to_main_ms": round((time.perf_counter() - _T0) * 1000)}
+    data = os.environ.get("EQU3_DATA_DIR")
+    if data:
+        # a test/bench data dir also gets its own copy of the shared 2.x config
+        # file that the backend modules read and write (tweaks, mods, addons)
+        from .. import config as _legacy_config
+        _legacy_config.CONFIG_FILE = os.path.join(data, "config.json")
+    settings = core_settings.open_settings(data)
+    if os.environ.get("EQU3_SKIN"):
+        settings.data["skin"] = os.environ["EQU3_SKIN"]
+    news_cache = core_settings.open_news_cache(data)
+    server_cache = core_settings.open_server_cache(data)
+    social_store = core_settings.open_social_store(data)
+
+    if os.environ.get("EQU3_RENDERER") == "software":
+        # A diagnostic switch for the launcher's own window only (it is not a setting and has no
+        # effect on the game): no GPU device or swap chain, for a machine, Wine or VM without a
+        # usable graphics driver. Used by the offscreen tests and screenshot tools.
+        from PySide6.QtQuick import QQuickWindow, QSGRendererInterface
+        QQuickWindow.setGraphicsApi(QSGRendererInterface.GraphicsApi.Software)
+
+    app = QGuiApplication.instance() or QGuiApplication(argv or sys.argv)
+    app.setApplicationName("EqUpdater")
+    icon = os.path.join(branding.resource_dir(), "icon.png")
+    if os.path.exists(icon):
+        app.setWindowIcon(QIcon(icon))
+    dispatcher = bridge.Dispatcher()
+    tasks = TaskManager(4, deliver=dispatcher.post)
+
+    manager = bridge.SkinManager(os.path.join(branding.resource_dir(), "skins"),
+                                 core_settings.skins_dir() if not data
+                                 else os.path.join(data, "skins"), settings)
+    # EqUpdater's own text follows the saved Language tweak (set once, before
+    # anything is drawn, as in 2.x); a change shows after a restart.
+    try:
+        from ..config import load_config as _lc
+        i18n.set_language((_lc().get("tweaks") or {}).get("locale", "enUS"))
+    except Exception:
+        pass
+    _register_bundled_fonts()
+    skin_bridge = bridge.SkinBridge(manager)
+    skin_bridge.font_override = lambda: settings.get("font_override") or ""
+    app_bridge = bridge.AppBridge(settings)
+    settings_bridge = bridge.SettingsBridge(settings, manager, skin_bridge,
+                                            app_bridge)
+
+    fixture = os.environ.get("EQU3_NEWS_FIXTURE")
+    site = os.environ.get("EQU3_FAKE_SITE")
+    if site:                                   # real parsers, fake forum
+        from .testing import FakeSiteOpener
+        opener = FakeSiteOpener(site)
+        fetcher = Fetcher(opener=lambda req, timeout: opener(req, timeout))
+        fetcher.site = opener
+    elif os.environ.get("EQU3_OFFLINE") == "1":
+        fetcher = OfflineFetcher()
+    elif fixture:
+        from .testing import FixtureFetcher
+        fetcher = FixtureFetcher(fixture)
+    else:
+        fetcher = Fetcher()
+    news_bridge = bridge.NewsBridge(news_cache, tasks, fetcher, settings)
+    server_fixture = os.environ.get("EQU3_SERVER_FIXTURE")
+    if server_fixture:
+        from .testing import server_fixture_fetch
+        server_feed = ServerFeed(server_cache, fetch=server_fixture_fetch(server_fixture))
+    else:
+        server_feed = ServerFeed(server_cache)
+    server_bridge = bridge.ServerBridge(
+        server_feed, tasks, settings,
+        offline=(os.environ.get("EQU3_OFFLINE") == "1" or bool(os.environ.get("EQUPDATER_OFFLINE")))
+        and not server_fixture)
+    app_bridge.window_hooks.append(server_bridge.window_state)
+    app_bridge.restart_hook = lambda: holder.get("handler") and holder["handler"]("restart", {})
+
+    tweaks_bridge = bridge.TweaksBridge(TweaksService(settings, tasks), app_bridge)
+    dialog_bridge = ops_bridge.DialogBridge(dispatcher)
+    # -- optional account and social sidebar (nothing here is needed to update, configure or play)
+    from ..core import account as _account, credstore, presence as _presence, realms as _realms
+    from ..core.friends import FriendBook
+    from ..core.server import http_fetch
+    from ..core.social_service import SocialService
+    from .social_bridge import AccountBridge, SocialBridge
+    auth_cfg = None
+    if os.environ.get("EQU3_AUTH_CONFIG"):
+        from .testing import auth_config_from_env
+        auth_cfg = auth_config_from_env(os.environ["EQU3_AUTH_CONFIG"])
+    realm_list = _realms.RealmList(social_store, fetch=None if (
+        os.environ.get("EQU3_OFFLINE") == "1" or os.environ.get("EQUPDATER_OFFLINE")) else http_fetch)
+    friend_book = FriendBook(social_store, realms=realm_list.ids)
+    auth_provider = _account.make_provider(auth_cfg)
+    presence_provider = None
+    cred_store = credstore.open_store()
+    # The temporary username login and shared test backend: only when a test backend address is configured
+    # and OctoWoW's real sign-in is not (core/devsocial.py is the one module that knows about it).
+    from ..core import devsocial
+    from ..core import octobot_account
+    accounts_url = octobot_account.accounts_url()
+    test_url = devsocial.backend_url()
+    if accounts_url and not _account.PROVIDER_CONFIG and not auth_cfg:
+        # OctoBot accounts: sign in on OctoBot's page in the player's browser (PKCE); the session token is the
+        # WebSocket's Bearer token. EqUpdater never sees a password.
+        backend = devsocial.Backend(accounts_url)
+        auth_provider = _account.OAuthProvider(octobot_account.provider_config(accounts_url))
+        presence_provider = devsocial.DevPresenceProvider(backend, friend_book)
+    elif test_url and not _account.PROVIDER_CONFIG and not auth_cfg:
+        backend = devsocial.Backend(test_url)
+        auth_provider = devsocial.DevAuthProvider(backend, devsocial.Vault(cred_store, branding.profile()))
+        presence_provider = devsocial.DevPresenceProvider(backend, friend_book)
+    if presence_provider is None and os.environ.get("EQU3_PRESENCE_FIXTURE"):
+        from .testing import FixturePresenceProvider
+        presence_provider = FixturePresenceProvider(os.environ["EQU3_PRESENCE_FIXTURE"])
+    if presence_provider is None:
+        presence_provider = _presence.UnavailablePresenceProvider()
+    account_service = _account.AccountService(auth_provider, cred_store, settings)
+    presence_service = _presence.PresenceService(friend_book, presence_provider, account_service)
+    if getattr(presence_provider, "syncs_friends", False):
+        presence_provider.on_friends = friend_book.sync_from
+    if getattr(presence_provider, "push", False):
+        presence_provider.attach(presence_service, account_service.valid_access)
+
+        def signed_out_by_server(message):
+            account_service.sign_out()
+            account_service.message = message
+            account_service.on_change()
+        presence_provider.on_rejected = signed_out_by_server
+    from ..core import gamewatch
+    activity = gamewatch.make_source(lambda: settings.get("game_dir") or "", realm_list.all,
+                                     known_path=os.path.join(data or core_settings.data_dir(), "realm_endpoints.json"))
+    social_service = SocialService(settings, friend_book, presence_service, account_service, realm_list, activity=activity)
+    if hasattr(presence_provider, "on_requests"):
+        presence_provider.on_requests = social_service.set_requests
+    if hasattr(presence_provider, "on_me"):
+        presence_provider.on_me = account_service.set_avatar
+    social_bridge = SocialBridge(social_service, tasks)
+    account_bridge = AccountBridge(account_service, social_service, tasks, dialog_bridge, dispatcher)
+    if os.environ.get("EQU3_DEV_LOGIN") and not getattr(sys, "frozen", False):
+        account_bridge.dev_login = os.environ["EQU3_DEV_LOGIN"]       # development runs only: never in a packaged build
+    account_bridge.changed.connect(social_bridge.kick)          # a sign-in or sign-out changes whether to ask
+    app_bridge.window_hooks.append(social_bridge.window_state)
+    app.installEventFilter(social_bridge)             # any input is activity, for the 15-minute Away rule
+    host, holder = ops_bridge.make_host(settings, dialog_bridge, app_bridge, dispatcher)
+    mods_service = ModsService(host, tasks)
+    mods_bridge = ops_bridge.ModsBridge(mods_service, host, app_bridge)
+    mpq_service = MpqService(host, tasks)
+    mpq_bridge = ops_bridge.MpqBridge(mpq_service, host, app_bridge)
+    addons_service = AddonsService(host, tasks)
+    addons_bridge = ops_bridge.AddonsBridge(addons_service, host, app_bridge)
+
+    def on_event(name, kw):
+        if name in ("mods_rows", "mods_finished"):
+            mods_service.rebuild()
+        elif name == "mods_badge":
+            app_bridge.setModUpdates(kw["count"])
+            mods_bridge.badgeChanged.emit()
+        elif name in ("addons_rows", "addons_footer"):
+            addons_service.rebuild()
+        elif name == "addons_badge":
+            app_bridge.setAddonUpdates(kw["count"])
+            addons_bridge.badgeChanged.emit()
+        elif name == "mpq_rows":
+            mpq_service.rebuild()
+        elif name == "mpq_badge":
+            app_bridge.setMpqUpdates(kw["count"])
+            mpq_bridge.badgeChanged.emit()
+        elif name == "restart":
+            restart_app()
+        elif name in ("nav_badges", "game_dir_changed"):
+            mods_service.rebuild()
+            addons_service.rebuild()
+            mpq_service.rebuild()
+            if name == "game_dir_changed":
+                launch_bridge.refresh()
+        elif name == "btn":
+            launch_bridge.setMode(kw["mode"], kw.get("label", ""))
+        elif name == "busy":
+            app_bridge.setBusy(kw["on"] and kw.get("label") != "PLAY")
+        elif name == "progress":
+            app_bridge.setProgress(kw["done"], kw["total"], kw["label"])
+        elif name == "update_all":
+            app_bridge.busyChanged.emit()           # the footer arrow becomes a spinner
+        elif name == "diag_changed":
+            diag_bridge.refresh_from_disk()
+        elif name == "launch_menu":
+            launch_bridge.reload_options()
+        elif name == "show_page":
+            app_bridge.tab = kw["page"].lower()
+        elif name == "minimize":
+            app_bridge.minimizeRequested.emit()
+        elif name == "close_window":
+            app.quit()                       # "Close launcher after starting game": presence goes on in the background
+        elif name == "status_error":
+            app_bridge.setStatus(kw["text"], True, kw.get("page", ""))
+    app_bridge.update_all_hook = lambda: host._update_all()
+    app_bridge.update_all_state = lambda: (host._update_all_running, True)
+
+    def update_all_failed():
+        from ..config import load_config
+        return bool(getattr(host, "_addon_errors", None)) or any(
+            isinstance(r, dict) and r.get("error") for r in (load_config().get("mods") or {}).values())
+    app_bridge.update_all_failed_hook = update_all_failed
+    holder["handler"] = on_event
+    if os.environ.get("EQU3_FAKE_ADDONS"):
+        from .testing import fake_addon_status
+        import time as _t
+        host._addons_status = fake_addon_status(int(os.environ["EQU3_FAKE_ADDONS"]))
+        host._addons_verified_ts = _t.time() + 3600      # the TTL keeps verify from rescanning
+    if data:
+        from .. import diagnostics as _dg
+        host._diag_store_obj = _dg.Store(os.path.join(data, "diagnostics"))
+    general_service = GeneralService(host, settings, tasks)
+    general_bridge = ops_bridge.GeneralBridge(general_service, app_bridge, skin_bridge)
+    tweaks_bridge.on_applied = lambda: host._offer_language_restart()
+    setup_service = SetupService(host, tasks, general_service.change_game_dir)
+    setup_bridge = ops_bridge.SetupBridge(setup_service, app_bridge)
+    custom_service = CustomSourceService(host, tasks)
+    custom_bridge = ops_bridge.CustomBridge(custom_service, host)
+    diag_service = DiagnosticsService(host, tasks)
+    diag_bridge = ops_bridge.DiagnosticsBridge(diag_service, host, app_bridge)
+    launch_service = LaunchService(settings)
+    launch_bridge = bridge.LaunchBridge(launch_service, tasks, app_bridge, host)
+
+    gd = settings.get("game_dir") or ""
+    if gd and os.path.isdir(gd):
+        app_bridge.setStatus(gd, False)
+    else:
+        app_bridge.setStatus("No game folder found", True)
+
+    engine = QQmlApplicationEngine()
+    engine.addImportPath(QML_DIR)
+    ctx = engine.rootContext()
+    for name, obj in (("app", app_bridge), ("skin", skin_bridge),
+                      ("settings", settings_bridge), ("news", news_bridge),
+                      ("tweaks", tweaks_bridge), ("launch", launch_bridge),
+                      ("mods", mods_bridge), ("addons", addons_bridge), ("mpq", mpq_bridge), ("general", general_bridge), ("diag", diag_bridge), ("server", server_bridge), ("account", account_bridge), ("social", social_bridge), ("setup", setup_bridge), ("customSrc", custom_bridge),
+                      ("dialog", dialog_bridge)):
+        ctx.setContextProperty(name, obj)
+    marks["objects_ready_ms"] = round((time.perf_counter() - _T0) * 1000)
+
+    parts = dict(social_store=social_store, server_cache=server_cache, account=account_bridge, account_service=account_service, social=social_bridge, social_service=social_service, presence_service=presence_service, friend_book=friend_book, realm_list=realm_list, server=server_bridge, server_feed=server_feed, setup=setup_bridge, setup_service=setup_service, custom=custom_bridge, custom_service=custom_service, diag=diag_bridge, diag_service=diag_service, general=general_bridge, general_service=general_service, mpq=mpq_bridge, mpq_service=mpq_service, addons=addons_bridge, addons_service=addons_service,
+                 mods=mods_bridge, mods_service=mods_service, host=host,
+                 dialog=dialog_bridge, tweaks=tweaks_bridge, settings=settings, tasks=tasks, news=news_bridge,
+                 launch=launch_bridge, app=app_bridge, skin=skin_bridge,
+                 settings_bridge=settings_bridge, marks=marks, fetcher=fetcher,
+                 dispatcher=dispatcher, manager=manager, cache=news_cache)
+    return app, engine, parts
+
+
+def first_run_setup(p):
+    """First run: the language, then "find your game" (which never downloads)."""
+    if p["general"].promptLanguageIfNeeded():
+        p["general"].afterLanguage = lambda: first_run_setup(p)
+        return
+    gd = p["settings"].get("game_dir") or ""
+    if (not os.path.isfile(os.path.join(gd, "WoW.exe")) and not p["settings"].get("setup_seen")
+            and not os.environ.get("EQU3_NO_SETUP")):
+        p["setup"].open()
+
+
+def start_optional_services(p):
+    """The footer chip, the friends sidebar and the account: each is optional, and none may stop
+    the launcher (or the others) from starting, whatever goes wrong inside it."""
+    from ..core.logsink import log
+    for name, start in (("server status", p["server"].start), ("friends", p["social"].start),
+                        ("account", p["account"].restore)):
+        try:
+            start()
+        except Exception as e:                                          # noqa: BLE001
+            log(f"{name} could not start: {e}", "dim")
+
+
+def restart_app():
+    """Start a fresh EqUpdater, then close this one (asked in the new language
+    by ``_offer_language_restart``; never forced)."""
+    import subprocess
+    cmd = ([sys.executable] if getattr(sys, "frozen", False)
+           else [sys.executable, "-m", "equpdater.qtui"])
+    try:
+        from .. import platforms
+        subprocess.Popen(cmd, cwd=os.path.expanduser("~"), **platforms.windowless_popen_kwargs())
+    except OSError as exc:
+        from ..core.logsink import log
+        log(f"Could not restart: {exc}", "err")
+        return
+    QGuiApplication.instance().quit()
+
+
+def _qt_message(mode, context, message):
+    """Qt's own warnings and errors go into the session log (and so into the
+    support ZIP); a flood of the same line is cut short."""
+    from ..core.logsink import log
+    from PySide6.QtCore import QtMsgType
+    if mode in (QtMsgType.QtWarningMsg, QtMsgType.QtCriticalMsg, QtMsgType.QtFatalMsg):
+        if "font directory" in message or "no longer ships fonts" in message:
+            return
+        _qt_message.seen = getattr(_qt_message, "seen", {})
+        n = _qt_message.seen[message] = _qt_message.seen.get(message, 0) + 1
+        if n <= 3:
+            log("Qt: " + message.strip()[:400], "err" if mode != QtMsgType.QtWarningMsg else "dim")
+
+
+def run(argv=None) -> int:
+    from ..core import crashlog, single
+    from ..core import settings as _cs
+    data = os.environ.get("EQU3_DATA_DIR") or _cs.data_dir()
+    lock = single.SingleInstance(data)
+    if not os.environ.get("EQU3_ALLOW_MULTI") and not lock.acquire():
+        single.tell_user()
+        return 3
+    if os.name == "nt":
+        try:                                    # taskbar grouping apart from 2.x
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("eqomdx.EqUpdater.3")
+        except Exception:                       # noqa: BLE001
+            pass
+    from .bridge import APP_VERSION_V3
+    crashlog.install(os.path.join(data, "logs"), APP_VERSION_V3)
+    try:
+        return _run(argv)
+    finally:
+        crashlog.clean_exit()
+        lock.release()
+
+
+def _run(argv=None) -> int:
+    from PySide6.QtCore import qInstallMessageHandler
+    qInstallMessageHandler(_qt_message)
+    app, engine, p = build(argv)
+    marks = p["marks"]
+    engine.load(QUrl.fromLocalFile(os.path.join(QML_DIR, "Main.qml")))
+    if not engine.rootObjects():
+        print("EqUpdater: the interface could not be loaded", file=sys.stderr)
+        return 1
+    win = engine.rootObjects()[0]
+    marks["qml_loaded_ms"] = round((time.perf_counter() - _T0) * 1000)
+
+    def first_frame():
+        if "first_frame_ms" not in marks:
+            marks["first_frame_ms"] = round((time.perf_counter() - _T0) * 1000)
+            win.frameSwapped.disconnect(first_frame)
+            QTimer.singleShot(0, interactive)
+    win.frameSwapped.connect(first_frame)
+
+    def interactive():
+        # Cached news is already in the models (they sync in the constructor);
+        # slow work starts only now, after the first frame.
+        marks["interactive_ms"] = round((time.perf_counter() - _T0) * 1000)
+        marks["epoch_interactive"] = time.time()    # for cross-process timing
+        p["news"].start()
+        start_optional_services(p)
+        p["launch"].refresh()
+        # one-time, version-gated migrations (the 1.3 re-patch for installs that
+        # predate it), off the UI thread and after the first frame
+        p["tasks"].submit("startup:migrations", p["host"]._new_version_installed)
+        first_run_setup(p)
+        if os.environ.get("EQU3_OPEN"):             # QA/docs: show a panel
+            QTimer.singleShot(800, lambda: p["app"].debugAction.emit(os.environ["EQU3_OPEN"]))
+        out = os.environ.get("EQU3_MARKS")
+        if out:
+            with open(out, "w") as f:
+                json.dump(marks, f)
+    p["app"].on_window_shown = lambda: marks.setdefault(
+        "window_shown_ms", round((time.perf_counter() - _T0) * 1000))
+
+    shot = os.environ.get("EQU3_SCREENSHOT")
+    if shot:
+        # "path.png" after EQU3_SHOT_AFTER_MS (default 2500): QA and docs.
+        QTimer.singleShot(int(os.environ.get("EQU3_SHOT_AFTER_MS", "2500")),
+                          lambda: p["app"].screenshotRequested.emit(shot))
+    if os.environ.get("EQU3_EXIT_AFTER_MS"):
+        QTimer.singleShot(int(os.environ["EQU3_EXIT_AFTER_MS"]), app.quit)
+    code = app.exec()
+    for key in ("settings", "cache", "social_store", "server_cache"):
+        p[key].flush()
+    p["tasks"].shutdown()
+    _hand_presence_to_the_background(p)
+    return code
+
+
+def _hand_presence_to_the_background(p):
+    """The window is closed. If the game is still running and a player is signed in, a small background process keeps
+    their presence going until the game closes (core/presence_daemon.py); otherwise nothing is left running."""
+    try:
+        from ..core import presence_daemon
+        data = os.environ.get("EQU3_DATA_DIR") or core_settings.data_dir()
+        prov = p["presence_service"].provider
+        started = presence_daemon.handoff(data, p["settings"], p["account_service"])
+        if started:
+            presence_daemon.wait_connected(data)          # its connection replaces ours: friends see no gap
+        if hasattr(prov, "ensure_link"):
+            prov.ensure_link(False)                       # then this process's own connection ends (already replaced, or the daemon is slow)
+    except Exception:                                     # noqa: BLE001 - closing must never fail because of presence
+        pass
+
+
+if __name__ == "__main__":
+    sys.exit(run())

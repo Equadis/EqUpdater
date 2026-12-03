@@ -35,7 +35,6 @@ STRINGS = {
     "Apr": "Apr.",
     "Aug": "Aug.",
     "Auto Loot": "Automatisch plündern",
-    "Blocked by antivirus – open Settings (⚙) → 'Exclude from Defender', then retry": "Vom Virenschutz blockiert – öffne Einstellungen (⚙) → „Von Defender ausschließen“ und versuche es erneut",
     "By {author}": "Von {author}",
     "CAMERA": "KAMERA",
     "CHANGELOG": "ÄNDERUNGEN",
@@ -59,7 +58,6 @@ STRINGS = {
     "Different source": "Andere Quelle",
     "Differs from source": "Weicht von der Quelle ab",
     "Distance at which nameplates are visible. [0–41]": "Entfernung, bis zu der Namensplaketten sichtbar sind. [0 – 41]",
-    "Downloaded archive is corrupted (possibly blocked by antivirus) – retry, or use Settings (⚙) → 'Exclude from Defender'": "Das heruntergeladene Archiv ist beschädigt (möglicherweise vom Virenschutz blockiert) – versuche es erneut oder nutze Einstellungen (⚙) → „Von Defender ausschließen“",
     "Downloading addons…": "Addons werden heruntergeladen…",
     "Downloading mods…": "Mods werden heruntergeladen…",
     "Downloading the game": "Das Spiel wird heruntergeladen",
@@ -76,7 +74,6 @@ STRINGS = {
     "Every tweak goes back to its default value.": "Alle Tweaks werden auf ihre Standardwerte zurückgesetzt.",
     "Everything up to date": "Alles aktuell",
     "Everything up to date!": "Alles aktuell!",
-    "Excluded from updates at your request.": "Auf deinen Wunsch von Updates ausgenommen.",
     "Expands the addon API with functions from later WoW versions.": "Erweitert die Addon-API um Funktionen aus späteren WoW-Versionen.",
     "FONT": "SCHRIFT",
     "Feb": "Feb.",
@@ -98,8 +95,6 @@ STRINGS = {
     "INSTALLED": "INSTALLIERT",
     "Iceland": "Island",
     "Ignore speech.mpq": "speech.mpq ignorieren",
-    "Ignore updates": "Updates ignorieren",
-    "Ignored": "Ignoriert",
     "Ignores verification and updates for speech.mpq, allowing custom speech sounds.": "Überspringt Prüfung und Updates von speech.mpq, damit eigene Sprachausgaben möglich sind",
     "Increases the maximum supported texture resolution and improves memory allocation.":
         "Erhöht die maximal unterstützte Texturauflösung und verbessert die Speicherverwaltung.",
@@ -148,7 +143,6 @@ STRINGS = {
     "Minimize {app} on game launch": "{app} beim Spielstart minimieren",
     "Missing .toc file": ".toc-Datei fehlt",
     "Missing dependencies: {names}": "Fehlende Abhängigkeiten: {names}",
-    "Mod errors – check the MODS tab": "Mod-Fehler – siehe Tab MODS",
     "Modified locally": "Lokal geändert",
     "Mods marked with {star} are essential": "Mit {star} markierte Mods sind wichtig",
     "Moving bubbles behind the window. Off shows a still image and uses less CPU.":
@@ -179,8 +173,6 @@ STRINGS = {
     "REPOSITORY URL": "REPOSITORY-URL",
     "Ready to update": "Bereit zum Aktualisieren",
     "Recommended addon": "Empfohlenes Addon",
-    "Recommended values by aspect ratio: [4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]":
-        "Empfohlene Werte nach Seitenverhältnis: [4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]",
     "Reduces input lag and expands the addon API.": "Verringert die Eingabeverzögerung und erweitert die Addon-API.",
     "Refreshing…": "Wird aktualisiert…",
     "Remove addon": "Addon entfernen",
@@ -373,7 +365,6 @@ STRINGS = {
     "up to date": "aktuell",
     "update": "aktualisieren",
     "update to {version}": "auf {version} aktualisieren",
-    "updates ignored": "Updates ignoriert",
     "{app} can install these client mods:\n\n{mods}\n\nThey are DLLs the game loads at start-up, downloaded from each mod's own release page. Nothing is installed unless you say yes.\n\nYou can change this later in Settings → Install essential mods, or pick mods one at a time on the MODS tab.\n\nInstall them now?":
         "{app} kann diese Client-Mods installieren:\n\n{mods}\n\nEs sind DLLs, die das Spiel beim Start lädt, heruntergeladen von der Release-Seite der jeweiligen Mod. Es wird nichts installiert, solange du nicht zustimmst.\n\nDu kannst das später unter Einstellungen → Wichtige Mods installieren ändern oder Mods einzeln auf dem Tab MODS auswählen.\n\nJetzt installieren?",
     "{app} downloads the game with aria2c, the same tool the official launcher uses.\n\nYou may be asked to allow aria2c through the firewall. You can safely reject the request, but download speeds may be slightly lower.\n\nThis message is shown only once.":
@@ -530,15 +521,12 @@ STRINGS = {
         'Nicht genug Speicherplatz für die Addon-Dateien.',
     'Open the log for details?':
         'Protokoll mit Details öffnen?',
-    'Some addons failed – see the message for details':
-        'Einige Addons sind fehlgeschlagen – Details in der Meldung',
     'The AddOns folder exists twice with different copies of this addon. Choose which to keep, then try again.':
         'Den AddOns-Ordner gibt es zweimal mit unterschiedlichen Kopien dieses Addons. Wähle, welche behalten wird, und versuche es erneut.',
     "The addon's address is not on an allowed git host.":
         'Die Adresse des Addons liegt nicht auf einem erlaubten Git-Host.',
     'The file from {host} is not a valid addon archive. Try again later.':
         'Die Datei von {host} ist kein gültiges Addon-Archiv. Versuche es später erneut.',
-    "The files were blocked or removed while being written – usually antivirus. Open Settings (⚙) → 'Exclude from Defender', then retry.": "Die Dateien wurden beim Schreiben blockiert oder entfernt – meist durch einen Virenscanner. Öffne Einstellungen (⚙) → „Von Defender ausschließen“ und versuche es erneut.",
     'The installed copy was left as it was.':
         'Die installierte Version wurde nicht verändert.',
     'The other {n} finished.':
@@ -700,8 +688,6 @@ STRINGS = {
         "Die Quelle des Addons konnte nicht geprüft werden: {reason}. Deine installierten Dateien bleiben unverändert.",
     "the source lists no commits":
         "die Quelle enthält keine Commits",
-    "On: looting takes everything, and Shift opens the loot window. Off: looting opens the window, and Shift takes everything. This wins over addons with an auto-loot of their own.":
-        "An: Beim Plündern wird alles genommen, Umschalt öffnet das Beutefenster. Aus: Beim Plündern öffnet sich das Fenster, Umschalt nimmt alles. Das hat Vorrang vor Addons mit eigenem Auto-Loot.",
     "Cancel":
         "Abbrechen",
     "Check for new evidence":
@@ -845,4 +831,321 @@ STRINGS = {
     "Deletes the game's WDB cache before each launch: the item and creature data the server sent. Clearing it fixes stale names and tooltips; the game builds it again as you play.": "Löscht vor jedem Start den WDB-Cache des Spiels: die vom Server gesendeten Gegenstands- und Kreaturdaten. Das behebt veraltete Namen und Tooltips; das Spiel baut ihn beim Spielen neu auf.",
     "Minimizes {app} to the taskbar a moment after the game starts.": "Minimiert {app} kurz nach dem Spielstart in die Taskleiste.",
     "When on, the recommended addons (marked ★ on the Addons tab) are installed wherever they are missing. Addons already in the client are never replaced.": "Wenn aktiv, werden die empfohlenen Addons (im Addons-Tab mit ★ markiert) überall installiert, wo sie fehlen. Bereits vorhandene Addons werden nie ersetzt.",
+    "Scanning reads every file in the game folder and compares it with the client's manifest. Nothing is changed or downloaded.":
+        "Beim Prüfen wird jede Datei im Spielordner gelesen und mit dem Manifest des Clients verglichen. Nichts wird geändert oder heruntergeladen.",
+    '7z and RAR archives cannot be opened here. Extract it with your archive program, then choose the folder.':
+        '7z- und RAR-Archive können hier nicht geöffnet werden. Entpacke es mit deinem Archivprogramm und wähle dann den Ordner.',
+    'A usual place for the game':
+        'Ein üblicher Ort für das Spiel',
+    'Choose an empty folder, or one that does not exist yet.':
+        'Wähle einen leeren Ordner oder einen, den es noch nicht gibt.',
+    "Complete: WoW.exe and the game's data are here":
+        'Vollständig: WoW.exe und die Spieldaten sind vorhanden',
+    'Could not extract: {error}':
+        'Entpacken nicht möglich: {error}',
+    'Extracted to {path}':
+        'Entpackt nach {path}',
+    'Extracting…':
+        'Wird entpackt…',
+    'Found next to another game folder':
+        'Neben einem anderen Spielordner gefunden',
+    'Found {count} game folder(s).':
+        '{count} Spielordner gefunden.',
+    'Looking for the game on this computer…':
+        'Suche das Spiel auf diesem Computer…',
+    "No game here: WoW.exe or the game's data are missing":
+        'Kein Spiel hier: WoW.exe oder die Spieldaten fehlen',
+    'No game was found. Choose the folder, or extract the archive you downloaded.':
+        'Es wurde kein Spiel gefunden. Wähle den Ordner oder entpacke das heruntergeladene Archiv.',
+    'Stopped. Nothing was kept.':
+        'Angehalten. Nichts wurde behalten.',
+    'That folder does not hold the game.':
+        'Dieser Ordner enthält das Spiel nicht.',
+    'That is not a ZIP or TAR archive.':
+        'Das ist kein ZIP- oder TAR-Archiv.',
+    'The WoW.exe in that archive is not a game program.':
+        'Die WoW.exe in diesem Archiv ist kein Spielprogramm.',
+    'The archive cannot be read: {error}':
+        'Das Archiv kann nicht gelesen werden: {error}',
+    'The archive expands far more than it should.':
+        'Das Archiv wird viel größer entpackt, als es sollte.',
+    'The archive holds a file name that cannot be used: {name}':
+        'Das Archiv enthält einen unbrauchbaren Dateinamen: {name}',
+    'The archive holds a link: {name}':
+        'Das Archiv enthält einen Link: {name}',
+    'The archive holds a path that would leave the folder: {name}':
+        'Das Archiv enthält einen Pfad, der den Ordner verlassen würde: {name}',
+    'The archive holds something that is not a file: {name}':
+        'Das Archiv enthält etwas, das keine Datei ist: {name}',
+    'The archive holds too many files to be a game.':
+        'Das Archiv enthält zu viele Dateien für ein Spiel.',
+    'The folder EqUpdater 2 uses':
+        'Der Ordner, den EqUpdater 2 verwendet',
+    'The folder OctoLauncher uses':
+        'Der Ordner, den OctoLauncher verwendet',
+    'The game is running from that folder. Close it first.':
+        'Das Spiel läuft aus diesem Ordner. Schließe es zuerst.',
+    'There is no WoW.exe in that archive, so it is not the game.':
+        'In diesem Archiv gibt es keine WoW.exe, also ist es nicht das Spiel.',
+    'There is not enough free space: {need} MB needed, {have} MB free.':
+        'Nicht genug freier Speicherplatz: {need} MB nötig, {have} MB frei.',
+    'Unfinished download: some files are still being fetched':
+        'Unfertiger Download: einige Dateien werden noch geladen',
+    'Using {path}':
+        'Verwende {path}',
+    'WoW.exe is there but is not a game program (too small or damaged)':
+        'WoW.exe ist vorhanden, aber kein Spielprogramm (zu klein oder beschädigt)',
+    'WoW.exe not found':
+        'WoW.exe nicht gefunden',
+    '{count} game data archives in Data':
+        '{count} Spieldaten-Archive in Data',
+    '{count} unfinished download files':
+        '{count} unfertige Download-Dateien',
+    '{files} files, {mb} MB. Choose an empty folder to put them in.':
+        '{files} Dateien, {mb} MB. Wähle einen leeren Ordner dafür.',
+    'Choose the game folder first.':
+        'Wähle zuerst den Spielordner.',
+    'Windows Defender is not used on this system.':
+        'Windows Defender wird auf diesem System nicht verwendet.',
+    'Login response':
+        'Login-Antwort',
+    'No server information yet':
+        'Noch keine Serverinformationen',
+    'Players online':
+        'Spieler online',
+    'Server offline':
+        'Server offline',
+    'Server online':
+        'Server online',
+    'Server partly available':
+        'Server teilweise verfügbar',
+    'Server status unknown':
+        'Serverstatus unbekannt',
+    'Waiting for the first update.':
+        'Warte auf die erste Aktualisierung.',
+    'Website':
+        'Website',
+    'available':
+        'verfügbar',
+    'just now':
+        'gerade eben',
+    'no data':
+        'keine Daten',
+    'unavailable':
+        'nicht verfügbar',
+    '{count} players online':
+        '{count} Spieler online',
+    '{n} days ago':
+        'vor {n} Tagen',
+    '{n} h ago':
+        'vor {n} Std.',
+    '{n} min ago':
+        'vor {n} Min.',
+    'A forum user name is 3 to 32 letters, numbers, spaces, dots, dashes or underscores.':
+        'Ein Forum-Benutzername hat 3 bis 32 Buchstaben, Ziffern, Leerzeichen, Punkte, Bindestriche oder Unterstriche.',
+    'Away':
+        'Abwesend',
+    'Favorites':
+        'Favoriten',
+    'OctoWoW could not be reached: {error}':
+        'OctoWoW ist nicht erreichbar: {error}',
+    'OctoWoW has not published a sign-in service that EqUpdater can use yet, and EqUpdater will not ask for your forum password. Everything else works without an account.':
+        'OctoWoW hat noch keinen Anmeldedienst veröffentlicht, den EqUpdater nutzen kann, und EqUpdater fragt nie nach deinem Forum-Passwort. Alles andere funktioniert ohne Konto.',
+    'OctoWoW offers no service that says whether a character is online, so friends are shown with an unavailable status. Your friends list is kept on this computer.':
+        'OctoWoW bietet keinen Dienst, der zeigt, ob ein Charakter online ist; Freunde werden daher mit nicht verfügbarem Status angezeigt. Deine Freundesliste bleibt auf diesem Computer.',
+    'Offline':
+        'Offline',
+    'Online':
+        'Online',
+    'Showing the last known information.':
+        'Zuletzt bekannte Informationen werden angezeigt.',
+    'Sign in to OctoWoW':
+        'Bei OctoWoW anmelden',
+    'Sign-in took too long and was stopped.':
+        'Die Anmeldung dauerte zu lange und wurde abgebrochen.',
+    'Sign-in was cancelled.':
+        'Die Anmeldung wurde abgebrochen.',
+    'The friends list is full ({count}).':
+        'Die Freundesliste ist voll ({count}).',
+    'The presence service asked EqUpdater to slow down.':
+        'Der Statusdienst hat EqUpdater gebeten, langsamer abzufragen.',
+    'The presence service asked EqUpdater to slow down; trying again soon.':
+        'Der Statusdienst hat EqUpdater gebeten, langsamer abzufragen; es wird bald erneut versucht.',
+    'The presence service could not be reached.':
+        'Der Statusdienst ist nicht erreichbar.',
+    'The sign-in answer could not be verified.':
+        'Die Antwort der Anmeldung konnte nicht überprüft werden.',
+    'The sign-in service answered unexpectedly ({status}).':
+        'Der Anmeldedienst antwortete unerwartet ({status}).',
+    'The sign-in service did not say who you are.':
+        'Der Anmeldedienst hat nicht mitgeteilt, wer du bist.',
+    'The sign-in was not approved.':
+        'Die Anmeldung wurde nicht bestätigt.',
+    'Your sign-in has expired. Please sign in again.':
+        'Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an.',
+    '{name} is already in your friends list.':
+        '{name} ist bereits in deiner Freundesliste.',
+    '{n} online':
+        '{n} online',
+    "Do Not Disturb": "Bitte nicht stören",
+    "Invisible": "Unsichtbar",
+    "Unavailable": "Nicht verfügbar",
+    "A username is 3 to 20 letters, numbers, dashes or underscores.": "Ein Benutzername hat 3 bis 20 Buchstaben, Ziffern, Bindestriche oder Unterstriche.",
+    "In-game": "Im Spiel",
+    "No user has that name.": "Kein Benutzer hat diesen Namen.",
+    "Sign in to add friends.": "Melde dich an, um Freunde hinzuzufügen.",
+    "Sign in to change your friends.": "Melde dich an, um deine Freunde zu ändern.",
+    "The test service answered unexpectedly ({status}).": "Der Testdienst hat unerwartet geantwortet ({status}).",
+    "The test service could not be reached.": "Der Testdienst ist nicht erreichbar.",
+    "The test service is full or paused.": "Der Testdienst ist voll oder pausiert.",
+    "Too many attempts. Please wait a while and try again.": "Zu viele Versuche. Bitte warte eine Weile und versuche es erneut.",
+    "download": "Download",
+    "Downloading {font}...": "{font} wird heruntergeladen ...",
+    "{font} installed.": "{font} installiert.",
+    "Could not download the font.": "Die Schrift konnte nicht heruntergeladen werden.",
+    "Could not download the font ({reason}).": "Die Schrift konnte nicht heruntergeladen werden ({reason}).",
+    "Unknown font.": "Unbekannte Schrift.",
+    "The download is larger than expected; it was discarded.": "Der Download ist größer als erwartet und wurde verworfen.",
+    "The download was not a font archive.": "Der Download war kein Schriftarchiv.",
+    "The archive contained no font files.": "Das Archiv enthielt keine Schriftdateien.",
+    "The archive contained too many files; it was discarded.": "Das Archiv enthielt zu viele Dateien und wurde verworfen.",
+    "The archive contained no usable font files.": "Das Archiv enthielt keine verwendbaren Schriftdateien.",
+    "Troubleshooting": "Fehlerbehebung",
+    "Close": "Schließen",
+    "Browse": "Durchsuchen",
+    "Find": "Suchen",
+    "Open logs folder": "Protokollordner öffnen",
+    "Compares each game file with the client manifest. It only reads: nothing is changed or downloaded.": "Vergleicht jede Spieldatei mit dem Client-Manifest. Es wird nur gelesen: nichts wird geändert oder heruntergeladen.",
+    "Checks for common login problems. It changes nothing unless you press Repair and confirm.": "Prüft auf häufige Anmeldeprobleme. Es ändert nichts, außer du klickst auf Reparieren und bestätigst.",
+    "Shows what happened on recent launches and can export a support report. It changes nothing.": "Zeigt, was bei den letzten Starts passiert ist, und kann einen Supportbericht exportieren. Es ändert nichts.",
+    "Opens the folder where EqUpdater saves error reports. Nothing is changed or sent.": "Öffnet den Ordner, in dem EqUpdater Fehlerberichte speichert. Nichts wird geändert oder gesendet.",
+    "Shows what EqUpdater has done since it started. It is read-only.": "Zeigt, was EqUpdater seit dem Start getan hat. Nur lesend.",
+    "Back": "Zurück",
+    "Blocked": "Blockiert",
+    "Closed": "Beendet",
+    "Command": "Befehl",
+    "Crash reports not linked to this launch": "Absturzberichte, die nicht zu diesem Start gehören",
+    "Crashed": "Abgestürzt",
+    "Early exit": "Frühes Ende",
+    "Errors and warnings": "Fehler und Warnungen",
+    "Exit error": "Fehlerende",
+    "Export support ZIP": "Support-ZIP exportieren",
+    "Game not seen": "Spiel nicht gesehen",
+    "Handed off": "Übergeben",
+    "In progress": "Läuft",
+    "Launch outcome": "Startergebnis",
+    "Launch route": "Startweg",
+    "Launcher error": "Launcher-Fehler",
+    "Launcher problem": "Launcher-Problem",
+    "Launcher stuck": "Launcher hängt",
+    "Running": "Läuft",
+    "Started": "Gestartet",
+    "Successful": "Erfolgreich",
+    "Summary": "Zusammenfassung",
+    "Check again": "Erneut prüfen",
+    "Link source": "Quelle verknüpfen",
+    "Reinstall": "Neu installieren",
+    "Replace": "Ersetzen",
+    "Sign in": "Anmelden",
+    "Username": "Benutzername",
+    "That username is already registered, and not from this computer.": "Dieser Benutzername ist bereits vergeben, und nicht von diesem Computer.",
+    "Accept": "Annehmen",
+    "Decline": "Ablehnen",
+    "Withdraw request": "Anfrage zurückziehen",
+    "Friend Requests": "Freundschaftsanfragen",
+    "Wants to be your friend": "Möchte dein Freund sein",
+    "Request sent": "Anfrage gesendet",
+    "Send Friend Request": "Freundschaftsanfrage senden",
+    "Friend request sent.": "Freundschaftsanfrage gesendet.",
+    "Favorite": "Favorit",
+    "Unfavorite": "Favorit entfernen",
+    "You are already friends.": "Ihr seid bereits befreundet.",
+    "You already sent a friend request to this user.": "Du hast diesem Nutzer bereits eine Anfrage gesendet.",
+    "Administrator rights needed": "Administratorrechte erforderlich",
+    "Sign in with your OctoBot account in your browser. Optional: nothing needs it.": "Melde dich im Browser mit deinem OctoBot-Konto an. Optional: nichts setzt es voraus.",
+    "Manage account": "Konto verwalten",
+    "Verify your email address to use friends. Check your inbox.": "Bestätige deine E-Mail-Adresse, um Freunde zu nutzen. Sieh in deinen Posteingang.",
+    "Verify your email address first. We sent you a link.": "Bestätige zuerst deine E-Mail-Adresse. Wir haben dir einen Link geschickt.",
+    "{name} is in use by another program. If the game is running, close it and try again.": "{name} wird von einem anderen Programm verwendet. Wenn das Spiel läuft, schließe es und versuche es erneut.",
+    "{name} is read-only and could not be changed. Clear the read-only flag in its Properties and try again.": "{name} ist schreibgeschützt und konnte nicht geändert werden. Entferne den Schreibschutz in den Eigenschaften und versuche es erneut.",
+    "Windows does not let EqUpdater change files in this folder without administrator rights. Restart EqUpdater as administrator, or move the game to a folder you own.": "Windows erlaubt EqUpdater keine Änderungen in diesem Ordner ohne Administratorrechte. Starte EqUpdater als Administrator neu oder verschiebe das Spiel in einen eigenen Ordner.",
+    "Windows (Controlled Folder Access) blocked the change to {name}. Allow EqUpdater in Windows Security, or move the game to a folder it does not protect.": "Windows (Überwachter Ordnerzugriff) hat die Änderung an {name} blockiert. Erlaube EqUpdater in der Windows-Sicherheit oder verschiebe das Spiel in einen ungeschützten Ordner.",
+    "EqUpdater does not have permission to change {name}. Check the file's permissions.": "EqUpdater hat keine Berechtigung, {name} zu ändern. Prüfe die Berechtigungen der Datei.",
+    "{name} or its folder was not found. Check the game folder in Settings.": "{name} oder sein Ordner wurde nicht gefunden. Prüfe den Spieleordner in den Einstellungen.",
+    "The path to {name} is too long for Windows. Move the game folder closer to the drive root.": "Der Pfad zu {name} ist für Windows zu lang. Verschiebe den Spieleordner näher an das Laufwerksstammverzeichnis.",
+    "There is not enough disk space to write {name}.": "Nicht genug Speicherplatz, um {name} zu schreiben.",
+    "The file": "Die Datei",
+    "The file could not be changed.": "Die Datei konnte nicht geändert werden.",
+    "Windows does not let EqUpdater change files in the game folder without administrator rights.\n\nRestart EqUpdater as administrator now? Windows will ask you to confirm.": "Windows erlaubt EqUpdater keine Änderungen im Spieleordner ohne Administratorrechte.\n\nEqUpdater jetzt als Administrator neu starten? Windows bittet dich um Bestätigung.",
+    "Windows Defender recorded a detection for these files and removed them. Open Settings (⚙) → 'Exclude from Defender', then retry.": "Windows Defender hat für diese Dateien eine Erkennung protokolliert und sie entfernt. Öffne Einstellungen (⚙) → 'Von Defender ausschließen' und versuche es erneut.",
+    "The downloaded archive is damaged (the download was probably cut short). Retry.": "Das heruntergeladene Archiv ist beschädigt (der Download wurde wohl abgebrochen). Versuche es erneut.",
+    "Windows Defender recorded a detection for {name} and removed it. Add the game folder to your Defender exclusions (Settings), then retry.": "Windows Defender hat für {name} eine Erkennung protokolliert und die Datei entfernt. Füge den Spieleordner zu den Defender-Ausnahmen hinzu (Einstellungen) und versuche es erneut.",
+    "{name} disappeared right after it was written, and the cause is not known. Retry; if it keeps happening, security software or another program may be removing it.": "{name} verschwand direkt nach dem Schreiben, die Ursache ist unbekannt. Versuche es erneut; passiert es wieder, entfernt vielleicht eine Sicherheitssoftware oder ein anderes Programm die Datei.",
+    "Defender exclusion not applied": "Defender-Ausnahme nicht angewendet",
+    "The last update did not finish. See the log.": "Das letzte Update wurde nicht abgeschlossen. Siehe Protokoll.",
+    "Game monitor": "Spielmonitor",
+    "Main display (automatic)": "Hauptbildschirm (automatisch)",
+    "Off (do not manage)": "Aus (nicht verwalten)",
+    "Which monitor's resolutions the game offers. EqUpdater keeps this right when Windows renumbers your monitors.": "Von welchem Monitor das Spiel die Auflösungen anbietet. EqUpdater hält das richtig, wenn Windows die Monitore neu nummeriert.",
+    'The game did not start: the launcher stays open.':
+        'Das Spiel wurde nicht gestartet: Der Launcher bleibt geöffnet.',
+    '4GB Memory Patch':
+        '4-GB-Speicherpatch',
+    'Allows the game to access up to 4GB of memory on compatible systems, reducing memory-related crashes.':
+        'Erlaubt dem Spiel auf kompatiblen Systemen bis zu 4 GB Speicher zu nutzen und verringert speicherbedingte Abstürze.',
+    'Addon errors':
+        'Addon-Fehler ↗',
+    'DND':
+        'Nicht stören',
+    'Mod errors':
+        'Mod-Fehler ↗',
+    '{n} day':
+        '{n} Tag',
+    '{n} days':
+        '{n} Tage',
+    '{n} hour':
+        '{n} Stunde',
+    '{n} hours':
+        '{n} Stunden',
+    '{n} minute':
+        '{n} Minute',
+    '{n} minutes':
+        '{n} Minuten',
+    '{n} month':
+        '{n} Monat',
+    '{n} months':
+        '{n} Monate',
+    '{n} year':
+        '{n} Jahr',
+    '{n} years':
+        '{n} Jahre',
+    " {n} you removed are left out.": " {n} von dir entfernte bleiben außen vor.",
+    "Another installation is running. Wait for it to finish.": "Eine andere Installation läuft. Warte, bis sie fertig ist.",
+    "Defender exclusion not confirmed": "Defender-Ausnahme nicht bestätigt",
+    "Everything is already installed.": "Alles ist bereits installiert.",
+    "Installed {done} of {n} {what}; {failed} failed (see the session log).": "{done} von {n} {what} installiert; {failed} fehlgeschlagen (siehe Sitzungsprotokoll).",
+    "Installed {n} {what}.": "{n} {what} installiert.",
+    "Installing {n} {what}…": "{n} {what} werden installiert …",
+    "Nothing was installed.": "Es wurde nichts installiert.",
+    "Windows did not confirm the exclusion for {folder}. It may or may not have been added.\n\nCheck Windows Security → Virus & threat protection → Manage settings → Exclusions.": "Windows hat die Ausnahme für {folder} nicht bestätigt. Sie wurde möglicherweise hinzugefügt, möglicherweise nicht.\n\nPrüfe unter Windows-Sicherheit → Viren- & Bedrohungsschutz → Einstellungen verwalten → Ausschlüsse.",
+    "Windows refused the exclusion for {folder}.\n\nAnother antivirus, Tamper Protection or a policy may control Defender here.": "Windows hat die Ausnahme für {folder} abgelehnt.\n\nEin anderes Antivirenprogramm, der Manipulationsschutz oder eine Richtlinie kontrolliert hier möglicherweise Defender.",
+    "essential mods": "wichtige Mods",
+    "recommended addons": "empfohlene Addons",
+    "{app} can install these client mods:\n\n{mods}\n\nThey are DLLs the game loads at start-up, downloaded from each mod's own release page. Nothing is installed unless you say yes.\n\nYou can install them later with Settings → Quick install, or pick mods one at a time on the MODS tab.\n\nInstall them now?": "{app} kann diese Client-Mods installieren:\n\n{mods}\n\nEs sind DLLs, die das Spiel beim Start lädt, heruntergeladen von der jeweiligen Release-Seite des Mods. Ohne dein Ja wird nichts installiert.\n\nDu kannst sie später über Einstellungen → Schnellinstallation installieren oder Mods einzeln im Reiter MODS auswählen.\n\nJetzt installieren?",
+    "After starting game": "Nach dem Spielstart",
+    "Keep launcher open": "Launcher geöffnet lassen",
+    "Minimise launcher": "Launcher minimieren",
+    "Close launcher": "Launcher schließen",
+    "What the launcher does once the game is really running. Friends and presence keep working in the background if it closes.": "Was der Launcher tut, sobald das Spiel wirklich läuft. Freunde und Präsenz funktionieren im Hintergrund weiter, auch wenn er sich schließt.",
+    "Pause animation on loss of focus": "Animation pausieren, wenn das Fenster den Fokus verliert",
+    "QUICK INSTALL": "SCHNELLINSTALLATION",
+    "Installs the essential mods that are missing, once. Mods you removed yourself are left out.": "Installiert einmalig die fehlenden wichtigen Mods. Mods, die du selbst entfernt hast, bleiben außen vor.",
+    "Installs the recommended addons that are missing, once. Addons you removed yourself are left out.": "Installiert einmalig die fehlenden empfohlenen Addons. Addons, die du selbst entfernt hast, bleiben außen vor.",
+    "Find game": "Spiel suchen",
+    "Type or paste the path to your game folder, then press Enter to use it.": "Gib den Pfad zu deinem Spielordner ein oder füge ihn ein und drücke dann die Eingabetaste.",
+    "Troubleshooter": "Fehlerbehebung",
+    "Server Population": "Serverbevölkerung",
+    "Donate through Ko-fi": "Über Ko-fi spenden",
+    "On: looting takes everything, and Shift opens the loot window.\nOff: looting opens the window, and Shift takes everything.\nThis wins over addons with an auto-loot of their own.": "An: Beim Looten wird alles genommen, und Umschalt öffnet das Beutefenster.\nAus: Beim Looten öffnet sich das Fenster, und Umschalt nimmt alles.\nDies hat Vorrang vor Addons mit eigenem Auto-Loot.",
+    "How wide the game's view is: a larger value shows more to the sides.\nRecommended by aspect ratio:\n[4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]": "Wie weit die Sicht im Spiel ist: Ein größerer Wert zeigt mehr zu den Seiten.\nEmpfohlen nach Seitenverhältnis:\n[4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]",
 }

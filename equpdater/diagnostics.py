@@ -93,6 +93,17 @@ OUTCOMES = {
     "unavailable":    N_("Final outcome unavailable"),
 }
 
+#: One or two words for the launch history list; the headline above is for the detail.
+OUTCOME_SHORT = {
+    "in_progress": N_("In progress"), "blocked": N_("Blocked"),
+    "launcher_error": N_("Launcher error"), "launcher_says": N_("Launcher problem"),
+    "no_game": N_("Game not seen"), "launcher_stuck": N_("Launcher stuck"),
+    "handed_off": N_("Handed off"), "running": N_("Running"),
+    "early_exit": N_("Early exit"), "crash": N_("Crashed"),
+    "exit_error": N_("Exit error"), "exit_normal": N_("Successful"),
+    "exit_unknown": N_("Closed"), "unavailable": N_("Unavailable"),
+}
+
 #: Environment variables worth recording about a launch. Never the whole
 #: environment: this is the list, and everything else is not looked at.
 ENV_ALLOWLIST = (
@@ -107,7 +118,10 @@ ENV_ALLOWLIST = (
 _SECRET_ARG = re.compile(
     r"(?i)^(--?)?(pass(word|wd)?|pwd|token|secret|auth|api[-_]?key|session|cookie)$")
 _SECRET_WORD = (r"(?:pass(?:word|wd)?|pwd|token|secret|auth(?:orization)?|"
-                r"api[-_]?key|session(?:id)?|cookie|access[-_]?key)")
+                r"api[-_]?key|session(?:id)?|cookie|access[-_]?key|"
+                r"(?:refresh|access|id|bearer|session|auth)[-_]token|"
+                r"(?:recovery|backup|verification|login|auth)[-_ ]?codes?|recovery[-_ ]?keys?|"
+                r"otp|totp|credentials?|(?:private|signing)[-_]?key)")
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -127,6 +141,8 @@ class Redactor:
         (re.compile(r"(?i)\b(https?://[^\s?#\"']+)[?#][^\s\"']*"), r"\1?<removed>"),
         # Secrets written as name=value, name: value, or Bearer xxx.
         (re.compile(r"(?i)\b(bearer)\s+[a-z0-9._~+/=-]+"), r"\1 <removed>"),
+        # A signed token (JWT) wherever it appears, named or not.
+        (re.compile(r"\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]*"), "<token>"),
         (re.compile(r"(?i)(\b" + _SECRET_WORD + r"\b[\"']?\s*[:=]\s*)[^\s,;&\"']+"),
          r"\1<removed>"),
         (re.compile(r"(?i)(--?" + _SECRET_WORD + r"\s+)\S+"), r"\1<removed>"),
@@ -252,6 +268,21 @@ def pe_machine(path: str) -> str | None:
         return None
     machine = struct.unpack_from("<H", pe, 4)[0]
     return MACHINES.get(machine, hex(machine))
+
+
+def script_problem(path: str) -> str | None:
+    """Why a .bat/.cmd cannot be run as a script, or None when it can. A script is
+    plain text: empty, or holding binary data (a program renamed, a damaged copy), is
+    the only way it is not one. Raises OSError when it cannot be read."""
+    with open(path, "rb") as f:
+        head = f.read(4096)
+    if not head:
+        return "is empty."
+    if b"\0" in head and not head.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return "does not look like a text script (it holds binary data)."
+    if head[:2] == b"MZ":
+        return "is a Windows program with a script name."
+    return None
 
 
 def sha256_file(path: str, cancel=None, limit: int | None = None) -> str | None:
@@ -901,14 +932,23 @@ def preflight(attempt: Attempt, client_dir: str, exe: str, plan) -> None:
         return
     attempt.preflight("client_folder", True, client_dir)
     try:
-        machine = pe_machine(exe)
-        if machine is None:
-            attempt.preflight("executable", False,
-                              f"{os.path.basename(exe)} is not a valid Windows "
-                              f"program (a damaged or partial file)")
+        name = os.path.basename(exe)
+        if platforms.is_launch_script(exe):
+            # A launcher script is text that cmd.exe (or Wine) reads: it has no PE header,
+            # so judge it as a script, never as a damaged program.
+            problem = script_problem(exe)
+            if problem:
+                attempt.preflight("executable", False, f"The launcher script {name} {problem}")
+            else:
+                attempt.preflight("executable", True, f"{name} (launcher script)")
         else:
-            attempt.preflight("executable", True,
-                              f"{os.path.basename(exe)} ({machine})")
+            machine = pe_machine(exe)
+            if machine is None:
+                attempt.preflight("executable", False,
+                                  f"{name} is not a valid Windows "
+                                  f"program (a damaged or partial file)")
+            else:
+                attempt.preflight("executable", True, f"{name} ({machine})")
     except OSError as e:
         attempt.preflight("executable", False,
                           f"{os.path.basename(exe)} cannot be read: {e}",
@@ -1787,6 +1827,65 @@ def _runner_logs(store: Store, attempt_id: str) -> list:
         return []
 
 
+def display_report(client_dir: str) -> dict:
+    """Why the game may offer the resolutions it offers: the monitors and what each one lists, which Direct3D 9 layer is
+    in the game folder, the display lines of Config.wtf and dxvk.conf (read only), and whether the one-adapter option is
+    set or would help. Facts only; no resolution is chosen or forced here."""
+    import re
+    out = {}
+    try:
+        from .core import displays
+        monitors = displays.query()
+        out["monitors"] = [dict(m, aspect=displays.aspect_name(m["width"], m["height"])) for m in monitors]
+        from .core import display_compat
+        out["devices"] = display_compat.devices()
+        out["analysis"] = display_compat.analyse(client_dir, out["devices"]) if client_dir else None
+    except Exception as e:                                                # noqa: BLE001
+        out["monitors_error"] = type(e).__name__
+    if client_dir:
+        d3d9 = os.path.join(client_dir, "d3d9.dll")
+        try:
+            raw = open(d3d9, "rb").read() if os.path.isfile(d3d9) else b""
+            kind = ("DXVK" if b"d3d9.allowDirectBufferMapping" in raw or b"dxvk" in raw[:4000000].lower() else
+                    "ReShade" if b"ReShade" in raw else "other") if raw else "none (the game uses Windows' own Direct3D 9)"
+            out["d3d9_dll"] = {"kind": kind, "bytes": len(raw)}
+        except OSError as e:
+            out["d3d9_dll"] = {"error": type(e).__name__}
+        try:
+            text = open(os.path.join(client_dir, "dxvk.conf"), encoding="utf-8", errors="replace").read()
+            out["dxvk_conf"] = {m.group(1): m.group(2).strip() for m in re.finditer(
+                r"^\s*(d3d9\.(?:enumerateByDisplays|dpiAware|modeCountCompatibility|forceRefreshRate|forceAspectRatio))\s*=\s*(.+)$", text, re.M)}
+        except OSError:
+            out["dxvk_conf"] = None
+        try:
+            text = open(os.path.join(client_dir, "WTF", "Config.wtf"), encoding="utf-8", errors="replace").read()
+            out["config_wtf"] = {m.group(1): m.group(2) for m in re.finditer(
+                r'^\s*SET\s+(gxResolution|gxWindow|gxMaximize|gxRefresh|gxVSync|gxColorBits|uiScale|useUiScale)\s+"([^"]*)"', text, re.M | re.I)}
+        except OSError:
+            out["config_wtf"] = None
+        try:
+            out["vmmfix_preferred_monitor"] = open(os.path.join(client_dir, "VMMFix_preferred_monitor.txt"), encoding="utf-8", errors="replace").read(20).strip()
+        except OSError:
+            out["vmmfix_preferred_monitor"] = None
+        try:
+            out["dlls_txt"] = [l.strip() for l in open(os.path.join(client_dir, "dlls.txt"), encoding="utf-8", errors="replace") if l.strip()][:40]
+        except OSError:
+            out["dlls_txt"] = None
+    return out
+
+
+def file_operations_report(client_dir: str) -> dict:
+    """Why file operations failed, in numbers (no player name: the caller redacts paths), and whether Defender excludes
+    the game folder right now, read from Defender's own log without administrator rights."""
+    try:
+        from .core import defender, fileops
+        return {"recent_failures": list(fileops.RECENT_FAILURES), "administrator": fileops.is_elevated(),
+                "controlled_folder_access": fileops.controlled_folder_access_on(),
+                "defender_exclusion_of_game_folder": defender.state(client_dir) if client_dir else "no game folder"}
+    except Exception as e:                                                # noqa: BLE001 - a report must never fail the export
+        return {"error": type(e).__name__}
+
+
 def plan_bundle(data: dict, scan: dict | None, store: Store,
                 session_lines=None) -> tuple:
     """(what will be included, what will not and why): the preview. No file is
@@ -1821,6 +1920,8 @@ def plan_bundle(data: dict, scan: dict | None, store: Store,
         include.append(("session-log.txt", "End of this session's EqUpdater log, filtered"))
     else:
         omitted.append(("session-log.txt", "not available"))
+    include.append(("file-operations.json", "Recent failed file operations (cause, error numbers) and Defender exclusion state"))
+    include.append(("display-modes.json", "Monitors and the resolutions each lists, the Direct3D 9 layer, display settings (read only)"))
     omitted.append(("Errors/*.dmp", "memory dumps are never included"))
     omitted.append(("WTF, SavedVariables, chat logs, game files", "never included"))
     return include, omitted
@@ -1848,7 +1949,7 @@ def export_bundle(dest: str, data: dict, scan: dict | None, store: Store,
         raw = text.encode("utf-8", "replace")
         if len(raw) > MAX_MEMBER_BYTES:
             raw = raw[-MAX_MEMBER_BYTES:]
-        if total + len(raw) > MAX_BUNDLE_BYTES:
+        if name != "omitted.txt" and total + len(raw) > MAX_BUNDLE_BYTES:      # the note about what was left out is always kept
             omitted.append((name, "the bundle's size limit was reached"))
             return
         zf.writestr(name, raw)
@@ -1905,6 +2006,8 @@ def export_bundle(dest: str, data: dict, scan: dict | None, store: Store,
                     omitted.append((name, f"unreadable: {e}"))
             if session_lines:
                 add(zf, "session-log.txt", red.text("".join(session_lines[-500:])))
+            add(zf, "file-operations.json", red.text(json.dumps(file_operations_report(client), indent=2)))
+            add(zf, "display-modes.json", red.text(json.dumps(display_report(client), indent=2)))
             add(zf, "omitted.txt", red.text("\n".join(
                 f"{name}: {why}" for name, why in omitted) + "\n"))
         os.replace(tmp, dest)

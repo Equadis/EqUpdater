@@ -36,7 +36,6 @@ STRINGS = {
     "Apr": "4月",
     "Aug": "8月",
     "Auto Loot": "自动拾取",
-    "Blocked by antivirus – open Settings (⚙) → 'Exclude from Defender', then retry": "被杀毒软件拦截——请打开设置（⚙）→“从 Defender 中排除”，然后重试",
     "By {author}": "作者：{author}",
     "CAMERA": "镜头",
     "CHANGELOG": "更新日志",
@@ -60,7 +59,6 @@ STRINGS = {
     "Different source": "来源不同",
     "Differs from source": "与来源不同",
     "Distance at which nameplates are visible. [0–41]": "姓名板可见的距离。[\u0001–\u0002]",
-    "Downloaded archive is corrupted (possibly blocked by antivirus) – retry, or use Settings (⚙) → 'Exclude from Defender'": "下载的压缩包已损坏（可能被杀毒软件拦截）——请重试，或使用设置（⚙）→“从 Defender 中排除”",
     "Downloading addons…": "正在下载插件…",
     "Downloading mods…": "正在下载模组…",
     "Downloading the game": "下载游戏",
@@ -77,7 +75,6 @@ STRINGS = {
     "Every tweak goes back to its default value.": "所有优化项都将恢复默认值。",
     "Everything up to date": "全部为最新",
     "Everything up to date!": "全部为最新！",
-    "Excluded from updates at your request.": "已按你的要求排除在更新之外。",
     "Expands the addon API with functions from later WoW versions.": "用后续 WoW 版本中的函数扩展插件 API。",
     "FONT": "字体",
     "Feb": "2月",
@@ -99,8 +96,6 @@ STRINGS = {
     "INSTALLED": "已安装",
     "Iceland": "冰岛",
     "Ignore speech.mpq": "忽略 speech.mpq",
-    "Ignore updates": "忽略更新",
-    "Ignored": "已忽略",
     "Ignores verification and updates for speech.mpq, allowing custom speech sounds.": "跳过 speech.mpq 的校验和更新，以便使用自定义语音",
     "Increases the maximum supported texture resolution and improves memory allocation.":
         "提高支持的最大纹理分辨率，并改进内存分配。",
@@ -149,7 +144,6 @@ STRINGS = {
     "Minimize {app} on game launch": "启动游戏时最小化 {app}",
     "Missing .toc file": "缺少 .toc 文件",
     "Missing dependencies: {names}": "缺少依赖：{names}",
-    "Mod errors – check the MODS tab": "模组出错——请查看模组标签页",
     "Modified locally": "本地已修改",
     "Mods marked with {star} are essential": "标有 {star} 的模组为核心模组",
     "Moving bubbles behind the window. Off shows a still image and uses less CPU.":
@@ -180,8 +174,6 @@ STRINGS = {
     "REPOSITORY URL": "仓库地址",
     "Ready to update": "可以更新",
     "Recommended addon": "推荐插件",
-    "Recommended values by aspect ratio: [4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]":
-        "按屏幕比例推荐的数值：[4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]",
     "Reduces input lag and expands the addon API.": "降低输入延迟，并扩展插件 API。",
     "Refreshing…": "正在刷新…",
     "Remove addon": "删除插件",
@@ -374,7 +366,6 @@ STRINGS = {
     "up to date": "已是最新",
     "update": "更新",
     "update to {version}": "更新到 {version}",
-    "updates ignored": "已忽略更新",
     "{app} can install these client mods:\n\n{mods}\n\nThey are DLLs the game loads at start-up, downloaded from each mod's own release page. Nothing is installed unless you say yes.\n\nYou can change this later in Settings → Install essential mods, or pick mods one at a time on the MODS tab.\n\nInstall them now?":
         "{app} 可以安装以下客户端模组：\n\n{mods}\n\n它们是游戏启动时加载的 DLL，从各模组自己的发布页面下载。除非你同意，否则不会安装任何内容。\n\n你之后可以在 设置 → 安装核心模组 中更改，或在模组标签页中逐个选择。\n\n现在安装吗？",
     "{app} downloads the game with aria2c, the same tool the official launcher uses.\n\nYou may be asked to allow aria2c through the firewall. You can safely reject the request, but download speeds may be slightly lower.\n\nThis message is shown only once.":
@@ -531,15 +522,12 @@ STRINGS = {
         '磁盘空间不足，无法写入插件文件。',
     'Open the log for details?':
         '打开日志查看详情？',
-    'Some addons failed – see the message for details':
-        "部分插件失败——详情见提示",
     'The AddOns folder exists twice with different copies of this addon. Choose which to keep, then try again.':
         'AddOns 文件夹存在两份，且该插件的副本不同。请选择保留哪一份，然后重试。',
     "The addon's address is not on an allowed git host.":
         '该插件的地址不在允许的 git 托管站点上。',
     'The file from {host} is not a valid addon archive. Try again later.':
         '来自 {host} 的文件不是有效的插件压缩包。请稍后重试。',
-    "The files were blocked or removed while being written – usually antivirus. Open Settings (⚙) → 'Exclude from Defender', then retry.": "文件在写入时被拦截或删除——通常是杀毒软件所致。请打开设置 (⚙) →“从 Defender 中排除”，然后重试。",
     'The installed copy was left as it was.':
         '已安装的版本保持不变。',
     'The other {n} finished.':
@@ -701,8 +689,6 @@ STRINGS = {
         "无法检查此插件的来源：{reason}。已安装的文件未被更改。",
     "the source lists no commits":
         "来源中没有提交",
-    "On: looting takes everything, and Shift opens the loot window. Off: looting opens the window, and Shift takes everything. This wins over addons with an auto-loot of their own.":
-        "开启：拾取时自动拿走全部物品，按住 Shift 打开拾取窗口。关闭：拾取时打开窗口，按住 Shift 拿走全部物品。此设置优先于自带自动拾取的插件。",
     "Cancel":
         "取消",
     "Check for new evidence":
@@ -846,4 +832,321 @@ STRINGS = {
     "Deletes the game's WDB cache before each launch: the item and creature data the server sent. Clearing it fixes stale names and tooltips; the game builds it again as you play.": "每次启动前删除游戏的 WDB 缓存，即服务器发送的物品和生物数据。这可以修复过期的名称和提示；游戏会在你游玩时重新生成。",
     "Minimizes {app} to the taskbar a moment after the game starts.": "游戏启动片刻后将 {app} 最小化到任务栏。",
     "When on, the recommended addons (marked ★ on the Addons tab) are installed wherever they are missing. Addons already in the client are never replaced.": "开启后，推荐插件（在插件标签页标有 ★）会在缺失时自动安装。客户端中已有的插件绝不会被替换。",
+    "Scanning reads every file in the game folder and compares it with the client's manifest. Nothing is changed or downloaded.":
+        "扫描会读取游戏文件夹中的每个文件，并与客户端清单进行比较。不会更改或下载任何内容。",
+    '7z and RAR archives cannot be opened here. Extract it with your archive program, then choose the folder.':
+        '此处无法打开 7z 和 RAR 压缩包。请用压缩软件解压，然后选择该文件夹。',
+    'A usual place for the game':
+        '游戏常见的存放位置',
+    'Choose an empty folder, or one that does not exist yet.':
+        '请选择一个空文件夹，或一个尚不存在的文件夹。',
+    "Complete: WoW.exe and the game's data are here":
+        '完整：WoW.exe 和游戏数据都在此处',
+    'Could not extract: {error}':
+        '无法解压：{error}',
+    'Extracted to {path}':
+        '已解压到 {path}',
+    'Extracting…':
+        '正在解压…',
+    'Found next to another game folder':
+        '在另一个游戏文件夹旁找到',
+    'Found {count} game folder(s).':
+        '找到 {count} 个游戏文件夹。',
+    'Looking for the game on this computer…':
+        '正在此电脑上查找游戏…',
+    "No game here: WoW.exe or the game's data are missing":
+        '此处没有游戏：缺少 WoW.exe 或游戏数据',
+    'No game was found. Choose the folder, or extract the archive you downloaded.':
+        '未找到游戏。请选择文件夹，或解压你下载的压缩包。',
+    'Stopped. Nothing was kept.':
+        '已停止。未保留任何内容。',
+    'That folder does not hold the game.':
+        '该文件夹中没有游戏。',
+    'That is not a ZIP or TAR archive.':
+        '这不是 ZIP 或 TAR 压缩包。',
+    'The WoW.exe in that archive is not a game program.':
+        '该压缩包中的 WoW.exe 不是游戏程序。',
+    'The archive cannot be read: {error}':
+        '无法读取压缩包：{error}',
+    'The archive expands far more than it should.':
+        '该压缩包解压后的体积远超正常范围。',
+    'The archive holds a file name that cannot be used: {name}':
+        '压缩包中含有无法使用的文件名：{name}',
+    'The archive holds a link: {name}':
+        '压缩包中含有链接：{name}',
+    'The archive holds a path that would leave the folder: {name}':
+        '压缩包中含有会跳出目标文件夹的路径：{name}',
+    'The archive holds something that is not a file: {name}':
+        '压缩包中含有不是文件的内容：{name}',
+    'The archive holds too many files to be a game.':
+        '压缩包中的文件太多，不像是游戏。',
+    'The folder EqUpdater 2 uses':
+        'EqUpdater 2 使用的文件夹',
+    'The folder OctoLauncher uses':
+        'OctoLauncher 使用的文件夹',
+    'The game is running from that folder. Close it first.':
+        '游戏正从该文件夹运行。请先关闭游戏。',
+    'There is no WoW.exe in that archive, so it is not the game.':
+        '该压缩包中没有 WoW.exe，所以它不是游戏。',
+    'There is not enough free space: {need} MB needed, {have} MB free.':
+        '可用空间不足：需要 {need} MB，仅剩 {have} MB。',
+    'Unfinished download: some files are still being fetched':
+        '下载未完成：部分文件仍在下载',
+    'Using {path}':
+        '正在使用 {path}',
+    'WoW.exe is there but is not a game program (too small or damaged)':
+        'WoW.exe 存在，但不是游戏程序（过小或已损坏）',
+    'WoW.exe not found':
+        '未找到 WoW.exe',
+    '{count} game data archives in Data':
+        'Data 中有 {count} 个游戏数据包',
+    '{count} unfinished download files':
+        '{count} 个未完成的下载文件',
+    '{files} files, {mb} MB. Choose an empty folder to put them in.':
+        '{files} 个文件，{mb} MB。请选择一个空文件夹来存放。',
+    'Choose the game folder first.':
+        '请先选择游戏文件夹。',
+    'Windows Defender is not used on this system.':
+        '此系统不使用 Windows Defender。',
+    'Login response':
+        '登录响应',
+    'No server information yet':
+        '暂无服务器信息',
+    'Players online':
+        '在线玩家',
+    'Server offline':
+        '服务器离线',
+    'Server online':
+        '服务器在线',
+    'Server partly available':
+        '服务器部分可用',
+    'Server status unknown':
+        '服务器状态未知',
+    'Waiting for the first update.':
+        '正在等待首次更新。',
+    'Website':
+        '网站',
+    'available':
+        '可用',
+    'just now':
+        '刚刚',
+    'no data':
+        '无数据',
+    'unavailable':
+        '不可用',
+    '{count} players online':
+        '{count} 名玩家在线',
+    '{n} days ago':
+        '{n} 天前',
+    '{n} h ago':
+        '{n} 小时前',
+    '{n} min ago':
+        '{n} 分钟前',
+    'A forum user name is 3 to 32 letters, numbers, spaces, dots, dashes or underscores.':
+        '论坛用户名为 3 到 32 个字母、数字、空格、点、连字符或下划线。',
+    'Away':
+        '离开',
+    'Favorites':
+        '收藏',
+    'OctoWoW could not be reached: {error}':
+        '无法连接 OctoWoW：{error}',
+    'OctoWoW has not published a sign-in service that EqUpdater can use yet, and EqUpdater will not ask for your forum password. Everything else works without an account.':
+        'OctoWoW 尚未提供 EqUpdater 可用的登录服务，而且 EqUpdater 不会索要你的论坛密码。其他功能无需账号即可使用。',
+    'OctoWoW offers no service that says whether a character is online, so friends are shown with an unavailable status. Your friends list is kept on this computer.':
+        'OctoWoW 没有提供可查询角色是否在线的服务，因此好友显示为状态不可用。你的好友列表保存在这台电脑上。',
+    'Offline':
+        '离线',
+    'Online':
+        '在线',
+    'Showing the last known information.':
+        '显示的是最近一次已知的信息。',
+    'Sign in to OctoWoW':
+        '登录 OctoWoW',
+    'Sign-in took too long and was stopped.':
+        '登录耗时过长，已停止。',
+    'Sign-in was cancelled.':
+        '登录已取消。',
+    'The friends list is full ({count}).':
+        '好友列表已满（{count}）。',
+    'The presence service asked EqUpdater to slow down.':
+        '状态服务要求 EqUpdater 放慢请求速度。',
+    'The presence service asked EqUpdater to slow down; trying again soon.':
+        '状态服务要求放慢请求速度；稍后重试。',
+    'The presence service could not be reached.':
+        '无法连接状态服务。',
+    'The sign-in answer could not be verified.':
+        '无法验证登录的响应。',
+    'The sign-in service answered unexpectedly ({status}).':
+        '登录服务返回了意外的响应（{status}）。',
+    'The sign-in service did not say who you are.':
+        '登录服务没有说明你是谁。',
+    'The sign-in was not approved.':
+        '登录未获批准。',
+    'Your sign-in has expired. Please sign in again.':
+        '你的登录已过期，请重新登录。',
+    '{name} is already in your friends list.':
+        '{name} 已在你的好友列表中。',
+    '{n} online':
+        '{n} 在线',
+    "Do Not Disturb": "请勿打扰",
+    "Invisible": "隐身",
+    "Unavailable": "不可用",
+    "A username is 3 to 20 letters, numbers, dashes or underscores.": "用户名为 3 到 20 个字母、数字、连字符或下划线。",
+    "In-game": "游戏中",
+    "No user has that name.": "没有该名称的用户。",
+    "Sign in to add friends.": "登录后才能添加好友。",
+    "Sign in to change your friends.": "登录后才能修改好友。",
+    "The test service answered unexpectedly ({status}).": "测试服务返回了意外的响应（{status}）。",
+    "The test service could not be reached.": "无法连接到测试服务。",
+    "The test service is full or paused.": "测试服务已满或已暂停。",
+    "Too many attempts. Please wait a while and try again.": "尝试次数过多。请稍后再试。",
+    "download": "下载",
+    "Downloading {font}...": "正在下载 {font}...",
+    "{font} installed.": "{font} 已安装。",
+    "Could not download the font.": "无法下载该字体。",
+    "Could not download the font ({reason}).": "无法下载该字体（{reason}）。",
+    "Unknown font.": "未知字体。",
+    "The download is larger than expected; it was discarded.": "下载内容比预期的大，已被丢弃。",
+    "The download was not a font archive.": "下载的内容不是字体压缩包。",
+    "The archive contained no font files.": "压缩包中没有字体文件。",
+    "The archive contained too many files; it was discarded.": "压缩包内文件过多，已被丢弃。",
+    "The archive contained no usable font files.": "压缩包中没有可用的字体文件。",
+    "Troubleshooting": "故障排除",
+    "Close": "关闭",
+    "Browse": "浏览",
+    "Find": "查找",
+    "Open logs folder": "打开日志文件夹",
+    "Compares each game file with the client manifest. It only reads: nothing is changed or downloaded.": "将每个游戏文件与客户端清单比对。仅读取：不会更改或下载任何内容。",
+    "Checks for common login problems. It changes nothing unless you press Repair and confirm.": "检查常见的登录问题。除非你点击“修复”并确认，否则不会更改任何内容。",
+    "Shows what happened on recent launches and can export a support report. It changes nothing.": "显示最近几次启动的情况，并可导出支持报告。不会更改任何内容。",
+    "Opens the folder where EqUpdater saves error reports. Nothing is changed or sent.": "打开 EqUpdater 保存错误报告的文件夹。不会更改或发送任何内容。",
+    "Shows what EqUpdater has done since it started. It is read-only.": "显示 EqUpdater 自启动以来所做的事情。只读。",
+    "Back": "返回",
+    "Blocked": "已阻止",
+    "Closed": "已关闭",
+    "Command": "命令",
+    "Crash reports not linked to this launch": "与本次启动无关的崩溃报告",
+    "Crashed": "已崩溃",
+    "Early exit": "提前退出",
+    "Errors and warnings": "错误和警告",
+    "Exit error": "出错退出",
+    "Export support ZIP": "导出支持 ZIP",
+    "Game not seen": "未检测到游戏",
+    "Handed off": "已移交",
+    "In progress": "进行中",
+    "Launch outcome": "启动结果",
+    "Launch route": "启动方式",
+    "Launcher error": "启动器错误",
+    "Launcher problem": "启动器问题",
+    "Launcher stuck": "启动器卡住",
+    "Running": "正在运行",
+    "Started": "开始时间",
+    "Successful": "成功",
+    "Summary": "摘要",
+    "Check again": "重新检查",
+    "Link source": "关联来源",
+    "Reinstall": "重新安装",
+    "Replace": "替换",
+    "Sign in": "登录",
+    "Username": "用户名",
+    "That username is already registered, and not from this computer.": "该用户名已被注册，且不是在这台电脑上注册的。",
+    "Accept": "接受",
+    "Decline": "拒绝",
+    "Withdraw request": "撤回请求",
+    "Friend Requests": "好友请求",
+    "Wants to be your friend": "想加你为好友",
+    "Request sent": "请求已发送",
+    "Send Friend Request": "发送好友请求",
+    "Friend request sent.": "好友请求已发送。",
+    "Favorite": "收藏",
+    "Unfavorite": "取消收藏",
+    "You are already friends.": "你们已经是好友。",
+    "You already sent a friend request to this user.": "你已向该用户发送过请求。",
+    "Administrator rights needed": "需要管理员权限",
+    "Sign in with your OctoBot account in your browser. Optional: nothing needs it.": "在浏览器中使用 OctoBot 账号登录。可选：其他功能不依赖它。",
+    "Manage account": "管理账号",
+    "Verify your email address to use friends. Check your inbox.": "请验证邮箱后使用好友功能。请查看收件箱。",
+    "Verify your email address first. We sent you a link.": "请先验证邮箱。我们已发送链接。",
+    "{name} is in use by another program. If the game is running, close it and try again.": "{name} 正被其他程序占用。如果游戏正在运行，请关闭后重试。",
+    "{name} is read-only and could not be changed. Clear the read-only flag in its Properties and try again.": "{name} 为只读，无法修改。请在其属性中取消只读后重试。",
+    "Windows does not let EqUpdater change files in this folder without administrator rights. Restart EqUpdater as administrator, or move the game to a folder you own.": "没有管理员权限，Windows 不允许 EqUpdater 修改此文件夹中的文件。请以管理员身份重启 EqUpdater，或将游戏移到你自己的文件夹。",
+    "Windows (Controlled Folder Access) blocked the change to {name}. Allow EqUpdater in Windows Security, or move the game to a folder it does not protect.": "Windows（受控文件夹访问）阻止了对 {name} 的修改。请在 Windows 安全中心允许 EqUpdater，或将游戏移到不受保护的文件夹。",
+    "EqUpdater does not have permission to change {name}. Check the file's permissions.": "EqUpdater 无权修改 {name}。请检查该文件的权限。",
+    "{name} or its folder was not found. Check the game folder in Settings.": "找不到 {name} 或其所在文件夹。请在设置中检查游戏文件夹。",
+    "The path to {name} is too long for Windows. Move the game folder closer to the drive root.": "{name} 的路径对 Windows 来说太长。请将游戏文件夹移到更靠近盘符根目录的位置。",
+    "There is not enough disk space to write {name}.": "磁盘空间不足，无法写入 {name}。",
+    "The file": "该文件",
+    "The file could not be changed.": "无法修改该文件。",
+    "Windows does not let EqUpdater change files in the game folder without administrator rights.\n\nRestart EqUpdater as administrator now? Windows will ask you to confirm.": "没有管理员权限，Windows 不允许 EqUpdater 修改游戏文件夹中的文件。\n\n现在以管理员身份重启 EqUpdater 吗？Windows 会请你确认。",
+    "Windows Defender recorded a detection for these files and removed them. Open Settings (⚙) → 'Exclude from Defender', then retry.": "Windows Defender 对这些文件记录了检测并将其移除。请打开设置 (⚙) → “从 Defender 中排除”，然后重试。",
+    "The downloaded archive is damaged (the download was probably cut short). Retry.": "下载的压缩包已损坏（下载可能中断）。请重试。",
+    "Windows Defender recorded a detection for {name} and removed it. Add the game folder to your Defender exclusions (Settings), then retry.": "Windows Defender 对 {name} 记录了检测并将其移除。请将游戏文件夹加入 Defender 排除项（设置），然后重试。",
+    "{name} disappeared right after it was written, and the cause is not known. Retry; if it keeps happening, security software or another program may be removing it.": "{name} 在写入后立即消失，原因不明。请重试；若反复出现，可能是安全软件或其他程序在移除它。",
+    "Defender exclusion not applied": "未应用 Defender 排除项",
+    "The last update did not finish. See the log.": "上次更新未完成。请查看日志。",
+    "Game monitor": "游戏显示器",
+    "Main display (automatic)": "主显示器（自动）",
+    "Off (do not manage)": "关闭（不管理）",
+    "Which monitor's resolutions the game offers. EqUpdater keeps this right when Windows renumbers your monitors.": "游戏提供哪个显示器的分辨率。Windows 重新编号显示器时，EqUpdater 会保持正确。",
+    'The game did not start: the launcher stays open.':
+        '游戏未启动：启动器保持打开。',
+    '4GB Memory Patch':
+        '4GB 内存补丁',
+    'Allows the game to access up to 4GB of memory on compatible systems, reducing memory-related crashes.':
+        '允许游戏在兼容的系统上使用最多 4GB 内存，减少与内存相关的崩溃。',
+    'Addon errors':
+        '插件出错 ↗',
+    'DND':
+        '请勿打扰',
+    'Mod errors':
+        '模组出错 ↗',
+    '{n} day':
+        '{n} 天',
+    '{n} days':
+        '{n} 天',
+    '{n} hour':
+        '{n} 小时',
+    '{n} hours':
+        '{n} 小时',
+    '{n} minute':
+        '{n} 分钟',
+    '{n} minutes':
+        '{n} 分钟',
+    '{n} month':
+        '{n} 个月',
+    '{n} months':
+        '{n} 个月',
+    '{n} year':
+        '{n} 年',
+    '{n} years':
+        '{n} 年',
+    " {n} you removed are left out.": " 你自己移除的 {n} 个已跳过。",
+    "Another installation is running. Wait for it to finish.": "另一项安装正在进行，请等它完成。",
+    "Defender exclusion not confirmed": "未确认 Defender 排除项",
+    "Everything is already installed.": "全部已安装。",
+    "Installed {done} of {n} {what}; {failed} failed (see the session log).": "已安装 {n} 个{what}中的 {done} 个;{failed} 个失败(见会话日志)。",
+    "Installed {n} {what}.": "已安装 {n} 个{what}。",
+    "Installing {n} {what}…": "正在安装 {n} 个{what}…",
+    "Nothing was installed.": "没有安装任何内容。",
+    "Windows did not confirm the exclusion for {folder}. It may or may not have been added.\n\nCheck Windows Security → Virus & threat protection → Manage settings → Exclusions.": "Windows 未确认对 {folder} 的排除。它可能已添加,也可能没有。\n\n请在 Windows 安全中心 → 病毒和威胁防护 → 管理设置 → 排除项 中查看。",
+    "Windows refused the exclusion for {folder}.\n\nAnother antivirus, Tamper Protection or a policy may control Defender here.": "Windows 拒绝了对 {folder} 的排除。\n\n这里的 Defender 可能由其他杀毒软件、篡改防护或策略控制。",
+    "essential mods": "核心模组",
+    "recommended addons": "推荐插件",
+    "{app} can install these client mods:\n\n{mods}\n\nThey are DLLs the game loads at start-up, downloaded from each mod's own release page. Nothing is installed unless you say yes.\n\nYou can install them later with Settings → Quick install, or pick mods one at a time on the MODS tab.\n\nInstall them now?": "{app} 可以安装这些客户端模组:\n\n{mods}\n\n它们是游戏启动时加载的 DLL,从各模组自己的发布页下载。你不同意就不会安装任何内容。\n\n之后可在 设置 → 快速安装 中安装,或在 MODS 标签页逐个选择。\n\n现在安装吗?",
+    "After starting game": "启动游戏后",
+    "Keep launcher open": "保持启动器打开",
+    "Minimise launcher": "最小化启动器",
+    "Close launcher": "关闭启动器",
+    "What the launcher does once the game is really running. Friends and presence keep working in the background if it closes.": "游戏真正运行后启动器做什么。即使它关闭,好友和在线状态仍会在后台继续工作。",
+    "Pause animation on loss of focus": "失去焦点时暂停动画",
+    "QUICK INSTALL": "快速安装",
+    "Installs the essential mods that are missing, once. Mods you removed yourself are left out.": "一次性安装缺少的核心模组。你自己移除的模组会被跳过。",
+    "Installs the recommended addons that are missing, once. Addons you removed yourself are left out.": "一次性安装缺少的推荐插件。你自己移除的插件会被跳过。",
+    "Find game": "查找游戏",
+    "Type or paste the path to your game folder, then press Enter to use it.": "输入或粘贴游戏文件夹路径,然后按 Enter 使用。",
+    "Troubleshooter": "疑难解答",
+    "Server Population": "服务器人口",
+    "Donate through Ko-fi": "通过 Ko-fi 捐赠",
+    "On: looting takes everything, and Shift opens the loot window.\nOff: looting opens the window, and Shift takes everything.\nThis wins over addons with an auto-loot of their own.": "开启:拾取时拿走全部,Shift 打开拾取窗口。\n关闭:拾取时打开窗口,Shift 拿走全部。\n此设置优先于自带自动拾取的插件。",
+    "How wide the game's view is: a larger value shows more to the sides.\nRecommended by aspect ratio:\n[4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]": "游戏视野的宽度:数值越大,两侧看到的越多。\n按画面比例推荐:\n[4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]",
 }

@@ -1,0 +1,331 @@
+{
+ "Check again": {
+  "de": "Erneut prüfen",
+  "es": "Comprobar de nuevo",
+  "pt_br": "Verificar novamente",
+  "ru": "Проверить снова",
+  "zh_cn": "重新检查"
+ },
+ "Link source": {
+  "de": "Quelle verknüpfen",
+  "es": "Vincular origen",
+  "pt_br": "Vincular fonte",
+  "ru": "Привязать источник",
+  "zh_cn": "关联来源"
+ },
+ "Reinstall": {
+  "de": "Neu installieren",
+  "es": "Reinstalar",
+  "pt_br": "Reinstalar",
+  "ru": "Переустановить",
+  "zh_cn": "重新安装"
+ },
+ "Replace": {
+  "de": "Ersetzen",
+  "es": "Reemplazar",
+  "pt_br": "Substituir",
+  "ru": "Заменить",
+  "zh_cn": "替换"
+ },
+ "Sign in": {
+  "de": "Anmelden",
+  "es": "Iniciar sesión",
+  "pt_br": "Entrar",
+  "ru": "Войти",
+  "zh_cn": "登录"
+ },
+ "Username": {
+  "de": "Benutzername",
+  "es": "Nombre de usuario",
+  "pt_br": "Nome de usuário",
+  "ru": "Имя пользователя",
+  "zh_cn": "用户名"
+ },
+ "That username is already registered, and not from this computer.": {
+  "de": "Dieser Benutzername ist bereits vergeben, und nicht von diesem Computer.",
+  "es": "Ese nombre de usuario ya está registrado, y no desde este equipo.",
+  "pt_br": "Esse nome de usuário já está registrado, e não a partir deste computador.",
+  "ru": "Это имя пользователя уже зарегистрировано, и не с этого компьютера.",
+  "zh_cn": "该用户名已被注册，且不是在这台电脑上注册的。"
+ },
+ "Accept": {
+  "de": "Annehmen",
+  "es": "Aceptar",
+  "pt_br": "Aceitar",
+  "ru": "Принять",
+  "zh_cn": "接受"
+ },
+ "Decline": {
+  "de": "Ablehnen",
+  "es": "Rechazar",
+  "pt_br": "Recusar",
+  "ru": "Отклонить",
+  "zh_cn": "拒绝"
+ },
+ "Withdraw request": {
+  "de": "Anfrage zurückziehen",
+  "es": "Retirar solicitud",
+  "pt_br": "Cancelar pedido",
+  "ru": "Отозвать запрос",
+  "zh_cn": "撤回请求"
+ },
+ "Friend Requests": {
+  "de": "Freundschaftsanfragen",
+  "es": "Solicitudes de amistad",
+  "pt_br": "Pedidos de amizade",
+  "ru": "Запросы в друзья",
+  "zh_cn": "好友请求"
+ },
+ "Wants to be your friend": {
+  "de": "Möchte dein Freund sein",
+  "es": "Quiere ser tu amigo",
+  "pt_br": "Quer ser seu amigo",
+  "ru": "Хочет добавить вас в друзья",
+  "zh_cn": "想加你为好友"
+ },
+ "Request sent": {
+  "de": "Anfrage gesendet",
+  "es": "Solicitud enviada",
+  "pt_br": "Pedido enviado",
+  "ru": "Запрос отправлен",
+  "zh_cn": "请求已发送"
+ },
+ "Send Friend Request": {
+  "de": "Freundschaftsanfrage senden",
+  "es": "Enviar solicitud de amistad",
+  "pt_br": "Enviar pedido de amizade",
+  "ru": "Отправить запрос в друзья",
+  "zh_cn": "发送好友请求"
+ },
+ "Friend request sent.": {
+  "de": "Freundschaftsanfrage gesendet.",
+  "es": "Solicitud de amistad enviada.",
+  "pt_br": "Pedido de amizade enviado.",
+  "ru": "Запрос в друзья отправлен.",
+  "zh_cn": "好友请求已发送。"
+ },
+ "Favorite": {
+  "de": "Favorit",
+  "es": "Favorito",
+  "pt_br": "Favorito",
+  "ru": "В избранное",
+  "zh_cn": "收藏"
+ },
+ "Unfavorite": {
+  "de": "Favorit entfernen",
+  "es": "Quitar de favoritos",
+  "pt_br": "Remover dos favoritos",
+  "ru": "Убрать из избранного",
+  "zh_cn": "取消收藏"
+ },
+ "You are already friends.": {
+  "de": "Ihr seid bereits befreundet.",
+  "es": "Ya sois amigos.",
+  "pt_br": "Vocês já são amigos.",
+  "ru": "Вы уже друзья.",
+  "zh_cn": "你们已经是好友。"
+ },
+ "You already sent a friend request to this user.": {
+  "de": "Du hast diesem Nutzer bereits eine Anfrage gesendet.",
+  "es": "Ya enviaste una solicitud a este usuario.",
+  "pt_br": "Você já enviou um pedido a este usuário.",
+  "ru": "Вы уже отправили запрос этому пользователю.",
+  "zh_cn": "你已向该用户发送过请求。"
+ },
+ "Administrator rights needed": {
+  "de": "Administratorrechte erforderlich",
+  "es": "Se necesitan derechos de administrador",
+  "pt_br": "Direitos de administrador necessários",
+  "ru": "Нужны права администратора",
+  "zh_cn": "需要管理员权限"
+ },
+ "Sign in with your OctoBot account in your browser. Optional: nothing needs it.": {
+  "de": "Melde dich im Browser mit deinem OctoBot-Konto an. Optional: nichts setzt es voraus.",
+  "es": "Inicia sesión con tu cuenta de OctoBot en el navegador. Opcional: nada la necesita.",
+  "pt_br": "Entre com sua conta OctoBot no navegador. Opcional: nada depende dela.",
+  "ru": "Войдите в аккаунт OctoBot в браузере. Необязательно: для работы он не нужен.",
+  "zh_cn": "在浏览器中使用 OctoBot 账号登录。可选：其他功能不依赖它。"
+ },
+ "Manage account": {
+  "de": "Konto verwalten",
+  "es": "Administrar cuenta",
+  "pt_br": "Gerenciar conta",
+  "ru": "Управление аккаунтом",
+  "zh_cn": "管理账号"
+ },
+ "Verify your email address to use friends. Check your inbox.": {
+  "de": "Bestätige deine E-Mail-Adresse, um Freunde zu nutzen. Sieh in deinen Posteingang.",
+  "es": "Verifica tu correo para usar amigos. Revisa tu bandeja de entrada.",
+  "pt_br": "Verifique seu e-mail para usar amigos. Confira sua caixa de entrada.",
+  "ru": "Подтвердите адрес почты, чтобы пользоваться друзьями. Проверьте почту.",
+  "zh_cn": "请验证邮箱后使用好友功能。请查看收件箱。"
+ },
+ "Verify your email address first. We sent you a link.": {
+  "de": "Bestätige zuerst deine E-Mail-Adresse. Wir haben dir einen Link geschickt.",
+  "es": "Verifica primero tu correo. Te enviamos un enlace.",
+  "pt_br": "Verifique primeiro seu e-mail. Enviamos um link.",
+  "ru": "Сначала подтвердите почту. Мы отправили ссылку.",
+  "zh_cn": "请先验证邮箱。我们已发送链接。"
+ },
+ "{name} is in use by another program. If the game is running, close it and try again.": {
+  "de": "{name} wird von einem anderen Programm verwendet. Wenn das Spiel läuft, schließe es und versuche es erneut.",
+  "es": "{name} está en uso por otro programa. Si el juego está abierto, ciérralo e inténtalo de nuevo.",
+  "pt_br": "{name} está em uso por outro programa. Se o jogo estiver aberto, feche-o e tente de novo.",
+  "ru": "{name} используется другой программой. Если игра запущена, закройте её и повторите попытку.",
+  "zh_cn": "{name} 正被其他程序占用。如果游戏正在运行，请关闭后重试。"
+ },
+ "{name} is read-only and could not be changed. Clear the read-only flag in its Properties and try again.": {
+  "de": "{name} ist schreibgeschützt und konnte nicht geändert werden. Entferne den Schreibschutz in den Eigenschaften und versuche es erneut.",
+  "es": "{name} es de solo lectura y no se pudo cambiar. Quita el atributo de solo lectura en sus Propiedades e inténtalo de nuevo.",
+  "pt_br": "{name} é somente leitura e não pôde ser alterado. Remova o atributo somente leitura nas Propriedades e tente de novo.",
+  "ru": "{name} доступен только для чтения и не был изменён. Снимите отметку «Только чтение» в свойствах файла и повторите.",
+  "zh_cn": "{name} 为只读，无法修改。请在其属性中取消只读后重试。"
+ },
+ "Windows does not let EqUpdater change files in this folder without administrator rights. Restart EqUpdater as administrator, or move the game to a folder you own.": {
+  "de": "Windows erlaubt EqUpdater keine Änderungen in diesem Ordner ohne Administratorrechte. Starte EqUpdater als Administrator neu oder verschiebe das Spiel in einen eigenen Ordner.",
+  "es": "Windows no permite que EqUpdater cambie archivos en esta carpeta sin derechos de administrador. Reinicia EqUpdater como administrador o mueve el juego a una carpeta tuya.",
+  "pt_br": "O Windows não permite que o EqUpdater altere arquivos nesta pasta sem direitos de administrador. Reinicie o EqUpdater como administrador ou mova o jogo para uma pasta sua.",
+  "ru": "Windows не позволяет EqUpdater менять файлы в этой папке без прав администратора. Перезапустите EqUpdater от имени администратора или перенесите игру в свою папку.",
+  "zh_cn": "没有管理员权限，Windows 不允许 EqUpdater 修改此文件夹中的文件。请以管理员身份重启 EqUpdater，或将游戏移到你自己的文件夹。"
+ },
+ "Windows (Controlled Folder Access) blocked the change to {name}. Allow EqUpdater in Windows Security, or move the game to a folder it does not protect.": {
+  "de": "Windows (Überwachter Ordnerzugriff) hat die Änderung an {name} blockiert. Erlaube EqUpdater in der Windows-Sicherheit oder verschiebe das Spiel in einen ungeschützten Ordner.",
+  "es": "Windows (Acceso controlado a carpetas) bloqueó el cambio en {name}. Permite EqUpdater en Seguridad de Windows o mueve el juego a una carpeta no protegida.",
+  "pt_br": "O Windows (Acesso controlado a pastas) bloqueou a alteração em {name}. Permita o EqUpdater na Segurança do Windows ou mova o jogo para uma pasta sem proteção.",
+  "ru": "Windows (контролируемый доступ к папкам) заблокировал изменение {name}. Разрешите EqUpdater в «Безопасности Windows» или перенесите игру в незащищённую папку.",
+  "zh_cn": "Windows（受控文件夹访问）阻止了对 {name} 的修改。请在 Windows 安全中心允许 EqUpdater，或将游戏移到不受保护的文件夹。"
+ },
+ "EqUpdater does not have permission to change {name}. Check the file's permissions.": {
+  "de": "EqUpdater hat keine Berechtigung, {name} zu ändern. Prüfe die Berechtigungen der Datei.",
+  "es": "EqUpdater no tiene permiso para cambiar {name}. Revisa los permisos del archivo.",
+  "pt_br": "O EqUpdater não tem permissão para alterar {name}. Verifique as permissões do arquivo.",
+  "ru": "У EqUpdater нет разрешения изменять {name}. Проверьте права доступа к файлу.",
+  "zh_cn": "EqUpdater 无权修改 {name}。请检查该文件的权限。"
+ },
+ "{name} or its folder was not found. Check the game folder in Settings.": {
+  "de": "{name} oder sein Ordner wurde nicht gefunden. Prüfe den Spieleordner in den Einstellungen.",
+  "es": "No se encontró {name} o su carpeta. Revisa la carpeta del juego en Ajustes.",
+  "pt_br": "{name} ou sua pasta não foi encontrado. Verifique a pasta do jogo nas Configurações.",
+  "ru": "{name} или его папка не найдены. Проверьте папку игры в настройках.",
+  "zh_cn": "找不到 {name} 或其所在文件夹。请在设置中检查游戏文件夹。"
+ },
+ "The path to {name} is too long for Windows. Move the game folder closer to the drive root.": {
+  "de": "Der Pfad zu {name} ist für Windows zu lang. Verschiebe den Spieleordner näher an das Laufwerksstammverzeichnis.",
+  "es": "La ruta a {name} es demasiado larga para Windows. Mueve la carpeta del juego más cerca de la raíz de la unidad.",
+  "pt_br": "O caminho para {name} é longo demais para o Windows. Mova a pasta do jogo para mais perto da raiz da unidade.",
+  "ru": "Путь к {name} слишком длинный для Windows. Перенесите папку игры ближе к корню диска.",
+  "zh_cn": "{name} 的路径对 Windows 来说太长。请将游戏文件夹移到更靠近盘符根目录的位置。"
+ },
+ "There is not enough disk space to write {name}.": {
+  "de": "Nicht genug Speicherplatz, um {name} zu schreiben.",
+  "es": "No hay espacio suficiente en disco para escribir {name}.",
+  "pt_br": "Não há espaço em disco suficiente para gravar {name}.",
+  "ru": "Недостаточно места на диске для записи {name}.",
+  "zh_cn": "磁盘空间不足，无法写入 {name}。"
+ },
+ "The file": {
+  "de": "Die Datei",
+  "es": "El archivo",
+  "pt_br": "O arquivo",
+  "ru": "Файл",
+  "zh_cn": "该文件"
+ },
+ "The file could not be changed.": {
+  "de": "Die Datei konnte nicht geändert werden.",
+  "es": "No se pudo cambiar el archivo.",
+  "pt_br": "Não foi possível alterar o arquivo.",
+  "ru": "Не удалось изменить файл.",
+  "zh_cn": "无法修改该文件。"
+ },
+ "Windows does not let EqUpdater change files in the game folder without administrator rights.\n\nRestart EqUpdater as administrator now? Windows will ask you to confirm.": {
+  "de": "Windows erlaubt EqUpdater keine Änderungen im Spieleordner ohne Administratorrechte.\n\nEqUpdater jetzt als Administrator neu starten? Windows bittet dich um Bestätigung.",
+  "es": "Windows no permite que EqUpdater cambie archivos en la carpeta del juego sin derechos de administrador.\n\n¿Reiniciar EqUpdater como administrador ahora? Windows te pedirá confirmación.",
+  "pt_br": "O Windows não permite que o EqUpdater altere arquivos na pasta do jogo sem direitos de administrador.\n\nReiniciar o EqUpdater como administrador agora? O Windows pedirá confirmação.",
+  "ru": "Windows не позволяет EqUpdater менять файлы в папке игры без прав администратора.\n\nПерезапустить EqUpdater от имени администратора? Windows попросит подтверждение.",
+  "zh_cn": "没有管理员权限，Windows 不允许 EqUpdater 修改游戏文件夹中的文件。\n\n现在以管理员身份重启 EqUpdater 吗？Windows 会请你确认。"
+ },
+ "Windows Defender recorded a detection for these files and removed them. Open Settings (⚙) → 'Exclude from Defender', then retry.": {
+  "de": "Windows Defender hat für diese Dateien eine Erkennung protokolliert und sie entfernt. Öffne Einstellungen (⚙) → 'Von Defender ausschließen' und versuche es erneut.",
+  "es": "Windows Defender registró una detección para estos archivos y los eliminó. Abre Ajustes (⚙) → 'Excluir de Defender' y reintenta.",
+  "pt_br": "O Windows Defender registrou uma detecção para esses arquivos e os removeu. Abra Configurações (⚙) → 'Excluir do Defender' e tente de novo.",
+  "ru": "Windows Defender зафиксировал обнаружение в этих файлах и удалил их. Откройте Настройки (⚙) → «Исключить из Defender» и повторите.",
+  "zh_cn": "Windows Defender 对这些文件记录了检测并将其移除。请打开设置 (⚙) → “从 Defender 中排除”，然后重试。"
+ },
+ "The downloaded archive is damaged (the download was probably cut short). Retry.": {
+  "de": "Das heruntergeladene Archiv ist beschädigt (der Download wurde wohl abgebrochen). Versuche es erneut.",
+  "es": "El archivo descargado está dañado (la descarga probablemente se cortó). Reintenta.",
+  "pt_br": "O arquivo baixado está danificado (o download provavelmente foi interrompido). Tente de novo.",
+  "ru": "Скачанный архив повреждён (загрузка, вероятно, прервалась). Повторите.",
+  "zh_cn": "下载的压缩包已损坏（下载可能中断）。请重试。"
+ },
+ "Windows Defender recorded a detection for {name} and removed it. Add the game folder to your Defender exclusions (Settings), then retry.": {
+  "de": "Windows Defender hat für {name} eine Erkennung protokolliert und die Datei entfernt. Füge den Spieleordner zu den Defender-Ausnahmen hinzu (Einstellungen) und versuche es erneut.",
+  "es": "Windows Defender registró una detección para {name} y lo eliminó. Añade la carpeta del juego a las exclusiones de Defender (Ajustes) y reintenta.",
+  "pt_br": "O Windows Defender registrou uma detecção para {name} e o removeu. Adicione a pasta do jogo às exclusões do Defender (Configurações) e tente de novo.",
+  "ru": "Windows Defender зафиксировал обнаружение в {name} и удалил файл. Добавьте папку игры в исключения Defender (Настройки) и повторите.",
+  "zh_cn": "Windows Defender 对 {name} 记录了检测并将其移除。请将游戏文件夹加入 Defender 排除项（设置），然后重试。"
+ },
+ "{name} disappeared right after it was written, and the cause is not known. Retry; if it keeps happening, security software or another program may be removing it.": {
+  "de": "{name} verschwand direkt nach dem Schreiben, die Ursache ist unbekannt. Versuche es erneut; passiert es wieder, entfernt vielleicht eine Sicherheitssoftware oder ein anderes Programm die Datei.",
+  "es": "{name} desapareció justo después de escribirse y se desconoce la causa. Reintenta; si se repite, puede que un programa de seguridad u otro programa la esté eliminando.",
+  "pt_br": "{name} sumiu logo após ser gravado e a causa é desconhecida. Tente de novo; se continuar, um software de segurança ou outro programa pode estar removendo o arquivo.",
+  "ru": "{name} исчез сразу после записи, причина неизвестна. Повторите; если повторится, файл может удалять антивирус или другая программа.",
+  "zh_cn": "{name} 在写入后立即消失，原因不明。请重试；若反复出现，可能是安全软件或其他程序在移除它。"
+ },
+ "Defender exclusion not applied": {
+  "de": "Defender-Ausnahme nicht angewendet",
+  "es": "Exclusión de Defender no aplicada",
+  "pt_br": "Exclusão do Defender não aplicada",
+  "ru": "Исключение Defender не применено",
+  "zh_cn": "未应用 Defender 排除项"
+ },
+ "Windows did not confirm the exclusion for {folder}: {why}\n\nAnother antivirus, Tamper Protection or a policy may control Defender here.": {
+  "de": "Windows hat die Ausnahme für {folder} nicht bestätigt: {why}\n\nEin anderes Antivirenprogramm, der Manipulationsschutz oder eine Richtlinie steuert Defender hier möglicherweise.",
+  "es": "Windows no confirmó la exclusión de {folder}: {why}\n\nOtro antivirus, la Protección contra alteraciones o una directiva puede controlar Defender aquí.",
+  "pt_br": "O Windows não confirmou a exclusão de {folder}: {why}\n\nOutro antivírus, a Proteção contra Violação ou uma política pode controlar o Defender aqui.",
+  "ru": "Windows не подтвердил исключение для {folder}: {why}\n\nЗдесь Defender может управляться другим антивирусом, защитой от подделки или политикой.",
+  "zh_cn": "Windows 未确认对 {folder} 的排除：{why}\n\n此处的 Defender 可能受其他杀毒软件、篡改防护或策略控制。"
+ },
+ "Windows did not confirm the exclusion.": {
+  "de": "Windows hat die Ausnahme nicht bestätigt.",
+  "es": "Windows no confirmó la exclusión.",
+  "pt_br": "O Windows não confirmou a exclusão.",
+  "ru": "Windows не подтвердил исключение.",
+  "zh_cn": "Windows 未确认该排除项。"
+ },
+ "The last update did not finish. See the log.": {
+  "de": "Das letzte Update wurde nicht abgeschlossen. Siehe Protokoll.",
+  "es": "La última actualización no terminó. Consulta el registro.",
+  "pt_br": "A última atualização não terminou. Veja o registro.",
+  "ru": "Последнее обновление не завершилось. Смотрите журнал.",
+  "zh_cn": "上次更新未完成。请查看日志。"
+ },
+ "Game monitor": {
+  "de": "Spielmonitor",
+  "es": "Monitor del juego",
+  "pt_br": "Monitor do jogo",
+  "ru": "Монитор для игры",
+  "zh_cn": "游戏显示器"
+ },
+ "Main display (automatic)": {
+  "de": "Hauptbildschirm (automatisch)",
+  "es": "Pantalla principal (automático)",
+  "pt_br": "Tela principal (automático)",
+  "ru": "Основной экран (автоматически)",
+  "zh_cn": "主显示器（自动）"
+ },
+ "Off (do not manage)": {
+  "de": "Aus (nicht verwalten)",
+  "es": "Desactivado (no administrar)",
+  "pt_br": "Desligado (não gerenciar)",
+  "ru": "Выкл. (не управлять)",
+  "zh_cn": "关闭（不管理）"
+ },
+ "Which monitor's resolutions the game offers. EqUpdater keeps this right when Windows renumbers your monitors.": {
+  "de": "Von welchem Monitor das Spiel die Auflösungen anbietet. EqUpdater hält das richtig, wenn Windows die Monitore neu nummeriert.",
+  "es": "De qué monitor ofrece resoluciones el juego. EqUpdater lo mantiene correcto cuando Windows renumera los monitores.",
+  "pt_br": "De qual monitor o jogo oferece resoluções. O EqUpdater mantém isso certo quando o Windows renumera os monitores.",
+  "ru": "Разрешения какого монитора предлагает игра. EqUpdater поддерживает это верным, когда Windows меняет нумерацию мониторов.",
+  "zh_cn": "游戏提供哪个显示器的分辨率。Windows 重新编号显示器时，EqUpdater 会保持正确。"
+ }
+}

@@ -59,7 +59,6 @@ class Status(Enum):
     # this is not a lookup problem and must not be worded as one.
     VERSION_UNKNOWN = "Version unknown"
 
-    IGNORED = "Ignored"
     DISABLED = "Disabled"
     MISSING_FILES = "Missing files"
 
@@ -80,7 +79,6 @@ class Action(Enum):
     SKIP_LOCAL_NEWER = N_("local version is newer")
     SKIP_UNMANAGED = N_("not managed by EqUpdater")
     SKIP_MODIFIED = N_("local files have been modified")
-    SKIP_IGNORED = N_("updates ignored")
     SKIP_DISABLED = N_("disabled")
     SKIP_NOT_INSTALLED = N_("not installed")
     SKIP_SOURCE_CHANGED = N_("configured source differs from the installed one")
