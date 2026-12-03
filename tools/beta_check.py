@@ -32,7 +32,7 @@ REQUIRED_DOCS = ("BETA.md", "KNOWN_ISSUES.md", "CHANGELOG-3.0.md", "QA_CHECKLIST
                  "OCTOWOW_INTEGRATION_PROPOSAL.md", "QA_REPORT.md", "SOCIAL_TEST_BACKEND.md", "SOCIAL_COSTS.md")
 #: The 2.x release machinery: the beta must not change any of it.
 TWO_X_FILES = ("build.py", "EqUpdater.py", "EqUpdaterSetup.py", "equpdater/installer.py",
-               "equpdater/deploy.py", "install", ".github/workflows/release.yml")
+               "equpdater/deploy.py", "install")      # release.yml builds EqUpdater 3 since the 3.0 release
 SECRET = re.compile(r"(ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|"
                     r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|xox[abp]-[A-Za-z0-9-]{20,})")
 

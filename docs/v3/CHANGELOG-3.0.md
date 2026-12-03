@@ -1,4 +1,4 @@
-# EqUpdater 3.0 beta: what changed from 2.1.4
+# EqUpdater 3.0: what changed from 2.1.4
 
 ## 3.0 (final polish)
 * **Header**: profile chip, Troubleshooter and Settings end on the Friends pane's right edge and share the tabs' row when the window is wide enough; in a narrow window they move to the row above, so nothing overlaps the tabs.

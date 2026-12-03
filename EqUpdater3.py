@@ -65,7 +65,7 @@ def _self_test(out_path: str, gui: bool) -> int:
         os.environ.update({"EQU3_DATA_DIR": data, "EQU3_NO_SETUP": "1",
                            "EQUPDATER_NO_LANGUAGE_PROMPT": "1", "EQU3_OFFLINE": "1"})
         messages = []
-        from PySide6.QtCore import QUrl, qInstallMessageHandler
+        from PySide6.QtCore import QObject, QUrl, qInstallMessageHandler
         qInstallMessageHandler(lambda mode, ctx, msg: messages.append(msg))
         app, engine, p = qmain.build([])
         engine.load(QUrl.fromLocalFile(os.path.join(qmain.QML_DIR, "Main.qml")))
@@ -101,6 +101,11 @@ def _self_test(out_path: str, gui: bool) -> int:
             settle()
             p["setup"].close()
             settle()
+        root = engine.rootObjects()[0] if engine.rootObjects() else None
+        lab = root.findChild(QObject, "versionLabel") if root is not None else None
+        report["version_label"] = lab.property("text") if lab is not None else None
+        if report["version_label"] != "v" + APP_VERSION_V3:
+            problems.append(f"the window shows {report['version_label']!r}, not v{APP_VERSION_V3}")
         report["pages_opened"] = True
         report["skins_switched"] = sorted(p["manager"].skins)
     report["problems"] = problems
