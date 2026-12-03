@@ -5,8 +5,9 @@
 // direction; nobody loses an account). The file holds password hashes and e-mail addresses, so it goes only to a PRIVATE R2 bucket
 // (no public address, no custom domain) and is never returned by an open route.
 //
-//   daily cron (index.js scheduled)  ->  object /_int/backup  ->  R2  backups/accounts-YYYY-MM-DD.json, the newest KEEP_DAYS kept
-//   POST /v1/admin/backup            ->  the same, on demand (admin key)
+//   daily cron (index.js scheduled)  ->  object /_int/backup  ->  R2  backups/accounts-<date>T<time>Z-scheduled.json, KEEP_DAYS kept
+//   POST /v1/admin/backup            ->  the same, on demand (admin key), as ...-manual.json: it never replaces another backup
+//   GET  /v1/admin/backup            ->  what is stored: names, sizes and times, no contents (admin key)
 //   POST /v1/admin/restore {key}     ->  only while the variable ALLOW_RESTORE=1 is deployed; puts the saved rows back (admin key)
 //   POST /v1/admin/account {name}    ->  removes one account the way its owner could (admin key)
 import { json, sha256hex, timingSafeEqual } from "./logic.js";
@@ -95,21 +96,33 @@ async function adminOk(request, env) {
 }
 
 /** Write one backup to R2 and drop the ones older than KEEP_DAYS. Returns {key, counts, bytes, removed}. */
-export async function runBackup(env, now = new Date()) {
+export async function runBackup(env, now = new Date(), kind = "scheduled") {
   if (!env.BACKUPS) throw new Error("no backup bucket is bound");
   const stub = env.HUB.get(env.HUB.idFromName("hub"));
   const res = await intCall(env, stub, "/_int/backup", "GET");
   if (!res.ok) throw new Error("the object refused the backup (" + res.status + ")");
   const text = await res.text();
-  const key = `backups/accounts-${now.toISOString().slice(0, 10)}.json`;
+  const stamp = now.toISOString().replace(/[:.]/g, "");           // 2026-12-04T031700123Z
+  const key = `backups/accounts-${stamp}-${kind}.json`;
   await env.BACKUPS.put(key, text, { httpMetadata: { contentType: "application/json" } });
   const cutoff = now.getTime() - KEEP_DAYS * 86400000;
   const old = [];
-  for (const o of (await env.BACKUPS.list({ prefix: "backups/accounts-" })).objects) if (new Date(o.uploaded).getTime() < cutoff) old.push(o.key);
-  if (old.length) await env.BACKUPS.delete(old);
+  for (const o of await listBackups(env)) if (new Date(o.uploaded).getTime() < cutoff) old.push(o.key);
+  if (old.length) await env.BACKUPS.delete(old.slice(0, 1000));
   const counts = JSON.parse(text).counts;
   console.log(JSON.stringify({ backup: "ok", key, bytes: text.length, counts, removed: old.length }));
   return { key, counts, bytes: text.length, removed: old.length };
+}
+
+async function listBackups(env) {
+  const out = [];
+  let cursor;
+  do {
+    const page = await env.BACKUPS.list({ prefix: "backups/accounts-", cursor });
+    out.push(...page.objects);
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  return out;
 }
 
 /** /v1/admin/backup, /v1/admin/restore, /v1/admin/account: null when the path is not one of them. */
@@ -118,13 +131,17 @@ export async function adminRoute(request, env, path, method) {
   if (!(await adminOk(request, env))) return json(404, { error: "not found" });
   const stub = env.HUB.get(env.HUB.idFromName("hub"));
   if (path === "/v1/admin/backup" && method === "POST") {
-    try { return json(200, await runBackup(env)); } catch (e) { return json(500, { error: String(e.message || e) }); }
+    try { return json(200, await runBackup(env, new Date(), "manual")); } catch (e) { return json(500, { error: String(e.message || e) }); }
+  }
+  if (path === "/v1/admin/backup" && method === "GET") {
+    if (!env.BACKUPS) return json(500, { error: "no backup bucket is bound" });
+    return json(200, { keepDays: KEEP_DAYS, backups: (await listBackups(env)).map((o) => ({ key: o.key, bytes: o.size, uploaded: o.uploaded })) });
   }
   if (path === "/v1/admin/restore" && method === "POST") {
     if (env.ALLOW_RESTORE !== "1") return json(403, { error: "restore is not enabled (deploy with ALLOW_RESTORE=1 for the restore, then remove it)" });
     let key = "";
     try { key = String((await request.json()).key || ""); } catch { return json(400, { error: "bad request" }); }
-    if (!/^backups\/accounts-\d{4}-\d{2}-\d{2}\.json$/.test(key) || !env.BACKUPS) return json(400, { error: "name a backup key" });
+    if (!/^backups\/accounts-\d{4}-\d{2}-\d{2}(T\d{9}Z-(manual|scheduled))?\.json$/.test(key) || !env.BACKUPS) return json(400, { error: "name a backup key" });
     const obj = await env.BACKUPS.get(key);
     if (!obj) return json(404, { error: "no such backup" });
     return intCall(env, stub, "/_int/restore", "POST", await obj.text());
