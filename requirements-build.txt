@@ -1,0 +1,7 @@
+# Exact versions the release builds use (the ones the 3.0 builds were verified with). Change them deliberately, in their own PR.
+pillow==12.3.0
+certifi==2026.7.22
+pyside6==6.12.0
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.7
+psutil==7.2.2
