@@ -317,6 +317,23 @@ class TestRetryClearsOldErrors(unittest.TestCase):
         self.assertEqual(len(self.calls), 2)                                   # it really tried again
         self.assertTrue(os.path.isfile(os.path.join(self.game, "d3d9.dll")))
         self.assertFalse(os.path.exists(os.path.join(self.game, mods.STAGING_NAME)))   # and tidied up after itself
+    def test_an_error_over_intact_files_clears_on_retry(self):
+        dll = os.path.join(self.game, "d3d9.dll")
+        with open(dll, "wb") as f:
+            f.write(b"dll")
+        self.worker_ns["update_config"](lambda c: c.setdefault("mods", {}).__setitem__("dxvk", {
+            "enabled": True, "managed": True, "installed_version": "v9", "installed_files": ["d3d9.dll"],
+            "content_hash": "h", "error": "d3d9.dll is in use"}))
+        self.host._apply_mods_worker(self.game)
+        self.assertFalse(self.error_of())
+        self.assertEqual(self.calls, [])                                       # nothing needed downloading
+
+    def test_a_locked_file_that_never_changed_counts_as_kept(self):
+        with open(os.path.join(self.game, "d3d9.dll"), "wb") as f:
+            f.write(b"old")
+        stash = mods._stash_mod_files(self.game, ["d3d9.dll"])
+        with mock.patch.object(fileops, "copy_file", side_effect=PermissionError(errno.EACCES, "locked")):
+            self.assertTrue(mods._restore_mod_files(self.game, stash, ["d3d9.dll"]))
 
 
 if __name__ == "__main__":
