@@ -160,9 +160,9 @@ class TestAssets(unittest.TestCase):
         from PIL import Image
         gb = Image.open(os.path.join(QML, "flags", "gb.png")).convert("RGB")
         self.assertEqual(gb.size, (48, 32))
-        top_left, bottom_right = gb.getpixel((3, 3)), gb.getpixel((44, 29))
-        self.assertNotEqual(top_left, bottom_right)                                   # two flags, split on the diagonal
-        self.assertGreater(bottom_right[2], 80)                                       # the US canton (blue) sits bottom-right
+        middle = gb.getpixel((24, 16))                                                # the UK flag alone: St George's cross runs
+        for point in ((3, 16), (44, 16), (24, 3), (24, 29)):                          # edge to edge, with no second flag in a corner
+            self.assertEqual(gb.getpixel(point), middle)
         es = Image.open(os.path.join(QML, "flags", "es.png")).convert("RGB")
         band = [es.getpixel((x, 16)) for x in range(28, 44, 4)]
         self.assertTrue(all(p[0] > 220 and p[1] > 160 and p[2] < 40 for p in band))        # the plain yellow band is kept ...
