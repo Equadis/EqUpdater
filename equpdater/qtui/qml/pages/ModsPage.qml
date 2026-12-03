@@ -81,7 +81,7 @@ SkinPanel {
                 delegate: Item {
                     id: row
                     width: ListView.view.width - 16
-                    height: Math.max(54, layout.implicitHeight + 14) + (model.problem !== "" ? 22 : 0)
+                    height: Math.max(54, layout.implicitHeight + 14) + (model.problem !== "" ? problemText.implicitHeight + 6 : 0)
                     RowLayout {
                         id: layout
                         anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: 7 }
@@ -145,6 +145,7 @@ SkinPanel {
                         }
                     }
                     SkinText {
+                        id: problemText
                         visible: model.problem !== ""
                         anchors { left: parent.left; leftMargin: 16; right: parent.right
                                   top: layout.bottom; topMargin: 2 }

@@ -434,6 +434,21 @@ class TestModsService(unittest.TestCase):
         self.assertIn("download blocked", row["problem"])
         self.assertEqual(row["problemSeverity"], "error")
 
+    def test_retry_on_a_failed_install_installs_again_and_otherwise_only_rechecks(self):
+        from unittest import mock
+        from equpdater import config
+        config.update_config(lambda c: c.setdefault("mods", {}).__setitem__(
+            "dxvk", {"managed": True, "error": "in use by another program"}))
+        with mock.patch.object(self.host, "_mod_install") as ins, mock.patch.object(self.host, "_mod_recheck") as rc:
+            self.svc.click_action("dxvk", "retry")
+            ins.assert_called_once_with("dxvk")
+            rc.assert_not_called()
+        config.update_config(lambda c: c["mods"].__setitem__("dxvk", {"managed": True}))
+        with mock.patch.object(self.host, "_mod_install") as ins, mock.patch.object(self.host, "_mod_recheck") as rc:
+            self.svc.click_action("dxvk", "retry")
+            rc.assert_called_once_with("dxvk")
+            ins.assert_not_called()
+
     def test_ignore_updates_is_gone(self):
         self.assertFalse(hasattr(self.svc, "set_ignore"))
         self.assertNotIn("ignore", next(i for i in self.items() if i.get("id") == "dxvk"))

@@ -8,7 +8,7 @@ Item {
     id: rowRoot
     width: ListView.view ? ListView.view.width - 16 : 600
 
-        height: Math.max(48, layout.implicitHeight + 12) + (model.problem !== "" ? 22 : 0)
+        height: Math.max(48, layout.implicitHeight + 12) + (model.problem !== "" ? problemText.implicitHeight + 6 : 0)
         RowLayout {
             id: layout
             anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: 6 }
@@ -65,6 +65,7 @@ Item {
             }
         }
         SkinText {
+            id: problemText
             visible: model.problem !== ""
             anchors { left: parent.left; leftMargin: 16; right: parent.right
                       top: layout.bottom; topMargin: 2 }
