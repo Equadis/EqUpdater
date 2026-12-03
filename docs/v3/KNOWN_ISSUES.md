@@ -114,7 +114,7 @@ See `BETA.md`. Please include the support ZIP (the wrench beside Settings > Trou
 These are known and accepted for a first beta; they are not release blockers. Report what you see.
 * **The real game was never launched by the automated checks.** The 4GB Memory Patch's effect on in-game memory, the real window-close flow after PLAY, the realm shown to friends (needs a known world server) and 3440x1440 in the game's Video list are for testers to confirm (`MANUAL_TEST_CHECKLIST.md`).
 * **Linux is untested on a real desktop.** The AppImage builds in CI and passes its headless self-test; the Linux background process and Wine, UMU and Proton launching were not run.
-* **Intermittent Linux Qt crash in CI (`QT_CRASH.md`):** unresolved. 22 clean full runs, no reproduction; CI now captures a native backtrace if it recurs. It has not been seen outside CI.
+* **Intermittent Linux Qt crash in CI (`QT_CRASH.md`):** a captured backtrace pointed at test teardown, since changed; no segfault since. Earlier crashes had no stack, so it stays watched.
 * **Accounts are optional, capped and not the default.** The account service address is empty unless `EQU3_ACCOUNTS_URL` is set; registration is capped at 50 accounts; sign-up email uses Resend's free tier (100 a day). See `ACCOUNTS_MIGRATION_PLAN.md`.
 * **Sign-in through the browser from the packaged app** was exercised from source and with the packaged program's saved-session code, not by clicking Sign in in the packaged window.
 * **Older beta builds** keep the old visibility behaviour client-side only; the server now hides a connection until it has said what it is, so an old client is safe too (checked live: a client that never sends a status stays offline).
