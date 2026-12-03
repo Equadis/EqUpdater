@@ -51,13 +51,13 @@ class TestHeaderAndFooter(TT.T):
             self.assertLess(rect(gear)[1], rect(nav)[1] + 1, sid)
         self.assertEqual(self.qml_errors(), [])
 
-    def test_footer_links_are_half_as_big_again_and_every_icon_has_its_tooltip(self):
+    def test_footer_links_are_a_fifth_smaller_and_every_icon_has_its_tooltip(self):
         self.start()
         pump(200)
         for kind in ("icon.discord", "icon.support"):
             it = find(self.win, "footerLink_" + kind)
             self.assertIsNotNone(it, kind)
-            self.assertGreaterEqual(it.width(), 36)
+            self.assertEqual(it.width(), 31)
         main = read("equpdater", "qtui", "qml", "Main.qml")
         for tip in ('app.t("Settings")', 'app.t("Troubleshooter")', 'app.t(modelData.label)'):
             self.assertIn(tip, main)
