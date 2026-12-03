@@ -32,6 +32,7 @@ from PySide6.QtGui import QGuiApplication, QIcon             # noqa: E402
 from PySide6.QtQml import QQmlApplicationEngine              # noqa: E402
 
 from .. import branding                                      # noqa: E402
+from ..i18n import tr                                       # noqa: E402
 from ..core import settings as core_settings                 # noqa: E402
 from ..core.launch import LaunchService                      # noqa: E402
 from ..core.news_service import Fetcher                      # noqa: E402
@@ -357,6 +358,24 @@ def start_optional_services(p):
             log(f"{name} could not start: {e}", "dim")
 
 
+def check_for_launcher_update(p):
+    """Look (on a worker) for a newer EqUpdater. The footer then shows a link; the question is asked once per version,
+    and never on top of the first-run windows."""
+    from ..core import update_check
+
+    def done(version):
+        p["app"].setUpdateVersion(version)
+        if (not version or p["settings"].get("update_prompted") == version or p["setup"].isOpen
+                or p["general"].promptLanguageIfNeeded()):
+            return
+        p["settings"].set("update_prompted", version)
+        if p["dialog"].ask("yes_no", tr("Update available"),
+                           tr("EqUpdater v{version} is available. You have v{current}.\n\nDownload it now? Your "
+                              "settings and account are kept.", version=version, current=p["app"].version)):
+            p["app"].downloadUpdate()
+    p["tasks"].submit("launcher:update", update_check.newer_version, on_done=done)
+
+
 def restart_app():
     """Start a fresh EqUpdater, then close this one (asked in the new language
     by ``_offer_language_restart``; never forced)."""
@@ -441,6 +460,11 @@ def _run(argv=None) -> int:
         # predate it), off the UI thread and after the first frame
         p["tasks"].submit("startup:migrations", p["host"]._new_version_installed)
         first_run_setup(p)
+        check_for_launcher_update(p)
+        from ..core import update_check
+        again = QTimer(app)
+        again.timeout.connect(lambda: check_for_launcher_update(p))
+        again.start(update_check.RECHECK_MS)
         if os.environ.get("EQU3_OPEN"):             # QA/docs: show a panel
             QTimer.singleShot(800, lambda: p["app"].debugAction.emit(os.environ["EQU3_OPEN"]))
         out = os.environ.get("EQU3_MARKS")

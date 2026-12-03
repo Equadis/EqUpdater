@@ -282,6 +282,21 @@ Window {
                     SkinToolTipArea { tip: app.t("Updating…") }
                 }
             }
+            SkinText {
+                objectName: "launcherUpdate"
+                visible: app.updateVersion !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                kind: "text.link"
+                font.underline: true
+                text: app.t("Update available: v{version}").replace("{version}", app.updateVersion)
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Link
+                Accessible.name: text
+                Keys.onSpacePressed: app.downloadUpdate()
+                Keys.onReturnPressed: app.downloadUpdate()
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: app.downloadUpdate() }
+            }
             ServerChip { id: footerChip; anchors.verticalCenter: parent.verticalCenter }
             Repeater {
                 model: [{ k: "icon.discord", url: app.discordUrl, tip: "Discord", label: "Discord" },

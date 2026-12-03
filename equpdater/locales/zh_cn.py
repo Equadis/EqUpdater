@@ -598,6 +598,12 @@ STRINGS = {
         '无法读取 {name}：{error}',
     'Data already has a file named {name}.':
         'Data 中已有名为 {name} 的文件。',
+    'Update available':
+        '有可用更新',
+    'Update available: v{version}':
+        '有可用更新：v{version}',
+    'EqUpdater v{version} is available. You have v{current}.\n\nDownload it now? Your settings and account are kept.':
+        'EqUpdater v{version} 已发布。当前版本为 v{current}。\n\n现在下载吗？您的设置和账户会保留。',
     'Add Mod':
         '添加模组',
     'Choose your game folder in Settings first.':
