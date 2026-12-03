@@ -122,7 +122,9 @@ PRUNE_DIRS = ["translations", "plugins/qmltooling",
               "qml/QtQuick3D", "qml/Qt3D", "qml/QtCharts", "qml/QtGraphs",
               "qml/QtDataVisualization", "qml/QtLocation", "qml/QtMultimedia",
               "qml/QtTest", "qml/Qt5Compat", "qml/QtQuick/LocalStorage",
-              "qml/QtQuick/Shapes", "qml/QtQuick/VectorImage", "qml/QtQuick/Timeline"]
+              "qml/QtQuick/Shapes", "qml/QtQuick/VectorImage", "qml/QtQuick/Timeline",
+              # WebEngine is not used and was the 80 MB (packed) difference between Beta 1 and Beta 2: an unpinned build picked it up
+              "qml/QtWebEngine", "qml/QtQuick/Pdf", "qml/QtGraphs2D", "libexec", "resources"]
 PRUNE_FILES = ["opengl32sw.dll", "Qt6Quick3D*", "Qt63D*", "Qt6Charts*", "Qt6Graphs*",
                "Qt6DataVisualization*", "Qt6Location*", "Qt6Multimedia*", "Qt6RemoteObjects*",
                "Qt6Pdf*", "Qt6Sql*", "Qt6Test*", "Qt6QuickControls2Material*",
@@ -134,7 +136,8 @@ PRUNE_FILES = ["opengl32sw.dll", "Qt6Quick3D*", "Qt63D*", "Qt6Charts*", "Qt6Grap
                "Qt6Sensors*", "Qt6SerialPort*", "Qt6Positioning*", "Qt6Scxml*",
                "Qt6WebSockets*", "Qt6WebChannel*", "Qt6Designer*", "Qt6Help*",
                "Qt6SvgWidgets*", "Qt6OpenGLWidgets*", "Qt6PrintSupport*", "Qt6TextToSpeech*",
-               "Qt6SpatialAudio*", "Qt6HttpServer*", "Qt6StateMachine*"]
+               "Qt6SpatialAudio*", "Qt6HttpServer*", "Qt6StateMachine*",
+               "Qt6WebEngine*", "Qt6WebView*", "QtWebEngineProcess*"]
 
 
 def qt_roots(internal: str) -> list:
@@ -165,6 +168,9 @@ def prune(internal: str) -> int:
                     if os.path.isfile(p):
                         freed += os.path.getsize(p)
                         os.remove(p)
+    left = [n for _d, _s, files in os.walk(internal) for n in files if "WebEngine" in n]
+    if left:
+        raise SystemExit("WebEngine files are still in the build (about 80 MB): " + ", ".join(sorted(left)[:5]))
     removed = drop_dangling_links(internal)
     if removed:
         print(f"  removed {removed} link(s) to pruned libraries")
