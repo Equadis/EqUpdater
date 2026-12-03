@@ -172,15 +172,15 @@ class DevAuthProvider(A.AuthProvider):
         msg = obj.get("error") if isinstance(obj, dict) else ""
         text = {409: tr("That username is already registered, and not from this computer."),
                 429: tr("Too many attempts. Please wait a while and try again."),
-                503: tr("The test service is full or paused.")}.get(status)
+                503: msg or tr("The account service is full or paused.")}.get(status)
         raise A.AuthError("denied" if status in (401, 403, 409, 429) else "invalid",
-                          text or msg or tr("The test service answered unexpectedly ({status}).", status=status))
+                          text or msg or tr("The account service answered unexpectedly ({status}).", status=status))
 
     def _call(self, method, path, body=None, token=""):
         try:
             return self.backend.call(method, path, body, token)
         except BackendDown:
-            raise A.AuthError("network", tr("The test service could not be reached.")) from None
+            raise A.AuthError("network", tr("The account service could not be reached.")) from None
 
     def start(self, open_browser, cancel: threading.Event, timeout: float = 180.0) -> A.Tokens:
         name = (self.username or "").strip()
@@ -214,7 +214,7 @@ class DevAuthProvider(A.AuthProvider):
         if status in (401, 403):
             raise A.AuthError("rejected", tr("Your sign-in has expired. Please sign in again."))
         if status != 200 or not isinstance(obj, dict) or not obj.get("username"):
-            raise A.AuthError("invalid", tr("The test service answered unexpectedly ({status}).", status=status))
+            raise A.AuthError("invalid", tr("The account service answered unexpectedly ({status}).", status=status))
         return A.Profile(str(obj["username"]), str(obj["username"]).lower(), "")
 
 
@@ -512,7 +512,7 @@ class DevPresenceProvider(P.PresenceProvider):
         try:
             status, obj, _h = self.backend.call(method, path, body, token)
         except BackendDown:
-            return tr("The test service could not be reached.")
+            return tr("The account service could not be reached.")
         if status in (200, 204):
             return ""
         msg = obj.get("error") if isinstance(obj, dict) else ""
@@ -523,7 +523,7 @@ class DevPresenceProvider(P.PresenceProvider):
         return {404: tr("No user has that name."),
                 409: tr("You are already friends.") if "already friends" in (msg or "") else tr("You already sent a friend request to this user."),
                 429: tr("Too many attempts. Please wait a while and try again.")}.get(
-            status, msg or tr("The test service answered unexpectedly ({status}).", status=status))
+            status, msg or tr("The account service answered unexpectedly ({status}).", status=status))
 
     def add_friend(self, token, name) -> str:
         return self._edit("POST", "/v1/friends", token, {"username": name})

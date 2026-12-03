@@ -321,7 +321,7 @@ class SocialBridge(QObject):
             if not err:
                 self._schedule(0.2)
         self.tasks.submit("social:add", lambda: self.service.add_friend(username), on_done=done,
-                          on_error=lambda e: self.addFinished.emit(tr("The test service could not be reached.")))
+                          on_error=lambda e: self.addFinished.emit(tr("The account service could not be reached.")))
 
     def _edit(self, key, fn):
         """Remove / favourite: instant for a local list, a worker when the service holds the list."""

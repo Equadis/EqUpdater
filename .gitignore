@@ -13,3 +13,7 @@ EqUpdater.exe
 # Per-user runtime state, if anything ever writes beside the app
 config.json
 *.tmp
+
+# Benchmark and QA output (history: branch archive/bench-results)
+bench-results/*
+!bench-results/*-fixture.json
