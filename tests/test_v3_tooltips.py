@@ -36,8 +36,10 @@ class TestTooltips(UI):
         QTest.mouseMove(self.win, QPoint(int(pt.x()), int(pt.y())))
         pump(650)
 
-    def shown_tip(self):
-        for t in self.win.findChildren(QObject, "skinTip"):
+    def shown_tip(self, target):
+        # A tip made inside a panel built by a Loader is not a QObject child of the window: ask the control's own loader too.
+        loaded = [c.property("item") for c in target.childItems() if "Loader" in c.metaObject().className()]
+        for t in [x for x in loaded if x is not None] + self.win.findChildren(QObject, "skinTip"):
             if t.property("visible"):
                 return t
         return None
@@ -70,7 +72,7 @@ class TestTooltips(UI):
                 p["app"].tab = tab
                 pump(150)
                 self.hover(tgt)
-                tip = self.shown_tip()
+                tip = self.shown_tip(tgt)
                 if tip is None:
                     continue
                 checked += 1
@@ -103,7 +105,7 @@ class TestTooltips(UI):
         pump(250)
         edge = sorted(self.targets(), key=lambda t: -rect(t)[2])[0]               # the right-most control with a tip
         self.hover(edge)
-        tip = self.shown_tip()
+        tip = self.shown_tip(edge)
         self.assertIsNotNone(tip)
         x, y, w, h, t = self.geometry(tip)
         self.assertLessEqual(x + w, 700 + 0.5)

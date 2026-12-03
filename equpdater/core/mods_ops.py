@@ -569,6 +569,12 @@ class ModsOps:
                 # stops blocking the PLAY button.
                 if not enabled and state.get("error"):
                     mods_cfg.setdefault(mid, {})["error"] = None
+                # So does an error whose files are all here, exactly as they
+                # were installed: nothing is broken, so a retry clears it.
+                elif (is_installed and state.get("error")
+                        and state.get("content_hash")
+                        and files_hash(client_dir, tracked) == state["content_hash"]):
+                    mods_cfg.setdefault(mid, dict(state))["error"] = None
                 # An installed, enabled, up-to-date mod still has to be listed
                 # in dlls.txt to load, and nothing else re-checks that. The
                 # three paths that write the file are install, update and

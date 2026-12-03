@@ -6,6 +6,7 @@ re-exports every name. No Tk, no Qt. Logging via ``logsink``; the network via
 ``net``.
 """
 
+import filecmp
 import glob
 import hashlib
 import json
@@ -771,7 +772,12 @@ def _restore_mod_files(client_dir: str, stash: str, rels: list) -> bool:
         for rel in rels:
             dest = os.path.join(client_dir, rel)
             os.makedirs(os.path.dirname(dest) or client_dir, exist_ok=True)
-            fileops.copy_file(os.path.join(stash, rel), dest)
+            kept = os.path.join(stash, rel)
+            # A file the failed attempt never changed needs no copy back -- and
+            # could not take one while the game holds it open.
+            if os.path.isfile(dest) and filecmp.cmp(kept, dest, shallow=False):
+                continue
+            fileops.copy_file(kept, dest)
         return True
     except OSError as e:
         log(f"  Could not put the previous files back: {e}. "

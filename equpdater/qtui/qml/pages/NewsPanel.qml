@@ -24,27 +24,14 @@ SkinPanel {
             text: app.t(root.section.title).toUpperCase()
             anchors.verticalCenter: parent.verticalCenter
         }
-        Item {
+        SkinIconButton {
             id: refresh
             width: 28; height: 28
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-            activeFocusOnTab: true
-            Accessible.role: Accessible.Button
-            Accessible.name: qsTr("Refresh")
-            Keys.onSpacePressed: root.section.refresh()
-            SkinIcon {
-                id: ricon
-                kind: "icon.refresh"
-                size: 16
-                anchors.centerIn: parent
-                opacity: rh.hovered ? 1.0 : 0.75
-                RotationAnimator on rotation {
-                    running: root.section.loading && root.visible
-                    from: 0; to: 360; duration: 900; loops: Animation.Infinite
-                }
-            }
-            HoverHandler { id: rh; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: root.section.refresh() }
+            kind: "icon.refresh"
+            tip: app.t("Refresh")
+            busy: root.section.loading && root.visible
+            onClicked: root.section.refresh()
         }
     }
     Rectangle {
