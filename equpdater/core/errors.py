@@ -39,9 +39,6 @@ def _describe_net_error(e: Exception) -> str:
                 return tr("API rate limit reached until {time}",
                           time=time.strftime("%H:%M", time.localtime(int(reset))))
             return N_("API rate limit exceeded – try again in 1 hour")
-        if e.code == 403 and "X-RateLimit-Remaining" not in headers \
-                and "api.github.com" in (e.url or ""):
-            return N_("API rate limit exceeded – try again in 1 hour")
         if e.code == 404:
             return N_("repository or branch not found")
         host = (e.url or "").split("/")[2] if (e.url or "").count("/") >= 2 \
