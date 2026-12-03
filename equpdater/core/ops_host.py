@@ -209,6 +209,17 @@ class OpsHost(AntivirusOps, LaunchOps, SettingsOps, MpqPageOps, ModsRows, Addons
 
     _progress = None
 
+    def _apply_mods(self):
+        """Run the pending mod changes (a row's download icon, a custom mod that replaces another build). 2.x's
+        window has its own, which also drives its Apply button."""
+        out = self._game_path.get().strip()
+        if not out:
+            self.dialogs.error(tr("Install"), tr("Choose your game folder in Settings first."))
+            return
+        self._set_btn_busy(tr("Installing…"))
+        self._status_var.set(tr("Downloading mods…"))
+        threading.Thread(target=self._apply_mods_worker, args=(out,), daemon=True).start()
+
     def _mods_finished(self, fresh_mods):
         self._progress_clear()
         self._mod_pending_state = self._mod_pending_state  # kept as the logic set it

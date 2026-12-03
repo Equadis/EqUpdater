@@ -57,7 +57,9 @@ def world_endpoints(conns, login_ports=LOGIN_PORTS, login_hosts=frozenset()) -> 
     """The (host, port) of the established connections that are to a world server: not local, not the login server."""
     out = []
     for host, port in conns:
-        if _is_local(host) or port in login_ports and (not login_hosts or host in login_hosts) or host in login_hosts:
+        # Only the login PORT marks the login server. OctoWoW's world servers share its address (ports 8090-8092), so
+        # leaving out every connection to that host hid the realm connection itself.
+        if _is_local(host) or port in login_ports and (not login_hosts or host in login_hosts):
             continue
         if (host, port) not in out:
             out.append((host, port))
@@ -82,6 +84,35 @@ def load_known(path: str) -> dict:
         return {str(k): str(v) for k, v in d.items()} if isinstance(d, dict) else {}
     except (OSError, ValueError):
         return {}
+
+
+#: OctoWoW's own world servers: one port per realm on the login server's address, as the client's login log names them
+#: (Y'Shaarj also confirmed by a player on that realm).
+KNOWN_WORLDS = {"185.246.188.177:8090": "cthun", "185.246.188.177:8091": "nzoth", "185.246.188.177:8092": "yshaarj"}
+WORLD_LOG = os.path.join("mods", "OctoLogin.log")
+WORLD_LOG_TAIL = 2_000_000
+
+
+def logged_worlds(game_dir: str, realms) -> dict:
+    """{"ip:port": realm id} from the lines OctoLogin writes ("world Y'Shaarj: using 1.2.3.4:8092 (...)"), which also name
+    the alternative routes it picks. An address ever given to two realms is left out."""
+    import re
+
+    def plain(text):
+        return re.sub(r"[^a-z]", "", text.lower())
+    ids = {plain(r.name): r.id for r in realms}
+    try:
+        with open(os.path.join(game_dir, WORLD_LOG), "rb") as f:
+            f.seek(max(0, f.seek(0, os.SEEK_END) - WORLD_LOG_TAIL))
+            text = f.read().decode("utf-8", "replace")
+    except OSError:
+        return {}
+    found: dict = {}
+    for name, addr in re.findall(r"world ([^:\r\n]{3,20}): (?:using|keeping) (\d{1,3}(?:\.\d{1,3}){3}:\d{2,5})\b", text):
+        rid = ids.get(plain(name))
+        if rid:
+            found.setdefault(addr, set()).add(rid)
+    return {addr: next(iter(r)) for addr, r in found.items() if len(r) == 1}
 
 
 # ── the operating system (read-only) ────────────────────────────────────────────────────────
@@ -196,6 +227,22 @@ def login_hosts_of(game_dir: str) -> set:
     return hosts
 
 
+_resolved: dict = {}
+
+
+def resolve_world(addr: str) -> list:
+    """A published "host:port" as the "ip:port" keys the connection table speaks (a name is looked up once)."""
+    import socket
+    if addr not in _resolved:
+        host, _, port = addr.rpartition(":")
+        try:
+            ips = socket.gethostbyname_ex(host)[2]
+        except OSError:
+            return [addr]                                        # not resolved: asked again next time
+        _resolved[addr] = [f"{ip}:{port}" for ip in ips]
+    return _resolved[addr]
+
+
 class GameWatcher:
     """Reads the machine. ``running``, ``connected`` and ``realm`` can be replaced (tests); the defaults share one
     look at the connection table per read."""
@@ -220,7 +267,10 @@ class GameWatcher:
         for r in realms:                                             # addresses OctoWoW publishes, if it ever does
             addr = getattr(r, "world", "")
             if addr:
-                known.setdefault(addr, r.id)
+                for key in resolve_world(addr):
+                    known.setdefault(key, r.id)
+        for addr, rid in [*logged_worlds(folder, realms).items(), *KNOWN_WORLDS.items()]:
+            known.setdefault(addr, rid)
         return realm_for(realms, self._endpoints, known)
 
     def read(self) -> Activity:

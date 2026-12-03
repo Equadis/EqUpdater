@@ -597,6 +597,14 @@ STRINGS = {
         'No se pudo leer {name}: {error}',
     'Data already has a file named {name}.':
         'Data ya tiene un archivo llamado {name}.',
+    'Add Mod':
+        'Añadir mod',
+    'Choose your game folder in Settings first.':
+        'Elige primero la carpeta del juego en Ajustes.',
+    'Another install is still running.':
+        'Otra instalación sigue en curso.',
+    'No published release was found at that link. Check the address: the repository must have a release.':
+        'No se encontró ninguna versión publicada en ese enlace. Comprueba la dirección: el repositorio debe tener una versión.',
     'Find mod files':
         'Buscar archivos del mod',
     "It loads no .dll: the game reads its files as it would an addon's or a patch's.":

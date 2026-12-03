@@ -598,6 +598,14 @@ STRINGS = {
         '无法读取 {name}：{error}',
     'Data already has a file named {name}.':
         'Data 中已有名为 {name} 的文件。',
+    'Add Mod':
+        '添加模组',
+    'Choose your game folder in Settings first.':
+        '请先在设置中选择游戏文件夹。',
+    'Another install is still running.':
+        '另一个安装仍在进行中。',
+    'No published release was found at that link. Check the address: the repository must have a release.':
+        '该链接没有已发布的版本。请检查地址：仓库必须有发布版本。',
     'Find mod files':
         '查找模组文件',
     "It loads no .dll: the game reads its files as it would an addon's or a patch's.":

@@ -798,14 +798,12 @@ class TestCustomOverlay(Base):
         br.submit("https://example.com/x")
         pump(50)
         self.assertEqual(br.statusTone, "err")
-        br.linkChanged("https://github.com/o/r")
-        br.submit("https://github.com/o/r")
-        pump(until=lambda: br.found, limit=4000)
-        self.assertEqual(list(br.choices), ["Cool.dll"])
         asked = []
         p["dialog"].auto = lambda kind, t, b: asked.append(kind) or False
-        br.submit("https://github.com/o/r")
+        br.linkChanged("https://github.com/o/r")
+        br.submit("https://github.com/o/r")             # one file: one press goes straight to the question
         pump(until=lambda: asked, limit=4000)
+        self.assertEqual(list(br.choices), ["Cool.dll"])
         self.assertEqual(asked, ["yes_no"])
         self.assertTrue(br.isOpen)                  # declined: nothing added, dialog stays
         self.assertFalse(any(m.get("custom") for m in M.MODS_REGISTRY))

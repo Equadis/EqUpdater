@@ -28,7 +28,7 @@ Honest list, most serious first. "Not verified" means the code exists and its lo
 
 ## OctoBot accounts (revision 6; `ACCOUNTS_DESIGN.md`)
 * **Not public yet.** Real email delivery (Resend) has not been run: it needs an API key and a verified sender domain. Until then the staging service captures mail for testing only.
-* **Realm names are not shown** while playing (only "In-game"): the connection to the world server is detected, but OctoWoW publishes no address-to-realm list, and the last realm in Config.wtf is deliberately not used. Needs OctoWoW (or OctoBot) to publish world-server addresses.
+* **Realm names** come from the world server the game is connected to (OctoWoW's three addresses, plus routes named in `mods/OctoLogin.log`). An unknown address shows "In-game" only. `Config.wtf` is not used. N'Zoth and C'Thun are from the client's log, not yet seen on a live connection.
 * **Avatar art rights unverified:** the 20 race icons come from OctoBot's Dressing Room assets and the two flags from Wowhead's icon library; confirm distribution rights before a public release.
 * The old username-only test service (`equpdater-social`) is untouched and still the default; its accounts are not wiped.
 

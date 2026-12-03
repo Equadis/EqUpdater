@@ -951,7 +951,8 @@ class CustomBridge(QObject):
 
     @Slot(str)
     def submit(self, link):
-        """The one button: find the files, then install the chosen one."""
+        """The one button (Add Mod): look the link up, then add the file. A release with several files waits for
+        the player to choose one and press it again."""
         if self._kind == "addon":
             err = self.service.install_addon(link)
             if err:
@@ -961,8 +962,11 @@ class CustomBridge(QObject):
                 self.close()
             return
         if not self.service.src:
-            self.service.find(link)
+            self.service.find(link, then=self._add_chosen)
             return
+        self._add_chosen()
+
+    def _add_chosen(self):
         name = self._choice or (self.service.choices[0] if self.service.choices else "")
         self.service.prepare(name, self._confirm)
 

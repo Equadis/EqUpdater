@@ -17,11 +17,14 @@ import urllib.request
 import zipfile
 
 from .. import branding
-from ..i18n import tr
+from ..i18n import N_, tr
 from . import mods as M
 from .addons import ADDON_GIT_HOSTS, check_custom_addon_url
 from .net import ALLOWED_DOWNLOAD_HOSTS, secure_urlopen
 from .ops_host import OpsHost
+
+
+N_("Add Mod")                          # the dialog's button (CustomOverlay.qml), listed here so it is translated
 
 
 def asset_mod_warning(src: dict, name: str, files: list, dll: str | None) -> str:
@@ -82,7 +85,8 @@ class CustomSourceService:
         self.reset()
         self.on_change()
 
-    def find(self, link: str) -> bool:
+    def find(self, link: str, then=None) -> bool:
+        """Look the link up. ``then()`` runs when exactly one file can be installed, so one press adds it."""
         if self.busy:
             return False
         try:
@@ -102,6 +106,10 @@ class CustomSourceService:
         def done(res):
             rel, err = res
             self.busy = False
+            if err == "repository or branch not found":
+                self._say(tr("No published release was found at that link. Check the address: "
+                             "the repository must have a release."), "err")
+                return
             if err:
                 self._say(tr("Could not read the releases: {error}", error=tr(err)), "err")
                 return
@@ -116,6 +124,8 @@ class CustomSourceService:
             self.src, self.release, self.choices = src, rel, files
             self._say(tr("Latest release: {tag}. Choose the file to install:",
                          tag=(rel or {}).get("tag_name") or "?"), "ok")
+            if then is not None and len(files) == 1:
+                then()
 
         return bool(self.tasks.submit("custom-find", work, on_done=done))
 

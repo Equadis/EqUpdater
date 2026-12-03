@@ -372,6 +372,9 @@ class TestActivityDetection(unittest.TestCase):
         self.assertEqual(G.world_endpoints(conns, login_ports=(3724,), login_hosts={"185.246.188.177"}), [("92.114.107.49", 8092)])
         self.assertEqual(G.world_endpoints([("185.246.188.177", 3724)], (3724,), {"185.246.188.177"}), [])
         self.assertEqual(G.world_endpoints([], (3724,), set()), [])
+        # the world server on the login server's own address is a realm connection
+        self.assertEqual(G.world_endpoints([("185.246.188.177", 3724), ("185.246.188.177", 8092)], (3724,), {"185.246.188.177"}),
+                         [("185.246.188.177", 8092)])
 
     def test_the_simulation_is_only_used_when_asked_for_and_never_in_a_packaged_build(self):
         self.assertIsInstance(G.make_source(lambda: "", lambda: [], env={}, frozen=False), G.GameWatcher)

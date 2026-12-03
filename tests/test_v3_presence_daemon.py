@@ -65,7 +65,7 @@ class TestHandoff(Folder):
         self.assertTrue(D.spawn(self.dir, popen=popen))
         cmd, kw = calls[0]
         self.assertIn("presence_daemon", " ".join(cmd) + " " + " ".join(cmd))
-        self.assertEqual(kw["env"]["EQU3_DATA_DIR"], self.dir)
+        self.assertEqual(kw["env"]["EQU3_DATA_DIR"], self.dir)                       # an unusual folder is named
         self.assertEqual(kw["env"][D.HANDOFF_ENV], "1")                               # the closing launcher asks it to connect at once
         if os.name == "nt":
             self.assertTrue(kw["creationflags"] & 0x08000000)                         # CREATE_NO_WINDOW: a hidden console for anything it starts
@@ -169,9 +169,9 @@ class TestEndToEnd(Folder):
         t = threading.Thread(target=D.run, args=(self.dir,), kwargs=dict(
             stack=stack, poll=0.1, game_running=lambda g: running["game"], launcher_open=lambda d: False), daemon=True)
         t.start()
-        self.assertTrue(friend.sees(player, "Online · N'Zoth", 8))                   # the daemon alone is reporting it
+        self.assertTrue(friend.sees(player, "In-game · N'Zoth", 8))                   # the daemon alone is reporting it
         sim.set("in_game", "yshaarj")
-        self.assertTrue(friend.sees(player, "Online · Y'Shaarj", 8))                 # realm changes follow
+        self.assertTrue(friend.sees(player, "In-game · Y'Shaarj", 8))                 # realm changes follow
         running["game"] = False                                                       # WoW.exe closes
         t.join(10)
         self.assertFalse(t.is_alive(), "the daemon must end with the game")
@@ -191,7 +191,7 @@ class TestEndToEnd(Folder):
             stack=stack, poll=0.1, game_running=lambda g: running["game"], launcher_open=lambda d: False), daemon=True)
         t.start()
         wait_for(lambda: c.link_up(), 6)
-        self.assertFalse(friend.sees(player, "Online · N'Zoth", 2.5))
+        self.assertFalse(friend.sees(player, "In-game · N'Zoth", 2.5))
         self.assertTrue(friend.line(player).startswith("Offline"))
         running["game"] = False
         t.join(10)

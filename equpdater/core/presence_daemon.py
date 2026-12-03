@@ -161,8 +161,8 @@ def run(data_dir: str | None = None, *, poll=POLL_S, sleep=time.sleep, max_loops
             if account.state != "signed_in":
                 _log(data_dir, "not signed in: nothing is reported")
                 return 0
+            service.refresh_activity()                                    # first: the connection must open with the true state
             service.sync_link()                                           # connect now: this replaces the launcher's connection
-            service.refresh_activity()
             service.publish()
             _marker(data_dir, True)
             _log(data_dir, "connected: the launcher's connection is replaced")
@@ -189,8 +189,8 @@ def run(data_dir: str | None = None, *, poll=POLL_S, sleep=time.sleep, max_loops
                     break
                 if rejected or account.state != "signed_in":
                     break
-                service.sync_link()
                 service.refresh_activity()
+                service.sync_link()
                 service.publish()
                 loops += 1
                 if max_loops is not None and loops >= max_loops:
@@ -211,7 +211,9 @@ def run(data_dir: str | None = None, *, poll=POLL_S, sleep=time.sleep, max_loops
 def command() -> list:
     """How to start this program again, detached (a packaged build is its own executable)."""
     if getattr(sys, "frozen", False):
-        return [sys.executable, "--presence-daemon"]
+        # an AppImage's own files are unmounted when the launcher exits: start the image itself, not the binary inside it
+        image = os.environ.get("APPIMAGE", "") if os.name != "nt" else ""
+        return [image or sys.executable, "--presence-daemon"]
     exe = sys.executable
     if os.name == "nt" and exe.lower().endswith("python.exe"):
         pyw = exe[:-len("python.exe")] + "pythonw.exe"
@@ -230,7 +232,10 @@ def spawn(data_dir: str, popen=subprocess.Popen) -> bool:
     else:
         kw["start_new_session"] = True
     env = dict(os.environ)
-    env["EQU3_DATA_DIR"] = data_dir
+    # Name the data folder only when it is not the normal one: EQU3_DATA_DIR also changes which saved sign-in is read
+    # (branding.profile), so naming the normal folder left the background process "not signed in".
+    if os.path.normcase(os.path.abspath(data_dir)) != os.path.normcase(os.path.abspath(core_settings.data_dir())):
+        env["EQU3_DATA_DIR"] = data_dir
     env[HANDOFF_ENV] = "1"
     for attempt in (0, 1):
         try:
