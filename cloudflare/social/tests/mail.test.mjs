@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mailStatus, sendMail } from "../src/mail.js";
+import { mailLimit, mailStatus, sendMail } from "../src/mail.js";
 
 // A hub with just what sendMail touches.
 const hub = () => { const n = { v: 0 }; return { today: () => 1, q: (sql) => (/SELECT n/.test(sql) ? [{ n: n.v }] : (n.v++, [])) }; };
@@ -61,4 +61,13 @@ test("the status report never contains the key", () => {
   const s = mailStatus({ MAIL_MODE: "resend", RESEND_API_KEY: SECRET, MAIL_FROM: "x" }, 3);
   assert.deepEqual([s.mode, s.keyConfigured, s.sentToday], ["resend", true, 3]);
   assert.ok(!JSON.stringify(s).includes(SECRET));
+});
+
+test("sign-up mail stops short of the daily cap so resets keep room; the monthly cap stops both", async () => {
+  const at = (today, month) => ({ today: () => 100, q: (sql) => (/SELECT n/.test(sql) ? [{ n: today }] : /SUM/.test(sql) ? [{ total: month }] : []) });
+  const env = { MAIL_MODE: "resend", MAIL_DAILY_CAP: "95", MAIL_RECOVERY_RESERVE: "20", MAIL_MONTHLY_CAP: "2900" };
+  assert.equal(mailLimit(env, at(75, 75), true), "daily_cap");
+  assert.equal(mailLimit(env, at(75, 75), false), "");
+  assert.equal(mailLimit(env, at(95, 95), false), "daily_cap");
+  assert.equal(mailLimit(env, at(0, 2900), false), "monthly_cap");
 });

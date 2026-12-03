@@ -116,6 +116,8 @@ export class SocialHub extends DurableObject {
     this.count("http");
     const res = await this.route(request, path, method).catch((e) => {
       this.count("errors");
+      // The route's first two segments and the error, with anything like an address removed: never a name, token or body.
+      console.log(JSON.stringify({ server: "error", route: path.split("/").slice(0, 3).join("/"), method, name: String(e && e.name), message: String((e && e.message) || "").replace(/\S+@\S+/g, "<address>").slice(0, 160) }));
       return json(500, { error: "server error" });
     });
     if (res.status >= 400) this.count("errors");
@@ -139,7 +141,10 @@ export class SocialHub extends DurableObject {
     if (path === "/v1/admin/metrics" && method === "GET") return this.metrics(request);
     const internal = await this.routeBackup(request, path, method);          // /_int/backup, /_int/restore, /_int/remove (edge only)
     if (internal) return internal;
-    if (this.paused()) return json(503, { error: "The test service is paused for today." });
+    if (this.paused()) {
+      const wait = Math.ceil((DAY - (Date.now() % DAY)) / 1000);
+      return json(503, { error: "The account service has reached its daily limit. It resumes at 00:00 UTC.", reason: "daily_requests" }, { "retry-after": String(wait) });
+    }
     if (method === "GET" && path === "/v1/info") return json(200, { protocol: 4, accounts: this.env.LEGACY_REGISTER !== "1" });
     if (path === "/v1/admin/outbox" && method === "GET") return this.adminOutbox(request);
     if (path === "/v1/admin/mail" && method === "GET") return this.adminMail(request);
@@ -340,7 +345,10 @@ export class SocialHub extends DurableObject {
   }
 
   async websocket(me, origin) {
-    if (this.ctx.getWebSockets().length >= this.cfg.conns) return json(503, { error: "The test service is full right now." });
+    if (this.ctx.getWebSockets().length >= this.cfg.conns) {
+      console.log(JSON.stringify({ limit: "connections", max: this.cfg.conns }));
+      return json(503, { error: "The friends service is full right now. Try again in a few minutes.", reason: "connections_full" }, { "retry-after": "120" });
+    }
     if (!this.limiter.hit("ws:" + me.id, this.cfg.wsPerAccount, 600000)) return json(429, { error: "Too many reconnections. Slow down." }, { "retry-after": "30" });
     this.count("ws_connects");
     const prev = this.live(me.id).map((w) => w.deserializeAttachment() || {}).find((a) => !a.gone);
@@ -455,6 +463,9 @@ export class SocialHub extends DurableObject {
       today: merged,
       estimated_usage_today: estimate(merged, merged.peak_conn),
       cap: { daily_requests: this.cfg.cap, used: this.dayHttp, paused: this.paused() },
+      limits: { accounts: this.cfg.accounts, connections: this.cfg.conns, register_per_ip_hour: this.cfg.regPerIp },
+      unverified: this.q("SELECT COUNT(*) AS n FROM accounts WHERE verified = 0")[0].n,
+      mail_30_days: this.mailSent30Days(),
       days: this.q("SELECT day, http, ws_connects, ws_in, peak_conn FROM daily ORDER BY day DESC LIMIT 14"),
     });
   }

@@ -4,7 +4,7 @@
 // Trust boundary: the edge Worker (index.js) is the only caller. It hashes passwords (the CPU-heavy part) and verifies
 // them; the object never sees a plaintext password. Requests reach the object with `x-int` (a secret only the edge has)
 // and, after a password check, `x-pw-ok: <account id>`. A client cannot send either: the edge removes them.
-import { buttonMail, mailStatus, sendMail } from "./mail.js";
+import { LIMIT_TEXT, buttonMail, mailLimit, mailStatus, sendMail } from "./mail.js";
 import { NAME_RE, PRESETS, RESERVED_NAMES, json, randomToken, sha256hex, skeleton, timingSafeEqual, validEmail } from "./logic.js";
 import { cleanAvatar } from "./png.js";
 import * as pages from "./pages.js";
@@ -136,14 +136,14 @@ export function installAccounts(Hub) {
 
   P.mailLink = function (request, path, token) { return `${this.publicOrigin(request)}${path}?token=${encodeURIComponent(token)}`; };
 
-  P.sendVerification = async function (request, acct) {
+  P.sendVerification = async function (request, acct, signup = false) {
     const raw = await this.makeToken(acct.id, "verify");
     return sendMail(this.env, this, buttonMail({
       to: acct.email, subject: "Verify your OctoBot account", heading: "Verify your email address",
       intro: `Hi ${acct.name}, welcome to OctoBot. Confirm this address to activate your account and use friends in EqUpdater.`,
       button: "Verify email address", url: this.mailLink(request, "/verify", raw),
       outro: "This link works once and expires in 24 hours. If you did not create an account, ignore this message and nothing will happen.",
-    }));
+    }), { signup });
   };
 
   P.gate = function (ip, key, limit, windowMs) { return this.limiter.hit(key + ":" + ip, limit, windowMs); };
@@ -176,7 +176,12 @@ export function installAccounts(Hub) {
     if (!validEmail(email)) return json(400, { error: "Enter a valid email address." });
     if (typeof body.pwHash !== "string") return json(400, { error: "Enter a password." });
     if (!this.gate(ip, "reg", this.cfg.regPerIp, HOUR)) return json(429, { error: "Too many attempts from here. Try again later." });
-    const ok = { ok: true, emailSent: true, message: "Check your email for the verification link." };
+    // When the mail budget for sign-ups is spent, every address gets this same answer, so it still says nothing about who is known.
+    const full = mailLimit(this.env, this, true);
+    const later = " Register again with the same address later, or use Forgot password: that activates the account too.";
+    const ok = full
+      ? { ok: true, emailSent: false, reason: full, message: "No verification email can be sent right now. " + LIMIT_TEXT[full] + later }
+      : { ok: true, emailSent: true, message: "Check your email for the verification link." };
     // An address that already has an account never gets a second one, and the answer never says whether it was known. If that
     // account was never verified (the first email did not arrive, or expired), this is how its owner recovers: a fresh link goes
     // to the address on file. The password is NOT changed (anyone can type an address); "Forgot password" sets one.
@@ -185,15 +190,15 @@ export function installAccounts(Hub) {
       if (!known.verified && this.gate(known.id, "regresend", 3, HOUR)) await this.sendVerification(request, known);
       return json(200, ok);
     }
-    if (this.q("SELECT COUNT(*) AS n FROM accounts")[0].n >= this.cfg.accounts) return json(503, { error: "Registration is full right now." });
+    if (this.q("SELECT COUNT(*) AS n FROM accounts")[0].n >= this.cfg.accounts) return json(503, { error: `Registration is full: the limit of ${this.cfg.accounts} accounts has been reached. Existing accounts work as usual.`, reason: "accounts_full" });
     const key = name.toLowerCase(), skel = skeleton(name);
     if (this.q("SELECT 1 FROM accounts WHERE key = ?", key).length) return json(409, { error: "That username is taken." });
     if (this.q("SELECT 1 FROM accounts WHERE skel = ?", skel).length) return json(409, { error: "That username is too similar to an existing one." });
     const id = crypto.randomUUID();
     this.q(`INSERT INTO accounts (id, name, key, session_hash, recovery_hash, created, last_day, email, email_key, pw, verified, pid, skel)
             VALUES (?,?,?,'','',?,?,?,?,?,0,?,?)`, id, name, key, Date.now(), this.today(), email, email.toLowerCase(), body.pwHash, randomToken(9), skel);
-    const sent = await this.sendVerification(request, { id, name, email });
-    if (sent.ok) return json(200, ok);
+    const sent = await this.sendVerification(request, { id, name, email }, true);
+    if (sent.ok || full) return json(200, ok);
     // The account exists (so nothing is lost and the address is not blocked), but the page must not say "check your email".
     return json(200, { ok: true, emailSent: false, reason: sent.reason || "", message: "Your account was created, but the verification email could not be sent: " + (sent.error || "unknown reason") + " Sign in and use Resend on the account page, or register again with the same address later." });
   };
@@ -252,6 +257,8 @@ export function installAccounts(Hub) {
     const email = String(body.email || "").trim().toLowerCase();
     if (!validEmail(email)) return generic;
     if (!this.gate(ip, "forgot", 10, HOUR) || !this.gate(email, "forgotaddr", 3, HOUR)) return generic;
+    const full = mailLimit(this.env, this);                          // said to everybody, before the address is looked up
+    if (full) return json(503, { error: LIMIT_TEXT[full], message: LIMIT_TEXT[full], reason: full });
     const a = this.q("SELECT id, name, email FROM accounts WHERE email_key = ?", email)[0];
     if (a) {
       const raw = await this.makeToken(a.id, "reset");
@@ -510,8 +517,10 @@ export function installAccounts(Hub) {
     const want = this.env.ADMIN_KEY_HASH;
     if (!want || !token || !timingSafeEqual(await sha256hex(token), want)) return json(404, { error: "not found" });
     const sent = (this.q("SELECT n FROM mail_daily WHERE day = ?", this.today())[0] || {}).n || 0;
-    return json(200, mailStatus(this.env, sent));
+    return json(200, mailStatus(this.env, sent, this.mailSent30Days()));
   };
+
+  P.mailSent30Days = function () { return (this.q("SELECT SUM(n) AS total FROM mail_daily WHERE day > ?", this.today() - 30)[0] || {}).total || 0; };
 
   P.adminOutbox = async function (request) {
     const h = request.headers.get("authorization") || "";

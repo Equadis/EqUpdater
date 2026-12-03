@@ -41,7 +41,7 @@ name = "WS_LIMIT"
 namespace_id = "1702"
 simple = { limit = 20, period = 60 }
 
-# ── OctoBot accounts (staging) ───────────────────────────────────────────────────────────────────────────
+# ── OctoBot accounts (the live service; the name "staging" stays because the data lives under it) ───────────────────────────────────────────────────────────────────────────
 # The account service is this same code with accounts switched on (INTERNAL_KEY set), deployed as its OWN Worker with its OWN
 # Durable Object storage, so the public OctoBot tools and the existing test service are untouched while it is tried out:
 #   npx wrangler deploy --env staging
@@ -56,6 +56,11 @@ workers_dev = true
 [[env.staging.routes]]
 pattern = "accounts.equadis.dev"
 custom_domain = true
+
+# Worker logs (mail failures, backups, errors). Request logs stay off: a verification link carries its token in the address.
+[env.staging.observability.logs]
+enabled = true
+invocation_logs = false
 
 [env.staging.limits]
 cpu_ms = 5000                  # one scrypt hash is ~0.3-1 s of CPU; this is a ceiling, not a typical cost
@@ -75,15 +80,17 @@ new_sqlite_classes = ["SocialHub"]
 [env.staging.vars]
 PRESENCE_TTL_S = "100"
 ALARM_S = "45"
-DAILY_REQUEST_CAP = "40000"
-MAX_ACCOUNTS = "50"            # a restricted trial: raised only when registration is opened to everyone
-MAX_CONNECTIONS = "400"
+DAILY_REQUEST_CAP = "100000"  # about 100 requests a day for each of 1,000 accounts; beyond it the service pauses until 00:00 UTC
+MAX_ACCOUNTS = "1000"
+MAX_CONNECTIONS = "1000"       # one connection per account, so this never turns away a registered player
 REGISTER_PER_IP_HOUR = "10"
 WS_PER_ACCOUNT_10MIN = "40"
 FRIEND_ADDS_HOUR = "120"
 PUBLIC_ORIGIN = "https://accounts.equadis.dev"   # the address in mail links and picture URLs
 MAIL_MODE = "resend"           # real mail through Resend; needs the RESEND_API_KEY secret (npx wrangler secret put RESEND_API_KEY --env staging)
-MAIL_DAILY_CAP = "80"          # stays under Resend's free 100 a day
+MAIL_DAILY_CAP = "95"          # stays under Resend's free 100 a day
+MAIL_MONTHLY_CAP = "2900"      # ... and under its 3,000 a month (counted over the last 30 days)
+MAIL_RECOVERY_RESERVE = "20"   # of the daily cap, kept for resends and password resets: sign-up mails stop at 75
 MAIL_FROM = "OctoBot <noreply@mail.equadis.dev>"   # a sender on the domain verified in Resend (mail.equadis.dev)
 
 # Daily backup of the account data to a PRIVATE R2 bucket (no public address): see src/backup.js and docs/v3/ACCOUNTS_PRODUCTION.md.

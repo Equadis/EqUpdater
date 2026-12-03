@@ -211,7 +211,7 @@ class TestBackupAndOperatorTools(Base):
         self.assertEqual(w.go("PUT", "/v1/account/avatar", {"preset": "tauren_male"}).status, 200)
         r = self.admin("/v1/admin/backup")
         self.assertEqual(r.status, 200, r.text)
-        self.assertRegex(r.j["key"], r"^backups/accounts-\d{4}-\d{2}-\d{2}\.json$")
+        self.assertRegex(r.j["key"], r"^backups/accounts-\d{4}-\d{2}-\d{2}T\d{9}Z-manual\.json$")
         self.assertGreaterEqual(r.j["counts"]["accounts"], 1)
         self.assertNotIn(PASSWORD, r.text)
 
@@ -227,6 +227,15 @@ class TestBackupAndOperatorTools(Base):
         self.assertEqual(Web().go("POST", "/v1/auth/login", {"ident": name, "password": PASSWORD}).status, 200)       # back, same password
         self.assertEqual(w.go("GET", "/v1/account").status, 401)                                                      # the old session was not saved
         self.assertEqual(Web().go("POST", "/v1/auth/login", {"ident": other, "password": PASSWORD}).status, 200)      # nobody else was touched
+
+    def test_a_second_manual_backup_keeps_the_first_and_both_are_listed(self):
+        first = self.admin("/v1/admin/backup").j["key"]
+        time.sleep(0.05)
+        second = self.admin("/v1/admin/backup").j["key"]
+        self.assertNotEqual(first, second)
+        r = call("GET", "/v1/admin/backup", headers={"authorization": "Bearer " + ADMIN})
+        self.assertTrue({first, second} <= {b["key"] for b in r.j["backups"]}, r.text)
+        self.assertEqual(call("GET", "/v1/admin/backup").status, 404)
 
     def test_removing_an_unknown_account_says_so_and_a_bad_restore_key_is_refused(self):
         self.assertEqual(self.admin("/v1/admin/account", {"name": "NoSuchPerson9"}).status, 404)

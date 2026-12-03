@@ -7,7 +7,7 @@
 | Account service | Worker `octobot-accounts-staging` (Cloudflare account of OctoBot and OctoMetrics), address `octobot-accounts-staging.eqvoice.workers.dev`. It is the only account deployment: there is no separate production Worker. |
 | Storage | One SQLite-backed Durable Object (`SocialHub`, instance name `hub`) holds accounts, sessions, tokens, friends, requests, avatars and presence. No D1. |
 | Mail | Resend, sender `OctoBot <noreply@mail.equadis.dev>`. `RESEND_API_KEY` is a Worker secret. A test send from this sender was accepted by Resend (so the key and the sending domain work). |
-| Who uses it | EqUpdater only when `EQU3_ACCOUNTS_URL` is set (`octobot_account.ACCOUNTS_URL` is empty in the build). The OctoBot website links to it only when its `account-icon.js` is configured. |
+| Who uses it | EqUpdater only when `EQU3_ACCOUNTS_URL` is set (v3.0 builds use `https://accounts.equadis.dev` by default). The OctoBot website links to it only when its `account-icon.js` is configured. |
 
 ## Is the Durable Object storage suitable for production?
 
@@ -73,27 +73,25 @@ Two verified accounts (EquMailTest1 and a plus-address account, since removed), 
 
 Backup retention and the scheduled run: the cron fires at 03:17 UTC; the first scheduled object cannot exist before 2026-12-02. Retention is exercised by the local tests (`runBackup` with a fixed clock deletes files older than 30 days). Restore was tested only against a local Worker (never against the live object), by design.
 
-## Readiness for opening registration beyond 50 accounts
+## Limits (2026-12-04)
 
-| Area | State | Limit or risk | Needed before opening |
-|---|---|---|---|
-| Registration | `MAX_ACCOUNTS=50`, 10 registrations per IP per hour, one mail per sign-up | A trial cap | Raise deliberately in steps (200, 1000); watch `/v1/admin/metrics` and the mail count |
-| HTTP volume | `DAILY_REQUEST_CAP=40000` per day, then the service pauses | The binding limit: at roughly 100 requests per active player per day it caps about 400 players a day | Measure real requests per player first (metrics), then set the cap from it; a cap hit pauses everyone |
-| WebSockets | `MAX_CONNECTIONS=400`, hibernating sockets, ping answered without waking the object, one socket per account | One object serialises all traffic; first split point is low thousands of connections or ~500 requests/s | Keep 400 until measured; plan the split (presence object) only if needed |
-| Cost | Workers Paid plan already held; Durable Object requests, duration and SQLite rows are metered (incoming WebSocket messages count at 20 to 1) | Estimates, not measured. Check current Cloudflare pricing before relying on them | Read the dashboard usage after a week at 50 accounts and extrapolate |
-| Mail | Resend free tier: 100 a day, 3,000 a month; service cap 80 a day | 3,000 a month is about 100 sign-ups a day at best; resends and resets use the same budget; a bounce or complaint is only visible in Resend | Paid Resend tier or a second provider before a launch; DMARC from `none` to `quarantine`; watch bounces in the Resend dashboard (no API access here) |
-| Backup and restore | Daily R2 backup, 30 days, on-demand backup, restore tested locally | Backups hold password hashes and addresses: private bucket only; the first scheduled run is unobserved | Check R2 after 03:17 UTC; rehearse a restore into a scratch Worker before launch |
-| Abuse | Per-IP and per-account limits (login, register, resend, reset, friend adds, WebSocket reconnects, avatar changes), scrypt hashing at the edge, 30-day rotating tokens, revoke on sign-out and password change | No CAPTCHA; Cloudflare WAF rules for `/v1/auth/*` are an option | Add Cloudflare rate-limiting rules for the auth paths; alert on repeated `mail: failed` and 429 spikes |
-| Session security | PKCE with loopback redirect, rotating refresh, HttpOnly cookie plus CSRF header for the website | Tokens are stored by the OS credential store in EqUpdater | A security pass on the cookie settings of the custom domain (same-site, domain scope) before the website links to it |
-| Endpoint | `accounts.equadis.dev` is live, same object | Two addresses work (workers.dev and the custom domain) | Keep both until the migration below is finished |
+| Setting | Value | Why |
+|---|---|---|
+| `MAX_ACCOUNTS` | 1000 | Public launch |
+| `MAX_CONNECTIONS` | 1000 | One connection per account. Hibernating sockets; far below a Durable Object's 32,768 ceiling |
+| `DAILY_REQUEST_CAP` | 100000 | Cost ceiling. A full month at the cap is about 3 million requests: 2 million over the Workers Paid allowance, under US$1 |
+| `REGISTER_PER_IP_HOUR` | 10 | Unchanged |
+| `MAIL_DAILY_CAP` / `MAIL_MONTHLY_CAP` | 95 / 2900 | Resend free plan: 100 a day, 3,000 a month |
+| `MAIL_RECOVERY_RESERVE` | 20 | Sign-up mails stop at 75 a day, so resends and resets keep working |
 
-## Plan: make accounts.equadis.dev the default
+A player whose verification mail did not arrive registers again with the same address, uses Resend on the account page, or uses Forgot password (which also verifies).
 
-Nothing below has been done; EqUpdater's built-in address is still empty on purpose, and no build points at staging by default.
+## Watching it
 
-1. Soak: leave the 50-account cap, collect a week of metrics, confirm the scheduled backups and the Resend dashboard (bounces, complaints).
-2. Second verified account: run the friends, favourites and presence checks with two accounts (the one remaining live gap).
-3. Raise limits in steps (cap, `MAX_ACCOUNTS`, `MAIL_DAILY_CAP`), changing one at a time and redeploying; retest `emailSent` after each secret or variable change.
-4. Point the clients: set `octobot_account.ACCOUNTS_URL` and the website's `account-icon.js` to `https://accounts.equadis.dev` in one reviewed change, in a pre-release build first; keep `EQU3_ACCOUNTS_URL` as an override.
-5. Rename the deployment (`octobot-accounts-staging` to a production name) only when there is a reason; it needs a new script, an object migration and a restore from backup, and is not required for any of the above.
-6. Public release: after steps 1 to 4, with a rollback that is "set the address back to empty" (accounts are optional in EqUpdater; nothing else depends on them).
+`GET /v1/admin/metrics` (accounts, unverified, connections, mail in 30 days, limits), `GET /v1/admin/mail`, `GET /v1/admin/backup` (stored backups). Worker logs carry mail failures, backup results, server errors and full-connection events; request logs are off because links carry tokens.
+
+## Still open
+
+* The backup is built in memory as one file. Uploaded pictures dominate its size; if it passes about 40 MB, split the pictures out before it exceeds the Worker's memory limit.
+* One Durable Object serves everything. Split presence out if concurrent connections approach the low thousands.
+* DMARC for `mail.equadis.dev` is still to be tightened.
