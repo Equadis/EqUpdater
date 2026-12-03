@@ -18,9 +18,9 @@ import urllib.parse
 
 from . import devsocial
 
-#: The account service address. Empty until the service is opened to everyone: until then a build uses the temporary
-#: test login. Set EQU3_ACCOUNTS_URL to try an account service (the staging Worker, or a local one).
-ACCOUNTS_URL = ""
+#: The account service address. EQU3_ACCOUNTS_URL overrides it (another deployment, a local one, or "off"). To switch accounts
+#: off in a build, set this back to "": accounts are optional and nothing else depends on them.
+ACCOUNTS_URL = "https://accounts.equadis.dev"
 
 
 def accounts_url(env=None) -> str:
@@ -28,6 +28,8 @@ def accounts_url(env=None) -> str:
     given = (env.get("EQU3_ACCOUNTS_URL") or "").strip().rstrip("/")
     if given.lower() in ("off", "none", "0"):
         return ""
+    if not given and (env.get("EQU3_SOCIAL_URL") or env.get("EQU3_OFFLINE") == "1" or env.get("EQUPDATER_OFFLINE")):
+        return ""                      # a named test backend wins over the built-in address; an offline run asks nobody
     url = given or ACCOUNTS_URL
     return url if devsocial.url_ok(url) else ""
 
