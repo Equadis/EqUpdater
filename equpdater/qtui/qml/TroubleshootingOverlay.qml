@@ -146,6 +146,7 @@ Item {
             SkinButton {
                 id: exportBtn
                 objectName: "exportZip"
+                width: attemptTools.groupW                           // one group with the two buttons below: all as wide as the widest
                 kind: "button.primary"
                 text: app.t("Export support ZIP")
                 height: 34
@@ -154,11 +155,12 @@ Item {
             }
             Row {
                 id: attemptTools
+                readonly property real groupW: Math.max(exportBtn.implicitWidth, recheckBtn.implicitWidth, launchBtn.implicitWidth)
                 anchors { left: parent.left; top: exportBtn.bottom; topMargin: 8 }
                 spacing: 8
-                SkinButton { objectName: "recheckButton"; kind: "button.small"; text: app.t("Check again")
+                SkinButton { id: recheckBtn; width: attemptTools.groupW; objectName: "recheckButton"; kind: "button.small"; text: app.t("Check again")
                              enabled: diag.hasAttempts; onClicked: diag.recheck() }
-                SkinButton { objectName: "launchDiagButton"; kind: "button.small"; text: app.t("Launch with diagnostics")
+                SkinButton { id: launchBtn; width: attemptTools.groupW; objectName: "launchDiagButton"; kind: "button.small"; text: app.t("Launch with diagnostics")
                              enabled: diag.canLaunch; onClicked: diag.launchWithDiagnostics() }
                 SkinText { anchors.verticalCenter: parent.verticalCenter; kind: "text.dim"; text: diag.statusText
                            width: attemptView.width - x - 8; elide: Text.ElideRight }
