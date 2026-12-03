@@ -11,7 +11,7 @@ Item {
     objectName: "serverChip"
     visible: server.enabled
     implicitWidth: row.implicitWidth + 10
-    implicitHeight: 26
+    implicitHeight: 39
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: server.summary
@@ -53,15 +53,17 @@ Item {
         Rectangle {
             objectName: "serverDot"
             property string state: server.dot
-            width: 9; height: 9; radius: 5
+            width: 14; height: 14; radius: 7
             anchors.verticalCenter: parent.verticalCenter
             color: root.dotColour(state)
             border.width: 1
             border.color: Qt.darker(color, 1.4)
         }
         SkinText { kind: "text.dim"; text: server.chipText; anchors.verticalCenter: parent.verticalCenter
+                   font.pixelSize: Math.round(Style.theme.fonts.dim.size * 1.5)
                    objectName: "serverChipText" }
     }
+    SkinToolTipArea { tip: pop.opened ? "" : app.t("Server Population") }
     HoverHandler { cursorShape: Qt.PointingHandCursor }
     TapHandler { onTapped: root.toggle() }
 
@@ -111,6 +113,7 @@ Item {
                 SkinText {
                     objectName: "serverSourceLink"
                     kind: "text.link"
+                    font.underline: true
                     text: app.t("Open source") + " ↗"
                     HoverHandler { cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: server.openSource() }

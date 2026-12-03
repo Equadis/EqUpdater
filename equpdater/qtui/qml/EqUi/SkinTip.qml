@@ -21,7 +21,7 @@ C.ToolTip {
     rightPadding: 9
     topPadding: 5 + (above ? 0 : arrowH)
     bottomPadding: 5 + (above ? arrowH : 0)
-    width: Math.min(300, Math.ceil(metrics.advanceWidth) + leftPadding + rightPadding + 2)
+    width: Math.min(300, Math.ceil(Math.max(metrics.advanceWidth, metrics.boundingRect.width)) + leftPadding + rightPadding + 2)
 
     TextMetrics {
         id: metrics
@@ -63,30 +63,41 @@ C.ToolTip {
         font.family: Style.theme.fonts.dim.family
         font.pixelSize: Style.theme.fonts.dim.size
     }
-    background: Item {
-        // The pointer: a square turned 45 degrees, half hidden under the body, so what shows is a triangle bordered on its two outer sides.
-        Rectangle {
-            id: pointer
-            objectName: "tipPointer"
-            width: 12
-            height: 12
-            rotation: 45
-            x: tt.pointerX - width / 2
-            y: (tt.above ? body.height : tt.arrowH) - height / 2
-            color: body.color
-            border.color: body.border.color
-            border.width: 1
-        }
-        Rectangle {
-            id: body
-            x: 0
-            y: tt.above ? 0 : tt.arrowH
-            width: parent.width
-            height: parent.height - tt.arrowH
-            color: Style.pick(tt.spec.colors, "normal", "#222")
-            border.color: Style.pick(tt.spec.borderColors, "normal", "#444")
-            border.width: 1
-            radius: 3
+    background: Canvas {
+        // Body and pointer are ONE outline (one fill, one stroke): there is no seam where the arrow joins the body.
+        id: shape
+        objectName: "tipShape"
+        readonly property color fill: Style.pick(tt.spec.colors, "normal", "#222")
+        readonly property color line: Style.pick(tt.spec.borderColors, "normal", "#444")
+        onFillChanged: requestPaint()
+        onLineChanged: requestPaint()
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        Connections { target: tt; function onAboveChanged() { shape.requestPaint() } function onPointerXChanged() { shape.requestPaint() } }
+        onPaint: {
+            var c = getContext("2d")
+            c.reset()
+            var w = width, h = height, ah = tt.arrowH, aw = tt.arrowW, r = 3, o = 0.5
+            var top = tt.above ? 0 : ah, bot = tt.above ? h - ah : h
+            var px = Math.max(aw / 2 + r, Math.min(tt.pointerX, w - aw / 2 - r))
+            c.beginPath()
+            c.moveTo(r + o, top + o)
+            if (!tt.above) { c.lineTo(px - aw / 2, top + o); c.lineTo(px, o); c.lineTo(px + aw / 2, top + o) }
+            c.lineTo(w - r - o, top + o)
+            c.arcTo(w - o, top + o, w - o, top + r + o, r)
+            c.lineTo(w - o, bot - r - o)
+            c.arcTo(w - o, bot - o, w - r - o, bot - o, r)
+            if (tt.above) { c.lineTo(px + aw / 2, bot - o); c.lineTo(px, h - o); c.lineTo(px - aw / 2, bot - o) }
+            c.lineTo(r + o, bot - o)
+            c.arcTo(o, bot - o, o, bot - r - o, r)
+            c.lineTo(o, top + r + o)
+            c.arcTo(o, top + o, r + o, top + o, r)
+            c.closePath()
+            c.fillStyle = fill
+            c.fill()
+            c.strokeStyle = line
+            c.lineWidth = 1
+            c.stroke()
         }
     }
 }

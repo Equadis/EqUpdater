@@ -80,6 +80,7 @@ Item {
             font.family: root.fontFamily !== "" ? root.fontFamily : root.spec.font.family
             font.pixelSize: root.spec.font.size
             font.bold: !!root.spec.font.bold
+            font.underline: root.kind === "button.link"          // text that is a link says so
             anchors.verticalCenter: parent.verticalCenter
             renderType: Text.QtRendering
         }

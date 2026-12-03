@@ -15,6 +15,7 @@ Item {
     property var options: []
     property string current: ""
     property real controlWidth: 200
+    property bool fitContent: false          // as wide as its widest option needs (arrow and padding included), not a fixed width
     signal chosen(string id)
     readonly property var spec: Style.theme.components["button"]
     readonly property var currentOption: {
@@ -58,9 +59,29 @@ Item {
     Timer { interval: 100; repeat: true; running: pop.opened; onTriggered: root.place() }
     Component.onCompleted: Style.selects = Style.selects.concat([root])
     Component.onDestruction: Style.selects = Style.selects.filter(function (s) { return s !== root })
-    implicitWidth: controlWidth
+    // The widest label, measured in the button's own font (a hidden Text per option).
+    property real widest: 0
+    function measure() {
+        var w = 0
+        for (var i = 0; i < meter.count; i++) { var it = meter.itemAt(i); if (it) w = Math.max(w, it.implicitWidth) }
+        widest = w
+    }
+    Repeater {
+        id: meter
+        model: root.fitContent ? root.options : []
+        delegate: Text {
+            visible: false
+            text: modelData.label
+            font.family: modelData.family ? modelData.family : root.spec.font.family
+            font.pixelSize: root.spec.font.size
+            onImplicitWidthChanged: Qt.callLater(root.measure)
+        }
+        onCountChanged: Qt.callLater(root.measure)
+    }
+    readonly property real wantedWidth: fitContent ? Math.ceil(widest) + 8 + 6 + 10 + 8 + 4 + 32 : controlWidth      // padding, gap, arrow, flag room
+    implicitWidth: wantedWidth
     implicitHeight: 28
-    width: controlWidth
+    width: wantedWidth
     height: 28
 
     SkinButton {

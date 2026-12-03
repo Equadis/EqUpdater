@@ -174,8 +174,6 @@ STRINGS = {
     "REPOSITORY URL": "URL DO REPOSITÓRIO",
     "Ready to update": "Pronto para atualizar",
     "Recommended addon": "Addon recomendado",
-    "Recommended values by aspect ratio: [4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]":
-        "Valores recomendados por proporção de tela: [4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]",
     "Reduces input lag and expands the addon API.": "Reduz o atraso de entrada e expande a API de addons.",
     "Refreshing…": "Atualizando…",
     "Remove addon": "Remover addon",
@@ -691,8 +689,6 @@ STRINGS = {
         "Não foi possível verificar a fonte do addon: {reason}. Seus arquivos instalados não foram alterados.",
     "the source lists no commits":
         "a fonte não tem commits",
-    "On: looting takes everything, and Shift opens the loot window. Off: looting opens the window, and Shift takes everything. This wins over addons with an auto-loot of their own.":
-        "Ligado: ao saquear, tudo é coletado, e Shift abre a janela de saque. Desligado: ao saquear, a janela abre, e Shift coleta tudo. Isso tem prioridade sobre addons com saque automático próprio.",
     "Cancel":
         "Cancelar",
     "Check for new evidence":
@@ -1148,4 +1144,9 @@ STRINGS = {
     "Installs the recommended addons that are missing, once. Addons you removed yourself are left out.": "Instala uma única vez os addons recomendados que faltam. Addons que você removeu ficam de fora.",
     "Find game": "Localizar jogo",
     "Type or paste the path to your game folder, then press Enter to use it.": "Digite ou cole o caminho da pasta do jogo e pressione Enter para usá-la.",
+    "Troubleshooter": "Solucionador de problemas",
+    "Server Population": "População do servidor",
+    "Donate through Ko-fi": "Doar pelo Ko-fi",
+    "On: looting takes everything, and Shift opens the loot window.\nOff: looting opens the window, and Shift takes everything.\nThis wins over addons with an auto-loot of their own.": "Ligado: ao saquear, pega tudo, e Shift abre a janela de saque.\nDesligado: ao saquear, abre a janela, e Shift pega tudo.\nIsso tem prioridade sobre addons com saque automático próprio.",
+    "How wide the game's view is: a larger value shows more to the sides.\nRecommended by aspect ratio:\n[4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]": "Quão ampla é a visão do jogo: um valor maior mostra mais para os lados.\nRecomendado por proporção de tela:\n[4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]",
 }

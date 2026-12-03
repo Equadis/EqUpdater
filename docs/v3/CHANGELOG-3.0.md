@@ -1,4 +1,13 @@
-# EqUpdater 3.0 beta: what changed from 2.1.4
+# EqUpdater 3.0: what changed from 2.1.4
+
+## 3.0 (final polish)
+* **Header**: profile chip, Troubleshooter and Settings end on the Friends pane's right edge and share the tabs' row when the window is wide enough; in a narrow window they move to the row above, so nothing overlaps the tabs.
+* **Status menu** shows its tick at the far right of the selected row; the coloured dot stays on the left.
+* **Flags**: English is a UK/US diagonal hybrid; Spanish carries its crest.
+* **Links** are underlined (colour and hover unchanged). **Tooltips** for Settings, Troubleshooter, Server Population, Discord and Donate through Ko-fi; tooltips are one clean shape with no seam, sit above or below their control and shift at window edges. Auto Loot and FOV tips have line breaks.
+* **Back** buttons are a top-left arrow mirroring the X. **Button groups** share the width of their widest member; the Troubleshooting window fits its buttons and descriptions; skin and font dropdowns match; "Keep launcher open" fits its text.
+* **Removed** the "restore default skin" arrow and the "Skin default" wording. **One reload arrow** everywhere (the one in *Look again*). Server population, Discord and Ko-fi are 50% larger.
+* **Version** is 3.0; the app and installer are named EqUpdater 3 (the old beta shortcut is retired on install).
 
 ## Beta 2 (3.0.0-beta.2)
 * **Settings simplified.** *After starting game* is one dropdown (Keep launcher open / Minimise launcher / Close launcher) instead of two checkboxes; if both old boxes were on, Close wins. Minimise and Close act only once the game itself is seen running, never after a failed launch. *Pause animation on loss of focus* sits under *Animated background* and is greyed out (its choice kept) while the animation is off. The footer server-status switch is gone: the chip is always shown (an old "off" is dropped).

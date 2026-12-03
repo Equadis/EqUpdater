@@ -173,8 +173,6 @@ STRINGS = {
     "REPOSITORY URL": "REPOSITORY-URL",
     "Ready to update": "Bereit zum Aktualisieren",
     "Recommended addon": "Empfohlenes Addon",
-    "Recommended values by aspect ratio: [4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]":
-        "Empfohlene Werte nach Seitenverhältnis: [4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]",
     "Reduces input lag and expands the addon API.": "Verringert die Eingabeverzögerung und erweitert die Addon-API.",
     "Refreshing…": "Wird aktualisiert…",
     "Remove addon": "Addon entfernen",
@@ -690,8 +688,6 @@ STRINGS = {
         "Die Quelle des Addons konnte nicht geprüft werden: {reason}. Deine installierten Dateien bleiben unverändert.",
     "the source lists no commits":
         "die Quelle enthält keine Commits",
-    "On: looting takes everything, and Shift opens the loot window. Off: looting opens the window, and Shift takes everything. This wins over addons with an auto-loot of their own.":
-        "An: Beim Plündern wird alles genommen, Umschalt öffnet das Beutefenster. Aus: Beim Plündern öffnet sich das Fenster, Umschalt nimmt alles. Das hat Vorrang vor Addons mit eigenem Auto-Loot.",
     "Cancel":
         "Abbrechen",
     "Check for new evidence":
@@ -1147,4 +1143,9 @@ STRINGS = {
     "Installs the recommended addons that are missing, once. Addons you removed yourself are left out.": "Installiert einmalig die fehlenden empfohlenen Addons. Addons, die du selbst entfernt hast, bleiben außen vor.",
     "Find game": "Spiel suchen",
     "Type or paste the path to your game folder, then press Enter to use it.": "Gib den Pfad zu deinem Spielordner ein oder füge ihn ein und drücke dann die Eingabetaste.",
+    "Troubleshooter": "Fehlerbehebung",
+    "Server Population": "Serverbevölkerung",
+    "Donate through Ko-fi": "Über Ko-fi spenden",
+    "On: looting takes everything, and Shift opens the loot window.\nOff: looting opens the window, and Shift takes everything.\nThis wins over addons with an auto-loot of their own.": "An: Beim Looten wird alles genommen, und Umschalt öffnet das Beutefenster.\nAus: Beim Looten öffnet sich das Fenster, und Umschalt nimmt alles.\nDies hat Vorrang vor Addons mit eigenem Auto-Loot.",
+    "How wide the game's view is: a larger value shows more to the sides.\nRecommended by aspect ratio:\n[4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]": "Wie weit die Sicht im Spiel ist: Ein größerer Wert zeigt mehr zu den Seiten.\nEmpfohlen nach Seitenverhältnis:\n[4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]",
 }

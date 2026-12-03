@@ -174,8 +174,6 @@ STRINGS = {
     "REPOSITORY URL": "仓库地址",
     "Ready to update": "可以更新",
     "Recommended addon": "推荐插件",
-    "Recommended values by aspect ratio: [4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]":
-        "按屏幕比例推荐的数值：[4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]",
     "Reduces input lag and expands the addon API.": "降低输入延迟，并扩展插件 API。",
     "Refreshing…": "正在刷新…",
     "Remove addon": "删除插件",
@@ -691,8 +689,6 @@ STRINGS = {
         "无法检查此插件的来源：{reason}。已安装的文件未被更改。",
     "the source lists no commits":
         "来源中没有提交",
-    "On: looting takes everything, and Shift opens the loot window. Off: looting opens the window, and Shift takes everything. This wins over addons with an auto-loot of their own.":
-        "开启：拾取时自动拿走全部物品，按住 Shift 打开拾取窗口。关闭：拾取时打开窗口，按住 Shift 拿走全部物品。此设置优先于自带自动拾取的插件。",
     "Cancel":
         "取消",
     "Check for new evidence":
@@ -1148,4 +1144,9 @@ STRINGS = {
     "Installs the recommended addons that are missing, once. Addons you removed yourself are left out.": "一次性安装缺少的推荐插件。你自己移除的插件会被跳过。",
     "Find game": "查找游戏",
     "Type or paste the path to your game folder, then press Enter to use it.": "输入或粘贴游戏文件夹路径,然后按 Enter 使用。",
+    "Troubleshooter": "疑难解答",
+    "Server Population": "服务器人口",
+    "Donate through Ko-fi": "通过 Ko-fi 捐赠",
+    "On: looting takes everything, and Shift opens the loot window.\nOff: looting opens the window, and Shift takes everything.\nThis wins over addons with an auto-loot of their own.": "开启:拾取时拿走全部,Shift 打开拾取窗口。\n关闭:拾取时打开窗口,Shift 拿走全部。\n此设置优先于自带自动拾取的插件。",
+    "How wide the game's view is: a larger value shows more to the sides.\nRecommended by aspect ratio:\n[4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]": "游戏视野的宽度:数值越大,两侧看到的越多。\n按画面比例推荐:\n[4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]",
 }

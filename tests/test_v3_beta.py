@@ -267,7 +267,7 @@ class TestBetaGate(unittest.TestCase):
 
     def test_the_gate_notices_a_wrong_version_and_a_missing_document(self):
         from unittest import mock
-        with mock.patch("equpdater.qtui.bridge.APP_VERSION_V3", "3.0.0"):
+        with mock.patch("equpdater.qtui.bridge.APP_VERSION_V3", "3.0.0-beta.9"):
             self.assertTrue(any(r[0] == "FAIL" for r in self.run_check(self.gate.check_version)))
         with mock.patch.object(self.gate, "REQUIRED_DOCS", self.gate.REQUIRED_DOCS + ("NOPE.md",)):
             self.assertTrue(any(r[0] == "FAIL" for r in self.run_check(self.gate.check_docs)))
@@ -289,7 +289,7 @@ class TestBetaGate(unittest.TestCase):
 class TestBetaVersion(unittest.TestCase):
     def test_the_version_says_beta_and_matches_what_the_package_is_named_for(self):
         from equpdater.qtui.bridge import APP_VERSION_V3
-        self.assertRegex(APP_VERSION_V3, r"^3\.0\.0-beta\.\d+$")
+        self.assertEqual(APP_VERSION_V3, "3.0")
 
     def test_the_forum_user_agent_still_identifies_as_the_released_version(self):
         # OctoWoW's protection was tuned to "EqUpdater/<x.y.z> Python-urllib"; a beta must not break it

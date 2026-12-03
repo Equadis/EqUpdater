@@ -52,6 +52,11 @@ C.Popup {
         left = Math.max(6, Math.min(left, ov.width - w - 6))
         x = left - anchorItem.mapToItem(ov, 0, 0).x
         y = up ? -height - gap : anchorItem.height + gap
+        // whatever the room, the menu stays inside the window (a very short window scrolls it inside)
+        height = Math.min(height, Math.max(40, ov.height - 2 * margin))
+        var gy = top + y
+        if (gy + height > ov.height - margin) y = ov.height - margin - height - top
+        if (top + y < margin) y = margin - top
     }
     onOpened: Style.openSelect = root
     onClosed: if (Style.openSelect === root) Style.openSelect = null
@@ -85,7 +90,7 @@ C.Popup {
             model: root.entries
             delegate: Item {
                 width: Math.max(190, implicitWidth)
-                implicitWidth: label.implicitWidth + 36 + (modelData.dot ? 18 : 0)
+                implicitWidth: label.implicitWidth + 36 + (modelData.dot ? 18 : 0) + (modelData.checked !== undefined ? 22 : 0)
                 implicitHeight: modelData.separator ? 7 : Style.theme.components["menu.item"].minHeight
                 readonly property bool actionable: !modelData.separator && !modelData.heading && modelData.enabled !== false
                 Rectangle {
@@ -112,7 +117,14 @@ C.Popup {
                     anchors.verticalCenter: parent.verticalCenter
                     kind: modelData.heading ? "text.dim" : modelData.tone === "danger" ? "text.error"
                           : modelData.enabled === false ? "text.dim" : "text.body"
-                    text: (modelData.checked ? "✓ " : modelData.checked === false ? "    " : "") + (modelData.label || "")
+                    text: modelData.label || ""
+                }
+                SkinText {                                   // the selected row's tick: on the far right, the dot stays on the left
+                    objectName: "menuTick"
+                    visible: modelData.checked === true
+                    anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                    kind: "text.body"
+                    text: "✓"
                 }
                 MouseArea {
                     id: ma

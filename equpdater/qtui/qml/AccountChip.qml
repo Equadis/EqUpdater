@@ -30,6 +30,7 @@ Item {
             objectName: "createAccountLink"
             visible: !account.signedIn && !account.busy && !account.usernameLogin       // the test login has no accounts to create
             kind: "text.link"
+            font.underline: true
             anchors.verticalCenter: parent.verticalCenter
             text: app.t("Create account")
             HoverHandler { cursorShape: Qt.PointingHandCursor }

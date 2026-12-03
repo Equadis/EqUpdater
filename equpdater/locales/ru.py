@@ -173,8 +173,6 @@ STRINGS = {
     "REPOSITORY URL": "АДРЕС РЕПОЗИТОРИЯ",
     "Ready to update": "Готово к обновлению",
     "Recommended addon": "Рекомендуемый аддон",
-    "Recommended values by aspect ratio: [4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]":
-        "Рекомендуемые значения по соотношению сторон: [4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]",
     "Reduces input lag and expands the addon API.": "Уменьшает задержку ввода и расширяет API аддонов.",
     "Refreshing…": "Обновление…",
     "Remove addon": "Удалить аддон",
@@ -690,8 +688,6 @@ STRINGS = {
         "Не удалось проверить источник аддона: {reason}. Установленные файлы не изменены.",
     "the source lists no commits":
         "в источнике нет коммитов",
-    "On: looting takes everything, and Shift opens the loot window. Off: looting opens the window, and Shift takes everything. This wins over addons with an auto-loot of their own.":
-        "Вкл.: при обыске всё забирается, а Shift открывает окно добычи. Выкл.: открывается окно добычи, а Shift забирает всё. Эта настройка важнее аддонов с собственной автодобычей.",
     "Cancel":
         "Отмена",
     "Check for new evidence":
@@ -1147,4 +1143,9 @@ STRINGS = {
     "Installs the recommended addons that are missing, once. Addons you removed yourself are left out.": "Один раз устанавливает недостающие рекомендуемые аддоны. Аддоны, которые вы удалили сами, пропускаются.",
     "Find game": "Найти игру",
     "Type or paste the path to your game folder, then press Enter to use it.": "Введите или вставьте путь к папке с игрой и нажмите Enter.",
+    "Troubleshooter": "Устранение неполадок",
+    "Server Population": "Население сервера",
+    "Donate through Ko-fi": "Пожертвовать через Ko-fi",
+    "On: looting takes everything, and Shift opens the loot window.\nOff: looting opens the window, and Shift takes everything.\nThis wins over addons with an auto-loot of their own.": "Вкл.: при луте берётся всё, а Shift открывает окно добычи.\nВыкл.: при луте открывается окно, а Shift забирает всё.\nЭто важнее аддонов со своим автолутом.",
+    "How wide the game's view is: a larger value shows more to the sides.\nRecommended by aspect ratio:\n[4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]": "Ширина обзора в игре: чем больше значение, тем больше видно по сторонам.\nРекомендуется по соотношению сторон:\n[4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]",
 }

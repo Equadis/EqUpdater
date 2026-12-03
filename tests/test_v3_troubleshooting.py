@@ -43,8 +43,9 @@ class TestFontOrder(T):
         p = self.start()
         self.open_settings()
         opts = self.options("fontSelect")
-        self.assertEqual([o["id"] for o in opts], ["", "arial", "friz", "objectsans", "opendyslexic"])
-        self.assertEqual([o["label"] for o in opts], ["Skin default", "Arial", "Friz Quadrata (download)",
+        # no separate "Skin default" word: the skin's own font is shown by name, and left out when another entry already is that font
+        self.assertEqual([o["id"] for o in opts], ["arial", "friz", "objectsans", "opendyslexic"])
+        self.assertEqual([o["label"] for o in opts], ["Arial", "Friz Quadrata (download)",
                                                       "Object Sans (download)", "OpenDyslexic"])
         self.assertEqual([c["id"] for c in as_list(p["general"].property("fontChoices"))],
                          ["", "arial", "friz", "objectsans", "opendyslexic"])
@@ -169,13 +170,13 @@ class TestWrench(T):
         self.assertFalse(overlap(cr, gr))
 
     def test_there_is_no_tooltip_and_no_permanent_label(self):
-        """The wrench (like the Settings gear) has no tooltip: it sat on the button and got in the way of clicking."""
+        """The wrench has a short tooltip (it appears above or below the icon, never on it) and no permanent label."""
         self.start()
         w = find(self.win, "troubleshootingWrench")
         texts = [i.property("text") for i in walk(w) if isinstance(i.property("text"), str)]
         self.assertEqual([t for t in texts if t], [])                                # no text label beside the icon
         tips = [i.property("tip") for i in walk(w) if i.property("tip") is not None]
-        self.assertEqual(tips, [])
+        self.assertEqual(tips, ["Troubleshooter"])
         pt = w.mapToScene(QPointF(w.width() / 2, w.height() / 2))
         QTest.mouseMove(self.win, QPoint(int(pt.x()), int(pt.y())))
         pump(900)
