@@ -48,7 +48,7 @@ def tell_user(message: str = MESSAGE) -> None:
     if os.name == "nt":
         try:
             import ctypes
-            ctypes.windll.user32.MessageBoxW(None, message, "EqUpdater 3 Beta", 0x40)
+            ctypes.windll.user32.MessageBoxW(None, message, "EqUpdater 3", 0x40)
             return
         except Exception:                      # noqa: BLE001
             pass

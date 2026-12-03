@@ -37,6 +37,9 @@ Canvas {
             c.moveTo(14.5, 20.5); c.arc(12, 20.5, 2.5, 0, Math.PI * 2)
         } else if (kind === "activity") {
             c.moveTo(3, 12); c.lineTo(7, 12); c.lineTo(10, 4); c.lineTo(14, 20); c.lineTo(17, 12); c.lineTo(21, 12)
+        } else if (kind === "arrow-left") {
+            c.moveTo(19, 12); c.lineTo(5, 12)
+            c.moveTo(11, 5.5); c.lineTo(4.5, 12); c.lineTo(11, 18.5)
         } else if (kind === "file-text") {
             c.moveTo(6, 3); c.lineTo(14, 3); c.lineTo(19, 8); c.lineTo(19, 21); c.lineTo(6, 21); c.closePath()
             c.moveTo(14, 3); c.lineTo(14, 8); c.lineTo(19, 8)

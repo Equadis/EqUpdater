@@ -287,14 +287,15 @@ class TestSettingsStaysOpen(UI):
             self.assertEqual(p["settings_bridge"].currentSkin, sid)
         net = fake_font_net({"friz": font_zip("FrizQuadrata"), "object-sans": font_zip("ObjectSans")})
         p["general"].font_opener = net                                  # Friz and Object Sans download on the click: no real network
-        for fid in ("arial", "friz", "opendyslexic", "objectsans", ""):
+        for fid in ("arial", "friz", "opendyslexic", "objectsans"):
             self.choose("fontSelect", fid)
             pump(until=lambda: p["general"].property("fontBusy") == "")
             self.assertTrue(self.overlay.property("visible"), fid)      # a download does not close Settings either
             self.assertEqual(p["general"].fontOverride, fid)
         self.assertEqual(len(net.requested), 2)
         self.choose("skinSelect", "turtle-wow")
-        self.click(find(self.win, "restoreSkinButton"))
+        self.assertIsNone(find(self.win, "restoreSkinButton"))                       # no "restore default skin" arrow any more
+        self.choose("skinSelect", "bubbles")
         self.assertTrue(self.overlay.property("visible"))
         self.assertEqual(p["settings_bridge"].currentSkin, "bubbles")
         self.assertEqual(self.qml_errors(), [])
@@ -389,7 +390,7 @@ class TestSettingsStaysOpen(UI):
 
 
 class TestFonts(UI):
-    FAMILIES = {"": None, "arial": "Arial", "friz": "Friz Quadrata", "objectsans": "Object Sans", "opendyslexic": "OpenDyslexic"}
+    FAMILIES = {"arial": "Arial", "friz": "Friz Quadrata", "objectsans": "Object Sans", "opendyslexic": "OpenDyslexic"}
 
     def fake_archive(self, prefix="FrizQuadrata"):
         return font_zip(prefix)
@@ -438,7 +439,7 @@ class TestFonts(UI):
         opts = {o["id"]: o for o in self.options("fontSelect")}
         self.assertEqual(opts["friz"]["label"], "Friz Quadrata (download)")
         self.assertEqual(opts["objectsans"]["label"], "Object Sans (download)")
-        for fid in ("", "arial", "opendyslexic"):
+        for fid in ("arial", "opendyslexic"):
             self.assertNotIn("download", opts[fid]["label"].lower(), fid)
         self.assertNotIn("Friz Quadrata", QFontDatabase.families())                    # nothing ships: not registered at start
         self.assertNotIn("Object Sans", QFontDatabase.families())

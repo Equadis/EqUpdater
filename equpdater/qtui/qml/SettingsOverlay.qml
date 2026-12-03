@@ -169,7 +169,7 @@ Item {
                                SkinToolTipArea { tip: app.t("What the launcher does once the game is really running. Friends and presence keep working in the background if it closes.") } }
                     SkinSelect {
                         objectName: "afterLaunchSelect"
-                        controlWidth: 200
+                        fitContent: true
                         options: [{ id: "keep", label: app.t("Keep launcher open") },
                                   { id: "minimize", label: app.t("Minimise launcher") },
                                   { id: "close", label: app.t("Close launcher") }]
@@ -234,25 +234,32 @@ Item {
                         }
                         SkinIconButton { objectName: "skinsFolderButton"; kind: "icon.folder"; tip: app.t("Open skins folder")
                                          onClicked: settings.openSkinsFolder() }
-                        SkinIconButton { objectName: "restoreSkinButton"; kind: "icon.refresh"; tip: app.t("Restore default skin")
-                                         onClicked: settings.restoreDefaultSkin() }
                     }
                     SkinText { kind: "text.body"; text: app.t("Font"); width: 60 }
                     SkinSelect {
                         objectName: "fontSelect"
                         controlWidth: 200
+                        // The "use the skin's own font" entry is shown as that font's name, and only when no other entry is that font
+                        // (then choosing that entry is the same thing).
+                        readonly property string sameAsSkin: {
+                            var ch = general.fontChoices
+                            for (var i = 0; i < ch.length; i++) if (ch[i].id !== "" && ch[i].installed && ch[i].family === skin.nativeFont) return ch[i].id
+                            return ""
+                        }
                         options: { var out = [], ch = general.fontChoices
-                                   for (var i = 0; i < ch.length; i++)
+                                   for (var i = 0; i < ch.length; i++) {
+                                       if (ch[i].id === "" && sameAsSkin !== "") continue
                                        // each option is drawn in its own typeface, whatever font is in use now;
                                        // a font that is not installed is offered as a download (to the fonts folder)
                                        out.push({ id: ch[i].id, enabled: !ch[i].locked && general.fontBusy === "",
-                                                  label: ch[i].id === "" ? app.t("Skin default")
+                                                  label: ch[i].id === "" ? skin.nativeFont
                                                          : ch[i].installed ? ch[i].family
                                                          : ch[i].family + " (" + app.t("download") + ")",
                                                   family: ch[i].id === "" ? skin.nativeFont : ch[i].family,
                                                   installed: ch[i].installed })
+                                   }
                                    return out }
-                        current: general.fontOverride
+                        current: general.fontOverride === "" && sameAsSkin !== "" ? sameAsSkin : general.fontOverride
                         onChosen: function (id) {
                             var ch = general.fontChoices, missing = false
                             for (var i = 0; i < ch.length; i++) if (ch[i].id === id && !ch[i].installed) missing = true

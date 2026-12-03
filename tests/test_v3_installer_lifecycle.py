@@ -81,7 +81,7 @@ class TestPreservationUpgradeAndUninstall(Tmp):
         self.assertTrue(os.path.isfile(os.path.join(self.start, self.m.SHORTCUT)))
         import winreg
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, self.key) as k:
-            self.assertEqual(winreg.QueryValueEx(k, "DisplayName")[0], "EqUpdater 3 Beta")
+            self.assertEqual(winreg.QueryValueEx(k, "DisplayName")[0], "EqUpdater 3")
             self.assertIn("--uninstall", winreg.QueryValueEx(k, "UninstallString")[0])
             self.assertEqual(winreg.QueryValueEx(k, "InstallLocation")[0], self.dest)
 

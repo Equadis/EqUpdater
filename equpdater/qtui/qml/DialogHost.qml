@@ -28,25 +28,37 @@ Item {
             SkinText { kind: "text.body"; text: dialog.body; width: parent.width
                        wrapMode: Text.Wrap }
             Row {
+                id: buttonRow
                 spacing: 10
                 anchors.right: parent.right
+                // a group: every visible button is as wide as the widest one
+                readonly property real groupW: Math.max(b1.visible ? b1.implicitWidth : 0, b2.visible ? b2.implicitWidth : 0,
+                                                        b3.visible ? b3.implicitWidth : 0, b4.visible ? b4.implicitWidth : 0)
                 SkinButton {
+                    id: b1
+                    width: buttonRow.groupW
                     visible: dialog.kind === "yes_no" || dialog.kind === "ok_cancel" || dialog.kind === "yes_no_cancel"
                     kind: "button.primary"
                     text: dialog.kind === "ok_cancel" ? app.t("OK") : app.t("Yes")
                     onClicked: dialog.answer(true)
                 }
                 SkinButton {
+                    id: b2
+                    width: buttonRow.groupW
                     visible: dialog.kind === "yes_no" || dialog.kind === "ok_cancel" || dialog.kind === "yes_no_cancel"
                     text: dialog.kind === "ok_cancel" ? app.t("Cancel") : app.t("No")
                     onClicked: dialog.answer(false)
                 }
                 SkinButton {
+                    id: b3
+                    width: buttonRow.groupW
                     visible: dialog.kind === "yes_no_cancel"
                     text: app.t("Cancel")
                     onClicked: dialog.cancel()
                 }
                 SkinButton {
+                    id: b4
+                    width: buttonRow.groupW
                     visible: dialog.kind === "info" || dialog.kind === "error"
                     kind: "button.primary"
                     text: app.t("OK")

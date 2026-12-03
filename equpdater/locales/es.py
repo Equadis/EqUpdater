@@ -173,8 +173,6 @@ STRINGS = {
     "REPOSITORY URL": "URL DEL REPOSITORIO",
     "Ready to update": "Listo para actualizar",
     "Recommended addon": "Addon recomendado",
-    "Recommended values by aspect ratio: [4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]":
-        "Valores recomendados según la relación de aspecto: [4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]",
     "Reduces input lag and expands the addon API.": "Reduce el retraso de entrada y amplía la API de addons.",
     "Refreshing…": "Actualizando…",
     "Remove addon": "Eliminar addon",
@@ -690,8 +688,6 @@ STRINGS = {
         "No se pudo comprobar la fuente del addon: {reason}. Tus archivos instalados no cambian.",
     "the source lists no commits":
         "la fuente no tiene commits",
-    "On: looting takes everything, and Shift opens the loot window. Off: looting opens the window, and Shift takes everything. This wins over addons with an auto-loot of their own.":
-        "Activado: al saquear se recoge todo y Mayús abre la ventana de botín. Desactivado: al saquear se abre la ventana y Mayús lo recoge todo. Tiene prioridad sobre los addons con su propio autosaqueo.",
     "Cancel":
         "Cancelar",
     "Check for new evidence":
@@ -1147,4 +1143,9 @@ STRINGS = {
     "Installs the recommended addons that are missing, once. Addons you removed yourself are left out.": "Instala una sola vez los addons recomendados que faltan. Los addons que quitaste tú se dejan fuera.",
     "Find game": "Buscar juego",
     "Type or paste the path to your game folder, then press Enter to use it.": "Escribe o pega la ruta de la carpeta del juego y pulsa Intro para usarla.",
+    "Troubleshooter": "Solucionador de problemas",
+    "Server Population": "Población del servidor",
+    "Donate through Ko-fi": "Donar a través de Ko-fi",
+    "On: looting takes everything, and Shift opens the loot window.\nOff: looting opens the window, and Shift takes everything.\nThis wins over addons with an auto-loot of their own.": "Activado: al saquear se coge todo, y Mayús abre la ventana de botín.\nDesactivado: al saquear se abre la ventana, y Mayús lo coge todo.\nEsto tiene prioridad sobre los addons con su propio botín automático.",
+    "How wide the game's view is: a larger value shows more to the sides.\nRecommended by aspect ratio:\n[4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]": "Cuánto abarca la vista del juego: un valor mayor muestra más a los lados.\nRecomendado según la relación de aspecto:\n[4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]",
 }

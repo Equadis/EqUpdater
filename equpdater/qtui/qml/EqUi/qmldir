@@ -25,3 +25,4 @@ SkinInlineActions 1.0 SkinInlineActions.qml
 SkinSelect 1.0 SkinSelect.qml
 SkinCloseButton 1.0 SkinCloseButton.qml
 SkinItemName 1.0 SkinItemName.qml
+SkinBackButton 1.0 SkinBackButton.qml

@@ -10,8 +10,8 @@ EqUpdater 3 is a rebuilt EqUpdater: a faster, skinnable window with the same job
 * **Back up what matters.** Copy `WTF`, `Interface\AddOns` and `Data\patch-*.mpq` somewhere before your first Apply/Update. EqUpdater keeps copies of files it replaces and never deletes your SavedVariables, but a beta is a beta.
 
 ## Install
-1. Run `EqUpdater3-v3.0.0-beta.2-Windows-Installer.exe`. Windows SmartScreen may warn that it is unrecognised: it is not code-signed yet.
-2. It installs to `%LOCALAPPDATA%\Programs\EqUpdater3`, adds "EqUpdater 3 Beta" to the Start menu, offers a desktop shortcut and starts.
+1. Run `EqUpdater3-v3.0-Windows-Installer.exe`. Windows SmartScreen may warn that it is unrecognised: it is not code-signed yet.
+2. It installs to `%LOCALAPPDATA%\Programs\EqUpdater3`, adds "EqUpdater 3" to the Start menu, offers a desktop shortcut and starts.
 3. First run: choose a language, then pick your game folder (or extract your archive).
 
 To update to a later beta, run its installer (close EqUpdater first). To remove it, delete `%LOCALAPPDATA%\Programs\EqUpdater3` and the shortcuts; your settings stay.

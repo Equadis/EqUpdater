@@ -1,4 +1,4 @@
-# Known issues and limits (3.0.0-beta.2)
+# Known issues and limits (3.0)
 
 Honest list, most serious first. "Not verified" means the code exists and its logic is tested with fakes, but it has not been seen working for real.
 

@@ -178,8 +178,9 @@ class TestToolbarButtons(Social):
         self.start()
         pump(200)
         main = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "equpdater", "qtui", "qml", "Main.qml"), encoding="utf-8").read()
-        self.assertNotIn('SkinToolTipArea { tip: app.t("Settings") }', main)
-        self.assertNotIn('SkinToolTipArea { tip: app.t("Troubleshooting") }', main)
+        for tip in ("Settings", "Troubleshooter", "Server Population"):
+            self.assertTrue(tip in main or tip in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "equpdater", "qtui", "qml", "ServerChip.qml"), encoding="utf-8").read(), tip)
+        self.assertIn("Donate through Ko-fi", main)
         qml = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "equpdater", "qtui", "qml")
         uses = sum(open(os.path.join(d, f), encoding="utf-8").read().count("SkinToolTipArea")
                    for d, _s, fs in os.walk(qml) for f in fs if f.endswith(".qml"))

@@ -373,9 +373,9 @@ TWEAKS_ITEMS = [
      None, None, None),
 
     ("alwaysAutoLoot",    N_("Auto Loot"),        "checkbox", True,  None,
-     N_("On: looting takes everything, and Shift opens the loot window. Off: "
-        "looting opens the window, and Shift takes everything. This wins over "
-        "addons with an auto-loot of their own."),
+     N_("On: looting takes everything, and Shift opens the loot window.\n"
+        "Off: looting opens the window, and Shift takes everything.\n"
+        "This wins over addons with an auto-loot of their own."),
      None, None, None),
 
     ("largeAddress",      N_("4GB Memory Patch"), "checkbox", True,  None,
@@ -389,7 +389,9 @@ TWEAKS_ITEMS = [
     (None, N_("CAMERA"), "section", False, None, None, None, None, None),
 
     ("fieldOfView",       N_("Field of View"),            "number",   False, None,
-     N_("Recommended values by aspect ratio: [4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]"),
+     N_("How wide the game's view is: a larger value shows more to the sides.\n"
+        "Recommended by aspect ratio:\n"
+        "[4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]"),
      90, 180, 5),
 
     ("cameraDistance",    N_("Camera Distance"),          "number",   False, None,

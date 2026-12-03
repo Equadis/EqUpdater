@@ -79,9 +79,12 @@ Item {
                 SkinText { visible: setup.candidates.length === 0 && !setup.scanning; kind: "text.dim"
                            text: app.t("Nothing found yet.") }
                 Row {
+                    id: findRow
                     spacing: 8
-                    SkinButton { kind: "button.small"; text: app.t("Choose a folder…"); onClicked: pickFolder.open() }
-                    SkinButton { kind: "button.small"; text: "⟳  " + app.t("Look again"); enabled: !setup.scanning
+                    readonly property real groupW: Math.max(chooseFolder.implicitWidth, lookAgain.implicitWidth)
+                    SkinButton { id: chooseFolder; width: findRow.groupW; kind: "button.small"; text: app.t("Choose a folder…"); onClicked: pickFolder.open() }
+                    SkinButton { id: lookAgain; width: findRow.groupW; kind: "button.small"; iconKind: "icon.refresh"; iconSize: 14
+                                 text: app.t("Look again"); enabled: !setup.scanning
                                  onClicked: setup.rescan() }
                 }
                 Rectangle { width: parent.width; height: 1

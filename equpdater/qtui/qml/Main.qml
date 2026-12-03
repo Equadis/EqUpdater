@@ -91,14 +91,18 @@ Window {
                 }
             }
         }
+        // The control group (account chip, troubleshooter, settings) ends where the Friends pane and the footer icons end. When the
+        // window is wide enough it shares the tabs' row; otherwise it stays on the row above them (nothing ever overlaps the tabs).
+        readonly property real controlsW: accountChip.implicitWidth + 12 + 28 + 4 + 28
+        readonly property bool roomy: win.width >= logoRow.x + logoRow.width + (win.layout.navLeftMargin || 40) + nav.width + 20 + controlsW + win.margin
         Row {
             id: nav
             objectName: "navRow"
             // `navAlign: "left"` puts the tabs beside the logo (Battle.net's way)
             readonly property bool alignLeft: win.layout.navAlign === "left"
             x: alignLeft ? logoRow.x + logoRow.width + (win.layout.navLeftMargin || 40)
-                    : parent.width - width - win.layout.navRight
-            anchors { verticalCenter: parent.verticalCenter; verticalCenterOffset: win.layout.navOffset !== undefined ? win.layout.navOffset : 4 }
+                    : parent.width - width - (header.roomy ? win.margin + header.controlsW + 20 : win.layout.navRight)
+            anchors { verticalCenter: parent.verticalCenter; verticalCenterOffset: (win.layout.navOffset !== undefined ? win.layout.navOffset : 4) + (header.roomy ? 0 : 8) }
             spacing: win.gap                       // the same gap as between the News panels
             Repeater {
                 model: win.pages
@@ -121,7 +125,8 @@ Window {
             id: wrench
             objectName: "troubleshootingWrench"
             width: 28; height: 28
-            anchors { right: gear.left; rightMargin: 4; top: parent.top; topMargin: 8 }
+            anchors { right: gear.left; rightMargin: 4 }
+            y: gear.y
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
             Accessible.name: app.t("Troubleshooting")
@@ -136,13 +141,15 @@ Window {
                 opacity: wh.hovered ? 1 : 0.7
             }
             HoverHandler { id: wh; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: win.openTroubleshooting() }      // no tooltip: it sat on top of the button and got in the way of clicking
+            TapHandler { onTapped: win.openTroubleshooting() }
+            SkinToolTipArea { tip: app.t("Troubleshooter") }
         }
         Item {
             id: gear
             objectName: "settingsGear"
             width: 28; height: 28
-            anchors { right: parent.right; rightMargin: 10; top: parent.top; topMargin: 8 }
+            anchors { right: parent.right; rightMargin: win.margin }       // the same right edge as the friends pane and the footer icons
+            y: header.roomy ? Math.round(nav.y + (nav.height - height) / 2) : 4      // on the tabs' row when there is room, else the row above
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
             Accessible.name: app.t("Settings")
@@ -150,7 +157,8 @@ Window {
             SkinIcon { kind: "icon.settings"; size: 18; anchors.centerIn: parent
                        opacity: gh.hovered ? 1 : 0.7 }
             HoverHandler { id: gh; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: win.openSettings() }             // no tooltip, for the same reason
+            TapHandler { onTapped: win.openSettings() }
+            SkinToolTipArea { tip: app.t("Settings") }
         }
     }
 
@@ -200,6 +208,7 @@ Window {
                 objectName: "statusLine"
                 kind: app.statusIsError ? "text.error" : "text.body"
                 font.bold: true
+                font.underline: app.statusPage !== ""              // a warning with somewhere to go reads as a link
                 text: app.statusText
                 // A warning with somewhere to go is a link: the whole line is the target (Mod errors, Addon errors).
                 MouseArea {
@@ -275,16 +284,18 @@ Window {
             }
             ServerChip { id: footerChip; anchors.verticalCenter: parent.verticalCenter }
             Repeater {
-                model: [{ k: "icon.discord", url: app.discordUrl, tip: "Discord" },
-                        { k: "icon.support", url: app.supportUrl, tip: "Support" }]
+                model: [{ k: "icon.discord", url: app.discordUrl, tip: "Discord", label: "Discord" },
+                        { k: "icon.support", url: app.supportUrl, tip: "Support", label: "Donate through Ko-fi" }]
                 Item {
-                    width: 26; height: 26
+                    objectName: "footerLink_" + modelData.k
+                    width: 39; height: 39
                     activeFocusOnTab: true
                     Accessible.role: Accessible.Link
                     Accessible.name: modelData.tip
                     Keys.onSpacePressed: app.openUrl(modelData.url)
-                    SkinIcon { kind: modelData.k; size: 24; anchors.centerIn: parent
+                    SkinIcon { kind: modelData.k; size: 36; anchors.centerIn: parent
                                opacity: lh.hovered ? 1 : 0.8 }
+                    SkinToolTipArea { tip: app.t(modelData.label) }
                     HoverHandler { id: lh; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: app.openUrl(modelData.url) }
                 }
