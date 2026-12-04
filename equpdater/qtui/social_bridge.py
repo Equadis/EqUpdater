@@ -18,7 +18,7 @@ from ..core.social_service import SocialService
 from ..i18n import tr
 from .models import KeyedListModel
 
-_ROLES = ["key", "kind", "group", "title", "count", "id", "name", "favourite", "state", "stale", "dot", "statusLine", "statusName", "status", "suffix", "realm", "direction", "avatarUrl"]
+_ROLES = ["key", "kind", "group", "title", "count", "id", "name", "favourite", "state", "stale", "dot", "statusLine", "statusName", "status", "suffix", "realm", "direction", "avatarUrl", "unread", "muted"]
 
 
 def _open_url(url: str) -> bool:
@@ -223,8 +223,138 @@ class AccountBridge(QObject):
                               on_error=lambda e: self.changed.emit())
 
 
+class ChatBridge(QObject):
+    """The chat window: which conversation is open, its lines, sending, muting, the time format and the sound.
+    The rules are in ``core/chat.py``."""
+    changed = Signal()
+    rowsChanged = Signal()
+    formatChanged = Signal()
+    refreshRequested = Signal()          # emitted from any thread; handled on the GUI thread
+
+    def __init__(self, chat, social: SocialService, settings, social_bridge, play=lambda: None):
+        super().__init__()
+        self.chat, self.social, self.settings, self.social_bridge, self.play = chat, social, settings, social_bridge, play
+        self._peer = ""                                  # the friend id whose conversation is open
+        self._name = ""
+        self._rows: list = []
+        self._error = ""
+        self.minimized = False
+        self.refreshRequested.connect(self._refresh)
+        chat.on_change = self.refreshRequested.emit
+        chat.on_incoming = self._incoming
+        chat.viewing = lambda: "" if self.minimized else self._name.casefold()
+        social_bridge.changed.connect(self._friends_changed)
+
+    def _incoming(self, _name):
+        if self.social.status != "dnd":                  # Do Not Disturb is quiet
+            self.play()
+
+    def _refresh(self):
+        rows = self.chat.rows(self._name, self.twelveHour) if self._name else []
+        if rows != self._rows:
+            self._rows = rows
+            self.rowsChanged.emit()
+        self.changed.emit()
+        self.social_bridge.refreshRequested.emit()       # the unread marks
+
+    def _friends_changed(self):
+        """The friend list or someone's status changed: the header follows; a friend who is gone closes the window."""
+        if self._peer:
+            if self.social._signed_out_held() or self.social.book.get(self._peer) is None:
+                self.close()
+            else:
+                self.changed.emit()
+
+    def _row(self) -> dict:
+        f = self.social.book.get(self._peer) if self._peer else None
+        return self.social._row(f) if f else {}
+
+    @Property(bool, notify=changed)
+    def open(self):
+        return bool(self._peer)
+
+    @Property(str, notify=changed)
+    def name(self):
+        return self._name
+
+    @Property(str, notify=changed)
+    def statusLine(self):
+        return self._row().get("statusLine", "")
+
+    @Property(str, notify=changed)
+    def dot(self):
+        return self._row().get("dot", "#7d8590")
+
+    @Property(bool, notify=changed)
+    def offline(self):
+        return self._row().get("state") == P.OFFLINE
+
+    @Property(bool, notify=changed)
+    def available(self):
+        return self.chat.available
+
+    @Property(bool, notify=changed)
+    def muted(self):
+        return bool(self._name) and self.chat.muted(self._name)
+
+    @Property(str, notify=changed)
+    def error(self):
+        return self._error
+
+    @Property("QVariantList", notify=rowsChanged)
+    def rows(self):
+        return self._rows
+
+    @Property(bool, notify=formatChanged)
+    def twelveHour(self):
+        return self.settings.get("time_format") == "12"
+
+    @Slot(str)
+    def setTimeFormat(self, value):
+        if value in ("12", "24") and value != self.settings.get("time_format"):
+            self.settings.set("time_format", value)
+            self.formatChanged.emit()
+            self._refresh()
+
+    @Slot(str)
+    def openChat(self, friend_id):
+        f = self.social.book.get(friend_id)
+        if f is None:
+            return
+        self._peer, self._name, self._error = friend_id, f.label, ""
+        self.chat.mark_read(f.label)
+        self._refresh()
+
+    @Slot()
+    def close(self):
+        if self._peer:
+            self._peer, self._name, self._error = "", "", ""
+            self._refresh()
+
+    @Slot(str, result=bool)
+    def send(self, text):
+        """True when the line can be cleared."""
+        if not self._name or not (text or "").strip():
+            return False
+        self._error = self.chat.send(self._name, text)
+        self._refresh()
+        return not self._error
+
+    @Slot(str)
+    def toggleMute(self, friend_id):
+        f = self.social.book.get(friend_id or self._peer)
+        if f:
+            self.chat.set_muted(f.label, not self.chat.muted(f.label))
+
+    def window_state(self, minimized: bool, active: bool):
+        self.minimized = minimized
+        if not minimized and self._name:
+            self.chat.mark_read(self._name)
+
+
 class SocialBridge(QObject):
     changed = Signal()
+    idleChanged = Signal()               # the 15-minute rule changed what is shown
     settingsChanged = Signal()
     refreshRequested = Signal()          # emitted from any thread; handled on the GUI thread
     addFinished = Signal(str)            # "" or the reason a friend was not added
@@ -236,8 +366,8 @@ class SocialBridge(QObject):
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.timeout.connect(self._tick)
-        self._idle = QTimer(self)              # the 15-minute Away rule: checked twice a minute, not per event
-        self._idle.setInterval(30_000)
+        self._idle = QTimer(self)              # the 15-minute Away rule: checked every few seconds, not per event
+        self._idle.setInterval(10_000)
         self._idle.timeout.connect(self._check_idle)
         self._busy = False
         self._started = False
@@ -433,6 +563,7 @@ class SocialBridge(QObject):
         try:
             if self.service.check_idle():
                 self.changed.emit()
+                self.idleChanged.emit()
                 self.tasks.submit("social:publish", self.service.publish, on_done=lambda _r: None, on_error=lambda e: None)
         except Exception:                                              # noqa: BLE001 - never reaches the launcher
             pass

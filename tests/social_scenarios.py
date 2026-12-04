@@ -41,7 +41,7 @@ class Scenarios:
         self.assertTrue(b.login(nb))
         a.befriend(b)
         self.assertTrue(wait_for(lambda: a.names() == [nb] and b.names() == [na], 6))
-        self.assertTrue(a.sees(nb, "Online") and b.sees(na, "Online"))
+        self.assertTrue(a.sees(nb, "In Launcher") and b.sees(na, "In Launcher"))
         return a, b, na, nb
 
 
@@ -256,7 +256,7 @@ class PresenceScenarios(Scenarios):
 
     def test_all_five_states_as_a_friend_sees_them(self):
         a, b, na, nb = self.pair()
-        expect = {"online": ("Online", GREEN), "away": ("Away", YELLOW), "dnd": ("DND", RED),
+        expect = {"online": ("In Launcher", GREEN), "away": ("Away", YELLOW), "dnd": ("DND", RED),
                   "invisible": ("Offline", GREY)}
         for status, (line, dot) in expect.items():
             b.svc.set_status(status)
@@ -290,7 +290,7 @@ class PresenceScenarios(Scenarios):
         self.assertNotIn(nc, a.names())                                                      # neither sees the other's presence
         self.assertEqual(c.names(), [])
         c.svc.answer_request(na, True)
-        self.assertTrue(a.sees(nc, "Online", 4))
+        self.assertTrue(a.sees(nc, "In Launcher", 4))
 
     def test_invisible_users_appear_offline_and_leak_nothing_but_still_see_everything(self):
         a = self.make()
@@ -316,7 +316,7 @@ class PresenceScenarios(Scenarios):
         self.assertNotIn("in_game", later)
         self.assertTrue(a.line(nb).startswith("Offline"))                                   # (and when they were last seen visible, if the service says)
         self.assertEqual(b.provider.own.realm, "")                                             # not even sent from this side
-        self.assertTrue(b.sees(na, "Online", 3))                                        # and b still sees friends
+        self.assertTrue(b.sees(na, "In Launcher", 3))                                        # and b still sees friends
         self.assertEqual(b.svc.add_friend(uname("zz")) != "", True)                           # editing still works
         self.assertEqual(b.account.state, A.SIGNED_IN)
         b.svc.set_status("online")
@@ -348,7 +348,7 @@ class PresenceScenarios(Scenarios):
         a.login(na)
         b.login(nb)
         a.befriend(b)
-        self.assertTrue(a.sees(nb, "Online", 4))
+        self.assertTrue(a.sees(nb, "In Launcher", 4))
         for realm, label in (("nzoth", "N'Zoth"), ("yshaarj", "Y'Shaarj"), ("cthun", "C'Thun")):
             sim.set("in_game", realm)
             b.svc.refresh_activity()
@@ -358,7 +358,7 @@ class PresenceScenarios(Scenarios):
         self.assertTrue(a.sees(nb, "In-game", 3))
         sim.set("launcher")                                                                     # the game closes, the launcher stays
         b.svc.refresh_activity()
-        self.assertTrue(a.sees(nb, "Online", 3))
+        self.assertTrue(a.sees(nb, "In Launcher", 3))
         self.assertTrue(b.link_up())
 
     def test_closing_the_launcher_is_offline_at_once(self):
@@ -376,7 +376,7 @@ class PresenceScenarios(Scenarios):
         self.assertTrue(wait_for(lambda: b.link_up() and b.provider.link is link, 12))          # back by itself, same link object
         self.assertTrue(wait_for(lambda: a.dot(nb) == RED, 4))                                  # and its state was restored
         self.assertEqual(b.names(), [na])                                                       # and its friends
-        self.assertEqual(b.line(na), "Online")
+        self.assertEqual(b.line(na), "In Launcher")
 
     def test_a_silent_connection_expires(self):
         a, b, na, nb = self.pair()
@@ -389,7 +389,7 @@ class PresenceScenarios(Scenarios):
         self.addCleanup(ws.close)
         self.assertEqual(a.svc.add_friend(nm), "")
         self.assertEqual(mute.svc.answer_request(a.account.username, True), "")
-        self.assertTrue(a.sees(nm, "Online", 4))
+        self.assertTrue(a.sees(nm, "In Launcher", 4))
         self.assertTrue(a.sees(nm, "Offline", 15), "a connection that stops pinging must expire")
 
     def test_the_server_pushes_the_friends_list_on_every_connection(self):

@@ -13,8 +13,8 @@ import { DurableObject } from "cloudflare:workers";
 import { installAccounts } from "./accounts.js";
 import { installBackup } from "./backup.js";
 import {
-  Limiter, MAX_BODY, MAX_FRIENDS, MAX_REQUESTS, NAME_RE, bucket, cleanState, estimate, json, randomToken, sha256hex, shown,
-  timingSafeEqual,
+  Limiter, INBOX_BATCH, MAX_BODY, MAX_FRAME, MAX_FRIENDS, MAX_REQUESTS, MAX_STATE, MAX_TEXT, MAX_WAITING, MESSAGE_DAYS, NAME_RE,
+  bucket, cleanState, estimate, json, randomToken, sha256hex, shown, timingSafeEqual,
 } from "./logic.js";
 
 const DAY = 86400000;
@@ -38,6 +38,7 @@ export class SocialHub extends DurableObject {
       regPerIp: Number(env.REGISTER_PER_IP_HOUR || 20),
       wsPerAccount: Number(env.WS_PER_ACCOUNT_10MIN || 40),
       friendAdds: Number(env.FRIEND_ADDS_HOUR || 120),
+      messages: Number(env.MESSAGES_PER_MINUTE || 30),
     };
     ctx.blockConcurrencyWhile(async () => {
       this.migrate();
@@ -60,6 +61,10 @@ export class SocialHub extends DurableObject {
       `CREATE TABLE IF NOT EXISTS requests (from_id TEXT NOT NULL, to_id TEXT NOT NULL, created INTEGER NOT NULL,
          PRIMARY KEY (from_id, to_id))`,
       `CREATE INDEX IF NOT EXISTS requests_to ON requests(to_id)`,
+      // Messages wait here only until the friend's launcher has taken them. Never part of a backup.
+      `CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, from_id TEXT NOT NULL, to_id TEXT NOT NULL,
+         body TEXT NOT NULL, ts INTEGER NOT NULL)`,
+      `CREATE INDEX IF NOT EXISTS messages_to ON messages(to_id, id)`,
       `CREATE TABLE IF NOT EXISTS daily (day INTEGER PRIMARY KEY, http INTEGER, errors INTEGER, ws_connects INTEGER,
          ws_in INTEGER, ws_out INTEGER, alarms INTEGER, rows_read INTEGER, rows_written INTEGER, peak_conn INTEGER, peak_game INTEGER)`,
     ]) this.sql.exec(s);
@@ -268,6 +273,7 @@ export class SocialHub extends DurableObject {
     const row = this.account_(name);
     const n = row ? this.q("DELETE FROM friends WHERE owner = ? AND friend = ? RETURNING 1", me.id, row.id).length : 0;
     if (row) this.q("DELETE FROM friends WHERE owner = ? AND friend = ?", row.id, me.id);
+    if (row) this.q("DELETE FROM messages WHERE (from_id = ? AND to_id = ?) OR (from_id = ? AND to_id = ?)", me.id, row.id, row.id, me.id);
     if (n) this.pushSocial(me.id, row.id);
     return json(n ? 204 : 404);
   }
@@ -290,6 +296,36 @@ export class SocialHub extends DurableObject {
   /** After a request or a friendship changed: tell each side, at once, its own lists. */
   pushSocial(...accounts) {
     for (const a of new Set(accounts)) { this.pushFriends(a); this.pushRequests(a); }
+  }
+
+  // ── messages: held only until the friend's launcher has taken them ───────────────────────────────
+  message(ws, att, msg) {
+    const cid = String(msg.cid || "").slice(0, 32);
+    const refuse = (error) => this.send(ws, { t: "unsent", cid, error });
+    const body = typeof msg.body === "string" ? msg.body.trim() : "";
+    if (!body || [...body].length > MAX_TEXT) return refuse("A message is 1 to 500 characters.");
+    if (!this.limiter.hit("msg:" + att.a, this.cfg.messages, 60000)) return refuse("You are sending messages too fast. Wait a moment.");
+    const row = this.account_(msg.to);
+    if (!row || !this.q("SELECT 1 FROM friends WHERE owner = ? AND friend = ?", att.a, row.id).length) return refuse("You can only message friends.");
+    const now = Date.now();
+    this.q("DELETE FROM messages WHERE to_id = ? AND ts < ?", row.id, now - MESSAGE_DAYS * DAY);
+    if (this.q("SELECT COUNT(*) AS n FROM messages WHERE from_id = ? AND to_id = ?", att.a, row.id)[0].n >= MAX_WAITING) return refuse("This friend has too many messages waiting.");
+    const id = this.q("INSERT INTO messages (from_id, to_id, body, ts) VALUES (?,?,?,?) RETURNING id", att.a, row.id, body, now)[0].id;
+    this.send(ws, { t: "sent", cid, id, ts: now });
+    for (const w of this.live(row.id)) this.send(w, { t: "msg", id, from: att.n, body, ts: now });
+  }
+
+  /** What is waiting, a batch at a time: the next one follows the acknowledgement. */
+  inbox(ws, accountId) {
+    const messages = this.q(`SELECT m.id AS id, a.name AS "from", m.body AS body, m.ts AS ts FROM messages m JOIN accounts a ON a.id = m.from_id
+                             WHERE m.to_id = ? AND m.ts >= ? ORDER BY m.id LIMIT ?`, accountId, Date.now() - MESSAGE_DAYS * DAY, INBOX_BATCH);
+    this.send(ws, { t: "inbox", messages });
+  }
+
+  ack(ws, accountId, msg) {
+    const ids = (Array.isArray(msg.ids) ? msg.ids : []).slice(0, INBOX_BATCH).filter((i) => Number.isInteger(i));
+    for (const i of ids) this.q("DELETE FROM messages WHERE id = ? AND to_id = ?", i, accountId);
+    if (ids.length === INBOX_BATCH && this.q("SELECT 1 FROM messages WHERE to_id = ? LIMIT 1", accountId).length) this.inbox(ws, accountId);
   }
 
   // ── presence ─────────────────────────────────────────────────────────────────────────────────────
@@ -375,6 +411,7 @@ export class SocialHub extends DurableObject {
     this.send(server, { t: "friends", friends: this.friendsView(me.id) });    // restored on every (re)connect
     this.send(server, { t: "requests", ...this.requestsView(me.id) });
     this.send(server, { t: "me", avatar: "", picture: "", ...this.selfPicture(me.id, origin) });
+    this.inbox(server, me.id);
     this.broadcast(me.id);
     await this.ensureAlarm();
     return new Response(null, { status: 101, webSocket: client });
@@ -383,7 +420,7 @@ export class SocialHub extends DurableObject {
   async webSocketMessage(ws, message) {
     const att = ws.deserializeAttachment() || {};
     if (att.gone) return;
-    if (typeof message !== "string" || message.length > 512) { ws.close(1009, "message too large"); return; }
+    if (typeof message !== "string" || message.length > MAX_FRAME) { ws.close(1009, "message too large"); return; }
     this.roll();
     this.c.ws_in += 1;
     this.dirty += 1;
@@ -393,7 +430,12 @@ export class SocialHub extends DurableObject {
     let msg;
     try { msg = JSON.parse(message); } catch { return; }
     if (!msg || typeof msg !== "object") return;
-    if (msg.t === "state") {
+    if (message.length > MAX_STATE && msg.t !== "msg") { ws.close(1009, "message too large"); return; }
+    if (msg.t === "msg") {
+      this.message(ws, att, msg);
+    } else if (msg.t === "ack") {
+      this.ack(ws, att.a, msg);
+    } else if (msg.t === "state") {
       const s = cleanState(msg);
       if (!att.pend && s.st === att.st && s.ac === att.ac && s.rm === att.rm) return;
       if (s.st === "invisible" && att.st !== "invisible") this.markSeen(att.a);          // friends see them vanish now

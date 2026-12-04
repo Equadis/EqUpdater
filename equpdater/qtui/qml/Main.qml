@@ -35,13 +35,14 @@ Window {
     Connections {
         target: app
         function onMinimizeRequested() { win.showMinimized() }
+        function onTabChanged() { chat.close() }          // anything that moves to a page leaves the conversation
         function onDebugAction(name) {
             if (name === "settings") win.openSettings()
             else if (name === "troubleshooting") win.openTroubleshooting()
             else if (name === "menu") menu.toggleFrom(play)
             else if (name === "server") footerChip.toggle()
             else if (name.indexOf("diag:") === 0) diag.openView(name.substring(5))
-            else app.tab = name
+            else { chat.close(); app.tab = name }
         }
         function onScreenshotRequested(path) {
             win.contentItem.grabToImage(function (r) { r.saveToFile(path) })
@@ -81,7 +82,9 @@ Window {
                     id: versionLabel
                     objectName: "versionLabel"
                     // Beside the tabs (Battle.net's layout) there is room for it only from 960 px; below that it yields to them
-                    visible: !(nav.alignLeft && win.width < 960)
+                    // and never under the tabs: with the tabs at the right it goes when they reach it
+                    visible: nav.alignLeft ? win.width >= 960
+                             : logoRow.x + win.layout.logoSize + logoRow.spacing + wordmark.width + 6 + implicitWidth + 8 <= nav.x + nav.width * (1 - nav.scale)
                     kind: "text.dim"
                     text: "v" + app.version
                     font.pixelSize: Math.max(10, Math.round(wordmarkEq.font.pixelSize * 0.5))
@@ -104,15 +107,19 @@ Window {
                     : parent.width - width - (header.roomy ? win.margin + header.controlsW + 20 : win.layout.navRight)
             anchors { verticalCenter: parent.verticalCenter; verticalCenterOffset: (win.layout.navOffset !== undefined ? win.layout.navOffset : 4) + (header.roomy ? 0 : 8) }
             spacing: win.gap                       // the same gap as between the News panels
+            // long translations in a small window: the tabs shrink towards their right edge rather than cover the title
+            readonly property real room: x + width - (logoRow.x + win.layout.logoSize + logoRow.spacing + wordmark.width + 10)
+            transformOrigin: Item.Right
+            scale: !alignLeft && width > 0 ? Math.min(1, room / width) : 1
             Repeater {
                 model: win.pages
                 SkinNavTab {
                     text: app.t(modelData.label)
-                    selected: app.tab === modelData.id
+                    selected: !chat.open && app.tab === modelData.id          // no tab is lit while a conversation is open
                     badge: modelData.id === "mods" ? app.modUpdates
                          : modelData.id === "addons" ? app.addonUpdates
                          : modelData.id === "mpq" ? app.mpqUpdates : 0
-                    onClicked: app.tab = modelData.id
+                    onClicked: { chat.close(); app.tab = modelData.id }
                 }
             }
         }
@@ -182,7 +189,7 @@ Window {
             Loader {
                 anchors.fill: parent
                 active: app.visited.indexOf(modelData.id) >= 0
-                visible: app.tab === modelData.id
+                visible: !chat.open && app.tab === modelData.id
                 source: modelData.id === "news" ? "pages/NewsPage.qml"
                       : modelData.id === "tweaks" ? "pages/TweaksPage.qml"
                       : modelData.id === "mods" ? "pages/ModsPage.qml"
@@ -191,6 +198,11 @@ Window {
                       : "pages/PlaceholderPage.qml"
                 onLoaded: if (item.pageName !== undefined) item.pageName = app.t(modelData.label)
             }
+        }
+        Loader {                                      // a conversation with a friend takes the whole page area
+            anchors.fill: parent
+            active: chat.open
+            source: "ChatPanel.qml"
         }
     }
 
@@ -216,7 +228,7 @@ Window {
                     enabled: app.statusPage !== ""
                     visible: enabled
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: app.openStatusPage()
+                    onClicked: { chat.close(); app.openStatusPage() }
                 }
             }
             Row {

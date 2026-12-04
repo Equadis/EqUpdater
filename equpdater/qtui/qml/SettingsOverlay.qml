@@ -169,6 +169,17 @@ Item {
                         onChosen: function (id) { general.afterLaunch = id }
                     }
                 }
+                Row {                                                  // the clock used beside messages
+                    spacing: 10
+                    SkinText { kind: "text.body"; text: app.t("Message time format"); anchors.verticalCenter: parent.verticalCenter }
+                    SkinSelect {
+                        objectName: "timeFormatSelect"
+                        fitContent: true
+                        options: [{ id: "24", label: app.t("24-hour") }, { id: "12", label: app.t("12-hour") }]
+                        current: chat.twelveHour ? "12" : "24"
+                        onChosen: function (id) { chat.setTimeFormat(id) }
+                    }
+                }
                 SkinCheckBox { text: app.t("Animated background")
                                objectName: "animatedBackgroundBox"
                                checked: settings.animatedBackground
@@ -201,7 +212,8 @@ Item {
 
                 // ── QUICK INSTALL ──────────────────────────────────────
                 SkinText { kind: "text.heading"; text: app.t("QUICK INSTALL") }
-                Row {
+                Flow {                                                  // long translations put the second button below
+                    width: parent.width
                     spacing: 8
                     SkinButton { objectName: "installEssentialModsButton"; kind: "button.small"; text: app.t("Install essential mods")
                                  enabled: !general.quickBusy
@@ -277,11 +289,11 @@ Item {
                     objectName: "gameMonitorRow"
                     visible: general.monitorChoices.length > 0
                     spacing: 8
-                    SkinText { kind: "text.body"; text: app.t("Game monitor"); width: 100; anchors.verticalCenter: parent.verticalCenter
+                    SkinText { kind: "text.body"; text: app.t("Game monitor"); width: Math.max(100, implicitWidth); anchors.verticalCenter: parent.verticalCenter
                                SkinToolTipArea { tip: app.t("Which monitor's resolutions the game offers. EqUpdater keeps this right when Windows renumbers your monitors.") } }
                     SkinSelect {
                         objectName: "gameMonitorSelect"
-                        controlWidth: 260
+                        fitContent: true
                         options: { var out = [], ch = general.monitorChoices
                                    for (var i = 0; i < ch.length; i++)
                                        out.push({ id: ch[i].id, label: ch[i].id === "" ? app.t("Main display (automatic)")

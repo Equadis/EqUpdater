@@ -25,9 +25,11 @@ AUTO_AWAY_SECONDS = 15 * 60
 
 class SocialService:
     def __init__(self, settings, book: F.FriendBook, presence: P.PresenceService, account, realms=None, now=time.time,
-                 activity=None):
+                 activity=None, chat=None, idle=None):
         self.s, self.book, self.presence, self.account, self.realms, self.now = settings, book, presence, account, realms, now
         self.activity_source = activity                # an object with read() -> gamewatch.Activity, or None
+        self.chat = chat                               # core/chat.ChatService, or None
+        self.idle = idle                               # () -> seconds since the computer was used, or None
         self.activity = Activity()
         self.on_change = lambda: None
         self.on_status = lambda: None                  # the player chose another status
@@ -63,8 +65,14 @@ class SocialService:
         self.last_activity = self.now()
 
     def check_idle(self) -> bool:
-        """Apply the 15-minute rule. Returns whether the shown status changed."""
-        idle = self.now() - self.last_activity >= AUTO_AWAY_SECONDS
+        """Apply the 15-minute rule. Returns whether the shown status changed.
+
+        "Used the computer" means anywhere, so someone busy in the game stays Online. Where the system cannot say, only
+        input to EqUpdater is seen, and a running game then counts as being there."""
+        seconds = self.idle() if self.idle else None
+        if seconds is None:
+            seconds = 0.0 if self.idle and self.activity.kind == IN_GAME else self.now() - self.last_activity
+        idle = seconds >= AUTO_AWAY_SECONDS
         if idle == self.auto_away:
             return False
         self.auto_away = idle
@@ -97,6 +105,7 @@ class SocialService:
         if changed:
             if getattr(prov, "push", False):
                 prov.publish(self.own(), None)                       # tell the server now, not at some next round
+                self._published = self.own()                         # or a later Away could look already sent
             self.on_change()
         return changed
 
@@ -198,7 +207,8 @@ class SocialService:
             out.append({"key": "r:%s:%s" % (direction, name.casefold()), "kind": "request", "group": "requests",
                         "direction": direction, "id": name, "avatarUrl": self.avatar_of(name), "name": name, "dot": "#7d8590", "state": "offline",
                         "statusLine": tr("Wants to be your friend") if direction == "incoming" else tr("Request sent"),
-                        "statusName": "", "status": "", "suffix": "", "realm": "", "stale": False, "favourite": False, "title": "", "count": 0})
+                        "statusName": "", "status": "", "suffix": "", "realm": "", "stale": False, "favourite": False, "title": "", "count": 0,
+                        "unread": 0, "muted": False})
         return out
 
     def _row(self, f: F.Friend) -> dict:
@@ -216,6 +226,8 @@ class SocialService:
         word = P.status_word(state, obs.launcher if obs else "")
         if state == P.IN_GAME and word == P.status_word(P.LAUNCHER):
             word = P.label(P.IN_GAME)                                   # "In-game · Realm", or "In-game" while the realm is unknown
+        elif state == P.LAUNCHER and word == P.status_word(P.LAUNCHER):
+            word = tr("In Launcher")                                    # EqUpdater is open, the game is not
         suffix = realm
         if state == P.OFFLINE and obs and obs.last_seen > 0:
             suffix = P.relative_age(self.presence.now() - obs.last_seen)
@@ -223,7 +235,8 @@ class SocialService:
         return {"key": "f:" + f.id, "kind": "friend", "group": F.group_of(f, state), "id": f.id, "avatarUrl": self.avatar_of(f.label),
                 "name": f.label, "favourite": f.favourite, "state": state, "stale": stale,
                 "dot": dot, "statusLine": line, "statusName": P.status_name(status),
-                "status": word, "suffix": suffix, "realm": realm, "title": "", "count": 0}
+                "status": word, "suffix": suffix, "realm": realm, "title": "", "count": 0,
+                "unread": self.chat.unread(f.label) if self.chat else 0, "muted": self.chat.muted(f.label) if self.chat else False}
 
     # -- editing -------------------------------------------------------------------------------------------
     def _held(self) -> bool:

@@ -7,6 +7,8 @@ Item {
     id: root
     property string text: ""
     property string placeholder: ""
+    property int maximumLength: 32767
+    function clearText() { field.text = ""; root.text = "" }
     signal edited(string text)
     signal accepted()                      // Enter
     readonly property var spec: Style.theme.components["input"]
@@ -31,6 +33,7 @@ Item {
                   leftMargin: root.spec.padding[0]; rightMargin: 4 }
         text: root.text
         selectByMouse: true
+        maximumLength: root.maximumLength
         clip: true
         color: Style.pick(root.spec.textColors, "normal", "#fff")
         font.family: root.spec.font.family

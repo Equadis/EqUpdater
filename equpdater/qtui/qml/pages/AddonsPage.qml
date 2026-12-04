@@ -15,12 +15,15 @@ SkinPanel {
     Item {
         id: head
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: 38
-        SkinText { kind: "panel.header"; text: app.t("ADDONS"); anchors.verticalCenter: parent.verticalCenter }
+        // a long translated button label leaves no room beside the title: the search box then takes its own line
+        readonly property bool stacked: title.implicitWidth + addCustom.implicitWidth + 28 + 8 + 30 + 120 > width
+        height: stacked ? 72 : 38
+        SkinText { id: title; kind: "panel.header"; text: app.t("ADDONS"); y: (38 - height) / 2 }
         SkinSearchField {
             objectName: "addonSearch"
-            anchors { right: addCustom.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
-            width: 200
+            x: head.stacked ? 0 : addCustom.x - width - 10
+            y: head.stacked ? 40 : (38 - height) / 2
+            width: head.stacked ? head.width : 200
             placeholder: app.t("Search addons")
             onEdited: function (t) { addons.setFilter(t) }
         }
@@ -28,13 +31,15 @@ SkinPanel {
             id: addCustom
             objectName: "addCustomAddon"
             kind: "button.small"
-            anchors { right: refresh.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+            anchors { right: refresh.left; rightMargin: 8 }
+            y: (38 - height) / 2
             text: app.t("Add custom git addon")
             onClicked: customSrc.open("addon")
         }
         SkinIconButton {
             id: refresh
-            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+            anchors { right: parent.right; }
+            y: (38 - height) / 2
             kind: "icon.refresh"; tip: app.t("Check again"); onClicked: addons.recheck()
         }
     }

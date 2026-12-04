@@ -376,6 +376,7 @@ export function installAccounts(Hub) {
     for (const t of ["sessions", "tokens", "codes", "avatars"]) this.q(`DELETE FROM ${t} WHERE account = ?`, me.id);
     this.q("DELETE FROM friends WHERE owner = ? OR friend = ?", me.id, me.id);
     this.q("DELETE FROM requests WHERE from_id = ? OR to_id = ?", me.id, me.id);
+    this.q("DELETE FROM messages WHERE from_id = ? OR to_id = ?", me.id, me.id);
     this.q("DELETE FROM accounts WHERE id = ?", me.id);
     this.pushSocial(...friends);
     return json(204, undefined, { "set-cookie": this.cookie("", request, true) });

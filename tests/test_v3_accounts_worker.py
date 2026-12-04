@@ -747,7 +747,7 @@ class TestLauncherSignsInThroughOctoBot(Base):
         self.assertTrue(wait_for(lambda: cb.svc.requests["incoming"] == [a], 6))
         self.assertEqual(cb.svc.answer_request(a, True), "")
         self.assertTrue(wait_for(lambda: ca.names() == [b] and cb.names() == [a], 6))
-        self.assertTrue(ca.sees(b, "Online", 4))
+        self.assertTrue(ca.sees(b, "In Launcher", 4))
         self.assertEqual(wb.go("PUT", "/v1/account/avatar", {"preset": "tauren_male"}).status, 200)       # changed on the website ...
         self.assertTrue(wait_for(lambda: ca.rows()[b]["avatarUrl"].endswith("/avatars/tauren_male.png"), 6))   # ... shown in the friend's sidebar
         # the account's OWN button follows the picture too (the username dropdown), without signing in again

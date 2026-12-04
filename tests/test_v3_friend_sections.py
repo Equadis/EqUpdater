@@ -89,7 +89,7 @@ class TestSections(Tmp):
 
     def test_the_realm_is_only_shown_while_in_the_game(self):
         svc = self.build({"Jaina": (False, "unknown", "online", "nzoth", 0)})
-        self.assertEqual(line(svc.rows(), "Jaina")["statusLine"], "Online")
+        self.assertEqual(line(svc.rows(), "Jaina")["statusLine"], "In Launcher")
 
 
 class TestRelativeAge(unittest.TestCase):
@@ -134,7 +134,7 @@ class TestInvisibleFriendsRevealNothing(unittest.TestCase):
             return f.last_seen if f else 0.0
         ws = player.raw_ws()
         ws.send_text(json.dumps({"t": "state", "status": "online"}))
-        self.assertTrue(wait_for(lambda: friend.line(pn) == "Online", 5))
+        self.assertTrue(wait_for(lambda: friend.line(pn) == "In Launcher", 5))
         self.assertEqual(seen(), 0.0)                                              # online: no last-seen is given
         ws.send_text(json.dumps({"t": "state", "status": "invisible"}))            # friends see them vanish now
         self.assertTrue(wait_for(lambda: friend.line(pn).startswith("Offline"), 5))
