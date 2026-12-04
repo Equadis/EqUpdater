@@ -2,140 +2,332 @@
   <img src="icon.png" alt="EqUpdater" width="96">
 </p>
 
-<h1 align="center">EqUpdater <sub>v3.0</sub></h1>
+<h1 align="center">EqUpdater</h1>
 
 <p align="center">
-  EqUpdater is a launcher for OctoWoW that keeps launching, updates and setup simple.
+  A desktop updater and mod manager for <b>OctoWoW</b>, on <b>Windows and Linux</b>.<br>
+  Game client, DLL mods, addons, texture packs, client tweaks and server news, in one place.
 </p>
 
 <p align="center">
-  <img src="docs/preview.png" alt="EqUpdater v3.0 in the Bubbles skin" width="800">
+  <img src="docs/screenshot.png" alt="EqUpdater's NEWS tab" width="720">
 </p>
 
 ---
 
 ## Download
 
-### Windows
+- [**Windows**](https://github.com/Equadis/EqUpdater/releases/latest/download/EqUpdater-Windows-Installer.exe): `EqUpdater-Windows-Installer.exe`
+- [**Linux x86_64**](https://github.com/Equadis/EqUpdater/releases/latest/download/EqUpdater-Linux-x86_64.AppImage): `EqUpdater-Linux-x86_64.AppImage`
+- [**All releases**](https://github.com/Equadis/EqUpdater/releases): release notes and every version
 
-**[Download the installer (.exe)](https://github.com/Equadis/EqUpdater/releases/latest/download/EqUpdater-Windows-Installer.exe)**
+These links always fetch the newest release. No Python or build tools needed.
 
-### Linux
+> **Windows Defender may wrongly flag the unsigned installer as
+> `Trojan:Win32/Wacatac.B!ml`.** This is a known false positive for new,
+> unsigned apps. To get past it: **Windows Security → Virus & threat
+> protection → Protection history**, open the entry, **Actions → Allow on
+> device**, then download again. If Windows says "Windows protected your PC",
+> choose **More info → Run anyway**.
 
-**[Download the AppImage](https://github.com/Equadis/EqUpdater/releases/latest/download/EqUpdater-Linux-x86_64.AppImage)**
-
-Older versions are on the [releases page](https://github.com/Equadis/EqUpdater/releases).
-
----
+<p align="center">
+  <img src="docs/mods.png" alt="The MODS tab: Managed, Installed locally and Available" width="720">
+</p>
 
 ## Install
 
-**Windows:** run the installer. No administrator rights needed.
+### Windows
 
-**Linux:** make the AppImage executable and run it:
+Run `EqUpdater-Windows-Installer.exe`. It installs to
+`%LOCALAPPDATA%\Programs\EqUpdater`, adds a Start menu entry (and optionally a
+desktop shortcut), and launches the app.
+
+- No administrator rights needed. It never touches your game folder.
+- Afterwards it asks once whether to add your game folder to Windows Defender's
+  exclusions, since some mods are wrongly flagged. Administrator rights are
+  requested only if you say yes.
+- **To update:** close EqUpdater, then run the newest installer. It replaces the
+  app in place and keeps your settings, managed mods and addons, and backups
+  (stored separately in `%LOCALAPPDATA%\EqUpdater`). If it fails part-way, your
+  current version stays.
+
+### Linux
 
 ```sh
 chmod +x EqUpdater-Linux-x86_64.AppImage
 ./EqUpdater-Linux-x86_64.AppImage
 ```
 
-The game itself needs Wine, Proton or UMU on Linux.
+Runs natively on x86_64 (Ubuntu 22.04+, Mint, Fedora, Arch and others). The
+AppImage bundles everything, including `aria2c`. Settings live in
+`~/.local/share/EqUpdater`. **To update:** download the newer AppImage and run
+that instead.
 
-On first launch, choose your game folder, or let EqUpdater find it.
+The OctoWoW client is a Windows program, so **PLAY needs Wine, Proton or UMU.**
+EqUpdater uses `wine` if installed, otherwise `umu-run`. To change that, open
+**Settings → Game launcher**:
 
-**To update:** download the newest file and run it. Your settings are kept.
+- **Launch command**: how the game starts. `{exe}` is the path of `WoW.exe` (or
+  `VanillaFixes.exe`) and is appended if omitted; `{dir}` is the game folder.
+  Examples: `wine`, `gamemoderun wine {exe}`, `umu-run`, `/path/to/proton run`.
+- **Wine prefix**: passed as `WINEPREFIX`. Empty means the default.
+- **Environment variables**: one `NAME=value` per line, such as `DXVK_HUD=fps`.
+  Applied to the game only, and they override the settings above.
 
-### Windows Defender warning
+Nothing runs through a shell, but `~`, `$HOME` and `${HOME}` (and other
+variables, including ones set on earlier lines) are expanded, and one pair of
+quotes around a whole value is dropped. Paths with spaces need no quotes. Before
+launching, PLAY checks that the runner is on `PATH`, the prefix is a full path
+and any `PROTONPATH` folder exists. A line it cannot use is flagged immediately
+and blocks PLAY until fixed. If the runner exits with an error right away, its
+output is saved to `last-launch.log` next to the config and shown in Game
+Diagnostics.
 
-Windows Defender may wrongly flag the installer (for example as `Trojan:Win32/Wacatac.B!ml`). This is a known false positive for new, unsigned apps.
+The game runs independently: closing EqUpdater never closes it. If a game
+started through Bottles or another launcher shows only in Alt+Tab, run the same
+command from a terminal. If it behaves the same, the cause is that launcher's or
+your window manager's setting, not EqUpdater's.
 
-To get past it: **Windows Security → Virus & threat protection → Protection history**, open the entry and choose **Actions → Allow on device**, then download again. If Windows says "Windows protected your PC", choose **More info → Run anyway**.
+**Addons folder case:** Linux distinguishes `Interface/AddOns` from
+`Interface/Addons`; Windows and Wine do not. EqUpdater finds the folder in
+either case and names it `AddOns`. If both exist, files only one holds are moved
+into `AddOns`. For an addon in both with different files, you choose which copy
+to keep, and the other goes to an `AddOns-conflicts-...` folder, never deleted.
+
+Everything else works as on Windows. Keep the game anywhere, such as
+`~/Games/OctoWoW` or inside a Wine prefix.
 
 ---
 
-## New with v3.0
+## Safe by design
 
-- **Built from the ground up** with PySide6 / Qt / QML.
-- **Much faster:** opens quicker and feels smoother.
-- **Lower CPU use:** much lighter on your computer.
-- **New tweaks:** including the 4GB Patch.
-- **Auto Loot fix:** takes priority over addons.
-- **After the game starts:** choose whether the launcher stays open, minimises or closes.
-- **Better antivirus exclusion:** Defender exclusions are set up and checked properly.
-- And more.
+**EqUpdater only automatically updates what it manages.** It never silently
+overwrites:
+
+- addons or mods you installed yourself
+- a newer version than the one on offer
+- files you have edited
+- a different fork or source than the one you chose
+- anything it cannot verify
+
+When it holds something back, it says why. When you deliberately replace or
+downgrade something, it asks first and keeps a backup.
+
+- **Managed**: installed by EqUpdater, or handed over with **Manage**. Checked
+  for updates.
+- **Unmanaged**: installed by hand. Shown and left alone until you choose to
+  manage it.
+
+Mods, addons and texture packs share the same layout and icons: **Managed**,
+**Installed locally** and **Available**. ↗ opens the repository, the grey ×
+stops managing (your files stay), the red bin uninstalls, and the tray arrow
+downloads.
 
 ---
 
 ## Features
 
-**Customisation**
-- 6 skins, 4 fonts: Pick the launcher look you want.
-- Custom skins: Make your own skins if you want.
+### Game client
+- Downloads, verifies and repairs the OctoWoW client, fixing only the files
+  that are wrong.
+- Never updates or patches while the game is running.
+- **Update everything** with the gold update sign beside PLAY: every managed
+  mod and addon with a proven update, nothing else.
+- **Choose what PLAY starts** from the arrow beside it: `VanillaFixes.exe`,
+  `WoW.exe`, or any `.bat`/`.cmd` in the game folder that starts one of them.
+  `VanillaFixes.exe` is the default, because starting `WoW.exe` directly skips
+  every mod in `dlls.txt`.
+- Optional: keep a custom `speech.mpq` (MPQ tab → **Ignore speech.mpq**).
+- New installs suggest `Games\OctoWoW` in your user folder, outside EqUpdater's
+  own folder, so an app update can never touch the game.
+- Downloads always use verified HTTPS, including under Wine.
 
-**Display**
-- Ultrawide support: Built-in widescreen support.
-- Monitor selection: Choose the display the game should use.
+### DLL mods
+- VanillaFixes, ClassicAPI, Nampower, SuperWoW, UnitXP_SP3, VanillaHelpers,
+  DXVK, TransmogFix, AuctionQueryThrottle, OctoLogin and more, each with a
+  description and its latest version.
+- Recommended mods are opt-in: you are asked once, on first run.
+- DLLs already in your client are never replaced just because EqUpdater
+  recognises them.
+- `dlls.txt` is kept in the right load order, so an enabled mod always loads.
+- **OctoLogin** (by Mustafa Yaman, MIT) connects to whichever OctoWoW login
+  server answers first and picks the world server with the lowest ping. Its
+  original repository is offline, so its last release is hosted unchanged at
+  [Equadis/OctoLogin](https://github.com/Equadis/OctoLogin).
+- **Mods from another launcher:** a version is recorded only when the files
+  match a published release exactly. Otherwise the row reads **version
+  unknown** and is never replaced automatically. Click it to replace the files
+  with the latest release (after a warning and a backup), or uninstall with the
+  bin. **can't check** means the source did not answer; click to retry. A failed
+  replacement restores your current files.
+- **Custom git mods** (Mods → **+ Add custom git mod**): paste a GitHub,
+  Codeberg or OctoWoW Git repository or release link and pick a file from its
+  latest release:
+  - `.dll`: installed to `mods/` and registered in `dlls.txt`
+  - `.zip`: unpacked into the game folder (its top folder dropped); a single mod
+    DLL inside is registered in `dlls.txt`, and a mod needs no DLL at all
+  - `.mpq`: placed in `Data/`
 
-**Built-in tools**
-- Troubleshooter: Tools for common launcher and game problems.
-- Live OctoBot metrics: Shows player count and server status in the launcher.
+  Custom mods stay updated from that release and uninstall cleanly, including
+  any folders they emptied. A ZIP is inspected first and the warning says what
+  goes where. One that would write outside the game folder, contains a program,
+  or overwrites another mod's or the game's own `Data` files is refused. Nothing
+  installs until you confirm, so only add mods you trust.
 
-**Social (optional)**
-- Friends list: See friend status and server info.
-- Privacy options: Choose your status, including staying private.
-- Optional account: Not needed to use the launcher.
+### Addons
+- ★ **Recommended** addons, a wider list of maintained community versions, and
+  search.
+- Add any addon from **GitHub, GitLab, Gitea, Codeberg or OctoWoW Git**
+  (`https://octowow.st/git/<owner>/<repo>`). OctoWoW Git links without
+  `https://`, or on `git.octowow.st/git/...`, are read as the canonical link.
+- Tells newer, older and modified apart: a different commit is not assumed to be
+  an update.
+- Switch an addon to another fork, ignore its updates, or stop managing it.
+- A failed install or update says why (for example a DDoS check, timeout or bad
+  download), and the installed copy stays untouched until its replacement is
+  ready.
+- Your place in the list is kept when you install, update or remove.
 
-**Launching**
-- Version launch selector: Start the exact game version you want from the launcher.
-- No file fiddling: No more starting different versions from Explorer.
+### Texture packs (MPQ)
+- Install packs such as **Octo Raid Visuals** by Rook.
+- **Link a source** for a pack you installed yourself so it can be checked for
+  updates: a GitHub, Codeberg or OctoWoW Git release, or a dl.octowow.st link.
+  Linking changes no files.
+- **Replace** keeps your old file beside the new one.
 
-**Updates and control**
-- Opt-in updates: Nothing updates unless you say so.
-- Addon and mod update detection: See when an update is available.
-- Mod syncing and compatibility fixes: Helps keep your mods working.
+### Tweaks
+Patched into `WoW.exe`: Auto Loot, Nameplate Range, Field of View, Far Clip,
+Frill Distance, Camera Distance, Sound in Background, **Sound Channels**
+(12-64) and the game's language. **Reset** asks before restoring defaults.
 
----
+**Auto Loot** is your setting, whatever an addon says, and needs no addon. On, a
+plain click loots everything and Shift opens the window; off, the reverse.
+EqUpdater patches `WoW.exe` so the client checks Shift at the moment you click.
+PLAY restores the patch if another launcher changed `WoW.exe`. An addon that
+takes items from the loot window itself, such as pfUI's autopickup, is governed
+by that addon's own setting.
 
-## Carried over from earlier versions
+### Troubleshooting
+Under **Settings → Troubleshooting**:
 
-- Settings carry over: Your game folder, tweaks, mods and addons are brought across from EqUpdater 2.x, so you do not start again. The old settings are copied, never moved.
-- Your setup is kept: EqUpdater works with the game you already have. If you used OctoLauncher, point EqUpdater at the same game folder and your mods and addons show up.
-- Nothing is replaced without asking: EqUpdater only updates what it manages and keeps backups of what it changes.
-- Languages: English, Deutsch, Русский, 中文 (简体), Español and Português (BR).
+- **Game Diagnostics** records each PLAY across restarts: what was started,
+  whether `WoW.exe` appeared, and how it ended, stating only what was observed.
+  - **Launch with diagnostics** starts the game once with extra logging.
+  - **Scan OctoWoW folder** checks files against the client manifest, mod
+    records and file headers (**Deep check** also verifies contents). It changes
+    nothing, and separates real problems from possible intentional conflicts
+    like a custom MPQ.
+  - **Export support ZIP…** bundles a report to send when asking for help. You
+    see the file list first and choose where it goes. User names, folder paths,
+    account names and passwords are removed; `WTF`, SavedVariables and memory
+    dumps are never included. Nothing is sent anywhere.
+- **Login Doctor** checks what could stop the game logging in: `WoW.exe` and its
+  build (1.18.1, 7272), the realmlist files, login lines in `WTF/Config.wtf`,
+  OctoLogin, DNS for play.octowow.st, octowow.st and dl.octowow.st, the login
+  port (3724) and the HTTPS servers EqUpdater uses. It never attempts a login or
+  reads accounts, launcher sign-ins or tokens.
+  - **Repair login configuration** sets the realmlist to `play.octowow.st` and
+    removes a stale `SET realmList` from `Config.wtf`. It lists the files first,
+    refuses while the game is running, and backs each up as `<file>.octobak`.
+  - If nothing local is wrong, the problem is on the server or account side. If
+    login hangs at "Authenticating", turn off any VPN or proxy.
 
----
+### News
+- **Announcements** from OctoWoW's
+  [Announcements forum](https://octowow.st/forum/viewforum.php?f=2), newest
+  first, ten at a time. If the forum is unreadable, the public `news.json`
+  feed stands in.
+- **Changelog** from the
+  [Patch Notes and Changelog forum](https://octowow.st/forum/viewforum.php?f=4),
+  with **Show more** for older posts. Long notes open to their first lines with
+  **Read more**.
+- Post titles stay pinned while you scroll a long post. Links are clickable, and
+  **Open in Browser ↗** opens the topic.
+- A red **NEW!** marks posts made since you last opened EqUpdater or in the last
+  three days, whichever covers more.
+- Loaded at launch and on refresh. If the forum cannot be read, News says why
+  and keeps the last news received.
 
-## Screenshots
+### Look and feel
+- Animated underwater background (Settings → **Animated background**; off uses
+  a still image and almost no CPU).
+- Fonts: **Arial** (default), **Friz Quadrata** or **OpenDyslexic**, all
+  bundled and switched live.
+- Dark title bar on Windows. Resizable, and it remembers its size.
+- Languages: English, Deutsch, Русский, 中文 (简体), Español, Português (BR).
+  First launch asks; later use **Tweaks → Language**, which sets both the game's
+  and EqUpdater's language.
+- Bottom right: **Discord** opens the community server, and the cup opens
+  **Ko-fi** to support EqUpdater.
 
 <p align="center">
-  <img src="docs/tweaks-v3.png" alt="The Tweaks page" width="700">
-</p>
-
-<p align="center">
-  <img src="docs/skins-collage.png" alt="The other five skins: Battle.net, Classic (2004), Minimal Dark, Minimal Light and Turtle WoW" width="800">
+  <img src="docs/addons.png" alt="The ADDONS tab with its action icons" width="720">
 </p>
 
 ---
 
-## Troubleshooting / Help
+## Known issues
 
-- Open the **Troubleshooter** (the spanner at the top right) to check the game, the launcher and your connection, and to export a support ZIP.
-- Ask in the [OctoWoW Discord](https://discord.gg/QtdNpKnU72).
-- Report a bug: [open an issue](https://github.com/Equadis/EqUpdater/issues).
-- [Known issues](docs/v3/KNOWN_ISSUES.md) · [What changed in v3.0](docs/v3/CHANGELOG-3.0.md)
+- **OctoWoW's DDoS protection can occasionally challenge a request.** EqUpdater
+  detects it: News falls back to the public feed or the last news received, and
+  a changed OctoWoW Git addon shows **Unable to verify** with **Replace…** until
+  the next check gets through. Installing still works.
+- **Priority Sign In** from the official OctoLauncher does not work through
+  EqUpdater. Login Doctor explains when the official launcher may help.
 
 ---
 
-## For developers
+## Migrating
+
+**From Octo Updater:** on first launch, EqUpdater finds your settings, backs
+them up, and imports your game folder, locale, tweaks, mods and addons. The old
+configuration is copied, never moved, so going back costs nothing.
+
+**From OctoLauncher:** point EqUpdater at the same game folder. Mods and addons
+found there appear under **Installed locally**, and one prompt (or **Manage
+all**) brings them under EqUpdater. Nothing on disk changes. Cloned addons keep
+their source and commit; a mod gets its version only when its files match a
+published release exactly, otherwise it reads **version unknown**.
+
+---
+
+## Building from source
+
+> **Testing EqUpdater? Use the CI builds, not a local build.** Get
+> `EqUpdater-vX.Y.Z-Windows-Installer.exe` or
+> `EqUpdater-vX.Y.Z-Linux-x86_64.AppImage` from a release, or from a pull
+> request's **Release** workflow artifacts. A manual `python build.py` produces
+> a developer folder (`dist/EqUpdater/`), not the installer, and does not
+> install, update or fix shortcuts.
+
+Requires Python 3.10+. One codebase builds both platforms:
 
 ```sh
-python -m pip install pillow certifi pyside6 pyinstaller psutil
-python tools/check.py                 # test suite
-python tools/build_v3.py --setup      # Windows: build and installer
-python tools/build_appimage_v3.py     # Linux: AppImage
+python -m pip install pillow pyinstaller certifi
+python -m equpdater              # run from source
+python build.py                  # dist/EqUpdater/ (folder build for this OS)
+python build.py --setup          # Windows: also the release installer .exe
+python3 tools/build_appimage.py  # Linux: the release AppImage
 ```
 
-Releases are built by the **release** workflow on GitHub Actions. Skins are documented in [docs/v3/SKINNING.md](docs/v3/SKINNING.md).
+On Windows, `install/INSTALL.cmd` does the same from a downloaded source tree
+(installing Python if needed). On Linux, running from source needs Tk
+(`python3-tk`) and `aria2` from your distribution.
+
+Releases are built by GitHub Actions (`.github/workflows/release.yml`):
+publishing a release for tag `vX.Y.Z` builds, tests and attaches both
+artifacts from that commit. Platform differences live in
+`equpdater/platforms.py`; everything else is shared.
+
+### Tests
+
+```sh
+python tools/check.py           # full suite; prints only failures
+python build.py --release       # builds only if the suite passes
+```
+
+The suite guards EqUpdater's safety rules. It runs in CI on Windows and Linux
+for every change and before every release build.
 
 ---
 
@@ -153,6 +345,10 @@ EqUpdater is a derivative work of **Octo Updater**.
 > Contact: inskon@proton.me ·
 > [Discord (rebazed)](https://discord.com/users/287467238573867018)
 
-Much of what EqUpdater does, including the client sync, the MPQ engine and the addon installer, is the original author's work. Full attribution is in [NOTICE](NOTICE); licence terms are in [LICENSE](LICENSE).
+Much of what EqUpdater does, including the client sync, the MPQ engine and the
+addon installer, is the original author's work. Full attribution is in
+[NOTICE](NOTICE); licence terms are in [LICENSE](LICENSE).
 
-Bundled fonts keep their own licences; see [fonts/README.txt](fonts/README.txt). Octo Raid Visuals is made by [Rook](https://octowow.st/git/Rook/RaidVisuals-OctoWoW).
+Bundled fonts keep their own licences; see [fonts/README.txt](fonts/README.txt).
+Octo Raid Visuals is made by
+[Rook](https://octowow.st/git/Rook/RaidVisuals-OctoWoW).

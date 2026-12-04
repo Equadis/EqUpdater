@@ -57,15 +57,9 @@ class TestMigrateRecords(unittest.TestCase):
         Preserved and visible, but never swept."""
         self.assertFalse(self.out["mods"]["NeverInstalled"]["managed"])
 
-    def test_the_retired_ignore_updates_flag_is_dropped(self):
-        """"Ignore updates" no longer exists: a saved flag is not carried into the new records."""
-        self.assertNotIn("ignore_updates", self.out["mods"]["UnitXP_SP3"])
-
-    def test_loading_a_config_drops_a_saved_flag(self):
-        cfg = config._drop_retired({"mods": {"a": {"ignore_updates": True, "managed": True}},
-                                    "addons": {"b": {"ignore_updates": False}}, "mpq": {}})
-        self.assertEqual(cfg["mods"]["a"], {"managed": True})
-        self.assertEqual(cfg["addons"]["b"], {})
+    def test_ignore_updates_survives(self):
+        """Somebody pinned UnitXP deliberately. A rename must not un-pin it."""
+        self.assertTrue(self.out["mods"]["UnitXP_SP3"]["ignore_updates"])
 
     def test_addons_with_a_sha_become_managed(self):
         self.assertTrue(self.out["addons"]["pfUI"]["managed"])
@@ -203,10 +197,19 @@ class TestMigratedStateIsSafe(unittest.TestCase):
     def setUp(self):
         self.out = config.migrate_records(LEGACY)
 
+    def test_a_pinned_mod_stays_pinned_after_migration(self):
+        rec = self.out["mods"]["UnitXP_SP3"]
+        p = plan(Component(id="UnitXP_SP3", installed=True,
+                           managed=rec["managed"],
+                           ignore_updates=rec["ignore_updates"],
+                           installed_version=rec["installed_version"],
+                           remote_version="V89"))
+        self.assertIs(p.action, Action.SKIP_IGNORED)
+
     def test_a_migrated_local_newer_mod_is_still_protected(self):
         """The headline case, surviving a product rename: V90 installed under
         the old updater, V89 in the repository, and nothing touches it."""
-        rec = dict(self.out["mods"]["UnitXP_SP3"])
+        rec = dict(self.out["mods"]["UnitXP_SP3"], ignore_updates=False)
         p = plan(Component(id="UnitXP_SP3", installed=True,
                            managed=rec["managed"],
                            installed_version=rec["installed_version"],

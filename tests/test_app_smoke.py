@@ -19,11 +19,6 @@ import textwrap
 import threading
 import time
 import unittest
-
-try:
-    from tests.ns import patch_all
-except ImportError:      # run as a script
-    from ns import patch_all
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -369,7 +364,7 @@ class TestAppStarts(unittest.TestCase):
             view.close()
         self.assertEqual(spawn.call_count, 0)
         self.assertIsNone(self.app._diag_view)
-        with patch_all(self.app, "_prompt_av_exclusion", lambda: None):
+        with mock.patch.object(self.app, "_prompt_av_exclusion", lambda: None):
             self.app._close_settings()
         self.app.update()
 
@@ -628,8 +623,8 @@ class TestAppStarts(unittest.TestCase):
         saved = (app._mod_updates_count, app._addon_updates_count, app._btn_mode)
         try:
             self.updall(0, 2)
-            with patch_all(app, "_update_all_preview", return_value=True), \
-                    patch_all(app, "_addon_update_all", side_effect=lambda:
+            with mock.patch.object(app, "_update_all_preview", return_value=True), \
+                    mock.patch.object(app, "_addon_update_all", side_effect=lambda:
                                       setattr(app, "_addons_busy", True)) as run, \
                     mock.patch.object(app._game_path, "get", return_value="C:/game"):
                 # As _addon_apply does: busy at once, before its thread starts.
@@ -656,14 +651,14 @@ class TestAppStarts(unittest.TestCase):
         saved = (app._mod_updates_count, app._addon_updates_count, app._btn_mode)
         try:
             self.updall(1, 1)
-            with patch_all(app, "_update_all_preview", return_value=True), \
+            with mock.patch.object(app, "_update_all_preview", return_value=True), \
                     mock.patch.object(self.app_mod.threading, "Thread"), \
                     mock.patch.object(app._game_path, "get", return_value="C:/game"):
                 app._update_all()
             self.assertTrue(app._update_all_chain)
             # Between the halves nothing is busy, and the spinner stays.
             self.assertEqual(self.updall(1, 1), ("hidden", "normal"))
-            with patch_all(app, "_addon_update_all"):
+            with mock.patch.object(app, "_addon_update_all"):
                 app._chain_addon_update_all()
             self.assertFalse(app._update_all_chain)
         finally:
@@ -973,7 +968,7 @@ class TestAppStarts(unittest.TestCase):
         with open(os.path.join(client, "dlls.txt"), "w") as f:
             f.write("nampower.dll\n")
         with mock.patch("tkinter.messagebox.askyesno", return_value=True), \
-                patch_all(m, "_fetch_release_cached") as lookup:
+                mock.patch.object(m, "_fetch_release_cached") as lookup:
             self.app._mod_uninstall("nampower")
         # None for this mod. (A background check of another mod's release
         # can land meanwhile -- on a slow CI machine, it did.)
@@ -1019,6 +1014,7 @@ class TestAppStarts(unittest.TestCase):
         self.assertEqual(sections[tr("MANAGED")], ["VanillaFixes"])
         self.assertEqual(sections[tr("INSTALLED LOCALLY")], ["nampower"])
         self.assertIn("ClassicAPI", sections[tr("AVAILABLE")])
+        # The only checkbox left on a row is Ignore updates.
         for refs in self.app._mod_row_vars.values():
             row = refs["name_label"].master.master
             boxes = [w for w in row.winfo_children()
@@ -1047,19 +1043,30 @@ class TestAppStarts(unittest.TestCase):
         # Not while something else runs; this test starts from an idle PLAY.
         self.addCleanup(setattr, self.app, "_btn_mode", self.app._btn_mode)
         self.app._btn_mode = "play"
-        with patch_all(self.app, "_apply_mods") as apply:
+        with mock.patch.object(self.app, "_apply_mods") as apply:
             self.app._mod_install("nampower")
         apply.assert_called_once_with()
         self.assertEqual(self.app._mod_pending_state["nampower"],
                          {"enabled": True})
         self.app._mod_pending_state.clear()
         # Backing out of a question installs nothing.
-        with patch_all(self.app, "_confirm_res_fix_toggle",
+        with mock.patch.object(self.app, "_confirm_res_fix_toggle",
                                return_value=False), \
-                patch_all(self.app, "_apply_mods") as apply:
+                mock.patch.object(self.app, "_apply_mods") as apply:
             self.app._mod_install("no1600x1200")
         apply.assert_not_called()
         self.app._mod_pending_state.clear()
+
+    def test_ignore_updates_is_saved_at_once(self):
+        m = self.app_mod
+        self.mods_folder("nampower.dll", records={
+            "nampower": m.new_mod_record(managed=True, installed_version="v1",
+                                         installed_files=["nampower.dll"])})
+        var = m.tk.BooleanVar(master=self.app, value=True)
+        self.app._set_ignore("nampower", var)
+        self.assertTrue(m.load_config()["mods"]["nampower"]["ignore_updates"])
+        self.assertNotIn("nampower", self.app._mod_pending_state)
+        self.assertFalse(self.app._apply_btn.winfo_ismapped())
 
     def test_play_stops_on_a_damaged_loader_and_offers_to_reinstall(self):
         """An empty or cut-off VanillaFixes.exe is what Windows answers with
@@ -1074,7 +1081,7 @@ class TestAppStarts(unittest.TestCase):
         with mock.patch.object(m.platforms, "spawn_detached") as spawn, \
                 mock.patch("tkinter.messagebox.askyesno",
                            return_value=True) as ask, \
-                patch_all(self.app, "_mod_force_replace") as replace:
+                mock.patch.object(self.app, "_mod_force_replace") as replace:
             self.app._launch_game()
         spawn.assert_not_called()
         self.assertIn(tr("{program} is empty.", program="VanillaFixes.exe"),
@@ -1288,7 +1295,7 @@ class TestPlannerReachesTheUI(unittest.TestCase):
     def test_every_mod_status_is_drawable_or_deliberately_silent(self):
         from equpdater.states import Status
         silent = {Status.UP_TO_DATE, Status.NOT_INSTALLED, Status.DISABLED,
-                  Status.ERROR, Status.DIVERGED}
+                  Status.IGNORED, Status.ERROR, Status.DIVERGED}
         for status in Status:
             with self.subTest(status=status):
                 self.assertTrue(
@@ -2080,18 +2087,16 @@ class TestTexturePackDownload(unittest.TestCase):
             f.write(b"theirs")
         self.body = b"the source's build"
         self.sha = hashlib.sha256(self.body).hexdigest()
-        from tests.ns import patch_all
+        self._real = app.secure_urlopen
 
         class Resp(io.BytesIO):
             headers = {}
             def __enter__(s): return s
             def __exit__(s, *a): s.close()
-        # download_mpq lives in core/mpq_ops.py now: patch where it reads it
-        self._patch = patch_all(app, "secure_urlopen", lambda *a, **kw: Resp(self.body))
-        self._patch.start()
+        app.secure_urlopen = lambda *a, **kw: Resp(self.body)
 
     def tearDown(self):
-        self._patch.stop()
+        self.m.secure_urlopen = self._real
         shutil.rmtree(self.data, ignore_errors=True)
 
     def remote(self, sha):
@@ -2338,7 +2343,7 @@ class TestLoginDoctorWindow(unittest.TestCase):
         net = [ld.Check(ld.PASS, "{host} resolves", {"host": h}, "network")
                for h in ld.DNS_HOSTS]
         for p in (mock.patch.object(ld, "network_checks", return_value=net),
-                  patch_all(self.m, "get_client_version",
+                  mock.patch.object(self.m, "get_client_version",
                                     return_value="1.18.1 (7272)"),
                   mock.patch.object(self.m.platforms, "client_in_use",
                                     return_value=False)):

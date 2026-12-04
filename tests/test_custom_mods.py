@@ -8,11 +8,6 @@ import shutil
 import sys
 import tempfile
 import unittest
-
-try:
-    from tests.ns import patch_all
-except ImportError:      # run as a script
-    from ns import patch_all
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -112,8 +107,8 @@ class CustomModBase(unittest.TestCase):
         def update(mutator, *a, **k):
             mutator(self.cfg)
             return self.cfg
-        self.patches = [patch_all(app, "load_config", load),
-                        patch_all(app, "update_config", update)]
+        self.patches = [mock.patch.object(app, "load_config", load),
+                        mock.patch.object(app, "update_config", update)]
         for p in self.patches:
             p.start()
         self.client = tempfile.mkdtemp(prefix="equ-custom-mod-")
@@ -276,7 +271,7 @@ class TestInstall(CustomModBase):
         def fetch(req, **kw):
             urls.append(req.full_url)
             return Resp(DLL)
-        with patch_all(self.app, "secure_urlopen", fetch):
+        with mock.patch.object(self.app, "secure_urlopen", fetch):
             written = self.app.install_mod(
                 self.mod(), self.client,
                 release("Other.dll", "CoolMod.dll", "CoolMod-src.zip"))
@@ -287,7 +282,7 @@ class TestInstall(CustomModBase):
             self.assertEqual(f.read(), DLL)
 
     def test_a_name_with_wildcards_is_matched_exactly(self):
-        with patch_all(self.app, "secure_urlopen",
+        with mock.patch.object(self.app, "secure_urlopen",
                                lambda req, **kw: Resp(DLL)):
             written = self.app.install_mod(
                 self.mod(dll="Mod[1].dll"), self.client,
@@ -300,7 +295,7 @@ class TestInstall(CustomModBase):
                      "forge": "octowow.st/git"}):
             self.app.load_custom_mods({})
             self.cfg.clear()
-            with patch_all(self.app, "secure_urlopen",
+            with mock.patch.object(self.app, "secure_urlopen",
                                    lambda req, **kw: Resp(DLL)):
                 written = self.app.install_mod(
                     self.mod(src), self.client, release("CoolMod.dll"))
@@ -308,11 +303,11 @@ class TestInstall(CustomModBase):
 
     def test_latest_release_for_each_host(self):
         calls = []
-        with patch_all(self.app, "_github_latest",
+        with mock.patch.object(self.app, "_github_latest",
                                lambda *a, **k: calls.append("gh") or {}), \
-                patch_all(self.app, "_codeberg_latest",
+                mock.patch.object(self.app, "_codeberg_latest",
                                   lambda *a, **k: calls.append("cb") or {}), \
-                patch_all(self.app, "_gitea_latest",
+                mock.patch.object(self.app, "_gitea_latest",
                                   lambda api, *a, **k: calls.append(api) or {}):
             self.app._release_latest({"kind": "github_release", "owner": "a",
                                       "repo": "b"})
@@ -352,7 +347,7 @@ class TestModWithoutDll(CustomModBase):
         return next(m for m in self.app.MODS_REGISTRY if m["id"] == mid)
 
     def install(self, mod, names=("CoolMod-2.0.zip",), files=ADDON_ZIP):
-        with patch_all(self.app, "secure_urlopen",
+        with mock.patch.object(self.app, "secure_urlopen",
                                lambda req, **kw: Resp(zip_bytes(files))):
             return self.app.install_mod(mod, self.client, release(*names))
 
@@ -411,7 +406,7 @@ class TestModWithoutDll(CustomModBase):
 
     def test_an_mpq_goes_to_data(self):
         mod = self.add(["Data/patch-Z.mpq"], "patch-Z.mpq")
-        with patch_all(self.app, "secure_urlopen",
+        with mock.patch.object(self.app, "secure_urlopen",
                                lambda req, **kw: Resp(b"MPQ")):
             written = self.app.install_mod(mod, self.client,
                                            release("patch-Z.mpq"))
@@ -454,11 +449,6 @@ class TestDialog(unittest.TestCase):
             del sys.modules[mod]
         from equpdater import app
         cls.m = app
-        # The first-run mods question opens an overlay of its own whenever a
-        # game folder appears; answered *before* the window starts, no start-up
-        # timer can raise it in the middle of a test.
-        app.update_config(lambda c: c.update(essential_mods_asked=True,
-                                             auto_install_mods=False))
         cls.app = app.EqUpdaterApp()
         for _ in range(8):
             cls.app.update()
@@ -488,11 +478,11 @@ class TestDialog(unittest.TestCase):
             mock.patch.object(self.m.threading, "Thread", _thread),
             # Closing a dialog is "confirm": never let it reach a Windows
             # prompt or a reconcile here.
-            patch_all(self.app, "_prompt_av_exclusion", lambda: None),
-            patch_all(self.app, "_offer_reconcile", lambda *a, **k: None),
-            patch_all(self.m, "_release_latest",
+            mock.patch.object(self.app, "_prompt_av_exclusion", lambda: None),
+            mock.patch.object(self.app, "_offer_reconcile", lambda *a, **k: None),
+            mock.patch.object(self.m, "_release_latest",
                               lambda src, **k: release("CoolMod.dll", "Other.dll")),
-            patch_all(self.app, "_update_mod", self.updates.append),
+            mock.patch.object(self.app, "_update_mod", self.updates.append),
             mock.patch("tkinter.messagebox.askyesno",
                        lambda t, b, **kw: self.asked.append((t, b)) or True),
         ]
@@ -572,9 +562,9 @@ class TestDialog(unittest.TestCase):
         a._open_custom_mod_dialog()
         dialog = a._settings_overlay
         ui = a._custom_mod_ui
-        with patch_all(self.m, "_release_latest",
+        with mock.patch.object(self.m, "_release_latest",
                                lambda src, **k: release("CoolMod-2.0.zip")), \
-                patch_all(self.m, "secure_urlopen",
+                mock.patch.object(self.m, "secure_urlopen",
                                   lambda req, **kw: Resp(zip_bytes(ADDON_ZIP))):
             ui["url"].set("https://github.com/someone/CoolMod")
             ui["find"]()
@@ -600,7 +590,7 @@ class TestDialog(unittest.TestCase):
         a = self.app
         a._open_custom_mod_dialog()
         ui = a._custom_mod_ui
-        with patch_all(self.m, "_release_latest",
+        with mock.patch.object(self.m, "_release_latest",
                                lambda src, **k: release("UnitXP_SP3.dll")):
             ui["url"].set("https://github.com/brues-code/UnitXP_SP3")
             ui["find"]()
@@ -616,7 +606,7 @@ class TestDialog(unittest.TestCase):
             UnitXP_SP3={"enabled": True, "installed_version": "v1"}))
         applied = []
         ui = self.open_fork()
-        with patch_all(self.app, "_apply_mods",
+        with mock.patch.object(self.app, "_apply_mods",
                                lambda: applied.append(dict(
                                    self.app._mod_pending_state))):
             ui["install"]()
