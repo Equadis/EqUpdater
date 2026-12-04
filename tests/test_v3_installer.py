@@ -125,6 +125,7 @@ class TestInstall(Tmp):
 
     def go(self, **kw):
         kw.setdefault("warm", None)
+        kw.setdefault("registry_key", None)          # never the real Apps & features entry
         return self.m.install(self.zip, self.dest, folders=[self.desk, self.start],
                               two_x_dir=os.path.join(self.d, "no2x"), **kw)
 
