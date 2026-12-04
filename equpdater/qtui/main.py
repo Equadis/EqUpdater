@@ -228,6 +228,11 @@ def build(argv=None):
     account_bridge.changed.connect(social_bridge.kick)          # a sign-in or sign-out changes whether to ask
     app_bridge.window_hooks.append(social_bridge.window_state)
     app.installEventFilter(social_bridge)             # any input is activity, for the 15-minute Away rule
+    from ..core import discord_presence
+    from ..core.logsink import log as _session_log
+    discord = discord_presence.create(data or core_settings.data_dir(), settings, realm_list.all,
+                                      log=lambda text: _session_log(text, "dim"))
+    social_service.on_status = discord.poke           # Invisible takes the Discord activity down at once
     host, holder = ops_bridge.make_host(settings, dialog_bridge, app_bridge, dispatcher)
     mods_service = ModsService(host, tasks)
     mods_bridge = ops_bridge.ModsBridge(mods_service, host, app_bridge)
@@ -299,6 +304,7 @@ def build(argv=None):
         host._diag_store_obj = _dg.Store(os.path.join(data, "diagnostics"))
     general_service = GeneralService(host, settings, tasks)
     general_bridge = ops_bridge.GeneralBridge(general_service, app_bridge, skin_bridge)
+    general_bridge.on_discord_changed = discord.poke
     tweaks_bridge.on_applied = lambda: host._offer_language_restart()
     setup_service = SetupService(host, tasks, general_service.change_game_dir)
     setup_bridge = ops_bridge.SetupBridge(setup_service, app_bridge)
@@ -326,7 +332,7 @@ def build(argv=None):
         ctx.setContextProperty(name, obj)
     marks["objects_ready_ms"] = round((time.perf_counter() - _T0) * 1000)
 
-    parts = dict(social_store=social_store, server_cache=server_cache, account=account_bridge, account_service=account_service, social=social_bridge, social_service=social_service, presence_service=presence_service, friend_book=friend_book, realm_list=realm_list, server=server_bridge, server_feed=server_feed, setup=setup_bridge, setup_service=setup_service, custom=custom_bridge, custom_service=custom_service, diag=diag_bridge, diag_service=diag_service, general=general_bridge, general_service=general_service, mpq=mpq_bridge, mpq_service=mpq_service, addons=addons_bridge, addons_service=addons_service,
+    parts = dict(discord=discord, social_store=social_store, server_cache=server_cache, account=account_bridge, account_service=account_service, social=social_bridge, social_service=social_service, presence_service=presence_service, friend_book=friend_book, realm_list=realm_list, server=server_bridge, server_feed=server_feed, setup=setup_bridge, setup_service=setup_service, custom=custom_bridge, custom_service=custom_service, diag=diag_bridge, diag_service=diag_service, general=general_bridge, general_service=general_service, mpq=mpq_bridge, mpq_service=mpq_service, addons=addons_bridge, addons_service=addons_service,
                  mods=mods_bridge, mods_service=mods_service, host=host,
                  dialog=dialog_bridge, tweaks=tweaks_bridge, settings=settings, tasks=tasks, news=news_bridge,
                  launch=launch_bridge, app=app_bridge, skin=skin_bridge,
@@ -351,7 +357,7 @@ def start_optional_services(p):
     the launcher (or the others) from starting, whatever goes wrong inside it."""
     from ..core.logsink import log
     for name, start in (("server status", p["server"].start), ("friends", p["social"].start),
-                        ("account", p["account"].restore)):
+                        ("account", p["account"].restore), ("Discord status", lambda: p["discord"].start())):
         try:
             start()
         except Exception as e:                                          # noqa: BLE001
@@ -490,14 +496,16 @@ def _run(argv=None) -> int:
 
 
 def _hand_presence_to_the_background(p):
-    """The window is closed. If the game is still running and a player is signed in, a small background process keeps
-    their presence going until the game closes (core/presence_daemon.py); otherwise nothing is left running."""
+    """The window is closed. If the game is still running and a player is signed in or shares their Discord status, a
+    small background process carries on until the game closes (core/presence_daemon.py); otherwise nothing is left."""
     try:
+        if p.get("discord") is not None:
+            p["discord"].stop()                          # the background process opens its own once we have gone
         from ..core import presence_daemon
         data = os.environ.get("EQU3_DATA_DIR") or core_settings.data_dir()
         prov = p["presence_service"].provider
         started = presence_daemon.handoff(data, p["settings"], p["account_service"])
-        if started:
+        if started and p["account_service"].state == "signed_in":
             presence_daemon.wait_connected(data)          # its connection replaces ours: friends see no gap
         if hasattr(prov, "ensure_link"):
             prov.ensure_link(False)                       # then this process's own connection ends (already replaced, or the daemon is slow)

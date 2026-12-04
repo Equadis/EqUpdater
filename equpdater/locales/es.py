@@ -1146,6 +1146,8 @@ STRINGS = {
     "essential mods": "mods esenciales",
     "recommended addons": "addons recomendados",
     "{app} can install these client mods:\n\n{mods}\n\nThey are DLLs the game loads at start-up, downloaded from each mod's own release page. Nothing is installed unless you say yes.\n\nYou can install them later with Settings → Quick install, or pick mods one at a time on the MODS tab.\n\nInstall them now?": "{app} puede instalar estos mods del cliente:\n\n{mods}\n\nSon DLL que el juego carga al iniciarse, descargadas de la página de versiones de cada mod. No se instala nada si no dices que sí.\n\nPuedes instalarlos más tarde en Ajustes → Instalación rápida, o elegir los mods uno a uno en la pestaña MODS.\n\n¿Instalarlos ahora?",
+    "Share Discord Status": "Compartir estado en Discord",
+    "Display your OctoWoW activity on your Discord profile while playing.": "Muestra tu actividad de OctoWoW en tu perfil de Discord mientras juegas.",
     "After starting game": "Tras iniciar el juego",
     "Keep launcher open": "Mantener el launcher abierto",
     "Minimise launcher": "Minimizar el launcher",

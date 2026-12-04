@@ -22,6 +22,7 @@ DEFAULTS = {
     "font_override": "",           # "", "arial", "friz", "opendyslexic", "objectsans"
     "game_launcher": None,           # Linux launch command / env, as in 2.x
     "news_seen": {},
+    "discord_share": False,        # Share Discord Status (core/discord_presence.py)
     "display_compat": True,         # manage which monitor's resolutions the game lists (several monitors); False = hands off
     "game_monitor": "",             # "" = the main display; else the monitor's persistent key (core/display_compat.py)
     "game_monitor_adopted": False,  # an existing hand-set choice was looked at once
