@@ -1,5 +1,8 @@
 # EqUpdater 3.0: what changed from 2.1.4
 
+## 3.0.0 Beta 4
+* **Share Discord Status** (Settings > General, off by default): "Playing OctoWoW" with the realm type, realm and elapsed time on your Discord profile while the game runs, including after the launcher is closed. See `DISCORD.md`.
+
 ## 3.0.0 Beta 3
 * **Version** is shown as 3.0.0-beta.3. The final 3.0 will be offered to this build as an update.
 * **Includes** the fixes from the verification round.

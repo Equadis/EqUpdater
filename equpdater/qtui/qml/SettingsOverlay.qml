@@ -190,6 +190,20 @@ Item {
                     checked: settings.pauseWhenUnfocused
                     onToggled: settings.pauseWhenUnfocused = !settings.pauseWhenUnfocused
                 }
+                SkinCheckBox {
+                    objectName: "discordShareBox"
+                    text: app.t("Share Discord Status")
+                    checked: general.discordShare
+                    onToggled: general.discordShare = !general.discordShare
+                }
+                SkinText {
+                    objectName: "discordShareNote"
+                    x: 26
+                    width: parent.width - x
+                    kind: "text.dim"
+                    wrapMode: Text.Wrap
+                    text: app.t("Display your OctoWoW activity on your Discord profile while playing.")
+                }
                 Rectangle { width: parent.width; height: 1
                             color: Style.pick(Style.theme.components["divider"].colors, "normal", "#444") }
 

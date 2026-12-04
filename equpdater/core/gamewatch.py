@@ -117,6 +117,56 @@ def logged_worlds(game_dir: str, realms) -> dict:
 
 # ── the operating system (read-only) ────────────────────────────────────────────────────────
 
+def _windows_started(pid):
+    """(image path, start time as a Unix time) of a process, with the smallest access right there is; None if refused."""
+    import ctypes
+    from ctypes import wintypes
+    k32 = ctypes.windll.kernel32
+    k32.OpenProcess.restype = wintypes.HANDLE
+    handle = k32.OpenProcess(0x1000, False, pid)                                  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return None
+    handle = wintypes.HANDLE(handle)
+    try:
+        times = [wintypes.FILETIME() for _ in range(4)]
+        if not k32.GetProcessTimes(handle, *[ctypes.byref(t) for t in times]):
+            return None
+        made = ((times[0].dwHighDateTime << 32) | times[0].dwLowDateTime) / 1e7 - 11644473600
+        path = ctypes.create_unicode_buffer(1024)
+        size = wintypes.DWORD(1024)
+        ok = k32.QueryFullProcessImageNameW(handle, 0, path, ctypes.byref(size))
+        return (path.value if ok else ""), made
+    finally:
+        k32.CloseHandle(handle)
+
+
+def game_started_at(game_dir: str):
+    """When the running game process started (a Unix time), or None if the system will not say. The same answer after the
+    launcher is reopened, so an elapsed time never starts again."""
+    try:
+        if sys.platform == "win32":
+            found = [s for s in map(_windows_started, _windows_game_pids()) if s]
+            folder = os.path.normcase(os.path.abspath(game_dir))
+            ours = [t for p, t in found if os.path.normcase(os.path.dirname(p)) == folder]
+            times = ours or [t for _p, t in found]
+        elif sys.platform.startswith("linux"):
+            boot = next(int(x.split()[1]) for x in open("/proc/stat").read().splitlines() if x.startswith("btime"))
+            times = []
+            for pid in filter(str.isdigit, os.listdir("/proc")):
+                try:
+                    if b"wow.exe" not in open(f"/proc/{pid}/cmdline", "rb").read().lower():
+                        continue
+                    stat = open(f"/proc/{pid}/stat", "rb").read()
+                    times.append(boot + int(stat[stat.rindex(b")") + 2:].split()[19]) / os.sysconf("SC_CLK_TCK"))
+                except (OSError, ValueError, IndexError):
+                    continue
+        else:
+            return None
+        return min(times) if times else None
+    except Exception:                                                    # noqa: BLE001 - presence must never fail the launcher
+        return None
+
+
 def _windows_game_pids() -> list:
     import ctypes
     from ctypes import wintypes

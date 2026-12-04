@@ -289,7 +289,7 @@ class TestBetaGate(unittest.TestCase):
 class TestBetaVersion(unittest.TestCase):
     def test_the_version_says_beta_and_matches_what_the_package_is_named_for(self):
         from equpdater.qtui.bridge import APP_VERSION_V3
-        self.assertEqual(APP_VERSION_V3, "3.0.0-beta.3")
+        self.assertEqual(APP_VERSION_V3, "3.0.0-beta.4")
 
     def test_the_forum_user_agent_still_identifies_as_the_released_version(self):
         # OctoWoW's protection was tuned to "EqUpdater/<x.y.z> Python-urllib"; a beta must not break it

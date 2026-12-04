@@ -29,7 +29,7 @@ import sys
 import time
 
 from .. import branding, platforms
-from . import gamewatch, settings as core_settings
+from . import discord_presence, gamewatch, settings as core_settings
 from .single import SingleInstance
 
 POLL_S = 3.0                      # how often the game and the launcher are looked at: a process list, nothing else
@@ -89,6 +89,12 @@ def build(data_dir: str):
     return settings, account, provider, service, rejected
 
 
+def build_discord(data_dir: str, settings):
+    from . import realms as _realms
+    realm_list = _realms.RealmList(core_settings.open_social_store(data_dir))         # the cached list: no fetch
+    return discord_presence.create(data_dir, settings, realm_list.all, log=lambda text: _log(data_dir, text))
+
+
 def wait_connected(data_dir: str, timeout: float = 8.0, sleep=time.sleep, clock=time.monotonic) -> bool:
     """The closing launcher waits (briefly) until the background process says its connection is up, then closes its own: the service
     sees the new connection replace the old one, never a gap."""
@@ -144,8 +150,9 @@ def _marker(data_dir: str, on: bool) -> None:
 
 
 def run(data_dir: str | None = None, *, poll=POLL_S, sleep=time.sleep, max_loops=None, stack=None,
-        game_running=gamewatch.game_running, launcher_open=launcher_running, handoff=None) -> int:
-    """Report presence until the game closes, the launcher opens or the player signs out. Returns 0.
+        game_running=gamewatch.game_running, launcher_open=launcher_running, handoff=None, discord=None) -> int:
+    """Report presence until the game closes or the launcher opens; also stops once there is nobody to tell (signed out
+    and Share Discord Status off). Returns 0.
 
     ``handoff`` (default: ``EQU3_HANDOFF=1`` in the environment, set by the launcher that started this): the launcher is closing on
     purpose, so connect at once instead of waiting for it to finish. The service lets the newest connection replace the old one and the
@@ -161,18 +168,26 @@ def run(data_dir: str | None = None, *, poll=POLL_S, sleep=time.sleep, max_loops
     try:
         built = stack or build(data_dir)
         if built is None:
+            settings, account, provider, service, rejected = core_settings.open_settings(data_dir), None, None, None, []
+        else:
+            settings, account, provider, service, rejected = built
+        sharing = bool(settings.get(discord_presence.SETTING))
+        if built is None and not sharing:
             _log(data_dir, "no social service is configured: nothing to report")
             return 0
-        settings, account, provider, service, rejected = built
         game_dir = settings.get("game_dir") or ""
+        social = False
         if handoff:
             if not game_running(game_dir):
                 _log(data_dir, "the game is not running: nothing to report")
                 return 0
-            account.restore()
-            if account.state != "signed_in":
+            if account is not None:
+                account.restore()
+                social = account.state == "signed_in"
+            if not social and not sharing:
                 _log(data_dir, "not signed in: nothing is reported")
                 return 0
+        if social:
             service.refresh_activity()                                    # first: the connection must open with the true state
             service.sync_link()                                           # connect now: this replaces the launcher's connection
             service.publish()
@@ -189,33 +204,45 @@ def run(data_dir: str | None = None, *, poll=POLL_S, sleep=time.sleep, max_loops
                 break
             sleep(0.3)
         if not game_running(game_dir) or launcher_open(data_dir):
-            if handoff:
+            if social:
                 try:
                     provider.ensure_link(False)
                 except Exception:                                         # noqa: BLE001
                     pass
             return 0
-        if not handoff:
+        if not handoff and account is not None:
             account.restore()
-            if account.state != "signed_in":
-                return 0                                                  # signed out: nothing is reported
+            social = account.state == "signed_in"
+        if not social and not sharing:
+            return 0                                                      # nothing to report to anyone
+        if sharing and discord is None:
+            discord = build_discord(data_dir, settings)
         loops = 0
         try:
             while True:
                 if launcher_open(data_dir) or not game_running(game_dir):
                     break
-                if rejected or account.state != "signed_in":
+                if social and (rejected or account.state != "signed_in"):
+                    social = False
+                    provider.ensure_link(False)
+                if not social and not sharing:
                     break
-                service.refresh_activity()
-                service.sync_link()
-                service.publish()
+                if social:
+                    service.refresh_activity()
+                    service.sync_link()
+                    service.publish()
+                if sharing:
+                    discord.tick()
                 loops += 1
                 if max_loops is not None and loops >= max_loops:
                     break
                 sleep(poll)
         finally:
+            if sharing:
+                discord.clear()
             try:
-                provider.ensure_link(False)                               # the connection ends with the game
+                if provider is not None:
+                    provider.ensure_link(False)                           # the connection ends with the game
             except Exception:                                             # noqa: BLE001
                 pass
         return 0
@@ -273,9 +300,10 @@ def windowless_kwargs(breakaway: bool = True) -> dict:
 
 
 def handoff(data_dir: str, settings, account, game_running=gamewatch.game_running, spawner=spawn) -> bool:
-    """The launcher is closing: keep presence going only if there is something to report (a signed-in player and a
-    running game). Returns whether the background process was started."""
-    if account is None or account.state != "signed_in":
+    """The launcher is closing: keep presence going only if there is something to report (a running game, and a
+    signed-in player or Share Discord Status). Returns whether the background process was started."""
+    signed_in = account is not None and account.state == "signed_in"
+    if not signed_in and not settings.get(discord_presence.SETTING):
         return False
     if not game_running(settings.get("game_dir") or ""):
         return False

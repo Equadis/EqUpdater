@@ -80,6 +80,11 @@ To get past it: **Windows Security → Virus & threat protection → Protection 
 - Troubleshooter: Tools for common launcher and game problems.
 - Live OctoBot metrics: Shows player count and server status in the launcher.
 
+**Discord status (optional)**
+- Share Discord Status: shows "Playing OctoWoW", the realm and your time played on your Discord profile.
+- To turn it on: **Settings > General > Share Discord Status**. The Discord desktop app must be running, with activity sharing enabled in Discord.
+- No account or sign-in needed. [What is shared](docs/v3/DISCORD.md)
+
 **Social (optional)**
 - Friends list: See friend status and server info.
 - Privacy options: Choose your status, including staying private.

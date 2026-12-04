@@ -30,6 +30,7 @@ class SocialService:
         self.activity_source = activity                # an object with read() -> gamewatch.Activity, or None
         self.activity = Activity()
         self.on_change = lambda: None
+        self.on_status = lambda: None                  # the player chose another status
         self.search = ""
         self.auto_away = False
         self.last_activity = now()
@@ -53,6 +54,7 @@ class SocialService:
             self.auto_away = False
             self.last_activity = self.now()
             self.s.set("own_status", status)
+            self.on_status()
             self.on_change()
             self.publish()
 

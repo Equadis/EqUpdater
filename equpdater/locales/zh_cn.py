@@ -1147,6 +1147,8 @@ STRINGS = {
     "essential mods": "核心模组",
     "recommended addons": "推荐插件",
     "{app} can install these client mods:\n\n{mods}\n\nThey are DLLs the game loads at start-up, downloaded from each mod's own release page. Nothing is installed unless you say yes.\n\nYou can install them later with Settings → Quick install, or pick mods one at a time on the MODS tab.\n\nInstall them now?": "{app} 可以安装这些客户端模组:\n\n{mods}\n\n它们是游戏启动时加载的 DLL,从各模组自己的发布页下载。你不同意就不会安装任何内容。\n\n之后可在 设置 → 快速安装 中安装,或在 MODS 标签页逐个选择。\n\n现在安装吗?",
+    "Share Discord Status": "分享 Discord 状态",
+    "Display your OctoWoW activity on your Discord profile while playing.": "游戏时在你的 Discord 个人资料上显示 OctoWoW 活动。",
     "After starting game": "启动游戏后",
     "Keep launcher open": "保持启动器打开",
     "Minimise launcher": "最小化启动器",

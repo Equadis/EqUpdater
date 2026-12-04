@@ -20,6 +20,14 @@ pre-release; 2.1.4 is the official version.
 * The other ten listed mods were installed, checked, updated and removed from their real release downloads on 2026-12-04.
 * A mod's files are only replaced when they are not in use: close the game before updating.
 
+## Share Discord Status
+
+* **Not verified against a real Discord.** Tested with a stand-in, and with a real local pipe and socket. The picture, Flatpak and Snap Discord, and the packaged builds with Discord running still need a person.
+* With the launcher closed, the background process runs until the game closes. The installer asks you to close EqUpdater while it runs: close the game first.
+* The activity can drop for a few seconds while the launcher closes or reopens. The elapsed time does not restart.
+* If the game starts while EqUpdater is not running at all, nothing is shown until EqUpdater is opened.
+* Linux: a sandboxed Discord may not show the activity of a program outside its sandbox.
+
 ## Presence
 
 * Realm names come from the world server the game is connected to (OctoWoW's three addresses, plus routes named in `mods/OctoLogin.log`). An unknown address shows "In-game" only. `Config.wtf` is not used.
