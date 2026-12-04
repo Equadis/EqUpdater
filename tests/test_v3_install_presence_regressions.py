@@ -180,7 +180,7 @@ class TestInstallButtonInEverySkin(UI):
         with mock.patch.dict(ns, {"install_mod": install, "_fetch_release_cached": lambda m: {"tag_name": "v9", "assets": []},
                                   "_release_version": lambda m, r: "v9"}):
             service.install("nampower")
-            pump(until=lambda: row()["section"] != before and host._btn_mode != "busy", limit=8000)
+            pump(until=lambda: row()["section"] == "MANAGED", limit=15000)      # files land before the record is saved
         self.assertEqual((before, row()["section"]), ("AVAILABLE", "MANAGED"), (row()["problem"], host._btn_mode))
 
 

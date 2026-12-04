@@ -796,6 +796,24 @@ class AppBridge(QObject):
     def version(self):
         return APP_VERSION_V3
 
+    updateChanged = Signal()
+    _update = ""
+
+    @Property(str, notify=updateChanged)
+    def updateVersion(self):
+        """A newer released EqUpdater ("3.0.1"), or ""."""
+        return self._update
+
+    def setUpdateVersion(self, version):
+        if version != self._update:
+            self._update = version
+            self.updateChanged.emit()
+
+    @Slot()
+    def downloadUpdate(self):
+        from ..core import update_check
+        self.openUrl(update_check.download_url())
+
     @Property(str, notify=tabChanged)
     def tab(self):
         return self._tab

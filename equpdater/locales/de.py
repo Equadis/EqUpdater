@@ -597,6 +597,12 @@ STRINGS = {
         '{name} konnte nicht gelesen werden: {error}',
     'Data already has a file named {name}.':
         'In Data gibt es bereits eine Datei namens {name}.',
+    'Update available':
+        'Update verfügbar',
+    'Update available: v{version}':
+        'Update verfügbar: v{version}',
+    'EqUpdater v{version} is available. You have v{current}.\n\nDownload it now? Your settings and account are kept.':
+        'EqUpdater v{version} ist verfügbar. Du hast v{current}.\n\nJetzt herunterladen? Einstellungen und Konto bleiben erhalten.',
     'Add Mod':
         'Mod hinzufügen',
     'Choose your game folder in Settings first.':

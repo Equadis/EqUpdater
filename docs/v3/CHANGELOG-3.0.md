@@ -1,5 +1,8 @@
 # EqUpdater 3.0: what changed from 2.1.4
 
+## 3.0 (update prompt)
+* **A newer EqUpdater is announced**: once a day the launcher looks at its GitHub releases. A higher version shows a footer link and asks once whether to download it. Nothing installs by itself, and files replaced under the same version do not count.
+
 ## 3.0 (install and presence fixes)
 * **Install** on an available mod works again (it did nothing in the new interface).
 * **Custom Git mods**: one *Add Mod* button; a release with several files asks you to choose.
