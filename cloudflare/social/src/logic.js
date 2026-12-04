@@ -22,6 +22,12 @@ export function skeleton(name) {
   return String(name).toLowerCase().replace(/[-_]/g, "").replace(/0/g, "o").replace(/[1i]/g, "l").replace(/5/g, "s").replace(/rn/g, "m").replace(/vv/g, "w");
 }
 export const MAX_REQUESTS = 50;                          // pending outgoing friend requests per account
+export const MAX_TEXT = 500;                             // characters in one chat message
+export const MAX_FRAME = 4096;                           // a WebSocket message (a chat message with escapes)
+export const MAX_STATE = 512;                            // every WebSocket message but a chat message
+export const MAX_WAITING = 100;                          // undelivered messages from one sender to one friend
+export const INBOX_BATCH = 20;
+export const MESSAGE_DAYS = 30;                          // an undelivered message is dropped after this
 
 export async function sha256hex(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));

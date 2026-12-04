@@ -14,6 +14,7 @@ import threading
 import time
 
 from equpdater.core import account as A
+from equpdater.core import chat as CH
 from equpdater.core import credstore as C
 from equpdater.core import devsocial as D
 from equpdater.core import friends as F
@@ -201,6 +202,11 @@ class Client:
                                  now=clock, activity=activity)
         self.presence.before_poll = self.svc.refresh_activity
         self.provider.on_requests = self.svc.set_requests
+        self.chat = CH.ChatService(JsonStore(os.path.join(self.tmp, "chats.json"), {"accounts": {}}, delay=0),
+                                   lambda: self.account.username if self.account.state == A.SIGNED_IN else "", self.provider)
+        self.provider.chat = self.svc.chat = self.chat
+        self.pings = []                                        # the names a sound would have been played for
+        self.chat.on_incoming = self.pings.append
         self.changes = 0
         self.presence.on_change = self._changed
         self.provider.tap = self.messages.append

@@ -69,6 +69,7 @@ export function installBackup(Hub) {
     for (const t of ["sessions", "tokens", "codes", "avatars"]) this.q(`DELETE FROM ${t} WHERE account = ?`, a.id);
     this.q("DELETE FROM friends WHERE owner = ? OR friend = ?", a.id, a.id);
     this.q("DELETE FROM requests WHERE from_id = ? OR to_id = ?", a.id, a.id);
+    this.q("DELETE FROM messages WHERE from_id = ? OR to_id = ?", a.id, a.id);
     this.q("DELETE FROM accounts WHERE id = ?", a.id);
     this.pushSocial(...friends);
     return json(200, { removed: a.name });

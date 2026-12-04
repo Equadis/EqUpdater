@@ -85,7 +85,8 @@ def build(data_dir: str):
     provider.on_rejected = lambda why: rejected.append(why)
     activity = gamewatch.make_source(lambda: settings.get("game_dir") or "", realm_list.all,
                                      known_path=os.path.join(data_dir, "realm_endpoints.json"))
-    service = SocialService(settings, book, presence, account, realm_list, activity=activity)
+    from .idle import system_idle_seconds
+    service = SocialService(settings, book, presence, account, realm_list, activity=activity, idle=system_idle_seconds)
     return settings, account, provider, service, rejected
 
 
@@ -229,6 +230,7 @@ def run(data_dir: str | None = None, *, poll=POLL_S, sleep=time.sleep, max_loops
                     break
                 if social:
                     service.refresh_activity()
+                    service.check_idle()                                  # Away still applies with the window closed
                     service.sync_link()
                     service.publish()
                 if sharing:

@@ -169,7 +169,7 @@ def build(argv=None):
     from ..core.friends import FriendBook
     from ..core.server import http_fetch
     from ..core.social_service import SocialService
-    from .social_bridge import AccountBridge, SocialBridge
+    from .social_bridge import AccountBridge, ChatBridge, SocialBridge
     auth_cfg = None
     if os.environ.get("EQU3_AUTH_CONFIG"):
         from .testing import auth_config_from_env
@@ -216,7 +216,16 @@ def build(argv=None):
     from ..core import gamewatch
     activity = gamewatch.make_source(lambda: settings.get("game_dir") or "", realm_list.all,
                                      known_path=os.path.join(data or core_settings.data_dir(), "realm_endpoints.json"))
-    social_service = SocialService(settings, friend_book, presence_service, account_service, realm_list, activity=activity)
+    from ..core import chat as _chat, idle as _idle, sound as _sound
+    chat_data = data or core_settings.data_dir()
+    chat_service = _chat.ChatService(
+        _chat.open_store(chat_data),
+        lambda: account_service.username if account_service.state == _account.SIGNED_IN else "", presence_provider)
+    if getattr(presence_provider, "push", False):
+        presence_provider.chat = chat_service
+    offline_run = os.environ.get("EQU3_OFFLINE") == "1" or bool(os.environ.get("EQUPDATER_OFFLINE"))
+    social_service = SocialService(settings, friend_book, presence_service, account_service, realm_list, activity=activity,
+                                   chat=chat_service, idle=None if offline_run else _idle.system_idle_seconds)
     if hasattr(presence_provider, "on_requests"):
         presence_provider.on_requests = social_service.set_requests
     if hasattr(presence_provider, "on_me"):
@@ -226,6 +235,10 @@ def build(argv=None):
     if os.environ.get("EQU3_DEV_LOGIN") and not getattr(sys, "frozen", False):
         account_bridge.dev_login = os.environ["EQU3_DEV_LOGIN"]       # development runs only: never in a packaged build
     account_bridge.changed.connect(social_bridge.kick)          # a sign-in or sign-out changes whether to ask
+    chat_bridge = ChatBridge(chat_service, social_service, settings, social_bridge, play=lambda: _sound.ping(chat_data))
+    social_bridge.idleChanged.connect(account_bridge.changed)   # the header's dot goes Away too
+    account_bridge.changed.connect(social_bridge.refreshRequested)
+    app_bridge.window_hooks.append(chat_bridge.window_state)
     app_bridge.window_hooks.append(social_bridge.window_state)
     app.installEventFilter(social_bridge)             # any input is activity, for the 15-minute Away rule
     from ..core import discord_presence
@@ -329,12 +342,12 @@ def build(argv=None):
     for name, obj in (("app", app_bridge), ("skin", skin_bridge),
                       ("settings", settings_bridge), ("news", news_bridge),
                       ("tweaks", tweaks_bridge), ("launch", launch_bridge),
-                      ("mods", mods_bridge), ("addons", addons_bridge), ("mpq", mpq_bridge), ("general", general_bridge), ("diag", diag_bridge), ("server", server_bridge), ("account", account_bridge), ("social", social_bridge), ("setup", setup_bridge), ("customSrc", custom_bridge),
+                      ("mods", mods_bridge), ("addons", addons_bridge), ("mpq", mpq_bridge), ("general", general_bridge), ("diag", diag_bridge), ("server", server_bridge), ("account", account_bridge), ("social", social_bridge), ("chat", chat_bridge), ("setup", setup_bridge), ("customSrc", custom_bridge),
                       ("dialog", dialog_bridge)):
         ctx.setContextProperty(name, obj)
     marks["objects_ready_ms"] = round((time.perf_counter() - _T0) * 1000)
 
-    parts = dict(uninstalling=uninstalling, discord=discord, social_store=social_store, server_cache=server_cache, account=account_bridge, account_service=account_service, social=social_bridge, social_service=social_service, presence_service=presence_service, friend_book=friend_book, realm_list=realm_list, server=server_bridge, server_feed=server_feed, setup=setup_bridge, setup_service=setup_service, custom=custom_bridge, custom_service=custom_service, diag=diag_bridge, diag_service=diag_service, general=general_bridge, general_service=general_service, mpq=mpq_bridge, mpq_service=mpq_service, addons=addons_bridge, addons_service=addons_service,
+    parts = dict(uninstalling=uninstalling, discord=discord, social_store=social_store, server_cache=server_cache, account=account_bridge, account_service=account_service, social=social_bridge, social_service=social_service, chat=chat_bridge, chat_service=chat_service, presence_service=presence_service, friend_book=friend_book, realm_list=realm_list, server=server_bridge, server_feed=server_feed, setup=setup_bridge, setup_service=setup_service, custom=custom_bridge, custom_service=custom_service, diag=diag_bridge, diag_service=diag_service, general=general_bridge, general_service=general_service, mpq=mpq_bridge, mpq_service=mpq_service, addons=addons_bridge, addons_service=addons_service,
                  mods=mods_bridge, mods_service=mods_service, host=host,
                  dialog=dialog_bridge, tweaks=tweaks_bridge, settings=settings, tasks=tasks, news=news_bridge,
                  launch=launch_bridge, app=app_bridge, skin=skin_bridge,

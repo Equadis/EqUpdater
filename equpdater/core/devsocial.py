@@ -274,6 +274,12 @@ class SocialLink:
         if ws and self.connected:
             self._send(ws, msg)
 
+    def send(self, obj: dict) -> bool:
+        """Send now, or not at all: nothing is queued for a later connection."""
+        with self.lock:
+            ws = self.ws
+        return bool(ws and self.connected and self._send(ws, json.dumps(obj, ensure_ascii=False)))
+
     def _send(self, ws, text):
         try:
             with self.lock:
@@ -385,6 +391,8 @@ class DevPresenceProvider(P.PresenceProvider):
         self.on_requests = lambda incoming, outgoing: None
         self.on_rejected = lambda why: None
         self.tap = lambda msg: None            # sees every message the server pushes (diagnostics and tests)
+        self.chat = None                       # core/chat.ChatService; without one (the background process) nothing is taken
+        self.chat_ready = False                # this connection's service carries messages (it said so with "inbox")
         self.link: SocialLink | None = None
         self.link_factory = link_factory or SocialLink
         self.token_fn = lambda: None
@@ -426,6 +434,10 @@ class DevPresenceProvider(P.PresenceProvider):
         self.on_rejected(tr("Your sign-in has expired. Please sign in again."))
 
     def _on_link(self, connected: bool):
+        if not connected:
+            self.chat_ready = False
+            if self.chat is not None:
+                self.chat.link_lost()
         if self.sink is None:
             return
         if not connected:
@@ -458,7 +470,9 @@ class DevPresenceProvider(P.PresenceProvider):
         if self.sink is None:
             return
         t = msg.get("t")
-        if t == "friends" and isinstance(msg.get("friends"), list):
+        if t in ("inbox", "msg", "sent", "unsent"):
+            self._chat_message(t, msg)
+        elif t == "friends" and isinstance(msg.get("friends"), list):
             entries = [e for e in msg["friends"] if isinstance(e, dict) and valid_name(str(e.get("username") or ""))]
             self.on_friends(entries)
             self.avatars = {str(e["username"]).casefold(): str(e.get("avatar") or "") for e in entries}
@@ -497,6 +511,31 @@ class DevPresenceProvider(P.PresenceProvider):
             for obs in self.sink.cache.values():
                 if obs.as_of:                  # a sign of life: nothing about the friends changed, and nothing is old
                     obs.as_of = self.now()
+
+    # -- messages -------------------------------------------------------------------------------------
+    def _chat_message(self, t: str, msg: dict):
+        if self.chat is None:
+            return                              # not acknowledged: the service keeps it for the launcher window
+        if t == "sent":
+            self.chat.sent(str(msg.get("cid") or ""))
+        elif t == "unsent":
+            self.chat.failed(str(msg.get("cid") or ""), str(msg.get("error") or ""))
+        else:
+            first = t == "inbox" and not self.chat_ready
+            if t == "inbox":
+                self.chat_ready = True
+            batch = msg.get("messages") if t == "inbox" else [msg]
+            batch = [m for m in (batch if isinstance(batch, list) else [])
+                     if isinstance(m, dict) and valid_name(str(m.get("from") or ""))]
+            ids = self.chat.receive(batch)
+            if ids and self.link is not None:
+                self.link.send({"t": "ack", "ids": ids})
+            if first:
+                self.chat.on_change()
+
+    def send_message(self, name: str, text: str, cid: str) -> bool:
+        return bool(self.link is not None and self.chat_ready
+                    and self.link.send({"t": "msg", "to": name, "body": text, "cid": cid}))
 
     # -- the interface PresenceService and SocialService use -----------------------------------------
     def lookup(self, friends, token):                                     # nothing is polled

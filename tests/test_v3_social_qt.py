@@ -306,7 +306,7 @@ class TestFriendActions(Social):
         entries = menu.property("entries")
         entries = entries.toVariant() if hasattr(entries, "toVariant") else entries
         self.assertEqual([e.get("label") for e in entries if not e.get("separator")],
-                         ["Favorite", "Copy Name", "Remove Friend"])
+                         ["Message", "Mute Sound", "Favorite", "Copy Name", "Remove Friend"])
 
     def test_friend_rows_and_dialogs_render_in_every_skin(self):
         p = self.start()
@@ -354,7 +354,7 @@ class TestPresenceInTheInterface(Social):
         self.assertEqual(by["Jaina"]["dot"].lower(), "#f2c744")
         self.assertEqual(by["Illidan"]["statusLine"], "DND")
         self.assertEqual(by["Illidan"]["dot"].lower(), "#ef5350")
-        self.assertEqual(by["Tyrande"]["statusLine"], "Online")
+        self.assertEqual(by["Tyrande"]["statusLine"], "In Launcher")
         self.assertEqual(by["Arthas"]["statusLine"], "Offline")
         self.assertEqual(p["social"].onlineText, "4 online")
         for r in by.values():
@@ -396,7 +396,7 @@ class TestPresenceInTheInterface(Social):
         self.assertEqual((sent.status, sent.activity, sent.realm), ("invisible", "launcher", ""))
         p["presence_service"].poll()                                                       # friends still load
         pump(100)
-        self.assertEqual(next(r for r in self.rows(p) if r["kind"] == "friend")["statusLine"], "Online")
+        self.assertEqual(next(r for r in self.rows(p) if r["kind"] == "friend")["statusLine"], "In Launcher")
         self.assertEqual(p["social_service"].status, "invisible")
 
     def test_a_service_outage_keeps_the_last_data(self):
@@ -564,7 +564,7 @@ class TestTemporaryLoginAndSharedFriends(Social):
         pump(until=lambda: friend.svc.requests["incoming"] == ["Thrallfan"], limit=6000)
         self.assertEqual(friend.svc.answer_request("Thrallfan", True), "")               # the friend accepts
         pump(until=lambda: p["social"].friendCount == 1, limit=6000)
-        pump(until=lambda: any(r.get("statusLine") == "Online" for r in self.rows(p) if r["kind"] == "friend"), limit=6000)
+        pump(until=lambda: any(r.get("statusLine") == "In Launcher" for r in self.rows(p) if r["kind"] == "friend"), limit=6000)
         before = len(friend.http.log)
         sim.set("in_game", "yshaarj")
         friend.svc.refresh_activity()

@@ -28,7 +28,8 @@ Item {
                 height: 28
                 spacing: 8
                 SkinText { kind: "panel.header"; text: app.t("FRIENDS"); anchors.verticalCenter: parent.verticalCenter }
-                SkinText { objectName: "onlineCount"; kind: "text.dim"; text: social.onlineText; anchors.verticalCenter: parent.verticalCenter }
+                SkinText { objectName: "onlineCount"; kind: "text.dim"; text: social.onlineText; anchors.verticalCenter: parent.verticalCenter
+                           width: Math.max(0, head.width - x); fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8 }
             }
             SkinSearchField {
                 id: search
@@ -53,8 +54,9 @@ Item {
                         roleValue: "header"
                         delegate: Item {
                             width: ListView.view.width - 8
-                            height: 26
-                            SkinText { anchors.verticalCenter: parent.verticalCenter; kind: "text.heading"
+                            height: Math.max(26, headingText.implicitHeight + 6)
+                            SkinText { id: headingText; width: parent.width; wrapMode: Text.Wrap
+                                       anchors.verticalCenter: parent.verticalCenter; kind: "text.heading"
                                        font.pixelSize: Style.theme.fonts.body.size
                                        text: model.group === "requests" && model.count === 0 ? model.title
                                             : model.title + "  " + model.count }
@@ -66,7 +68,7 @@ Item {
                             id: req
                             objectName: "requestRow"
                             width: ListView.view.width - 8
-                            height: 40
+                            height: Math.max(40, reqText.implicitHeight + 6)      // a long status wraps: never cut off
                             readonly property bool incoming: model.direction === "incoming"
                             Rectangle {
                                 anchors.fill: parent
@@ -81,10 +83,11 @@ Item {
                                 letter: (model.name || "?").charAt(0).toUpperCase()
                             }
                             Column {
+                                id: reqText
                                 anchors { left: rAvatar.right; leftMargin: 10; right: rButtons.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
                                 spacing: 1
                                 SkinText { objectName: "requestName"; width: parent.width; text: model.name; font.bold: true; elide: Text.ElideRight }
-                                SkinText { objectName: "requestStatus"; width: parent.width; kind: "text.dim"; text: model.statusLine; elide: Text.ElideRight }
+                                SkinText { objectName: "requestStatus"; width: parent.width; kind: "text.dim"; text: model.statusLine; wrapMode: Text.Wrap }
                             }
                             Row {
                                 id: rButtons
@@ -107,7 +110,7 @@ Item {
                             id: entry
                             objectName: "friendRow"
                             width: ListView.view.width - 8
-                            height: 40
+                            height: Math.max(40, friendText.implicitHeight + 6)
                             readonly property bool away: model.state === "unknown" || model.state === "offline"
                             opacity: model.stale ? 0.65 : 1
                             Rectangle {
@@ -133,7 +136,9 @@ Item {
                                 }
                             }
                             Column {
-                                anchors { left: avatar.right; leftMargin: 10; right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
+                                id: friendText
+                                anchors { left: avatar.right; leftMargin: 10; right: unreadBadge.visible ? unreadBadge.left : parent.right
+                                          rightMargin: 6; verticalCenter: parent.verticalCenter }
                                 spacing: 1
                                 SkinText {
                                     objectName: "friendName"
@@ -142,25 +147,44 @@ Item {
                                     font.bold: true
                                     elide: Text.ElideRight
                                 }
-                                Row {                                // "In-game · Realm": the separator is drawn, not typed
+                                Flow {                               // "In-game · Realm": the separator is drawn; a long one wraps
                                     objectName: "friendStatus"
                                     width: parent.width
                                     spacing: 5
                                     // the status word wears the status colour (green Online, yellow Away, red DND); an offline friend is dim
                                     SkinText { id: st; kind: "text.dim"; text: model.status
                                                color: model.state === "offline" || model.state === "unknown" ? Style.pick(spec.textColors, vstate, "#888") : model.dot
-                                               width: Math.min(implicitWidth, parent.width) ; elide: Text.ElideRight }
-                                    Rectangle { visible: model.suffix !== ""; width: 3; height: 3; radius: 1.5
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                color: Style.pick(Style.theme.components["text.dim"].textColors, "normal", "#888") }
+                                               width: Math.min(implicitWidth, parent.width); wrapMode: Text.WordWrap
+                                               fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8 }
+                                    Item { visible: model.suffix !== ""; width: 3; height: st.font.pixelSize + 2
+                                           Rectangle { width: 3; height: 3; radius: 1.5; anchors.centerIn: parent
+                                                       color: Style.pick(Style.theme.components["text.dim"].textColors, "normal", "#888") } }
                                     SkinText { visible: model.suffix !== ""; kind: "text.dim"; text: model.suffix
-                                               width: Math.max(0, Math.min(implicitWidth, parent.width - st.width - 14)); elide: Text.ElideRight }
+                                               width: Math.min(implicitWidth, parent.width); wrapMode: Text.Wrap }
                                 }
                             }
-                            HoverHandler { id: hh }
-                            SkinToolTipArea { tip: model.statusName }
+                            Rectangle {                              // unread messages, as Discord shows them
+                                id: unreadBadge
+                                objectName: "unreadBadge"
+                                visible: model.unread > 0
+                                anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
+                                width: Math.max(18, unreadText.implicitWidth + 10); height: 18; radius: 9
+                                color: "#ed4245"
+                                Text {
+                                    id: unreadText
+                                    objectName: "unreadText"
+                                    anchors.centerIn: parent
+                                    text: Math.min(99, model.unread || 0)
+                                    color: "#ffffff"; font.pixelSize: 11; font.bold: true
+                                }
+                            }
+                            HoverHandler { id: hh; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { acceptedButtons: Qt.LeftButton; onTapped: chat.openChat(model.id) }
                             TapHandler { acceptedButtons: Qt.RightButton
-                                         onTapped: { ctx.friendId = model.id; ctx.fav = model.favourite; ctx.label = model.name; ctx.popup() } }
+                                         onTapped: { ctx.friendId = model.id; ctx.fav = model.favourite; ctx.muted = model.muted === true
+                                                     ctx.label = model.name; ctx.popup() } }
+                            activeFocusOnTab: true
+                            Keys.onReturnPressed: chat.openChat(model.id)
                             Accessible.role: Accessible.ListItem
                             Accessible.name: model.name + ", " + model.statusLine
                         }
@@ -175,7 +199,8 @@ Item {
                 text: app.t("Verify your email address to use friends. Check your inbox.")
             }
             SkinText {
-                visible: social.friendCount === 0 && !social.needsVerification
+                objectName: "noFriendsNote"
+                visible: social.friendCount === 0 && !social.needsVerification && list.count === 0     // never over a request
                 anchors { left: parent.left; right: parent.right; top: search.bottom; topMargin: 24 }
                 kind: "text.dim"; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter
                 text: app.t("No friends yet.")
@@ -198,18 +223,24 @@ Item {
         objectName: "friendMenu"
         property string friendId: ""
         property bool fav: false
+        property bool muted: false
         property string label: ""
         parent: C.Overlay.overlay
         function popup() { x = Math.max(6, root.mapToItem(C.Overlay.overlay, 0, 0).x - 170)
-                           y = Math.min(C.Overlay.overlay.height - 130, root.mapToItem(C.Overlay.overlay, 0, 0).y + 120); open() }
+                           open()
+                           y = Math.min(C.Overlay.overlay.height - implicitHeight - 8, root.mapToItem(C.Overlay.overlay, 0, 0).y + 120) }
         entries: [
+            { id: "message", label: app.t("Message") },
+            { id: "mute", label: ctx.muted ? app.t("Unmute Sound") : app.t("Mute Sound") },
             { id: "fav", label: ctx.fav ? app.t("Unfavorite") : app.t("Favorite") },
             { id: "copy", label: app.t("Copy Name") },
             { separator: true },
             { id: "remove", label: app.t("Remove Friend"), tone: "danger" }
         ]
         onChosen: function (id) {
-            if (id === "fav") social.toggleFavourite(friendId)
+            if (id === "message") chat.openChat(friendId)
+            else if (id === "mute") chat.toggleMute(friendId)
+            else if (id === "fav") social.toggleFavourite(friendId)
             else if (id === "remove") social.removeFriend(friendId)
             else if (id === "copy") { copier.text = label; copier.selectAll(); copier.copy() }
         }

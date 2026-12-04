@@ -92,16 +92,16 @@ class TestPresence(PresenceScenarios, PythonBackendCase):
         a.login(na)
         b.login(nb)
         a.befriend(b)
-        self.assertTrue(a.sees(nb, "Online", 4))
+        self.assertTrue(a.sees(nb, "In Launcher", 4))
         local.outage()
         self.assertTrue(wait_for(lambda: not a.link_up(), 5))
-        self.assertEqual(a.line(nb), "Online")                                  # the last known value is kept ...
+        self.assertEqual(a.line(nb), "In Launcher")                                  # the last known value is kept ...
         self.assertTrue(a.rows()[nb]["stale"])                                         # ... and shown as old
         self.assertIn("could not be reached", a.svc.add_friend(uname("zz")))
         self.assertEqual(a.account.state, A.SIGNED_IN)                                 # still signed in
         local.start()
         self.assertTrue(wait_for(lambda: a.link_up() and b.link_up(), 20), "both reconnect by themselves")
-        self.assertTrue(wait_for(lambda: a.line(nb) == "Online" and not a.rows()[nb]["stale"], 6))
+        self.assertTrue(wait_for(lambda: a.line(nb) == "In Launcher" and not a.rows()[nb]["stale"], 6))
 
 
 class TestMetrics(MetricsScenarios, PythonBackendCase):
@@ -227,6 +227,7 @@ class TestWebSocketClient(unittest.TestCase):
         self.addCleanup(ws.close)
         self.assertIn('"t":"friends"', ws.recv(3))
         self.assertIn('"t":"requests"', ws.recv(3))                                          # then the pending requests
+        self.assertIn('"t":"inbox"', ws.recv(3))                                             # and any waiting messages
         ws.send_text("ping")
         self.assertEqual(ws.recv(3), "pong")
         with self.assertRaises(socket.timeout):

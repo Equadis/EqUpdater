@@ -60,7 +60,12 @@ ACTIVITIES = ("launcher", "in_game")
 REALMS = ("nzoth", "yshaarj", "cthun")
 TTL = 120.0                    # seconds of silence before a connection is dropped (clients ping every 45)
 MAX_BODY = 4096
-MAX_FRAME = 1024
+MAX_FRAME = 4096
+MAX_STATE = 1024                 # every message but a chat message
+MAX_TEXT = 500                   # characters in one chat message
+MAX_WAITING = 100                # undelivered messages from one sender to one friend
+INBOX_BATCH = 20
+MESSAGE_DAYS = 30                # an undelivered message is dropped after this
 MAX_FRIENDS = 200
 MAX_REQUESTS = 50                # pending outgoing friend requests per account
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
@@ -132,7 +137,7 @@ class Hub:
         self.ttl, self.now = ttl, now
         self.admin_hash = sha(admin_key) if admin_key else ""
         self.caps = {"register_per_ip_hour": 20, "ws_per_account_10min": 40,
-                     "friend_adds_hour": 120, "accounts": 500, **(caps or {})}
+                     "friend_adds_hour": 120, "accounts": 500, "messages_minute": 30, **(caps or {})}
         self.limits = Limiter(now)
         self.conns: dict = {}                       # account id -> Conn
         self.counters = {"http": 0, "errors": 0, "ws_connects": 0, "ws_in": 0, "ws_out": 0}
@@ -150,6 +155,9 @@ class Hub:
                 create table if not exists requests (from_id text not null, to_id text not null, created real not null,
                     primary key (from_id, to_id));
                 create index if not exists requests_to on requests(to_id);
+                create table if not exists messages (id integer primary key autoincrement, from_id text not null,
+                    to_id text not null, body text not null, ts integer not null);
+                create index if not exists messages_to on messages(to_id, id);
             """)
             # Protocol v4: a friendship is mutual. A one-way row from an earlier test version is not one: it becomes
             # a pending request from its owner, which the other side may accept.
@@ -278,6 +286,7 @@ class Hub:
             other = row[0] if row else ""
             cur = self.db.execute("delete from friends where owner=? and friend=?", (owner, other))
             self.db.execute("delete from friends where owner=? and friend=?", (other, owner))
+            self.db.execute("delete from messages where (from_id=? and to_id=?) or (from_id=? and to_id=?)", (owner, other, other, owner))
             self.db.commit()
         if cur.rowcount:
             self.push_social(owner, other)
@@ -299,6 +308,54 @@ class Hub:
         for acct in dict.fromkeys(accounts):
             self.push_friends(acct)
             self.push_requests(acct)
+
+    # -- messages: held only until the friend's launcher has taken them -------------------------------
+    def message(self, conn, msg: dict):
+        cid = str(msg.get("cid") or "")[:32]
+
+        def refuse(why):
+            self.send(conn, {"t": "unsent", "cid": cid, "error": why})
+        body = msg.get("body")
+        body = body.strip() if isinstance(body, str) else ""
+        if not body or len(body) > MAX_TEXT:
+            return refuse("A message is 1 to 500 characters.")
+        if not self.limits.hit("msg:" + conn.account, self.caps["messages_minute"], 60):
+            return refuse("You are sending messages too fast. Wait a moment.")
+        now = int(self.now() * 1000)
+        with self.lock:
+            row = self._account(str(msg.get("to") or ""))
+            if not row or not self.db.execute("select 1 from friends where owner=? and friend=?", (conn.account, row[0])).fetchone():
+                return refuse("You can only message friends.")
+            self.db.execute("delete from messages where ts < ?", (now - MESSAGE_DAYS * 86400000,))
+            if self.db.execute("select count(*) from messages where from_id=? and to_id=?", (conn.account, row[0])).fetchone()[0] >= MAX_WAITING:
+                return refuse("This friend has too many messages waiting.")
+            mid = self.db.execute("insert into messages (from_id, to_id, body, ts) values (?,?,?,?)",
+                                  (conn.account, row[0], body, now)).lastrowid
+            self.db.commit()
+        self.send(conn, {"t": "sent", "cid": cid, "id": mid, "ts": now})
+        other = self.conns.get(row[0])
+        if other and other.open:
+            self.send(other, {"t": "msg", "id": mid, "from": conn.name, "body": body, "ts": now})
+
+    def inbox(self, conn):
+        """What is waiting, a batch at a time: the next one follows the acknowledgement."""
+        with self.lock:
+            rows = self.db.execute("select m.id, a.name, m.body, m.ts from messages m join accounts a on a.id=m.from_id "
+                                   "where m.to_id=? and m.ts >= ? order by m.id limit ?",
+                                   (conn.account, int(self.now() * 1000) - MESSAGE_DAYS * 86400000, INBOX_BATCH)).fetchall()
+        self.send(conn, {"t": "inbox", "messages": [{"id": i, "from": n, "body": b, "ts": ts} for i, n, b, ts in rows]})
+
+    def ack(self, conn, msg: dict):
+        ids = [i for i in (msg.get("ids") or [])[:INBOX_BATCH] if isinstance(i, int)]
+        if not ids:
+            return
+        with self.lock:
+            for i in ids:
+                self.db.execute("delete from messages where id=? and to_id=?", (i, conn.account))
+            self.db.commit()
+            more = self.db.execute("select 1 from messages where to_id=? limit 1", (conn.account,)).fetchone()
+        if more and len(ids) == INBOX_BATCH:
+            self.inbox(conn)
 
     # -- presence ---------------------------------------------------------------------------------------
     def seen_view(self, acct):
@@ -359,6 +416,7 @@ class Hub:
         self.peak["conn"] = max(self.peak["conn"], sum(1 for c in self.conns.values() if c.open))
         self.send(conn, {"t": "friends", "friends": self.friends_view(conn.account)})     # restore on every (re)connect
         self.send(conn, {"t": "requests", **self.requests_view(conn.account)})
+        self.inbox(conn)
         self.broadcast_presence(conn, conn.name)
 
     def state(self, conn: Conn, msg: dict):
@@ -569,7 +627,14 @@ def make_handler(hub: Hub):
                     msg = json.loads(text)
                 except ValueError:
                     continue
-                if isinstance(msg, dict) and msg.get("t") == "state":
+                if len(text) > MAX_STATE and not (isinstance(msg, dict) and msg.get("t") == "msg"):
+                    conn.close(1009)
+                    return
+                if isinstance(msg, dict) and msg.get("t") == "msg":
+                    hub.message(conn, msg)
+                elif isinstance(msg, dict) and msg.get("t") == "ack":
+                    hub.ack(conn, msg)
+                elif isinstance(msg, dict) and msg.get("t") == "state":
                     hub.state(conn, msg)
                 elif isinstance(msg, dict) and msg.get("t") == "sync":
                     hub.push_friends(conn.account)

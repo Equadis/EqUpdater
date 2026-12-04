@@ -23,6 +23,7 @@ SkinPanel {
             kind: "panel.header"
             text: app.t(root.section.title).toUpperCase()
             anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - 34; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9     // a long title shrinks
         }
         SkinIconButton {
             id: refresh
