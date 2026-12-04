@@ -69,6 +69,42 @@ def _exe_in_use(folder: str) -> bool:
         return False
 
 
+def wait_for_background(data_dir: str, timeout: float = 12.0) -> bool:
+    """With the launcher's lock held (or in the launcher itself), the background presence process leaves within a few
+    seconds. True once it has gone."""
+    import time
+
+    from .core import presence_daemon
+    end = time.monotonic() + timeout
+    while presence_daemon.daemon_running(data_dir):
+        if time.monotonic() >= end:
+            return False
+        time.sleep(0.25)
+    return True
+
+
+def close_for_uninstall(data_dir: str, timeout: float = 12.0):
+    """Hold the launcher's lock so nothing of EqUpdater is running from the program folder. Raises ``InstallError``
+    (nothing removed) while the launcher is open or the background process will not leave. Returns the held lock."""
+    from .core.single import SingleInstance
+    lock = SingleInstance(data_dir)
+    if not lock.acquire(wait=0.0):
+        raise InstallError(f"{TITLE} is running. Close it and try again. Nothing was removed.")
+    if not wait_for_background(data_dir, timeout):
+        lock.release()
+        raise InstallError(f"{TITLE} is still working in the background. Close the game and try again. Nothing was removed.")
+    return lock
+
+
+def installed_here(executable: str | None = None, frozen: bool | None = None) -> str:
+    """The folder to uninstall if this is the installed Windows build, else ""."""
+    frozen = getattr(sys, "frozen", False) if frozen is None else frozen
+    if not frozen or os.name != "nt":
+        return ""
+    folder = os.path.dirname(os.path.abspath(executable or sys.executable))
+    return folder if os.path.isfile(os.path.join(folder, MARKER)) else ""
+
+
 def preflight(install_dir: str, two_x_dir: str | None = None) -> str:
     """"" when installing is safe, else why not."""
     from .core import install as I

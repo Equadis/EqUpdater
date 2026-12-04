@@ -52,14 +52,14 @@ class TestFontOrder(T):
 
 
 class TestSettingsLabels(T):
-    def test_browse_and_find_have_no_ellipsis_and_still_work(self):
+    def test_browse_is_gone_and_the_magnifying_glass_still_finds_the_game(self):
         p = self.start()
         self.open_settings()
         texts = [i.property("text") for i in walk(self.overlay) if isinstance(i.property("text"), str)]
-        self.assertIn("Browse", texts)
-        self.assertIn("Find game", texts)
-        self.assertFalse([t for t in texts if t in ("Browse…", "Find…", "Browse...", "Find...")])
-        self.click(item_with_text(self.overlay, "Find game"), scroll=False)               # Find still opens "find your game"
+        self.assertNotIn("Browse", texts)
+        glass = next(i for i in walk(self.overlay) if i.objectName() == "findGameButton")
+        self.assertEqual(glass.property("kind"), "icon.search")
+        self.click(glass, scroll=False)                       # still opens "find your game"
         self.assertTrue(p["setup"].property("isOpen"))
         self.assertFalse(self.visible("settingsOverlay"))
 

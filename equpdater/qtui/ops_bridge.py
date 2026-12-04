@@ -429,7 +429,7 @@ _QML_TEXT = (N_("Game monitor"), N_("Main display (automatic)"), N_("Off (do not
              N_("Which monitor's resolutions the game offers. EqUpdater keeps this right when Windows renumbers your monitors."), N_("Updating…"), N_("The last update did not finish. See the log."), N_("Sign in with your OctoBot account in your browser. Optional: nothing needs it."), N_("Manage account"),
              N_("Verify your email address to use friends. Check your inbox."), N_("Accept"), N_("Decline"), N_("Withdraw request"), N_("Send Friend Request"), N_("Friend request sent."),
              N_("Favorite"), N_("Unfavorite"), N_("Install"), N_("Reinstall"), N_("Update"), N_("Manage"), N_("Check again"), N_("Replace"), N_("Modified locally"),
-             N_("Username"), N_("Sign in"), N_("Link source"), N_("Back"), N_("Launch history"), N_("Share Discord Status"), N_("Display your OctoWoW activity on your Discord profile while playing."), N_("After starting game"), N_("Keep launcher open"), N_("Minimise launcher"), N_("Close launcher"), N_("What the launcher does once the game is really running. Friends and presence keep working in the background if it closes."), N_("Pause animation on loss of focus"), N_("QUICK INSTALL"), N_("Installs the essential mods that are missing, once. Mods you removed yourself are left out."), N_("Installs the recommended addons that are missing, once. Addons you removed yourself are left out."), N_("Find game"), N_("Type or paste the path to your game folder, then press Enter to use it."), N_("Troubleshooting"), N_("Troubleshooter"), N_("Server Population"), N_("Donate through Ko-fi"), N_("Close"), N_("Browse"), N_("Find"), N_("Login Doctor"), N_("Open logs folder"),
+             N_("Username"), N_("Sign in"), N_("Link source"), N_("Back"), N_("Launch history"), N_("Uninstall EqUpdater"), N_("Remove EqUpdater from this computer?\n\nYour settings and your game files are kept."), N_("EqUpdater is still working in the background. Try again in a few seconds."), N_("Share Discord Status"), N_("Display your OctoWoW activity on your Discord profile while playing."), N_("After starting game"), N_("Keep launcher open"), N_("Minimise launcher"), N_("Close launcher"), N_("What the launcher does once the game is really running. Friends and presence keep working in the background if it closes."), N_("Pause animation on loss of focus"), N_("QUICK INSTALL"), N_("Installs the essential mods that are missing, once. Mods you removed yourself are left out."), N_("Installs the recommended addons that are missing, once. Addons you removed yourself are left out."), N_("Find game"), N_("Type or paste the path to your game folder, then press Enter to use it."), N_("Troubleshooting"), N_("Troubleshooter"), N_("Server Population"), N_("Donate through Ko-fi"), N_("Close"), N_("Browse"), N_("Find"), N_("Login Doctor"), N_("Open logs folder"),
              N_("Compares each game file with the client manifest. It only reads: nothing is changed or downloaded."),
              N_("Checks for common login problems. It changes nothing unless you press Repair and confirm."),
              N_("Shows what happened on recent launches and can export a support report. It changes nothing."),
@@ -459,6 +459,19 @@ class GeneralBridge(QObject):
 
     clearWdb = _toggle("clearWdb")
     del _toggle
+
+    # Uninstall (the bin at the bottom of Settings): offered only by the installed Windows build
+    can_uninstall = False
+    on_uninstall = None
+
+    @Property(bool, notify=changed)
+    def canUninstall(self):
+        return self.can_uninstall
+
+    @Slot()
+    def uninstall(self):
+        if self.can_uninstall and self.on_uninstall:
+            self.on_uninstall()
 
     # Share Discord Status (core/discord_presence.py): takes effect at once
     on_discord_changed = None

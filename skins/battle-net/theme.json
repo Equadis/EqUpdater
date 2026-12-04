@@ -341,6 +341,12 @@
     },
     "icon.up": {
       "icon": "icons/up.png"
+    },
+    "icon.search": {
+      "icon": "icons/search.png"
+    },
+    "icon.trash": {
+      "icon": "icons/trash.png"
     }
   },
   "layout": {

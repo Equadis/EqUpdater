@@ -305,6 +305,8 @@ def build(argv=None):
     general_service = GeneralService(host, settings, tasks)
     general_bridge = ops_bridge.GeneralBridge(general_service, app_bridge, skin_bridge)
     general_bridge.on_discord_changed = discord.poke
+    uninstalling = {}
+    _offer_uninstall(general_bridge, dialog_bridge, app, data or core_settings.data_dir(), uninstalling)
     tweaks_bridge.on_applied = lambda: host._offer_language_restart()
     setup_service = SetupService(host, tasks, general_service.change_game_dir)
     setup_bridge = ops_bridge.SetupBridge(setup_service, app_bridge)
@@ -332,13 +334,37 @@ def build(argv=None):
         ctx.setContextProperty(name, obj)
     marks["objects_ready_ms"] = round((time.perf_counter() - _T0) * 1000)
 
-    parts = dict(discord=discord, social_store=social_store, server_cache=server_cache, account=account_bridge, account_service=account_service, social=social_bridge, social_service=social_service, presence_service=presence_service, friend_book=friend_book, realm_list=realm_list, server=server_bridge, server_feed=server_feed, setup=setup_bridge, setup_service=setup_service, custom=custom_bridge, custom_service=custom_service, diag=diag_bridge, diag_service=diag_service, general=general_bridge, general_service=general_service, mpq=mpq_bridge, mpq_service=mpq_service, addons=addons_bridge, addons_service=addons_service,
+    parts = dict(uninstalling=uninstalling, discord=discord, social_store=social_store, server_cache=server_cache, account=account_bridge, account_service=account_service, social=social_bridge, social_service=social_service, presence_service=presence_service, friend_book=friend_book, realm_list=realm_list, server=server_bridge, server_feed=server_feed, setup=setup_bridge, setup_service=setup_service, custom=custom_bridge, custom_service=custom_service, diag=diag_bridge, diag_service=diag_service, general=general_bridge, general_service=general_service, mpq=mpq_bridge, mpq_service=mpq_service, addons=addons_bridge, addons_service=addons_service,
                  mods=mods_bridge, mods_service=mods_service, host=host,
                  dialog=dialog_bridge, tweaks=tweaks_bridge, settings=settings, tasks=tasks, news=news_bridge,
                  launch=launch_bridge, app=app_bridge, skin=skin_bridge,
                  settings_bridge=settings_bridge, marks=marks, fetcher=fetcher,
                  dispatcher=dispatcher, manager=manager, cache=news_cache)
     return app, engine, parts
+
+
+def _offer_uninstall(general, dialog, app, data_dir, state, folder=None):
+    """The bin in Settings: ask, make sure the background process has left, then remove the program once we have quit."""
+    from .. import installer3 as inst
+    folder = inst.installed_here() if folder is None else folder
+    general.can_uninstall = bool(folder)
+
+    def uninstall():
+        if not dialog.ask("yes_no", tr("Uninstall EqUpdater"),
+                          tr("Remove EqUpdater from this computer?\n\nYour settings and your game files are kept.")):
+            return
+        if not inst.wait_for_background(data_dir):
+            dialog.ask("info", tr("Uninstall EqUpdater"),
+                       tr("EqUpdater is still working in the background. Try again in a few seconds."))
+            return
+        try:
+            inst.uninstall(folder, defer=inst.deferred_delete)
+        except inst.InstallError as e:
+            dialog.ask("info", tr("Uninstall EqUpdater"), str(e))
+            return
+        state["done"] = True                 # closing must not start the background process again
+        app.quit()
+    general.on_uninstall = uninstall
 
 
 def first_run_setup(p):
@@ -499,6 +525,10 @@ def _hand_presence_to_the_background(p):
     """The window is closed. If the game is still running and a player is signed in or shares their Discord status, a
     small background process carries on until the game closes (core/presence_daemon.py); otherwise nothing is left."""
     try:
+        if (p.get("uninstalling") or {}).get("done"):
+            if p.get("discord") is not None:
+                p["discord"].stop()
+            return
         if p.get("discord") is not None:
             p["discord"].stop()                          # the background process opens its own once we have gone
         from ..core import presence_daemon
