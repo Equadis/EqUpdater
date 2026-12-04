@@ -52,36 +52,6 @@ def no_window_flags() -> int:
     return getattr(subprocess, "CREATE_NO_WINDOW", 0) if WINDOWS else 0
 
 
-def windowless_popen_kwargs(breakaway: bool = False) -> dict:
-    """Popen keyword arguments that start a helper with NO window of any kind (Windows), now or later; {} elsewhere.
-
-    ``CREATE_NO_WINDOW`` gives a console program a *hidden* console, which everything it starts inherits. Never combine it with
-    ``DETACHED_PROCESS``: that flag means "no console at all", and then every console program the helper starts (``ping``, ``cmd``,
-    ``powershell``) opens a console window of its own (that is how a ``ping -n 3 127.0.0.1`` window appeared after an uninstall).
-    ``SW_HIDE`` covers a program that makes a window anyway. The helper gets its own process group, and with ``breakaway`` also leaves the
-    caller's job where that is allowed, so it outlives the caller. Callers that use ``breakaway`` retry without it on error 5 (a job that forbids it)."""
-    if not WINDOWS:
-        return {}
-    si = subprocess.STARTUPINFO()
-    si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-    si.wShowWindow = subprocess.SW_HIDE
-    flags = subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
-    if breakaway:
-        flags |= getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0x01000000)
-    return {"creationflags": flags, "startupinfo": si}
-
-
-def spawn_windowless(argv, popen=None, **kw):
-    """Start ``argv`` with no window (see windowless_popen_kwargs), outside the caller's job if allowed, retried inside it if not."""
-    popen = popen or subprocess.Popen
-    try:
-        return popen(argv, **windowless_popen_kwargs(breakaway=True), **kw)
-    except OSError as e:
-        if getattr(e, "winerror", None) != 5:
-            raise
-        return popen(argv, **windowless_popen_kwargs(breakaway=False), **kw)
-
-
 def own_env(var: str, value: str) -> None:
     """Set an environment variable for EqUpdater itself, remembering the
     player's own value so programs EqUpdater starts get theirs back (see

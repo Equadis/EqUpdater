@@ -181,6 +181,24 @@ class Invariant5ShaMismatchIsNotProof(unittest.TestCase):
         self.assertIs(p.status, Status.UNVERIFIABLE)
 
 
+class Invariant6IgnoreMeansIgnore(unittest.TestCase):
+    """Ignoring updates actually excludes the component from automatic update
+    flows."""
+
+    def test_ignored_with_a_newer_remote(self):
+        p = plan(mod(ignore_updates=True, installed_version="1.0",
+                     remote_version="9.9"))
+        self.assertIs(p.action, Action.SKIP_IGNORED)
+        self.assertIs(p.status, Status.IGNORED)
+
+    def test_ignored_is_excluded_from_update_all(self):
+        plans = [plan(c) for c in [
+            mod(id="a", installed_version="1.0", remote_version="2.0"),
+            mod(id="b", installed_version="1.0", remote_version="2.0",
+                ignore_updates=True),
+        ]]
+        self.assertEqual([p.component_id for p in updatable(plans)], ["a"])
+
 
 class Invariant7LookupFailureNeverReplaces(unittest.TestCase):
     """An error resolving the latest version never causes replacement."""
@@ -256,6 +274,8 @@ class UpdateAllComposition(unittest.TestCase):
             mod(id="ClassicAPI", installed_version="1.4", remote_version="1.5"),
             mod(id="SuperWoW", installed_version="2.2", remote_version="2.3"),
             mod(id="UnitXP_SP3", installed_version="V90", remote_version="V89"),
+            mod(id="Ignored", installed_version="1.0", remote_version="2.0",
+                ignore_updates=True),
             mod(id="Disabled", enabled=False, installed_version="1.0",
                 remote_version="2.0"),
             mod(id="Offline", lookup_failed=True, installed_version="1.0"),
@@ -282,7 +302,7 @@ class UpdateAllComposition(unittest.TestCase):
         reported = {p.component_id for p in skipped_notably(self.plans)}
         self.assertEqual(
             reported,
-            {"UnitXP_SP3", "Offline", "pfUI", "Questie",
+            {"UnitXP_SP3", "Ignored", "Offline", "pfUI", "Questie",
              "Forked", "Rebased"})
 
     def test_routine_skips_stay_quiet(self):

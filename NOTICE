@@ -68,11 +68,3 @@ Bundled at runtime, not included here
 Mods and addons installed by EqUpdater remain the property of and are licensed
 by their own authors; EqUpdater fetches them from their own repositories and
 does not redistribute them.
-
-Third-party component bundled with EqUpdater
---------------------------------------------
-
-VanillaMultiMonitorFix 0.2, Copyright (c) 2024 Martin Pecanek, MIT License
-(https://github.com/Mates1500/VanillaMultiMonitorFix). The unmodified release DLL is bundled in
-equpdater/data/displaycompat/ with its licence, and is managed by EqUpdater (core/display_compat.py) so that the game offers the
-resolutions of the right monitor on a PC with several monitors. It was installed by hand as a mod before; it no longer needs to be.

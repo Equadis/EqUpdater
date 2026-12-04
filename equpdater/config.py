@@ -42,23 +42,11 @@ def ensure_dir(path: str) -> None:
     os.makedirs(path, exist_ok=True)
 
 
-def _drop_retired(cfg: dict) -> dict:
-    """"Ignore updates" no longer exists: a saved flag is dropped, so the item is offered its update again.
-    The next save writes the config without it."""
-    for section in ("mods", "addons", "mpq"):
-        recs = cfg.get(section)
-        if isinstance(recs, dict):
-            for rec in recs.values():
-                if isinstance(rec, dict):
-                    rec.pop("ignore_updates", None)
-    return cfg
-
-
 def load_config(path: str = None) -> dict:
     try:
         with open(path or CONFIG_FILE, encoding="utf-8") as f:
             data = json.load(f)
-        return _drop_retired(data) if isinstance(data, dict) else {}
+        return data if isinstance(data, dict) else {}
     except FileNotFoundError:
         return {}
     except Exception:
@@ -117,6 +105,7 @@ def new_mod_record(*, managed: bool, installed_version=None,
         "installed_by": branding.APP_NAME if managed and not adopted else None,
         "adopted": bool(adopted),
         "enabled": bool(enabled),
+        "ignore_updates": False,
         "installed_version": installed_version,
         "installed_files": list(installed_files or []),
         "content_hash": content_hash,
@@ -139,6 +128,7 @@ def new_addon_record(*, managed: bool, git=None, branch=None, ref=None,
         "managed": bool(managed),
         "installed_by": branding.APP_NAME if managed and not adopted else None,
         "adopted": bool(adopted),
+        "ignore_updates": False,
         "git": git,
         "branch": branch,
         "ref": ref,
@@ -245,6 +235,7 @@ def migrate_records(old_cfg: dict, *, client_dir: str = "",
             enabled=bool(old.get("enabled", False)),
             adopted=managed,          # the files predate this product
         )
+        rec["ignore_updates"] = bool(old.get("ignore_updates", False))
         rec["error"] = old.get("error")
         if managed:
             rec["hash_baseline"] = "migration" if content else None
