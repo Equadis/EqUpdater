@@ -265,6 +265,30 @@ class TestEndToEnd(Folder):
         t.join(10)
         self.assertFalse(os.path.exists(os.path.join(self.dir, D.CONNECTED)))         # the marker goes with the process
 
+    def test_a_slow_connection_is_not_called_connected_until_it_is_up(self):
+        """The closing launcher lets go on the marker: written early, friends saw Offline between the two connections."""
+        import time
+        c, sim, stack = self.make_stack(uname("pl"))
+        sim.set("in_game", "nzoth")
+        real, gate = c.provider.connect, threading.Event()
+
+        def slow(*a, **k):
+            gate.wait(20)
+            return real(*a, **k)
+        c.provider.connect = slow
+        running = {"game": True}
+        t = threading.Thread(target=D.run, args=(self.dir,), kwargs=dict(
+            stack=stack, poll=0.1, handoff=True, game_running=lambda g: running["game"], launcher_open=lambda d: False), daemon=True)
+        t.start()
+        time.sleep(1.5)
+        marker = os.path.join(self.dir, D.CONNECTED)
+        self.assertFalse(os.path.exists(marker))
+        gate.set()
+        self.assertTrue(wait_for(lambda: os.path.exists(marker), 8))
+        self.assertTrue(c.link_up())
+        running["game"] = False
+        t.join(10)
+
     def test_reopening_the_launcher_ends_the_daemon_so_there_is_one_connection(self):
         c, sim, stack = self.make_stack(uname("pl"))
         launcher = {"open": False}

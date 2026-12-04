@@ -89,7 +89,7 @@ def build(data_dir: str):
     return settings, account, provider, service, rejected
 
 
-def wait_connected(data_dir: str, timeout: float = 4.0, sleep=time.sleep, clock=time.monotonic) -> bool:
+def wait_connected(data_dir: str, timeout: float = 8.0, sleep=time.sleep, clock=time.monotonic) -> bool:
     """The closing launcher waits (briefly) until the background process says its connection is up, then closes its own: the service
     sees the new connection replace the old one, never a gap."""
     path = os.path.join(data_dir, CONNECTED)
@@ -99,6 +99,18 @@ def wait_connected(data_dir: str, timeout: float = 4.0, sleep=time.sleep, clock=
             return True
         sleep(0.1)
     return os.path.exists(path)
+
+
+def _await_link(provider, timeout: float = START_WAIT_S, sleep=time.sleep, clock=time.monotonic) -> bool:
+    """Is the live connection up (within ``timeout``)? A provider with no live link has nothing to wait for."""
+    end = clock() + timeout
+    while True:
+        link = getattr(provider, "link", None)
+        if link is None or link.connected:
+            return True
+        if clock() >= end:
+            return False
+        sleep(0.05)
 
 
 LOG_NAME = "presence.log"
@@ -164,8 +176,13 @@ def run(data_dir: str | None = None, *, poll=POLL_S, sleep=time.sleep, max_loops
             service.refresh_activity()                                    # first: the connection must open with the true state
             service.sync_link()                                           # connect now: this replaces the launcher's connection
             service.publish()
-            _marker(data_dir, True)
-            _log(data_dir, "connected: the launcher's connection is replaced")
+            # sync_link only *starts* the connection. Saying "connected" before it is up let the launcher close its own
+            # first, and friends saw Offline for a moment.
+            if _await_link(provider):
+                _marker(data_dir, True)
+                _log(data_dir, "connected: the launcher's connection is replaced")
+            else:
+                _log(data_dir, "not connected yet: still trying")
         # The launcher that started this is still finishing (it releases its lock a moment after it spawns us).
         for _ in range(int(START_WAIT_S / 0.3)):
             if not launcher_open(data_dir):

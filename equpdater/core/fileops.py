@@ -240,6 +240,10 @@ def classify(e: BaseException, path: str = "") -> str:
         return TOO_LONG
     if win in (32, 33):                                                   # sharing / lock violation
         return LOCKED
+    if win == 225:                                                        # ERROR_VIRUS_INFECTED: Windows says so itself
+        return ANTIVIRUS
+    if code == errno.EINVAL and platforms.WINDOWS and defender_evidence(path) is True:
+        return ANTIVIRUS                      # how Python reports a quarantined file; blamed only with Defender's record
     if win == 3 or (code == errno.ENOENT and path and not os.path.isdir(os.path.dirname(path) or ".")):
         return MISSING
     if code == errno.ENOENT or win == 2:

@@ -442,6 +442,7 @@ class ModsOps:
         # Arm the one-time "DXVK first launch" notice if DXVK gets (re)installed
         # this run — the new d3d9.dll invalidates the shader cache.
         set_dxvk_notice = False
+        asked: dict = {}                 # the latest release each source named in this run
 
         targets = [m for m in ordered if only_mod_id is None or m["id"] == only_mod_id]
         for mod in ordered:
@@ -518,6 +519,9 @@ class ModsOps:
                         latest_ver = fetch_mod_latest_version_cached(mod)
                 except Exception:
                     pass
+
+            if latest_ver:
+                asked[mid] = latest_ver
 
             # **The decision, and the only place it is made.** Whether an
             # installed mod gets replaced is the planner's answer, not this
@@ -720,7 +724,12 @@ class ModsOps:
         for name in reconcile_dlls_txt(client_dir, fresh_mods):
             log(f"{name} was enabled but missing from dlls.txt - re-registered.")
 
-        self.after(0, lambda: self._mods_finished(fresh_mods))
+        def _done():
+            # A mod added since the last check (a custom Git mod) would otherwise read "can't check" until a refresh.
+            self._mods_state = ([m for m in getattr(self, "_mods_state", []) if m["id"] not in asked]
+                                + [{"id": m, "latest_version": v} for m, v in asked.items()])
+            self._mods_finished(fresh_mods)
+        self.after(0, _done)
 
     def _mod_force_replace(self, mod_id: str):
         """The same escape hatch for a DLL mod.
