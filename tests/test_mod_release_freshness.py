@@ -24,7 +24,7 @@ class TestReleaseFreshness(unittest.TestCase):
              "browser_download_url": "https://github.com/x"}
 
     def setUp(self):
-        from equpdater import app
+        from tests import backend as app
         self.app = app
         self.mod = next(m for m in app.MODS_REGISTRY if m["id"] == "ClassicAPI")
         self.cfg = {}
@@ -92,7 +92,7 @@ class TestReleaseFreshness(unittest.TestCase):
         fake = mock.Mock()
         with patch_all(self.app, "fetch_mod_latest_version_cached",
                                lambda mod, **kw: seen.append(kw) or None):
-            self.app.EqUpdaterApp._load_mods_state(
+            self.app.OpsHost._load_mods_state(
                 fake, max_age=self.app._MOD_VERSION_STARTUP_MAX_AGE)
         self.assertTrue(seen)
         self.assertTrue(all(kw == {"max_age": 300} for kw in seen))

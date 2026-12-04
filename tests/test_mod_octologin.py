@@ -44,7 +44,7 @@ class Resp:
 class TestOctoLogin(unittest.TestCase):
 
     def setUp(self):
-        from equpdater import app       # other test files reload the package
+        from tests import backend as app       # other test files reload the package
         self.app = app
         self.mod = next(m for m in app.MODS_REGISTRY if m["id"] == "OctoLogin")
         self.client = tempfile.mkdtemp(prefix="equ-octologin-")

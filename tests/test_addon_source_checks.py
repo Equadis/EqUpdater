@@ -21,7 +21,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from equpdater import app  # noqa: E402
+from tests import backend as app  # noqa: E402
 
 OLD = "a" * 40
 NEW = "b" * 40

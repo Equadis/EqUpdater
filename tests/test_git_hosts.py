@@ -140,7 +140,7 @@ class TestAddonSources(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from equpdater import app
+        from tests import backend as app
         cls.app = app
 
     def test_octowow_git_is_an_allowed_addon_source(self):
@@ -242,7 +242,7 @@ class TestOctowowGitAliases(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from equpdater import app
+        from tests import backend as app
         cls.app = app
 
     def test_known_spellings_become_the_canonical_url(self):
@@ -361,7 +361,7 @@ class TestArchiveFallback(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from equpdater import app
+        from tests import backend as app
         cls.app = app
 
     def setUp(self):

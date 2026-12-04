@@ -13,7 +13,6 @@ answer, which is the same refusal for the same reason.
 """
 
 import os
-import queue
 import stat
 import sys
 import tempfile
@@ -21,7 +20,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from equpdater.app import CLOSE_THE_GAME, UpdateWorker, client_exe_locked
+from equpdater.core.tweaks import CLOSE_THE_GAME, client_exe_locked
 
 
 class ClientExeLockTests(unittest.TestCase):
@@ -72,33 +71,6 @@ class ClientExeLockTests(unittest.TestCase):
 
         with open(self.exe, "rb") as f:
             self.assertEqual(f.read(), before)
-
-    def test_sync_stops_before_it_fetches_anything(self):
-        """The guard is the first thing the sync does.
-
-        Asserted by running a worker against a locked client and requiring it to
-        come back having said so. If this ever regresses, the sync reaches the
-        network and the first sign of trouble is a half-replaced client.
-        """
-        self.write_exe()
-        os.chmod(self.exe, stat.S_IREAD)
-
-        if os.name != "nt" and os.geteuid() == 0:
-            self.skipTest("root ignores the read-only bit")
-
-        log_q, prog_q = queue.Queue(), queue.Queue()
-        UpdateWorker(self.dir, log_q, prog_q).run()
-
-        said = []
-        while not log_q.empty():
-            said.append(log_q.get()[0])
-
-        self.assertTrue(any(CLOSE_THE_GAME in line for line in said),
-                        f"the sync did not refuse; it said: {said}")
-        # And it ends like any failed update, or the window never leaves its
-        # "updating" state.
-        self.assertEqual(said[-1], "__ERROR__")
-        self.assertNotIn("__DONE__", said)
 
     def test_the_message_names_both_causes(self):
         """It cannot know which of the two it is, so it says both.

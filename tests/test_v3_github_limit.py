@@ -7,7 +7,7 @@ import unittest
 import urllib.error
 from unittest import mock
 
-from equpdater import app
+from tests import backend as app
 from equpdater.core import ghlimit
 from tests.ns import patch_all
 
