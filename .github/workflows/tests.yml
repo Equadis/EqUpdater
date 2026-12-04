@@ -41,15 +41,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The same Python as the AppImage is built with: deadsnakes' 3.12,
-      # whose tkinter uses the system's Tk (with Xft, so fontconfig fonts).
-      - name: Install Python 3.12 with Tk, and a virtual display
+      # The same Python as the AppImage is built with (release.yml). It was deadsnakes' PPA, whose Launchpad
+      # outages (503) failed this job before a single test ran.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Tk, a virtual display and Qt's system libraries
         run: |
-          sudo add-apt-repository -y ppa:deadsnakes/ppa
           sudo apt-get update
-          sudo apt-get install -y python3.12 python3.12-venv python3.12-tk \
-            xvfb gdb fonts-liberation libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0             libdbus-1-3 libfontconfig1 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1             libxcb-shape0 libxcb-xkb1
-          python3.12 -m venv .venv
+          sudo apt-get install -y -o Acquire::Retries=3 tk xvfb gdb fonts-liberation libegl1 libgl1 libxkbcommon0             libxkbcommon-x11-0 libdbus-1-3 libfontconfig1 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xkb1
+          python -m venv .venv
           .venv/bin/python -m pip install --upgrade pip && .venv/bin/python -m pip install pillow==12.3.0 certifi==2026.7.22 pyside6==6.12.0
 
       # A native crash (exit -11) leaves no Python stack: the tests turn faulthandler off. Keep a core file and read it with gdb,
