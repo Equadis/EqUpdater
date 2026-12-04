@@ -133,7 +133,7 @@ class Base(unittest.TestCase):
                "--var", "INTERNAL_KEY:" + KEY, "--var", "MAIL_MODE:capture", "--var", "TEST_OUTBOX:1", "--var", "EDGE_LIMITS_OFF:1",
                "--var", "ADMIN_KEY_HASH:" + sha(ADMIN), "--var", "PRESENCE_TTL_S:30", "--var", "ALARM_S:2",
                "--var", "REGISTER_PER_IP_HOUR:1000", "--var", "MAX_ACCOUNTS:1000", "--var", "FRIEND_ADDS_HOUR:1000",
-               "--var", "WS_PER_ACCOUNT_10MIN:100", "--var", "TEST_TOKEN_TTL_MS:3000", "--var", "ALLOW_RESTORE:1"]
+               "--var", "WS_PER_ACCOUNT_10MIN:100", "--var", "TEST_TOKEN_TTL_MS:3000", "--var", "ALLOW_RESTORE:1", *cls.extra_vars]
         cls.log = open(os.path.join(cls.tmp, "dev.log"), "w")
         cls.proc = subprocess.Popen(cmd, cwd=WORKER_DIR, stdout=cls.log, stderr=subprocess.STDOUT)
         ok = wait_for(lambda: _up(), 90, 0.5)
@@ -204,6 +204,39 @@ def _up():
     try:
         return call("GET", "/v1/info").status == 200
     except OSError:
+        return False
+
+
+class TestAFullService(Base):
+    extra_vars = ("--var", "MAX_CONNECTIONS:1")
+
+    def test_a_full_service_still_lets_a_connected_player_reconnect_and_frees_the_place_after(self):
+        from equpdater.core import wsclient
+        a, _, _ = self.account()
+        b, _, _ = self.account()
+        ta, tb = self.token_for(a)["access_token"], self.token_for(b)["access_token"]
+        opened = []
+        self.addCleanup(lambda: [w.close() for w in opened])
+
+        def open_ws(token):
+            ws = wsclient.connect("ws://127.0.0.1:%d/v1/ws" % PORT, {"Authorization": "Bearer " + token})
+            opened.append(ws)
+            ws.recv(5)
+            return ws
+        open_ws(ta)
+        with self.assertRaises(wsclient.WebSocketError) as full:
+            open_ws(tb)
+        self.assertEqual(full.exception.status, 503)
+        mine = open_ws(ta)                                   # the same player again: their own connection is replaced
+        mine.close()
+        self.assertTrue(wait_for(lambda: _tries(lambda: open_ws(tb)), 10))
+
+
+def _tries(fn):
+    try:
+        fn()
+        return True
+    except Exception:                                        # noqa: BLE001 - not free yet
         return False
 
 
