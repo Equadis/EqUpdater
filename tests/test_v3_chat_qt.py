@@ -22,6 +22,12 @@ class Link:
 
 @unittest.skipUnless(HAVE_QT, "PySide6 is not installed")
 class TestChatWindow(Social):
+    def tearDown(self):
+        if hasattr(self, "p"):
+            self.p["chat"].close()                 # a conversation left open would log while its window is destroyed, in a later test
+            pump(100)
+        super().tearDown()
+
     def ready(self, names=("Thrall", "Jaina")):
         p = self.start()
         self.seed(p, names)

@@ -14,7 +14,7 @@ Item {
         target: chat
         function onChanged() { if (root.peer !== chat.name) { root.peer = chat.name; line.clearText(); root.focusLine() } }
     }
-    property string peer: chat.name
+    property string peer: chat ? chat.name || "" : ""          // `chat` is gone first when the window is torn down
 
     SkinPanel {
         anchors.fill: parent
