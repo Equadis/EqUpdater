@@ -113,7 +113,7 @@ class WorkerBackend:
         self.log = open(os.path.join(self.tmp, "dev.log"), "w")
         env = dict(os.environ)
         cmd = [wrangler, "dev", "--local", "--ip", "127.0.0.1", "--port", str(port), "--persist-to", os.path.join(self.tmp, "state"),
-               "--var", f"ADMIN_KEY_HASH:{sha(ADMIN_KEY)}",
+               "--var", f"ADMIN_KEY_HASH:{sha(ADMIN_KEY)}", "--var", "LEGACY_REGISTER:1",   # the scenarios sign in by username
                "--var", f"PRESENCE_TTL_S:{ttl}", "--var", f"ALARM_S:{alarm}", "--var", "EDGE_LIMITS_OFF:1",
                "--var", "REGISTER_PER_IP_HOUR:1000", "--var", "WS_PER_ACCOUNT_10MIN:25",
                "--var", "FRIEND_ADDS_HOUR:1000"]
