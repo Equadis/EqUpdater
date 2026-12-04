@@ -13,6 +13,10 @@ class TestNewerVersion(unittest.TestCase):
         with mock.patch.dict(os.environ, {"EQU3_OFFLINE": "", "EQUPDATER_OFFLINE": ""}):
             return U.newer_version(current, fetch=lambda: tag)
 
+    def test_a_beta_is_offered_its_final_release_and_nothing_older(self):
+        for tag, want in (("v2.1.4", ""), ("v3.0", "3.0"), ("v3.0.1", "3.0.1")):
+            self.assertEqual(self.ask(tag, "3.0.0-beta.3"), want, tag)
+
     def test_only_a_higher_released_version_counts(self):
         self.assertEqual(self.ask("v3.0.1"), "3.0.1")
         self.assertEqual(self.ask("v3.1"), "3.1")

@@ -30,8 +30,9 @@ def newer_version(current: str = APP_VERSION_V3, fetch=None) -> str:
         return ""
 
     def key(text):
-        parts = [int(p) for p in text.split(".")]
-        return parts + [0] * (4 - len(parts))
+        base, pre, _tail = text.partition("-")
+        parts = [int(p) for p in base.split(".")]
+        return parts + [0] * (4 - len(parts)), 0 if pre else 1        # a beta comes before its final release
     return version if key(version) > key(current) else ""
 
 

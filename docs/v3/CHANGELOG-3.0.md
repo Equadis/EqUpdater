@@ -1,5 +1,9 @@
 # EqUpdater 3.0: what changed from 2.1.4
 
+## 3.0.0 Beta 3
+* **Version** is shown as 3.0.0-beta.3. The final 3.0 will be offered to this build as an update.
+* **Includes** the fixes from the verification round.
+
 ## 3.0 (update prompt)
 * **A newer EqUpdater is announced**: once a day the launcher looks at its GitHub releases. A higher version shows a footer link and asks once whether to download it. Nothing installs by itself, and files replaced under the same version do not count.
 
