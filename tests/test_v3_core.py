@@ -7,6 +7,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 
 from equpdater.core.news_service import (NewsService, body_to_html, is_new,
                                          BODY_TTL)
@@ -1311,6 +1312,18 @@ class TestBatchProgress(unittest.TestCase):
         got = self.progress()
         self.assertEqual(got[0], (0, 1, first["name"]))
         self.assertEqual(got[-1], (0, 0, ""))
+
+    def test_a_run_remembers_the_latest_release_it_asked_for(self):
+        """A custom mod added after the last check must not read "can't check" once it is installed."""
+        ns = type(self.host)._apply_mods_worker.__globals__
+        first = ns["MODS_REGISTRY"][0]
+        self.host._mods_state = []
+        self.host._mod_pending_state = {}
+        with mock.patch.dict(ns, {"_fetch_release_cached": lambda mod: {"tag_name": "v9"},
+                                  "_release_version": lambda mod, rel: "v9",
+                                  "install_mod": lambda mod, client, release=None: []}):
+            self.host._apply_mods_worker(self.game, only_mod_id=first["id"])
+        self.assertIn({"id": first["id"], "latest_version": "v9"}, self.host._mods_state)
 
     def test_clearing_twice_is_quiet(self):
         self.host._progress_clear()

@@ -92,6 +92,6 @@ A player whose verification mail did not arrive registers again with the same ad
 
 ## Still open
 
-* The backup is built in memory as one file. Uploaded pictures dominate its size; if it passes about 40 MB, split the pictures out before it exceeds the Worker's memory limit.
+* Backups: solved in code, **not deployed**. The deployed Worker still builds one JSON file in memory (1,000 full-size pictures make about 200 MB, past a Worker's 128 MB). The new code writes `backups/accounts-<time>-<kind>.ndjson` a page at a time, uploads it in 8 MB parts, checks a file is whole before restoring any of it, and still restores the old `.json` backups. Rehearsed locally on 2026-12-04: 1,000 accounts, 20,000 friendships, 1,000 pictures (207 MB), restored into an empty server with identical rows. The local runtime does not enforce Cloudflare's memory or CPU limits.
 * One Durable Object serves everything. Split presence out if concurrent connections approach the low thousands.
 * DMARC for `mail.equadis.dev` is still to be tightened.
