@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 class TestSoundChannels(unittest.TestCase):
 
     def setUp(self):
-        from equpdater import app       # other test files reload the package
+        from tests import backend as app       # other test files reload the package
         self.m = app
         self.client = tempfile.mkdtemp(prefix="equ-sound-")
 

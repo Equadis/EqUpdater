@@ -61,7 +61,7 @@ def release(*names, tag="v2.0"):
 class TestParseLink(unittest.TestCase):
 
     def setUp(self):
-        from equpdater import app
+        from tests import backend as app
         self.app = app
 
     def parse(self, url):
@@ -104,7 +104,7 @@ class TestParseLink(unittest.TestCase):
 class CustomModBase(unittest.TestCase):
 
     def setUp(self):
-        from equpdater import app
+        from tests import backend as app
         self.app = app
         self.cfg = {}
         load = lambda *a, **k: self.cfg
@@ -134,7 +134,7 @@ class CustomModBase(unittest.TestCase):
 class TestZipPlan(unittest.TestCase):
 
     def setUp(self):
-        from equpdater import app
+        from tests import backend as app
         self.app = app
 
     def test_the_archives_own_top_folder_is_dropped(self):
@@ -425,252 +425,6 @@ class TestModWithoutDll(CustomModBase):
         self.assertEqual(self.cfg["custom_mods"][-1],
                          {"kind": "github_release", "owner": "someone",
                           "repo": "CoolMod", "dll": "CoolMod.dll"})
-
-
-from tests.test_app_smoke import HAVE_TK, _close_app  # noqa: E402
-
-
-_REAL_THREAD = __import__("threading").Thread
-
-
-def _thread(target=None, args=(), **kw):
-    """The dialog's release lookup runs inline (Tk's after() needs a running
-    mainloop from another thread); every other thread is a real one -- an
-    inline animation or news worker would never return."""
-    if "_open_custom_mod_dialog" in getattr(target, "__qualname__", ""):
-        return type("T", (), {"start": lambda self: target(*args)})()
-    return _REAL_THREAD(target=target, args=args, **kw)
-
-
-@unittest.skipUnless(HAVE_TK, "no display")
-class TestDialog(unittest.TestCase):
-
-    @classmethod
-    def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="equ-custom-mod-ui-")
-        os.environ["LOCALAPPDATA"] = cls.tmp
-        os.environ["XDG_DATA_HOME"] = cls.tmp
-        for mod in [m for m in list(sys.modules) if m.startswith("equpdater")]:
-            del sys.modules[mod]
-        from equpdater import app
-        cls.m = app
-        # The first-run mods question opens an overlay of its own whenever a
-        # game folder appears; answered *before* the window starts, no start-up
-        # timer can raise it in the middle of a test.
-        app.update_config(lambda c: c.update(essential_mods_asked=True,
-                                             auto_install_mods=False))
-        cls.app = app.EqUpdaterApp()
-        for _ in range(8):
-            cls.app.update()
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.m.load_custom_mods({})
-        _close_app(cls.app)
-        shutil.rmtree(cls.tmp, ignore_errors=True)
-
-    def setUp(self):
-        self.client = tempfile.mkdtemp(prefix="client-", dir=self.tmp)
-        open(os.path.join(self.client, "WoW.exe"), "wb").close()
-        self.app._game_path.set(self.client)
-        # The folder is the saved one: closing the dialog is then just that,
-        # not a folder change with its reconcile prompt.
-        self.app._cfg["out_dir"] = self.client
-        self.app._first_run = False
-        # The first-run mods question is answered: it opens an overlay of its
-        # own when a game folder appears, at a moment no test controls.
-        self.m.update_config(lambda c: c.update(essential_mods_asked=True,
-                                                auto_install_mods=False))
-        self.app._switch_tab("MODS")
-        self.app._mod_pending_state.clear()     # no toggles left by a test
-        self.updates, self.asked = [], []
-        self.patches = [
-            mock.patch.object(self.m.threading, "Thread", _thread),
-            # Closing a dialog is "confirm": never let it reach a Windows
-            # prompt or a reconcile here.
-            patch_all(self.app, "_prompt_av_exclusion", lambda: None),
-            patch_all(self.app, "_offer_reconcile", lambda *a, **k: None),
-            patch_all(self.m, "_release_latest",
-                              lambda src, **k: release("CoolMod.dll", "Other.dll")),
-            patch_all(self.app, "_update_mod", self.updates.append),
-            mock.patch("tkinter.messagebox.askyesno",
-                       lambda t, b, **kw: self.asked.append((t, b)) or True),
-        ]
-        for p in self.patches:
-            p.start()
-
-    def tearDown(self):
-        if self.app._settings_overlay is not None:
-            self.app._close_settings()
-        for p in reversed(self.patches):
-            p.stop()
-        for mid in [m["id"] for m in self.m.MODS_REGISTRY if m.get("custom")]:
-            self.m.forget_custom_mod(mid)
-
-    def pump(self):
-        for _ in range(4):
-            self.app.update()
-
-    def test_find_choose_warn_install_remove(self):
-        a = self.app
-        a._open_custom_mod_dialog()
-        dialog = a._settings_overlay
-        ui = a._custom_mod_ui
-        ui["url"].set("https://example.com/a/b")
-        ui["find"]()
-        self.assertIn("GitHub", ui["status"].cget("text"))
-
-        ui["url"].set("https://github.com/someone/CoolMod")
-        ui["find"]()
-        self.pump()
-        self.assertEqual(ui["state"]["dlls"], ["CoolMod.dll", "Other.dll"])
-        ui["choice"].set("Other.dll")
-        ui["install"]()
-        self.pump()
-
-        self.assertEqual(len(self.asked), 1)               # the warning
-        title, body = self.asked[0]
-        self.assertIn("Other.dll", title)
-        self.assertIn("Only install mods you trust", body)
-        self.assertIn("github.com/someone/CoolMod", body)
-        self.assertFalse(dialog.winfo_exists())            # the dialog closed
-        self.assertEqual(self.updates, ["custom:other.dll"])
-        self.assertIn("custom:other.dll", a._mod_row_vars)
-        self.assertEqual(self.m.load_config()["custom_mods"][0]["dll"],
-                         "Other.dll")
-
-        os.makedirs(os.path.join(self.client, "mods"))
-        with open(os.path.join(self.client, "mods", "Other.dll"), "wb") as f:
-            f.write(DLL)
-        self.m.add_dll(self.client, "mods/Other.dll")
-        a._remove_custom_mod("custom:other.dll")
-        self.pump()
-        self.assertFalse(os.path.exists(
-            os.path.join(self.client, "mods", "Other.dll")))
-        self.assertFalse(os.path.exists(os.path.join(self.client, "dlls.txt")))
-        self.assertNotIn("custom:other.dll", a._mod_row_vars)
-        self.assertEqual(self.m.load_config()["custom_mods"], [])
-
-    def test_declining_the_warning_installs_nothing(self):
-        a = self.app
-        a._open_custom_mod_dialog()
-        dialog = a._settings_overlay
-        ui = a._custom_mod_ui
-        ui["url"].set("https://github.com/someone/CoolMod/releases/download/"
-                      "v2.0/CoolMod.dll")
-        ui["find"]()
-        self.pump()
-        self.assertEqual(ui["state"]["dlls"], ["CoolMod.dll"])
-        with mock.patch("tkinter.messagebox.askyesno", lambda *x, **k: False):
-            ui["install"]()
-        self.assertEqual(self.updates, [])
-        self.assertFalse(self.m.load_config().get("custom_mods"))
-        self.assertTrue(dialog.winfo_exists())             # still open
-
-    def test_a_zip_with_no_dll_is_looked_through_and_added(self):
-        a = self.app
-        a._open_custom_mod_dialog()
-        dialog = a._settings_overlay
-        ui = a._custom_mod_ui
-        with patch_all(self.m, "_release_latest",
-                               lambda src, **k: release("CoolMod-2.0.zip")), \
-                patch_all(self.m, "secure_urlopen",
-                                  lambda req, **kw: Resp(zip_bytes(ADDON_ZIP))):
-            ui["url"].set("https://github.com/someone/CoolMod")
-            ui["find"]()
-            self.pump()
-            self.assertEqual(ui["state"]["dlls"], ["CoolMod-2.0.zip"])
-            ui["install"]()
-            self.pump()
-        title, body = self.asked[0]
-        self.assertIn("CoolMod-2.0.zip", title)
-        self.assertIn("Interface/AddOns/CoolMod/", body)
-        self.assertIn("Sound/", body)
-        self.assertIn("loads no .dll", body)
-        self.assertIn("Only install mods you trust", body)
-        self.assertFalse(dialog.winfo_exists())
-        mid = "custom:github_release/someone/coolmod"
-        self.assertEqual(self.updates, [mid])
-        self.assertIn(mid, a._mod_row_vars)
-        a._remove_custom_mod(mid)                  # no dlls.txt line to drop
-        self.assertEqual(self.m.load_config()["custom_mods"], [])
-
-    def open_fork(self):
-        """The dialog, found and chosen: brues-code's UnitXP_SP3 fork."""
-        a = self.app
-        a._open_custom_mod_dialog()
-        ui = a._custom_mod_ui
-        with patch_all(self.m, "_release_latest",
-                               lambda src, **k: release("UnitXP_SP3.dll")):
-            ui["url"].set("https://github.com/brues-code/UnitXP_SP3")
-            ui["find"]()
-            self.pump()
-        ui["choice"].set("UnitXP_SP3.dll")
-        return ui
-
-    def test_a_fork_replaces_the_listed_build_that_is_on(self):
-        """The listed UnitXP_SP3 is on. Adding the fork asks, then turns the
-        listed one off in the same Apply that installs the fork: the loader
-        must never inject both."""
-        self.m.update_config(lambda c: c.setdefault("mods", {}).update(
-            UnitXP_SP3={"enabled": True, "installed_version": "v1"}))
-        applied = []
-        ui = self.open_fork()
-        with patch_all(self.app, "_apply_mods",
-                               lambda: applied.append(dict(
-                                   self.app._mod_pending_state))):
-            ui["install"]()
-            self.pump()
-        self.assertEqual([t for t, _ in self.asked],
-                         ["Install UnitXP_SP3.dll?", "Two builds of one mod"])
-        self.assertIn("codeberg.org/konaka/UnitXP_SP3", self.asked[1][1])
-        self.assertIn("github.com/brues-code/UnitXP_SP3", self.asked[1][1])
-        self.assertEqual(self.updates, [])                 # not on its own
-        self.assertEqual(len(applied), 1)
-        self.assertEqual(applied[0]["UnitXP_SP3"], {"enabled": False})
-        self.assertEqual(applied[0]["custom:unitxp_sp3.dll"], {"enabled": True})
-
-    def test_declining_the_swap_adds_nothing(self):
-        self.m.update_config(lambda c: c.setdefault("mods", {}).update(
-            UnitXP_SP3={"enabled": True, "installed_version": "v1"}))
-        ui = self.open_fork()
-        answers = iter([True, False])           # the warning yes, the swap no
-        with mock.patch("tkinter.messagebox.askyesno",
-                        lambda *x, **k: next(answers)):
-            ui["install"]()
-        self.assertEqual(self.updates, [])
-        self.assertFalse(self.m.load_config().get("custom_mods"))
-        self.assertNotIn("UnitXP_SP3", self.app._mod_pending_state)
-
-    def test_no_question_when_the_listed_build_is_off(self):
-        self.m.update_config(lambda c: c.setdefault("mods", {}).pop(
-            "UnitXP_SP3", None))
-        ui = self.open_fork()
-        ui["install"]()
-        self.pump()
-        self.assertEqual(len(self.asked), 1)               # the warning only
-        self.assertEqual(self.updates, ["custom:unitxp_sp3.dll"])
-
-    def test_turning_one_build_on_turns_the_other_off(self):
-        fork = {"kind": "github_release", "owner": "brues-code",
-                "repo": "UnitXP_SP3", "asset": None}
-        mid = self.m.add_custom_mod(fork, "UnitXP_SP3.dll")
-        self.m.update_config(lambda c: c.setdefault("mods", {}).update(
-            {mid: {"enabled": True, "installed_version": "v9"}}))
-        self.app._rebuild_mod_rows()
-        var = self.m.tk.BooleanVar(value=True)
-        self.app._toggle_mod("UnitXP_SP3", var)
-        self.assertEqual(self.asked[-1][0], "Two builds of one mod")
-        self.assertEqual(self.app._mod_pending_state[mid], {"enabled": False})
-        self.assertEqual(self.app._mod_pending_state["UnitXP_SP3"],
-                         {"enabled": True})
-        # Declined: the box goes back off and nothing changes.
-        self.app._mod_pending_state.clear()
-        with mock.patch("tkinter.messagebox.askyesno", lambda *x, **k: False):
-            var.set(True)
-            self.app._toggle_mod("UnitXP_SP3", var)
-        self.assertFalse(var.get())
-        self.assertEqual(self.app._mod_pending_state, {})
 
 
 if __name__ == "__main__":

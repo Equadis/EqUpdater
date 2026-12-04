@@ -24,7 +24,8 @@ sys.path.insert(0, ROOT)
 class TestUserAgent(unittest.TestCase):
 
     def setUp(self):
-        from equpdater import app, branding
+        from tests import backend as app
+        from equpdater import branding
         self.app, self.branding = app, branding
 
     def test_the_format(self):
@@ -118,7 +119,7 @@ class TestCompareOnlyWhenTheCommitChanged(unittest.TestCase):
     OLD, NEW, NEWER = "a" * 40, "b" * 40, "c" * 40
 
     def setUp(self):
-        from equpdater import app
+        from tests import backend as app
         from equpdater.gitcompare import Ancestry
         self.app, self.Ancestry = app, Ancestry
         self.cfg = {}
@@ -196,7 +197,7 @@ class TestCompareOnlyWhenTheCommitChanged(unittest.TestCase):
 
     def test_the_verify_uses_it(self):
         import inspect
-        src = inspect.getsource(self.app.EqUpdaterApp._addons_verify)
+        src = inspect.getsource(self.app.OpsHost._addons_verify)
         self.assertIn("addon_ancestry(", src)
         self.assertNotRegex(src, r"(?<!addon_)ancestry\(rec")
 

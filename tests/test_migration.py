@@ -16,7 +16,8 @@ except ImportError:      # run as a script
 from types import SimpleNamespace
 from unittest import mock
 
-from equpdater import app, gitlocal
+from equpdater import gitlocal
+from tests import backend as app
 from equpdater.states import Status
 
 SHA = "a" * 40
@@ -73,6 +74,7 @@ class Base(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.client = tmp.name
         self.cfg = {"mods": {}, "addons": {}}
+        self.ask = mock.Mock(return_value=False)
 
         def update(fn):
             fn(self.cfg)
@@ -101,15 +103,14 @@ class Base(unittest.TestCase):
             _game_path=SimpleNamespace(get=lambda: self.client),
             _mod_pending_state={}, _mods_state=[],
             _addons_status={"state": "done", "addons": {}, "available": []},
-            _running=False, _settings_overlay=None,
+            _running=False, _settings_overlay=None, _offering=False, _btn_mode="play",
             after=lambda *a: None,
             _log_line=lambda *a: None, _render_mod_rows=lambda: None,
             _refresh_mods_badge=lambda: None, _refresh_manage_all=lambda: None,
             _addons_verify=lambda **k: None,
-            # the dialog hooks the logic calls; the tests intercept messagebox
-            _ask_yes_no=lambda title, body, **kw: __import__(
-                "tkinter.messagebox", fromlist=["x"]).askyesno(title, body, **kw))
-        cls = app.EqUpdaterApp
+            # the question the logic asks; a test answers it through self.ask
+            _ask_yes_no=lambda title, body, **kw: self.ask(title, body))
+        cls = app.OpsHost
         for name in ("_found_mods", "_found_addons", "_record_mod_adoption",
                      "_record_addon_adoption", "_identify_adopted_addons",
                      "_manage_all_found", "_offer_manage_found"):
@@ -232,7 +233,7 @@ class TestModsFoundOnDisk(Base):
     def test_discovery_records_only_the_files_that_are_there(self):
         self.put("VanillaMultiMonitorFix.dll")
         host = SimpleNamespace(_cfg={})
-        app.EqUpdaterApp._discover_existing_mods(host, self.client)
+        app.OpsHost._discover_existing_mods(host, self.client)
         # the display hook is an internal component (core/display_compat.py), never a catalogue entry
         self.assertNotIn("VanillaMultiMonitorFix", self.cfg.get("mods", {}))
 
@@ -247,7 +248,7 @@ class TestModsFoundOnDisk(Base):
                 patch_all(app, "_fetch_release_cached", return_value=None), \
                 patch_all(app, "install_mod") as install, \
                 patch_all(app, "reconcile_dlls_txt", return_value=[]):
-            app.EqUpdaterApp._apply_mods_worker(host, self.client)
+            app.OpsHost._apply_mods_worker(host, self.client)
         install.assert_not_called()
         with open(os.path.join(self.client, "VanillaMultiMonitorFix.dll"),
                   "rb") as f:
@@ -345,7 +346,7 @@ class TestAddonsFound(Base):
         self.adopt()
         host = self.host(_addon_is_commit=lambda *a: False)
         with patch_all(app, "addon_remote_sha", return_value="b" * 40):
-            app.EqUpdaterApp._identify_adopted_addons(host, self.client)
+            app.OpsHost._identify_adopted_addons(host, self.client)
         self.assertIsNone(self.cfg["addons"][self.FOLDER]["sha"])
 
     def test_a_clone_of_another_repository_says_nothing_about_this_one(self):
@@ -353,14 +354,14 @@ class TestAddonsFound(Base):
         self.adopt()
         host = self.host(_addon_is_commit=lambda *a: False)
         with patch_all(app, "addon_remote_sha", return_value="b" * 40):
-            app.EqUpdaterApp._identify_adopted_addons(host, self.client)
+            app.OpsHost._identify_adopted_addons(host, self.client)
         self.assertIsNone(self.cfg["addons"][self.FOLDER]["sha"])
 
     def test_a_folder_matching_the_latest_commit_exactly_gets_it(self):
         self.adopt()
         host = self.host(_addon_is_commit=lambda *a: True)
         with patch_all(app, "addon_remote_sha", return_value="b" * 40):
-            app.EqUpdaterApp._identify_adopted_addons(host, self.client)
+            app.OpsHost._identify_adopted_addons(host, self.client)
         self.assertEqual(self.cfg["addons"][self.FOLDER]["sha"], "b" * 40)
 
     def test_a_mismatch_is_not_downloaded_again_for_the_same_commit(self):
@@ -368,8 +369,8 @@ class TestAddonsFound(Base):
         compare = mock.Mock(return_value=False)
         host = self.host(_addon_is_commit=compare)
         with patch_all(app, "addon_remote_sha", return_value="b" * 40):
-            app.EqUpdaterApp._identify_adopted_addons(host, self.client)
-            app.EqUpdaterApp._identify_adopted_addons(host, self.client)
+            app.OpsHost._identify_adopted_addons(host, self.client)
+            app.OpsHost._identify_adopted_addons(host, self.client)
         self.assertEqual(compare.call_count, 1)
 
     def test_no_answer_from_the_source_records_nothing_and_asks_again(self):
@@ -377,8 +378,8 @@ class TestAddonsFound(Base):
         compare = mock.Mock(return_value=None)
         host = self.host(_addon_is_commit=compare)
         with patch_all(app, "addon_remote_sha", return_value="b" * 40):
-            app.EqUpdaterApp._identify_adopted_addons(host, self.client)
-            app.EqUpdaterApp._identify_adopted_addons(host, self.client)
+            app.OpsHost._identify_adopted_addons(host, self.client)
+            app.OpsHost._identify_adopted_addons(host, self.client)
         self.assertEqual(compare.call_count, 2)
         self.assertIsNone(self.cfg["addons"][self.FOLDER]["sha"])
 
@@ -419,7 +420,7 @@ class TestManageAll(Base):
 
     def test_one_yes_manages_every_mod_and_addon_found(self):
         host = self.run_host()
-        with mock.patch("tkinter.messagebox.askyesno", return_value=True) as ask:
+        with mock.patch.object(self, "ask", return_value=True) as ask:
             host._manage_all_found()
         self.assertEqual(ask.call_count, 1)
         self.assertTrue(self.cfg["mods"]["nampower"]["managed"])
@@ -428,7 +429,7 @@ class TestManageAll(Base):
 
     def test_no_files_change(self):
         host = self.run_host()
-        with mock.patch("tkinter.messagebox.askyesno", return_value=True):
+        with mock.patch.object(self, "ask", return_value=True):
             host._manage_all_found()
         with open(os.path.join(self.client, "nampower.dll"), "rb") as f:
             self.assertEqual(f.read(), b"their build")
@@ -436,7 +437,7 @@ class TestManageAll(Base):
 
     def test_no_manages_nothing(self):
         host = self.run_host()
-        with mock.patch("tkinter.messagebox.askyesno", return_value=False):
+        with mock.patch.object(self, "ask", return_value=False):
             host._manage_all_found()
         self.assertEqual(self.cfg["mods"], {})
         self.assertEqual(self.cfg["addons"], {})
@@ -460,18 +461,25 @@ class TestManageAll(Base):
     def test_the_offer_comes_once_per_game_folder(self):
         host = self.run_host()
         with mock.patch.dict(os.environ, {"EQUPDATER_NO_MIGRATION_PROMPT": ""}), \
-                mock.patch("tkinter.messagebox.askyesno",
-                           return_value=False) as ask:
+                mock.patch.object(self, "ask", return_value=False) as ask:
             host._offer_manage_found()
             host._offer_manage_found()
         self.assertEqual(ask.call_count, 1)
+
+    def test_the_offer_waits_while_another_question_is_open(self):
+        later = []
+        host = self.host(_cfg={}, _offering=True, after=lambda *a: later.append(a))
+        with mock.patch.dict(os.environ, {"EQUPDATER_NO_MIGRATION_PROMPT": ""}):
+            host._offer_manage_found()
+        self.assertEqual(len(later), 1)
+        self.ask.assert_not_called()
 
     def test_nothing_to_manage_asks_nothing(self):
         for rel in ("nampower.dll", "VanillaFixes.exe", "VfPatcher.dll"):
             os.remove(os.path.join(self.client, rel))
         host = self.run_host([])
         with mock.patch.dict(os.environ, {"EQUPDATER_NO_MIGRATION_PROMPT": ""}), \
-                mock.patch("tkinter.messagebox.askyesno") as ask:
+                mock.patch.object(self, "ask") as ask:
             host._offer_manage_found()
         ask.assert_not_called()
         self.assertNotIn("found_offered_for", self.cfg)

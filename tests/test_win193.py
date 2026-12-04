@@ -169,7 +169,7 @@ class TestRefusedProgram(unittest.TestCase):
 
 class TestWrittenWhole(unittest.TestCase):
     def test_an_interrupted_write_leaves_the_old_file(self):
-        from equpdater import app
+        from tests import backend as app
         with tempfile.TemporaryDirectory() as d:
             dest = os.path.join(d, "VanillaFixes.exe")
             with open(dest, "wb") as f:
@@ -191,7 +191,7 @@ class TestWrittenWhole(unittest.TestCase):
             self.assertEqual(os.listdir(d), ["VanillaFixes.exe"])
 
     def test_a_whole_write_replaces_it(self):
-        from equpdater import app
+        from tests import backend as app
         with tempfile.TemporaryDirectory() as d:
             dest = os.path.join(d, "a.dll")
             app._write_whole(dest, b"new")

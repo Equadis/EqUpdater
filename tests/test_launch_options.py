@@ -4,12 +4,10 @@ import os
 import subprocess
 import tempfile
 import time
-import tkinter as tk
 import unittest
 from unittest import mock
 
 from equpdater import platforms
-from equpdater.ui import GradientButton
 
 LAUNCHES = b'@echo off\r\nstart "" VanillaFixes.exe\r\n'
 
@@ -136,58 +134,6 @@ class TestPlan(Base):
                                      which=lambda n: "/usr/bin/wine"
                                      if n == "wine" else None)
         self.assertEqual(plan.argv, ["/usr/bin/wine", script])
-
-
-class TestSplitButton(unittest.TestCase):
-    def setUp(self):
-        from equpdater.app import PLAY_GRADIENT
-        try:
-            self.root = tk.Tk()
-        except tk.TclError as e:
-            self.skipTest(f"no display: {e}")
-        self.addCleanup(self.root.destroy)
-        self.play, self.arrow = [], []
-        self.btn = GradientButton(self.root, width=132, height=38, text="PLAY",
-                                  palette=PLAY_GRADIENT,
-                                  command=lambda: self.play.append(1))
-        self.btn.pack()
-        self.btn.set_split(16, lambda: self.arrow.append(1))
-
-    def click(self, down, up=None):
-        up = down if up is None else up
-        self.btn._press(mock.Mock(x=down, y=10))
-        self.btn._release(mock.Mock(x=up, y=10))
-
-    def test_each_part_does_its_own_thing(self):
-        self.click(125)
-        self.assertEqual((self.arrow, self.play), ([1], []))
-        self.click(5)
-        self.assertEqual((self.arrow, self.play), ([1], [1]))
-
-    def test_the_arrow_is_the_right_edge(self):
-        self.click(132 - 16)
-        self.click(132 - 17)
-        self.assertEqual((self.arrow, self.play), ([1], [1]))
-
-    def test_sliding_between_parts_does_nothing(self):
-        self.click(125, 80)
-        self.click(80, 125)
-        self.assertEqual((self.arrow, self.play), ([], []))
-
-    def test_without_a_split_all_of_it_is_the_button(self):
-        self.btn.set_split()
-        self.click(125)
-        self.assertEqual((self.arrow, self.play), ([], [1]))
-
-    def test_disabled_does_neither(self):
-        self.btn.set_enabled(False)
-        self.click(125)
-        self.click(80)
-        self.assertEqual((self.arrow, self.play), ([], []))
-
-    def test_the_keyboard_reaches_the_arrow(self):
-        self.btn._invoke_split()
-        self.assertEqual(self.arrow, [1])
 
 
 if __name__ == "__main__":

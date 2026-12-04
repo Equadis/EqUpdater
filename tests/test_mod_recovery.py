@@ -16,7 +16,8 @@ import zipfile
 from types import SimpleNamespace
 from unittest import mock
 
-from equpdater import app, octolauncher
+from equpdater import octolauncher
+from tests import backend as app
 from equpdater.planner import CAUSE_LOOKUP, CAUSE_UNORDERABLE
 from equpdater.states import Action, Status
 
@@ -95,12 +96,12 @@ class TestStatesAreSeparate(Base):
 
     def test_unknown_version_keeps_the_mod_in_the_model(self):
         self.assertTrue(app.mod_has_files(self.state))
-        text = app.EqUpdaterApp._mod_version_text(
+        text = app.OpsHost._mod_version_text(
             None, self.state, {"latest_version": "v1.5.3"})
         self.assertEqual(text, app.tr("unknown"))
 
     def test_latest_is_shown_only_for_a_mod_not_installed(self):
-        text = app.EqUpdaterApp._mod_version_text(
+        text = app.OpsHost._mod_version_text(
             None, {}, {"latest_version": "v1.5.3"})
         self.assertEqual(text, "v1.5.3")
 
@@ -238,7 +239,7 @@ class TestIdentification(Base):
                                   return_value=hints or {}), \
                 patch_all(app, "MODS_REGISTRY",
                                   [registry_mod("nampower")]):
-            names = app.EqUpdaterApp._identify_unversioned_mods(
+            names = app.OpsHost._identify_unversioned_mods(
                 worker, self.client)
         return names, tag_lookup
 
@@ -350,7 +351,7 @@ class TestApply(Base):
                 patch_all(app, "ensure_dll", return_value=False), \
                 patch_all(app, "log"), \
                 patch_all(app, "reconcile_dlls_txt", return_value=[]):
-            app.EqUpdaterApp._apply_mods_worker(
+            app.OpsHost._apply_mods_worker(
                 worker, self.client, mod["id"] if targeted else None, force)
         return cfg["mods"].get(mod["id"])
 

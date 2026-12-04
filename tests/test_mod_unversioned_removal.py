@@ -11,7 +11,7 @@ except ImportError:
 from types import SimpleNamespace
 from unittest import mock
 
-from equpdater import app
+from tests import backend as app
 
 
 class TestUnversionedRemoval(unittest.TestCase):
@@ -45,7 +45,7 @@ class TestUnversionedRemoval(unittest.TestCase):
                     patch_all(app, 'install_mod') as install, \
                     patch_all(app, 'log'), \
                     patch_all(app, 'reconcile_dlls_txt', return_value=[]):
-                app.EqUpdaterApp._apply_mods_worker(worker, client)
+                app.OpsHost._apply_mods_worker(worker, client)
             remaining = [rel for rel in files
                          if os.path.exists(os.path.join(client, rel))]
             return remaining, cfg['mods'][mod['id']], lookup.call_count, install.call_count

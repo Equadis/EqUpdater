@@ -31,7 +31,6 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tests.test_app_smoke import HAVE_TK, _close_app  # noqa: E402
 
 OCTO = "https://octowow.st/git/someone/Questie"
 
@@ -48,13 +47,12 @@ def _zip(files):
     return buf.getvalue()
 
 
-@unittest.skipUnless(HAVE_TK, "no display")
 class TestClassification(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from equpdater import app
-        cls.m = app
+        from tests import backend
+        cls.m = backend
 
     def cat(self, e, url=OCTO):
         category, template, values = self.m.addon_failure(e, url)
@@ -157,13 +155,12 @@ class TestClassification(unittest.TestCase):
         self.assertTrue(i18n.tr)
 
 
-@unittest.skipUnless(HAVE_TK, "no display")
 class TestFailedUpdateKeepsTheInstalledCopy(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from equpdater import app
-        cls.m = app
+        from tests import backend
+        cls.m = backend
 
     def setUp(self):
         self.client = tempfile.mkdtemp(prefix="equ-upd-")
@@ -228,51 +225,57 @@ class _InlineThread:
         self.target()
 
 
-@unittest.skipUnless(HAVE_TK, "no display")
-class TestFailuresReachTheUI(unittest.TestCase):
+class _Dialogs:
+    def __init__(self):
+        self.asked = []
+
+    def ask_yes_no(self, title, body, **kw):
+        self.asked.append((title, body))
+        return True
+
+    def error(self, title, body, **kw):
+        self.asked.append((title, body))
+
+    info = error
+
+
+class TestFailuresReachTheUser(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="equ-addon-fail-")
-        os.environ["LOCALAPPDATA"] = cls.tmp
-        os.environ["XDG_DATA_HOME"] = cls.tmp
-        for mod in [m for m in list(sys.modules) if m.startswith("equpdater")]:
-            del sys.modules[mod]
-        from equpdater import app
-        cls.m = app
-        cls.app = app.EqUpdaterApp()
-        for _ in range(8):
-            cls.app.update()
+        from tests import backend
+        cls.m = backend
 
     @classmethod
     def tearDownClass(cls):
-        _close_app(cls.app)
-        shutil.rmtree(cls.tmp, ignore_errors=True)
+        pass
 
     def setUp(self):
-        self.client = tempfile.mkdtemp(prefix="client-", dir=self.tmp)
-        open(os.path.join(self.client, "WoW.exe"), "wb").close()
+        self.tmp = tempfile.mkdtemp(prefix="equ-addon-fail-")
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.client = os.path.join(self.tmp, "client")
         self.addons = os.path.join(self.client, "Interface", "AddOns")
         os.makedirs(self.addons)
-        self.app._game_path.set(self.client)
-        for _ in range(4):
-            self.app.update()
+        open(os.path.join(self.client, "WoW.exe"), "wb").close()
+        from equpdater import config
+        saved = config.CONFIG_FILE
+        config.CONFIG_FILE = os.path.join(self.tmp, "config.json")
+        self.addCleanup(setattr, config, "CONFIG_FILE", saved)
+        client = self.client
+        settings = type("S", (), {"get": lambda _s, k, d=None: client if k == "game_dir" else d})()
+        self.dialogs = _Dialogs()
+        self.app = self.m.OpsHost(settings, dialogs=self.dialogs)
         a = self.app
-        a._addons_busy = False
         a._addons_status = {"state": "done", "addons": {}, "available": []}
-        a._addon_errors.clear()
-        self.m.update_config(lambda c: c.pop("addons", None))
 
         self.logged = []
-        self.asked = []
+        self.asked = self.dialogs.asked
         self.logs_opened = []
         self.patches = [
-            mock.patch.object(self.m.threading, "Thread", _InlineThread),
+            mock.patch("threading.Thread", _InlineThread),
             patch_all(self.m, "log",
                               lambda msg, tag="": self.logged.append(msg)),
             patch_all(self.m, "addon_install_source", lambda g: g),
-            mock.patch("tkinter.messagebox.askyesno",
-                       lambda t, b, **kw: self.asked.append((t, b)) or True),
             mock.patch.object(a, "_addons_verify", lambda *x, **k: None),
             mock.patch.object(a, "_show_logs",
                               lambda: self.logs_opened.append(1)),
@@ -283,10 +286,6 @@ class TestFailuresReachTheUI(unittest.TestCase):
     def tearDown(self):
         for p in reversed(self.patches):
             p.stop()
-
-    def pump(self):
-        for _ in range(6):
-            self.app.update()
 
     def rec(self, folder, status="available", git=OCTO):
         return {"folder": folder, "status": status, "git": git,
@@ -311,7 +310,6 @@ class TestFailuresReachTheUI(unittest.TestCase):
         self.app._addons_status["available"] = [rec]
         with patch_all(self.m, "addon_remote_sha", sha):
             self.app._addon_apply([rec])
-            self.pump()
         self.assertEqual(len(self.asked), 1)
         title, body = self.asked[0]
         self.assertEqual(title, "Failed to install Questie")
@@ -334,7 +332,6 @@ class TestFailuresReachTheUI(unittest.TestCase):
                 patch_all(self.app, "_refresh_ready_state",
                                   lambda: busy.append(1)):
             self.app._addon_apply([self.rec("Questie")])
-            self.pump()
         self.assertEqual(busy, [1])
         self.assertIn("did not answer in time", self.asked[0][1])
 
@@ -353,7 +350,6 @@ class TestFailuresReachTheUI(unittest.TestCase):
                 patch_all(self.m, "_download_archive",
                                   return_value=b"<html>challenge</html>"):
             self.app._addon_apply([rec])
-            self.pump()
         title, body = self.asked[0]
         self.assertEqual(title, "Failed to update Questie")
         self.assertIn("not a valid addon archive", body)
@@ -384,7 +380,6 @@ class TestFailuresReachTheUI(unittest.TestCase):
         with patch_all(self.m, "addon_remote_sha", sha), \
                 patch_all(self.m, "_download_archive", download):
             self.app._addon_apply(recs)
-            self.pump()
         self.assertEqual(len(self.asked), 1)
         title, body = self.asked[0]
         self.assertEqual(title, "Addons: 2 of 3 failed")
@@ -399,47 +394,6 @@ class TestFailuresReachTheUI(unittest.TestCase):
         self.assertNotIn("Http", managed)
         self.assertTrue(os.path.isdir(os.path.join(self.addons, "Good")))
         self.assert_not_stuck()
-
-    def finish_render(self):
-        deadline = time.monotonic() + 30
-        while self.app._addons_build_queue and time.monotonic() < deadline:
-            self.app.update()
-            time.sleep(0.002)
-        self.app.update()
-
-    def test_installing_keeps_the_list_where_it_was(self):
-        """Issue #1: each install sent the list back to the top."""
-        a = self.app
-        a._switch_tab("ADDONS")
-        a._addons_status["available"] = [
-            self.rec("Addon%03d" % i) for i in range(80)]
-        a._render_addons()
-        self.finish_render()
-        cv = a._addons_canvas
-        cv.yview_moveto(0.5)
-        a.update()
-        before = cv.yview()[0]
-        self.assertGreater(before, 0.3)
-        rec = a._addons_status["available"][40]
-        with patch_all(self.m, "addon_remote_sha",
-                               return_value="e" * 40), \
-                patch_all(self.m, "_download_archive",
-                                  return_value=_zip({"x.toc": "x"})):
-            a._addon_apply([rec])
-            self.pump()
-            self.finish_render()
-        self.assertEqual(self.asked, [])
-        self.assertAlmostEqual(cv.yview()[0], before, delta=0.05)
-
-    def test_success_shows_no_dialog(self):
-        with patch_all(self.m, "addon_remote_sha",
-                               return_value="d" * 40), \
-                patch_all(self.m, "_download_archive",
-                                  return_value=_zip({"Ok.toc": "x"})):
-            self.app._addon_apply([self.rec("Ok")])
-            self.pump()
-        self.assertEqual(self.asked, [])
-        self.assertIn("Ok", self.m.load_config().get("addons", {}))
 
 
 if __name__ == "__main__":

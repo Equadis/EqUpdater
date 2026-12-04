@@ -1,4 +1,4 @@
-"""Patching helpers for code that has moved out of ``equpdater.app``.
+"""Patching helpers for code spread over ``equpdater.core``.
 
 2.x tests wrote ``mock.patch.object(app, "load_config", fake)``. Once the
 function that calls ``load_config`` lives in ``equpdater.core.mods`` it reads
