@@ -72,8 +72,8 @@ class TestHeaderAndFooter(TT.T):
         p = self.start()
         pump(100)
         from equpdater.version3 import APP_VERSION_V3
-        self.assertEqual(APP_VERSION_V3, "3.0.0-beta.4")
-        self.assertEqual(find(self.win, "versionLabel").property("text"), "v3.0.0-beta.4")
+        self.assertEqual(APP_VERSION_V3, "3.0.0-beta.5")
+        self.assertEqual(find(self.win, "versionLabel").property("text"), "v3.0.0-beta.5")
 
 
 @unittest.skipUnless(HAVE_QT, "needs PySide6")

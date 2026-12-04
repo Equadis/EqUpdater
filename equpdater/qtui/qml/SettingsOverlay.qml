@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Dialogs
 import QtQuick.Controls.Basic as C
 import EqUi
 
@@ -66,32 +65,25 @@ Item {
 
                 // ── GAME FOLDER ────────────────────────────────────────
                 SkinText { kind: "text.heading"; text: app.t("GAME FOLDER") }
-                Row {                                                  // [path] [Browse] [Find game] [folder]
+                Row {                                                  // [path] [folder] [find game]
                     spacing: 8
                     width: parent.width
                     SkinSearchField {
                         id: dirField
                         objectName: "gameDirField"
-                        width: parent.width - browseButton.width - findButton.width - openButton.width - 3 * parent.spacing
+                        width: parent.width - openButton.width - findButton.width - 2 * parent.spacing
                         text: general.gameDir
                         placeholder: "C:\\Games\\OctoWoW"
                         onAccepted: root.folderError = general.changeGameDir(text)       // Enter applies; typing alone never does
                         SkinToolTipArea { tip: app.t("Type or paste the path to your game folder, then press Enter to use it.") }
                     }
-                    SkinButton { id: browseButton; objectName: "browseButton"; kind: "button.small"; text: app.t("Browse"); onClicked: folderDialog.open() }
-                    SkinButton { id: findButton; objectName: "findGameButton"; kind: "button.small"; text: app.t("Find game")
-                                 onClicked: { root.close(); setup.open() }
-                                 SkinToolTipArea { tip: app.t("Looks for a game already on this computer, or extracts an archive you downloaded.") } }
-                    SkinIconButton { id: openButton; objectName: "openFolderButton"; kind: "icon.folder"; tip: app.t("Open folder"); onClicked: general.openGameDir() }
+                    SkinIconButton { id: openButton; objectName: "openFolderButton"; kind: "icon.folder"; tip: app.t("Open folder")
+                                     anchors.verticalCenter: parent.verticalCenter; onClicked: general.openGameDir() }
+                    SkinIconButton { id: findButton; objectName: "findGameButton"; kind: "icon.search"; tip: app.t("Find game")
+                                     anchors.verticalCenter: parent.verticalCenter
+                                     onClicked: { root.close(); setup.open() } }
                 }
                 SkinText { visible: root.folderError !== ""; kind: "text.error"; text: app.t(root.folderError) }
-                FolderDialog {
-                    id: folderDialog
-                    onAccepted: {
-                        root.folderError = general.changeGameDir(selectedFolder.toString())      // a file:// URL: cleaned in Python
-                        dirField.text = general.gameDir
-                    }
-                }
                 Rectangle { width: parent.width; height: 1
                             color: Style.pick(Style.theme.components["divider"].colors, "normal", "#444") }
 
@@ -332,6 +324,21 @@ Item {
                                return "" }
                     onChosen: function (id) { tweaks.setLanguage(id) }
                     SkinToolTipArea { tip: app.t("The language of EqUpdater and of the game. EqUpdater offers to restart to show the change.") }
+                }
+                Item {                                          // bottom right: remove EqUpdater (installed Windows build only)
+                    objectName: "uninstallRow"
+                    visible: general.canUninstall
+                    width: parent.width
+                    height: uninstallButton.height
+                    SkinIconButton {
+                        id: uninstallButton
+                        objectName: "uninstallButton"
+                        kind: "icon.trash"
+                        size: 20
+                        anchors.right: parent.right
+                        tip: app.t("Uninstall EqUpdater")
+                        onClicked: general.uninstall()
+                    }
                 }
             }
         }

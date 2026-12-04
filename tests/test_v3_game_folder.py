@@ -93,12 +93,13 @@ class TestChange(unittest.TestCase):
 class TestRow(unittest.TestCase):
     qml = open(os.path.join(ROOT, "equpdater", "qtui", "qml", "SettingsOverlay.qml"), encoding="utf-8").read()
 
-    def test_the_row_is_path_browse_find_game_folder_with_no_change_button(self):
+    def test_the_row_is_path_folder_find_game_with_no_browse_button(self):
         q = self.qml
         self.assertNotIn('app.t("Change")', q)
         self.assertNotIn('app.t("Find")', q)
-        order = [q.index(x) for x in ('objectName: "gameDirField"', 'objectName: "browseButton"',
-                                      'objectName: "findGameButton"', 'objectName: "openFolderButton"')]
+        self.assertNotIn("browseButton", q)
+        order = [q.index(x) for x in ('objectName: "gameDirField"', 'objectName: "openFolderButton"',
+                                      'objectName: "findGameButton"')]
         self.assertEqual(order, sorted(order))
         self.assertIn('app.t("Find game")', q)
         self.assertIn("onAccepted: root.folderError = general.changeGameDir(text)", q)

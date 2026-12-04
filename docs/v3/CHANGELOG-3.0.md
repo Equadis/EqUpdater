@@ -1,5 +1,10 @@
 # EqUpdater 3.0: what changed from 2.1.4
 
+## 3.0.0 Beta 5
+* **Game folder row**: Browse is gone (type the path and press Enter, or use *Find game*); a folder icon opens the folder and a magnifying glass finds the game.
+* **Uninstall**: a red bin at the bottom right of Settings (installed Windows build), with a confirmation. Settings and game files are kept.
+* **Uninstalling** now refuses while EqUpdater is open and waits for the background process, instead of leaving files behind.
+
 ## 3.0.0 Beta 4
 * **Share Discord Status** (Settings > General, off by default): "Playing OctoWoW" with the realm type, realm and elapsed time on your Discord profile while the game runs, including after the launcher is closed. See `DISCORD.md`.
 

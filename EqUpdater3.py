@@ -127,6 +127,8 @@ def _uninstall(silent: bool) -> int:
         if ask != 6:                                   # not "Yes"
             return 0
     try:
+        from equpdater.core.settings import data_dir
+        held = inst.close_for_uninstall(data_dir())          # kept until this process exits; refuses while running
         inst.uninstall(folder, defer=inst.deferred_delete)
     except inst.InstallError as e:
         if os.name == "nt" and not silent:
