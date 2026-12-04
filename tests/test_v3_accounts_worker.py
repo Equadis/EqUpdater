@@ -190,6 +190,16 @@ class Base(unittest.TestCase):
         return t.j
 
 
+def put_object(case, key, text):
+    """Put a file straight into the local test bucket."""
+    path = os.path.join(case.tmp, "object.txt")
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+    wrangler = os.path.join(WORKER_DIR, "node_modules", ".bin", "wrangler.cmd" if os.name == "nt" else "wrangler")
+    subprocess.run([wrangler, "r2", "object", "put", "octobot-accounts-backups-local/" + key, "--file", path, "--local",
+                    "--persist-to", os.path.join(case.tmp, "state")], cwd=WORKER_DIR, check=True, capture_output=True)
+
+
 def _up():
     try:
         return call("GET", "/v1/info").status == 200
@@ -211,7 +221,7 @@ class TestBackupAndOperatorTools(Base):
         self.assertEqual(w.go("PUT", "/v1/account/avatar", {"preset": "tauren_male"}).status, 200)
         r = self.admin("/v1/admin/backup")
         self.assertEqual(r.status, 200, r.text)
-        self.assertRegex(r.j["key"], r"^backups/accounts-\d{4}-\d{2}-\d{2}T\d{9}Z-manual\.json$")
+        self.assertRegex(r.j["key"], r"^backups/accounts-\d{4}-\d{2}-\d{2}T\d{9}Z-manual\.ndjson$")
         self.assertGreaterEqual(r.j["counts"]["accounts"], 1)
         self.assertNotIn(PASSWORD, r.text)
 
@@ -236,6 +246,22 @@ class TestBackupAndOperatorTools(Base):
         r = call("GET", "/v1/admin/backup", headers={"authorization": "Bearer " + ADMIN})
         self.assertTrue({first, second} <= {b["key"] for b in r.j["backups"]}, r.text)
         self.assertEqual(call("GET", "/v1/admin/backup").status, 404)
+
+    def test_a_backup_from_before_in_one_json_document_still_restores(self):
+        name = uniq("old")
+        row = {"id": name, "name": name, "key": name.lower(), "session_hash": "", "created": 1, "last_day": 1, "verified": 1}
+        stored = "backups/accounts-2026-01-01.json"
+        put_object(self, stored, json.dumps({"format": 1, "tables": {"accounts": [row]}}))
+        r = self.admin("/v1/admin/restore", {"key": stored})
+        self.assertEqual(r.j["restored"]["accounts"], 1, r.text)
+
+    def test_a_cut_off_backup_is_refused_before_anything_is_written(self):
+        name = uniq("cut")
+        row = {"id": name, "name": name, "key": name.lower(), "session_hash": "", "created": 1, "last_day": 1}
+        stored = "backups/accounts-2026-01-02T000000000Z-manual.ndjson"
+        put_object(self, stored, '{"format":2}' + chr(10) + '{"t":"accounts","r":' + json.dumps(row) + "}" + chr(10))
+        self.assertEqual(self.admin("/v1/admin/restore", {"key": stored}).status, 400)
+        self.assertEqual(self.admin("/v1/admin/account", {"name": name}).status, 404)
 
     def test_removing_an_unknown_account_says_so_and_a_bad_restore_key_is_refused(self):
         self.assertEqual(self.admin("/v1/admin/account", {"name": "NoSuchPerson9"}).status, 404)

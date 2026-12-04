@@ -345,7 +345,10 @@ export class SocialHub extends DurableObject {
   }
 
   async websocket(me, origin) {
-    if (this.ctx.getWebSockets().length >= this.cfg.conns) {
+    // Only live connections of *other* accounts count. A socket that has been replaced or has closed can stay listed for a
+    // while, and this account's own connection is about to be replaced: counting either turned players away from a free service.
+    const others = this.ctx.getWebSockets().filter((w) => { const x = w.deserializeAttachment() || {}; return !x.gone && x.a !== me.id; }).length;
+    if (others >= this.cfg.conns) {
       console.log(JSON.stringify({ limit: "connections", max: this.cfg.conns }));
       return json(503, { error: "The friends service is full right now. Try again in a few minutes.", reason: "connections_full" }, { "retry-after": "120" });
     }
