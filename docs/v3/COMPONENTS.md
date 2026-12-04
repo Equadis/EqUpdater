@@ -39,7 +39,7 @@ Colours are `#RRGGBB` or `#AARRGGBB` (alpha first, as Qt writes it); `$name` ref
 | `button` | ordinary button | | all five |
 | `button.primary` | the main action of a dialog | `button` | all |
 | `button.play` | PLAY | `button.primary` | all |
-| `button.small` | compact button (Close, Change, Browse) | `button` | all |
+| `button.small` | compact button (Close, Change, Exclude) | `button` | all |
 | `button.link` | text-only button (row actions) | `button` | colour only |
 | `splitbutton.arrow` | the arrow beside PLAY | `button.play` | all |
 | `menu.item` | a row in a menu | `button` | colour only |
@@ -57,7 +57,7 @@ Colours are `#RRGGBB` or `#AARRGGBB` (alpha first, as Qt writes it); `$name` ref
 
 ## Icons
 
-`icon.logo icon.refresh icon.settings icon.arrow-down icon.discord icon.support icon.download icon.remove icon.release icon.link icon.check icon.update icon.external icon.folder icon.close icon.wrench icon.up`. PNG, square, 64×64 recommended (the logo 128×128). A skin that omits one gets the built-in icon.
+`icon.logo icon.refresh icon.settings icon.arrow-down icon.discord icon.support icon.download icon.remove icon.release icon.link icon.check icon.update icon.external icon.folder icon.close icon.wrench icon.up icon.search icon.trash`. PNG, square, 64×64 recommended (the logo 128×128). A skin that omits one gets the built-in icon.
 
 ## Palette names the app uses
 
