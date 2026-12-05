@@ -39,7 +39,7 @@ class SingleInstance:
             self._fh = None
 
 
-MESSAGE = ("EqUpdater 3 is already running.\n\nTwo windows must not manage one game folder at "
+MESSAGE = ("EqUpdater3 is already running.\n\nTwo windows must not manage one game folder at "
            "once. Use the window that is open (check the taskbar).")
 
 
@@ -48,7 +48,7 @@ def tell_user(message: str = MESSAGE) -> None:
     if os.name == "nt":
         try:
             import ctypes
-            ctypes.windll.user32.MessageBoxW(None, message, "EqUpdater 3", 0x40)
+            ctypes.windll.user32.MessageBoxW(None, message, "EqUpdater3", 0x40)
             return
         except Exception:                      # noqa: BLE001
             pass

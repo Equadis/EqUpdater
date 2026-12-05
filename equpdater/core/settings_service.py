@@ -32,10 +32,16 @@ FONT_OVERRIDES = {          # the order of the Font list in Settings
 }
 
 
+OWN_FONT = "own:"
+
+
 def apply_font_override(theme: dict, choice: str) -> dict:
     """The theme with every font replaced by the chosen family (copy; the
     skin's own theme is untouched). Sizes are scaled for faces that run large."""
-    family, scale = FONT_OVERRIDES.get(choice, FONT_OVERRIDES[""])
+    if choice.startswith(OWN_FONT):                # a font the player put in the fonts folder
+        family, scale = choice[len(OWN_FONT):], 1.0
+    else:
+        family, scale = FONT_OVERRIDES.get(choice, FONT_OVERRIDES[""])
     if not family:
         return theme
     import copy
@@ -241,7 +247,7 @@ class GeneralService:
         return self.settings.get("font_override") or ""
 
     def set_font_override(self, choice: str):
-        if choice in FONT_OVERRIDES:
+        if choice in FONT_OVERRIDES or choice.startswith(OWN_FONT):
             self.settings.set("font_override", choice)
 
     @staticmethod

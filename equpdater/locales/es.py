@@ -1185,6 +1185,7 @@ STRINGS = {
     '12-hour': '12 horas',
     'Mute': 'Silenciar',
     'Unmute': 'Activar',
+    'Open fonts folder': 'Abrir la carpeta de fuentes',
     'Send': 'Enviar',
     'Message {name}': 'Mensaje a {name}',
     'No messages yet.': 'Todavía no hay mensajes.',

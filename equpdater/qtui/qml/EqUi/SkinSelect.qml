@@ -63,13 +63,18 @@ Item {
     property real widest: 0
     function measure() {
         var w = 0
-        for (var i = 0; i < meter.count; i++) { var it = meter.itemAt(i); if (it) w = Math.max(w, it.implicitWidth) }
+        for (var i = 0; i < meter.count; i++) { var it = meter.itemAt(i); if (it) w = Math.max(w, it.implicitWidth, it.listWidth) }
         widest = w
     }
     Repeater {
         id: meter
-        model: root.fitContent ? root.options : []
+        model: root.options
         delegate: Text {
+            readonly property real listWidth: inList.implicitWidth        // the list draws it in the body face
+            Text { id: inList; visible: false; text: modelData.label
+                   font.family: modelData.family ? modelData.family : Style.theme.fonts.body.family
+                   font.pixelSize: Style.theme.fonts.body.size
+                   onImplicitWidthChanged: Qt.callLater(root.measure) }
             visible: false
             text: modelData.label
             font.family: modelData.family ? modelData.family : root.spec.font.family
@@ -78,7 +83,8 @@ Item {
         }
         onCountChanged: Qt.callLater(root.measure)
     }
-    readonly property real wantedWidth: fitContent ? Math.ceil(widest) + 8 + 6 + 10 + 8 + 4 + 32 : controlWidth      // padding, gap, arrow, flag room
+    readonly property bool flagged: options.some(function (o) { return !!o.flag })
+    readonly property real wantedWidth: fitContent ? Math.ceil(widest) + 8 + 6 + 10 + 8 + 4 + (flagged ? 32 : 0) : controlWidth      // padding, gap, arrow, flag
     implicitWidth: wantedWidth
     implicitHeight: 28
     width: wantedWidth
@@ -120,7 +126,7 @@ Item {
         id: pop
         parent: button
         y: button.height + 2
-        width: Math.max(button.width, 180)
+        width: root.fitContent ? button.width : Math.max(button.width, 180, Math.ceil(root.widest) + 32)
         padding: Style.theme.components["menu"].padding[0]
         focus: true
         // A press on the button itself is not "outside" (the popup is the button's child), so the click that
@@ -173,7 +179,7 @@ Item {
                                           Style.pick(Style.theme.components["text.body"].textColors, "normal", "#fff"))
                         font.family: modelData.family ? modelData.family : Style.theme.fonts.body.family
                         font.pixelSize: Style.theme.fonts.body.size
-                        font.bold: modelData.id === root.current
+                        font.bold: !root.fitContent && modelData.id === root.current
                         renderType: Text.QtRendering
                     }
                 }

@@ -24,12 +24,20 @@ Item {
             anchors.fill: parent
             Row {
                 id: head
-                anchors { left: parent.left; right: parent.right; top: parent.top }
+                anchors { left: parent.left; right: addButton.left; rightMargin: 4; top: parent.top }
                 height: 28
                 spacing: 8
                 SkinText { kind: "panel.header"; text: app.t("FRIENDS"); anchors.verticalCenter: parent.verticalCenter }
                 SkinText { objectName: "onlineCount"; kind: "text.dim"; text: social.onlineText; anchors.verticalCenter: parent.verticalCenter
                            width: Math.max(0, head.width - x); fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8 }
+            }
+            SkinIconButton {
+                id: addButton
+                objectName: "addFriendButton"
+                anchors { right: parent.right; verticalCenter: head.verticalCenter }
+                kind: "icon.add"
+                tip: app.t("Add Friend")
+                onClicked: social.openAdd()
             }
             SkinSearchField {
                 id: search
@@ -42,7 +50,7 @@ Item {
             ListView {
                 id: list
                 objectName: "friendList"
-                anchors { left: parent.left; right: parent.right; top: search.bottom; topMargin: 6; bottom: foot.top; bottomMargin: 6 }
+                anchors { left: parent.left; right: parent.right; top: search.bottom; topMargin: 6; bottom: parent.bottom }
                 clip: true
                 model: social.model
                 boundsBehavior: Flickable.StopAtBounds
@@ -204,14 +212,6 @@ Item {
                 anchors { left: parent.left; right: parent.right; top: search.bottom; topMargin: 24 }
                 kind: "text.dim"; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter
                 text: app.t("No friends yet.")
-            }
-            SkinButton {
-                id: foot
-                objectName: "addFriendButton"
-                kind: "button"
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                text: app.t("Add Friend")
-                onClicked: social.openAdd()
             }
         }
     }

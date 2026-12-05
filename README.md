@@ -60,6 +60,7 @@ To get past it: **Windows Security → Virus & threat protection → Protection 
 - **Lower CPU use:** much lighter on your computer.
 - **New tweaks:** including the 4GB Patch.
 - **Auto Loot fix:** takes priority over addons.
+- **Messages between friends:** chat inside the launcher.
 - **After the game starts:** choose whether the launcher stays open, minimises or closes.
 - **Better antivirus exclusion:** Defender exclusions are set up and checked properly.
 - And more.
@@ -78,6 +79,8 @@ To get past it: **Windows Security → Virus & threat protection → Protection 
 
 **Built-in tools**
 - Troubleshooter: Tools for common launcher and game problems.
+- Find game: Locate your game folder from Settings.
+- One-click uninstall: The red bin in Settings. Your settings and game files are kept.
 - Live OctoBot metrics: Shows player count and server status in the launcher.
 
 **Discord status (optional)**
@@ -86,9 +89,12 @@ To get past it: **Windows Security → Virus & threat protection → Protection 
 - No account or sign-in needed. [What is shared](docs/v3/DISCORD.md)
 
 **Social (optional)**
-- Friends list: See friend status and server info.
+- Friends list: See who is in game (with the realm), in the launcher, away, busy or offline, and for how long.
+- Messages: Click a friend to chat. Times are your local time, 12 or 24-hour. A friend who is offline gets them later.
+- Notifications: Unread counts and a soft sound. Mute any friend, or use Do Not Disturb.
 - Privacy options: Choose your status, including staying private.
 - Optional account: Not needed to use the launcher.
+- Messages are not end-to-end encrypted: do not send passwords or anything private.
 
 **Launching**
 - Version launch selector: Start the exact game version you want from the launcher.
