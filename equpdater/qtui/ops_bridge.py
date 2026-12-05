@@ -652,10 +652,11 @@ class GeneralBridge(QObject):
             names = sorted(os.listdir(folder))
         except OSError:
             return []
+        downloaded = {os.path.basename(p) for k in fontstore.DOWNLOADS for p in fontstore.font_files(self.service.data_dir(), k)}
         families = set()
         for n in names:
             path = os.path.join(folder, n)
-            if n.lower().endswith(fontstore.FONT_EXT):
+            if n not in downloaded and n.lower().endswith(fontstore.FONT_EXT):     # what EqUpdater fetched is listed once, above
                 if path not in self._font_files:
                     self._font_files[path] = fontstore.register([path])
                 families.update(self._font_files[path])
