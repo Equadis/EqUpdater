@@ -1,8 +1,12 @@
 # EqUpdater 3.0: what changed from 2.1.4
 
+## 3.0.0 Beta 7
+* A friend's whole status line (status and realm or time) is in the status colour, in the list and in the conversation.
+* The conversation's **Mute** button is a speaker icon, crossed out while muted. The friend menu entry is now **Mute** / **Unmute**.
+
 ## 3.0.0 Beta 6
 * **Messages between friends**: click a friend. The conversation takes the page area; X or Escape goes back. Times are your local time (12 or 24-hour in Settings), with a date line for each new day. Needs the updated account service.
-* **Unread count** (1 to 99) beside a friend, a short sound on a new message (not on Do Not Disturb; *Mute Sound* per friend).
+* **Unread count** (1 to 99) beside a friend, a short sound on a new message (not on Do Not Disturb; *Mute* per friend).
 * **In Launcher** is shown for a friend with EqUpdater open and the game closed.
 * **Away** now follows use of the whole computer, not only of EqUpdater, and also applies after the launcher is closed.
 * **Text no longer cut off or overlapping** in the friends list, headers, tabs and Settings, including the first friend request.

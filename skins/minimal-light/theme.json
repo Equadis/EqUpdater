@@ -115,6 +115,12 @@
     },
     "icon.trash": {
       "icon": "icons/trash.png"
+    },
+    "icon.sound": {
+      "icon": "icons/sound.png"
+    },
+    "icon.muted": {
+      "icon": "icons/muted.png"
     }
   }
 }
