@@ -108,6 +108,13 @@ class Base(unittest.TestCase):
         for key in ("settings", "cache", "social_store", "server_cache"):
             self.p[key].flush()
         self.p["tasks"].shutdown()
+        # The window goes first, while everything it reads (app, chat, server...) is still alive. Left to the engine's own teardown it could
+        # outlive them and log "Unable to assign [undefined]" in the middle of a later test.
+        win = self.__dict__.get("win")
+        if win is not None:
+            win.deleteLater()
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+            pump(50)
         self.engine.deleteLater()
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         pump(50)

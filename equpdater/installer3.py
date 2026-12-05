@@ -117,8 +117,12 @@ def preflight(install_dir: str, two_x_dir: str | None = None) -> str:
 
 
 def _remove(path: str) -> bool:
+    """A folder with all in it, or one file (a shortcut). True when it is gone."""
     try:
-        shutil.rmtree(path)
+        if os.path.isfile(path):
+            os.remove(path)
+        else:
+            shutil.rmtree(path)
         return True
     except FileNotFoundError:
         return True
