@@ -10,7 +10,7 @@ Item {
     objectName: "settingsOverlay"
     visible: false
     property string folderError: ""
-    function open() { visible = true; settings.rescanSkins() }
+    function open() { visible = true; settings.rescanSkins(); general.rescanFonts() }
     function close() { if (visible) { visible = false } }
     focus: visible
     onVisibleChanged: if (visible) forceActiveFocus()          // so Escape reaches this window
@@ -215,14 +215,14 @@ Item {
                 Flow {                                                  // long translations put the second button below
                     width: parent.width
                     spacing: 8
-                    SkinButton { objectName: "installEssentialModsButton"; kind: "button.small"; text: app.t("Install essential mods")
-                                 enabled: !general.quickBusy
-                                 onClicked: root.folderError = general.quickInstall("mods")
-                                 SkinToolTipArea { tip: app.t("Installs the essential mods that are missing, once. Mods you removed yourself are left out.") } }
                     SkinButton { objectName: "installRecommendedAddonsButton"; kind: "button.small"; text: app.t("Install recommended addons")
                                  enabled: !general.quickBusy
                                  onClicked: root.folderError = general.quickInstall("addons")
                                  SkinToolTipArea { tip: app.t("Installs the recommended addons that are missing, once. Addons you removed yourself are left out.") } }
+                    SkinButton { objectName: "installEssentialModsButton"; kind: "button.small"; text: app.t("Install essential mods")
+                                 enabled: !general.quickBusy
+                                 onClicked: root.folderError = general.quickInstall("mods")
+                                 SkinToolTipArea { tip: app.t("Installs the essential mods that are missing, once. Mods you removed yourself are left out.") } }
                 }
                 SkinText { objectName: "quickInstallStatus"
                            visible: text !== ""; width: parent.width; kind: "text.dim"; wrapMode: Text.Wrap
@@ -241,8 +241,9 @@ Item {
                     Row {
                         spacing: 6
                         SkinSelect {
+                            id: skinChoice
                             objectName: "skinSelect"
-                            controlWidth: 200
+                            fitContent: true
                             options: { var out = []
                                        for (var i = 0; i < settings.skins.length; i++)
                                            out.push({ id: settings.skins[i].id, label: settings.skins[i].name })
@@ -254,35 +255,40 @@ Item {
                                          onClicked: settings.openSkinsFolder() }
                     }
                     SkinText { kind: "text.body"; text: app.t("Font"); width: 60 }
-                    SkinSelect {
-                        objectName: "fontSelect"
-                        controlWidth: 200
-                        // The "use the skin's own font" entry is shown as that font's name, and only when no other entry is that font
-                        // (then choosing that entry is the same thing).
-                        readonly property string sameAsSkin: {
-                            var ch = general.fontChoices
-                            for (var i = 0; i < ch.length; i++) if (ch[i].id !== "" && ch[i].installed && ch[i].family === skin.nativeFont) return ch[i].id
-                            return ""
+                    Row {
+                        spacing: 6
+                        SkinSelect {
+                            objectName: "fontSelect"
+                            controlWidth: skinChoice.width          // the same width as Skin above; the list may be wider
+                            // The "use the skin's own font" entry is shown as that font's name, and only when no other entry is that font
+                            // (then choosing that entry is the same thing).
+                            readonly property string sameAsSkin: {
+                                var ch = general.fontChoices
+                                for (var i = 0; i < ch.length; i++) if (ch[i].id !== "" && ch[i].installed && ch[i].family === skin.nativeFont) return ch[i].id
+                                return ""
+                            }
+                            options: { var out = [], ch = general.fontChoices
+                                       for (var i = 0; i < ch.length; i++) {
+                                           if (ch[i].id === "" && sameAsSkin !== "") continue
+                                           // each option is drawn in its own typeface, whatever font is in use now;
+                                           // a font that is not installed is offered as a download (to the fonts folder)
+                                           out.push({ id: ch[i].id, enabled: !ch[i].locked && general.fontBusy === "",
+                                                      label: ch[i].id === "" ? skin.nativeFont
+                                                             : ch[i].installed ? ch[i].family
+                                                             : ch[i].family + " (" + app.t("download") + ")",
+                                                      family: ch[i].id === "" ? skin.nativeFont : ch[i].family,
+                                                      installed: ch[i].installed })
+                                       }
+                                       return out }
+                            current: general.fontOverride === "" && sameAsSkin !== "" ? sameAsSkin : general.fontOverride
+                            onChosen: function (id) {
+                                var ch = general.fontChoices, missing = false
+                                for (var i = 0; i < ch.length; i++) if (ch[i].id === id && !ch[i].installed) missing = true
+                                if (missing) general.downloadFont(id); else general.setFontOverride(id)
+                            }
                         }
-                        options: { var out = [], ch = general.fontChoices
-                                   for (var i = 0; i < ch.length; i++) {
-                                       if (ch[i].id === "" && sameAsSkin !== "") continue
-                                       // each option is drawn in its own typeface, whatever font is in use now;
-                                       // a font that is not installed is offered as a download (to the fonts folder)
-                                       out.push({ id: ch[i].id, enabled: !ch[i].locked && general.fontBusy === "",
-                                                  label: ch[i].id === "" ? skin.nativeFont
-                                                         : ch[i].installed ? ch[i].family
-                                                         : ch[i].family + " (" + app.t("download") + ")",
-                                                  family: ch[i].id === "" ? skin.nativeFont : ch[i].family,
-                                                  installed: ch[i].installed })
-                                   }
-                                   return out }
-                        current: general.fontOverride === "" && sameAsSkin !== "" ? sameAsSkin : general.fontOverride
-                        onChosen: function (id) {
-                            var ch = general.fontChoices, missing = false
-                            for (var i = 0; i < ch.length; i++) if (ch[i].id === id && !ch[i].installed) missing = true
-                            if (missing) general.downloadFont(id); else general.setFontOverride(id)
-                        }
+                        SkinIconButton { objectName: "fontsFolderButton"; kind: "icon.folder"; tip: app.t("Open fonts folder")
+                                         onClicked: general.openFontsFolder() }
                     }
                 }
                 Row {                                         // only with several monitors: which one's resolutions the game lists
@@ -328,7 +334,7 @@ Item {
                 SkinText { kind: "text.heading"; text: app.t("LANGUAGE") }
                 SkinSelect {
                     objectName: "languageSelect"
-                    controlWidth: 200
+                    fitContent: true
                     enabled: !tweaks.busy
                     options: tweaks.languageChoices
                     current: { var ch = tweaks.languageChoices

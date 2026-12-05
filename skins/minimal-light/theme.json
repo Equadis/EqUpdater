@@ -121,6 +121,12 @@
     },
     "icon.muted": {
       "icon": "icons/muted.png"
+    },
+    "icon.send": {
+      "icon": "icons/send.png"
+    },
+    "icon.add": {
+      "icon": "icons/add.png"
     }
   }
 }

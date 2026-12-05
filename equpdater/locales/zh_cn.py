@@ -1186,6 +1186,7 @@ STRINGS = {
     '12-hour': '12小时制',
     'Mute': '静音',
     'Unmute': '取消静音',
+    'Open fonts folder': '打开字体文件夹',
     'Send': '发送',
     'Message {name}': '发送给 {name}',
     'No messages yet.': '还没有消息。',

@@ -43,7 +43,7 @@ Item {
                 SkinIconButton {                     // a speaker, with a slash through it while muted
                     id: muteButton
                     objectName: "chatMute"
-                    anchors { right: closeButton.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                    anchors { right: closeButton.left; rightMargin: -4; verticalCenter: parent.verticalCenter }
                     kind: chat.muted ? "icon.muted" : "icon.sound"
                     tip: chat.muted ? app.t("Unmute") : app.t("Mute")
                     onClicked: chat.toggleMute("")
@@ -156,7 +156,10 @@ Item {
                     objectName: "chatSend"
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     kind: "button.primary"
-                    text: app.t("Send")
+                    iconKind: "icon.send"
+                    iconSize: 18
+                    width: 44
+                    Accessible.name: app.t("Send")
                     enabled: chat.available && line.text.trim() !== ""
                     function send() { if (enabled && chat.send(line.text)) line.clearText(); root.focusLine() }
                     onClicked: send()

@@ -40,7 +40,7 @@ from equpdater import branding                    # noqa: E402
 from equpdater.version3 import APP_VERSION_V3     # noqa: E402
 
 NAME = "EqUpdater3"
-TITLE = "EqUpdater 3"
+TITLE = "EqUpdater3"
 WORK = os.path.join(HERE, "build", "appimage3")
 APPDIR = os.path.join(WORK, f"{NAME}.AppDir")
 DIST = os.path.join(HERE, "dist")
@@ -72,7 +72,7 @@ exec "$HERE/usr/bin/EqUpdater3" "$@"
 
 DESKTOP = """[Desktop Entry]
 Type=Application
-Name=EqUpdater 3
+Name=EqUpdater3
 GenericName=OctoWoW updater
 Comment=Mods, addons, texture packs, tweaks and launching for OctoWoW
 Exec=EqUpdater3

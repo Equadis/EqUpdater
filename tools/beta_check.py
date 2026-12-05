@@ -52,10 +52,10 @@ def git(*args, check=False) -> str:
 
 def check_version():
     from equpdater.qtui.bridge import APP_VERSION_V3
-    if APP_VERSION_V3 == "3.0.0-beta.7":
+    if APP_VERSION_V3 == "3.0.0":
         add("ok", f"version {APP_VERSION_V3}")
     else:
-        add("FAIL", "version", f"{APP_VERSION_V3!r} is not 3.0.0-beta.7")
+        add("FAIL", "version", f"{APP_VERSION_V3!r} is not 3.0.0")
     for name in ("BETA.md",):
         p = os.path.join(ROOT, "docs", "v3", name)
         if os.path.isfile(p) and APP_VERSION_V3 not in open(p, encoding="utf-8").read():

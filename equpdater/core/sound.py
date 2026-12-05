@@ -14,13 +14,13 @@ import wave
 from .. import platforms
 
 RATE = 22050
-FILE = "ping.wav"
+FILE = "ping-soft.wav"          # a new name whenever the sound changes: an older file is never reused
 
 
 def wav_bytes() -> bytes:
-    """Two quiet rising notes, about 0.16 s."""
+    """Two quiet, soft rising notes, about 0.19 s."""
     frames = bytearray()
-    for hz, seconds in ((880.0, 0.06), (1320.0, 0.10)):
+    for hz, seconds in ((587.0, 0.07), (784.0, 0.12)):
         n = int(RATE * seconds)
         for i in range(n):
             fade = min(1.0, i / (RATE * 0.005), (n - i) / (RATE * 0.04))        # no click at either end
