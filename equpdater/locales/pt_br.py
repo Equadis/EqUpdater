@@ -1181,8 +1181,6 @@ STRINGS = {
     'November': 'novembro',
     'December': 'dezembro',
     'Message': 'Mensagem',
-    'Mute Sound': 'Silenciar som',
-    'Unmute Sound': 'Ativar som',
     'Message time format': 'Formato de hora das mensagens',
     '24-hour': '24 horas',
     '12-hour': '12 horas',

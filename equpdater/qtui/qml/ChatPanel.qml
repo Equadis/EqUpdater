@@ -38,14 +38,14 @@ Item {
                 SkinText {
                     objectName: "chatStatus"
                     anchors { left: headName.right; leftMargin: 10; right: muteButton.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                    kind: "text.dim"; text: chat.statusLine; elide: Text.ElideRight
+                    kind: "text.dim"; text: chat.statusLine; color: chat.dot; elide: Text.ElideRight
                 }
-                SkinButton {
+                SkinIconButton {                     // a speaker, with a slash through it while muted
                     id: muteButton
                     objectName: "chatMute"
                     anchors { right: closeButton.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                    kind: "button.small"
-                    text: chat.muted ? app.t("Unmute") : app.t("Mute")
+                    kind: chat.muted ? "icon.muted" : "icon.sound"
+                    tip: chat.muted ? app.t("Unmute") : app.t("Mute")
                     onClicked: chat.toggleMute("")
                 }
                 SkinCloseButton {

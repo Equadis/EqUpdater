@@ -1181,8 +1181,6 @@ STRINGS = {
     'November': '11月',
     'December': '12月',
     'Message': '发消息',
-    'Mute Sound': '静音提示',
-    'Unmute Sound': '取消静音',
     'Message time format': '消息时间格式',
     '24-hour': '24小时制',
     '12-hour': '12小时制',

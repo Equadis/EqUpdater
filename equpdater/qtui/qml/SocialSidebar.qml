@@ -151,15 +151,15 @@ Item {
                                     objectName: "friendStatus"
                                     width: parent.width
                                     spacing: 5
-                                    // the status word wears the status colour (green Online, yellow Away, red DND); an offline friend is dim
+                                    // the whole line wears the status colour (green Online, yellow Away, red DND); an offline friend is dim
                                     SkinText { id: st; kind: "text.dim"; text: model.status
                                                color: model.state === "offline" || model.state === "unknown" ? Style.pick(spec.textColors, vstate, "#888") : model.dot
                                                width: Math.min(implicitWidth, parent.width); wrapMode: Text.WordWrap
                                                fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8 }
                                     Item { visible: model.suffix !== ""; width: 3; height: st.font.pixelSize + 2
                                            Rectangle { width: 3; height: 3; radius: 1.5; anchors.centerIn: parent
-                                                       color: Style.pick(Style.theme.components["text.dim"].textColors, "normal", "#888") } }
-                                    SkinText { visible: model.suffix !== ""; kind: "text.dim"; text: model.suffix
+                                                       color: st.color } }
+                                    SkinText { objectName: "friendSuffix"; visible: model.suffix !== ""; kind: "text.dim"; text: model.suffix; color: st.color
                                                width: Math.min(implicitWidth, parent.width); wrapMode: Text.Wrap }
                                 }
                             }
@@ -231,7 +231,7 @@ Item {
                            y = Math.min(C.Overlay.overlay.height - implicitHeight - 8, root.mapToItem(C.Overlay.overlay, 0, 0).y + 120) }
         entries: [
             { id: "message", label: app.t("Message") },
-            { id: "mute", label: ctx.muted ? app.t("Unmute Sound") : app.t("Mute Sound") },
+            { id: "mute", label: ctx.muted ? app.t("Unmute") : app.t("Mute") },
             { id: "fav", label: ctx.fav ? app.t("Unfavorite") : app.t("Favorite") },
             { id: "copy", label: app.t("Copy Name") },
             { separator: true },

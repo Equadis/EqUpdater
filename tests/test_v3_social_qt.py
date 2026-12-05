@@ -306,7 +306,7 @@ class TestFriendActions(Social):
         entries = menu.property("entries")
         entries = entries.toVariant() if hasattr(entries, "toVariant") else entries
         self.assertEqual([e.get("label") for e in entries if not e.get("separator")],
-                         ["Message", "Mute Sound", "Favorite", "Copy Name", "Remove Friend"])
+                         ["Message", "Mute", "Favorite", "Copy Name", "Remove Friend"])
 
     def test_friend_rows_and_dialogs_render_in_every_skin(self):
         p = self.start()

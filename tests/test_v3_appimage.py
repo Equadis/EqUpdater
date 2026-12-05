@@ -87,7 +87,7 @@ class TestAssembly(Tmp):
             text = f.read()
         self.assertIn('f"{NAME}-v{APP_VERSION_V3}-Linux-x86_64.AppImage"', text)
         self.assertEqual(self.ai.NAME, "EqUpdater3")
-        self.assertEqual(APP_VERSION_V3, "3.0.0-beta.6")
+        self.assertEqual(APP_VERSION_V3, "3.0.0-beta.7")
 
 
 class TestLibraries(Tmp):

@@ -1180,8 +1180,6 @@ STRINGS = {
     'November': 'ноября',
     'December': 'декабря',
     'Message': 'Сообщение',
-    'Mute Sound': 'Отключить звук',
-    'Unmute Sound': 'Включить звук',
     'Message time format': 'Формат времени сообщений',
     '24-hour': '24-часовой',
     '12-hour': '12-часовой',
