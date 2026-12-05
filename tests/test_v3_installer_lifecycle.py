@@ -116,6 +116,24 @@ class TestPreservationUpgradeAndUninstall(Tmp):
                          shortcut_target=lambda p: self.read(p))
         self.assertTrue(os.path.exists(lnk))
 
+    def test_an_upgrade_removes_the_shortcuts_of_earlier_names_that_point_at_this_program(self):
+        from unittest import mock
+        exe = os.path.join(self.dest, self.m.EXE)
+        old = [os.path.join(f, n) for f in (self.desk, self.start) for n in self.m.OLD_SHORTCUTS]
+        for lnk in old:
+            with open(lnk, "wb") as f:
+                f.write(exe.encode())
+        other = os.path.join(self.desk, "Other.lnk")
+        with open(other, "wb") as f:
+            f.write(exe.encode())
+        with mock.patch.object(self.m.deploy, "read_shortcut", lambda p: (self.read(p), "")),                 mock.patch.object(self.m, "_shortcut", lambda lnk, target: True):
+            z = self.payload(self.build("b-old", "v1"))
+            _exe, created = self.m.install(z, self.dest, folders=[self.desk, self.start], warm=None, registry_key=None,
+                                           two_x_dir=os.path.join(self.d, "no2x"), want_desktop=lambda: False)
+        self.assertEqual([p for p in old if os.path.exists(p)], [])
+        self.assertTrue(os.path.exists(other))
+        self.assertIn(os.path.join(self.desk, self.m.SHORTCUT), created)        # a desktop entry is replaced, not dropped
+
     def test_uninstall_refuses_a_folder_it_did_not_make_even_the_game_folder(self):
         for victim in (self.game, self.data, self.d):
             with self.assertRaises(self.m.InstallError):
