@@ -491,20 +491,12 @@ class TestSummary(unittest.TestCase):
         self.assertNotIn("PLAY in EqUpdater", ld.PRIORITY_NOTE)
 
 
-try:
-    import tkinter  # noqa: F401
-    HAVE_TK = True
-except ImportError:
-    HAVE_TK = False
-
-
-@unittest.skipUnless(HAVE_TK, "the app needs tkinter")
 class TestWriteConfigWtf(unittest.TestCase):
     """EqUpdater used to write SET realmList "octowow.st" -- the website's
     address -- into every fresh Config.wtf."""
 
     def test_no_realm_line_and_no_old_host(self):
-        from equpdater import app
+        from tests import backend as app
         tmp = tempfile.mkdtemp(prefix="equ-cfgwtf-")
         self.addCleanup(shutil.rmtree, tmp, True)
         app.write_config_wtf(tmp, dict(app.TWEAKS_DEFAULTS))
@@ -520,12 +512,13 @@ class TestWriteConfigWtf(unittest.TestCase):
     def test_written_on_every_platform(self):
         """It used to ask Windows for the display mode unconditionally, so
         on Linux a fresh Config.wtf raised before it was written."""
-        from equpdater import app
+        from tests import backend as app
         for windows in (False, True):
             with self.subTest(windows=windows), \
                     mock.patch.object(app.platforms, "WINDOWS", windows), \
-                    mock.patch.object(app, "_query_display_info",
-                                      side_effect=AttributeError("windll")):
+                    mock.patch.dict(app._get_display_info_safe.__globals__,
+                                    {"_query_display_info": mock.Mock(
+                                        side_effect=AttributeError("windll"))}):
                 tmp = tempfile.mkdtemp(prefix="equ-cfgwtf-")
                 self.addCleanup(shutil.rmtree, tmp, True)
                 app.write_config_wtf(tmp, dict(app.TWEAKS_DEFAULTS))

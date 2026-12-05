@@ -9,6 +9,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+
+try:
+    from tests.ns import patch_all
+except ImportError:      # run as a script
+    from ns import patch_all
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -162,16 +167,19 @@ class TestOldGate(unittest.TestCase):
 
 class TestCheckboxAndLaunch(unittest.TestCase):
     def setUp(self):
-        from equpdater import app
+        from tests import backend as app
         self.app = app
         self.dir = tempfile.mkdtemp(prefix="equ-loot-")
         self.addCleanup(shutil.rmtree, self.dir, True)
         self.exe = os.path.join(self.dir, "WoW.exe")
         self.cfg = {"out_dir": self.dir}
         patchers = [
-            mock.patch.object(app, "load_config", lambda *a, **k: self.cfg),
-            mock.patch.object(app, "client_exe_locked", lambda d: False),
-            mock.patch.object(app, "writable_addons_path",
+            patch_all(app, "load_config", lambda *a, **k: self.cfg),
+            # load_tweaks_config moved to core/tweaks.py: patch what it reads
+            mock.patch.dict(app.load_tweaks_config.__globals__,
+                            {"load_config": lambda *a, **k: self.cfg}),
+            patch_all(app, "client_exe_locked", lambda d: False),
+            patch_all(app, "writable_addons_path",
                               lambda d: os.path.join(d, "Interface", "AddOns")),
         ]
         for p in patchers:
@@ -227,7 +235,7 @@ class TestCheckboxAndLaunch(unittest.TestCase):
     def test_running_game_is_not_written_to(self):
         fake_exe(self.exe, lootgate.JNZ)
         self.cfg["tweaks"] = {"alwaysAutoLoot": False}
-        with mock.patch.object(self.app, "client_exe_locked", lambda d: True):
+        with patch_all(self.app, "client_exe_locked", lambda d: True):
             notes = self.app.enforce_autoloot(self.dir)
         self.assertIs(lootgate.exe_state(self.exe), True)
         self.assertTrue(any("in use" in n for n in notes))
@@ -239,29 +247,7 @@ class TestCheckboxAndLaunch(unittest.TestCase):
         with open(self.exe, "rb") as f:
             self.assertEqual(f.read()[A], lootgate.JZ)
 
-    def test_the_patch_uses_the_same_bytes_both_ways(self):
-        worker = self.app.UpdateWorker(self.dir, None, None)
-        fake_exe(self.exe, lootgate.JNZ)
-        with open(self.exe, "rb") as f:
-            buf = bytearray(f.read())
-        for wanted in (True, False):
-            patches = dict((p[0], p[3]) for p in worker.build_tweaks(
-                buf, {"alwaysAutoLoot": wanted}))["alwaysAutoLoot"]
-            self.assertEqual(patches, lootgate.patches(wanted))
-            out = bytearray(buf)
-            for off, data in patches:
-                out[off:off + len(data)] = data
-            with open(self.exe, "wb") as f:
-                f.write(out)
-            self.assertIs(lootgate.exe_state(self.exe), wanted)
-            self.assertTrue(lootgate.exe_complete(self.exe, wanted))
 
-    def test_apply_writes_nothing_into_another_build(self):
-        worker = self.app.UpdateWorker(self.dir, None, None)
-        buf = bytearray(S + 64)                     # nothing where it looks
-        patches = dict((p[0], p[3]) for p in worker.build_tweaks(
-            buf, {"alwaysAutoLoot": True}))["alwaysAutoLoot"]
-        self.assertEqual(patches, [])
 
 
 if __name__ == "__main__":

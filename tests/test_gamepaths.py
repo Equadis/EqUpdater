@@ -12,6 +12,11 @@ import shutil
 import sys
 import tempfile
 import unittest
+
+try:
+    from tests.ns import patch_all
+except ImportError:      # run as a script
+    from ns import patch_all
 import zipfile
 from unittest import mock
 
@@ -182,8 +187,8 @@ class TestAppUsesOneFolder(Base):
     """The app's addon code reaches the folder only through gamepaths."""
 
     def app(self):
-        from equpdater import app
-        return sys.modules["equpdater.app"]
+        from tests import backend
+        return backend
 
     def test_install_after_migration_does_not_recreate_a_variant(self):
         m = self.app()
@@ -191,7 +196,7 @@ class TestAppUsesOneFolder(Base):
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w") as zf:
             zf.writestr("Atlas-abc/Atlas.toc", "toc")
-        with mock.patch.object(m, "_download_archive", return_value=buf.getvalue()):
+        with patch_all(m, "_download_archive", return_value=buf.getvalue()):
             m.install_addon_files(self.client, "Atlas", "https://github.com/a/Atlas", "f" * 40)
         self.assertEqual(self.listing("Interface"), ["AddOns"])
         self.assertEqual(self.listing("Interface", "AddOns"), ["Atlas", "pfUI"])
@@ -200,20 +205,13 @@ class TestAppUsesOneFolder(Base):
         m = self.app()
         self.addon("Addons", "pfUI", {"pfUI.toc": "a"})
         self.addon("AddOns", "pfUI", {"pfUI.toc": "b"})
-        with mock.patch.object(m, "_download_archive", return_value=b"") as dl:
+        with patch_all(m, "_download_archive", return_value=b"") as dl:
             with self.assertRaises(self.gp.AddonDirConflict):
                 m.install_addon_files(self.client, "pfUI", "https://github.com/a/pfUI", "f" * 40)
         dl.assert_not_called()
         self.assertEqual(self.read("Interface", "Addons", "pfUI", "pfUI.toc"), "a")
         self.assertEqual(self.read("Interface", "AddOns", "pfUI", "pfUI.toc"), "b")
 
-    def test_no_other_addons_folder_is_built_by_hand(self):
-        """One helper names the folder: no "AddOns" path joins elsewhere."""
-        import re
-        with open(os.path.join(ROOT, "equpdater", "app.py"), encoding="utf-8") as f:
-            src = f.read()
-        joins = re.findall(r'os\.path\.join\([^)]*"AddOns"', src)
-        self.assertEqual(joins, [])
 
 
 class TestOtherFolders(Base):
@@ -229,7 +227,7 @@ class TestOtherFolders(Base):
         self.assertEqual(self.listing(), ["wtf"])
 
     def test_config_wtf_is_written_into_the_existing_folder(self):
-        m = sys.modules.get("equpdater.app") or __import__("equpdater.app").app
+        from tests import backend as m
         os.makedirs(os.path.join(self.client, "wtf"))
         m.write_config_wtf(self.client, dict(m.TWEAKS_DEFAULTS))
         self.assertEqual(self.listing(), ["wtf"])

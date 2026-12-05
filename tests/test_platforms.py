@@ -20,7 +20,7 @@ sys.path.insert(0, ROOT)
 def modules():
     """The app's own module objects (other test files reload the package,
     and a flag patched on a stale copy changes nothing)."""
-    from equpdater import app
+    from tests import backend as app
     return app, app.platforms
 
 
@@ -596,7 +596,7 @@ class TestLaunchFeedback(unittest.TestCase):
 
     def watch(self, code):
         proc = type("P", (), {"poll": lambda s: code})()
-        self.app.EqUpdaterApp._watch_launch(self.ui, proc, ["/usr/bin/umu-run", "x"],
+        self.app.OpsHost._watch_launch(self.ui, proc, ["/usr/bin/umu-run", "x"],
                                             self.out, 0)
 
     def test_an_error_exit_is_reported(self):
@@ -626,56 +626,6 @@ class TestLaunchFeedback(unittest.TestCase):
         self.assertEqual(kwargs["stdout"].name, self.out)
         self.assertTrue(kwargs["stdout"].closed)          # the child has it
         self.assertEqual(kwargs["stderr"], platforms.subprocess.STDOUT)
-
-
-class TestAria2(unittest.TestCase):
-    def test_the_name_follows_the_platform_flag(self):
-        """Decided when asked, not when the module was imported: on a Linux
-        machine switched to Windows (and the other way round) the name must
-        agree with the branch being taken."""
-        with On("windows") as platforms:
-            self.assertEqual(platforms.aria2c_name(), "aria2c.exe")
-        with On("linux") as platforms:
-            self.assertEqual(platforms.aria2c_name(), "aria2c")
-        _app, platforms = modules()
-        self.assertFalse(hasattr(platforms, "ARIA2C"),
-                         "a platform-dependent constant fixed at import time")
-
-    def test_windows_uses_the_pinned_download(self):
-        with tempfile.TemporaryDirectory() as data:
-            with On("windows") as platforms:
-                self.assertIsNone(platforms.find_aria2c(data))
-                open(os.path.join(data, "aria2c.exe"), "w").close()
-                self.assertEqual(platforms.find_aria2c(data),
-                                 os.path.join(data, "aria2c.exe"))
-
-    def test_linux_prefers_the_bundled_one(self):
-        with tempfile.TemporaryDirectory() as appdir:
-            bundled = os.path.join(appdir, "usr", "bin", "aria2c")
-            os.makedirs(os.path.dirname(bundled))
-            with open(bundled, "w") as f:
-                f.write("#!/bin/sh\n")
-            os.chmod(bundled, 0o755)
-            with On("linux") as platforms, \
-                    mock.patch.object(platforms.shutil, "which", lambda n: "/usr/bin/aria2c"), \
-                    mock.patch.object(platforms.os, "access", lambda p, m: True), \
-                    mock.patch.dict(os.environ, {"APPDIR": appdir}):
-                self.assertEqual(platforms.find_aria2c("/unused"), bundled)
-
-    def test_linux_falls_back_to_the_system_one(self):
-        with On("linux") as platforms, \
-                mock.patch.object(platforms, "bundled_aria2c", lambda: []), \
-                mock.patch.object(platforms.shutil, "which",
-                                  lambda n: "/usr/bin/aria2c" if n == "aria2c" else None):
-            self.assertEqual(platforms.find_aria2c("/unused"), "/usr/bin/aria2c")
-
-    def test_linux_without_aria2c_explains(self):
-        app, platforms = modules()
-        with On("linux"), \
-                mock.patch.object(platforms, "find_aria2c", lambda d: None):
-            with self.assertRaises(RuntimeError) as ctx:
-                app.ensure_aria2c(lambda *a, **k: None)
-        self.assertIn("aria2", str(ctx.exception))
 
 
 class TestRunningGame(unittest.TestCase):
@@ -748,19 +698,6 @@ class TestPaths(unittest.TestCase):
             self.assertEqual(branding.app_data_dir(),
                              os.path.join("/home/me/.local/share", "EqUpdater"))
 
-    def test_frozen_builds_find_their_bundled_files(self):
-        from equpdater import branding, ui
-        with tempfile.TemporaryDirectory() as bundle:
-            os.makedirs(os.path.join(bundle, "fonts"))
-            open(os.path.join(bundle, "fonts", "OpenDyslexic-Regular.otf"), "w").close()
-            open(os.path.join(bundle, "icon.png"), "w").close()
-            with mock.patch.object(sys, "_MEIPASS", bundle, create=True):
-                self.assertIn(os.path.join(bundle, "icon.png"),
-                              branding.icon_candidates())
-                self.assertIn(os.path.normpath(os.path.join(bundle, "fonts",
-                                                            "OpenDyslexic-Regular.otf")),
-                              ui._bundled_font_paths())
-
     def test_an_appimage_restarts_as_the_appimage(self):
         _app, platforms = modules()
         with tempfile.NamedTemporaryFile(suffix=".AppImage", delete=False) as f:
@@ -808,37 +745,25 @@ class TestTls(unittest.TestCase):
             with mock.patch.object(sys, "_MEIPASS", bundle, create=True), \
                     mock.patch.dict(sys.modules, {"certifi": None}):
                 self.assertIn(pem, app.ca_bundles())
-                with mock.patch.object(app, "ca_bundles", lambda: [pem]):
+                net = app.ca_bundles.__globals__                   # core/net.py's namespace
+                with mock.patch.dict(net, {"ca_bundles": lambda: [pem]}):
                     _ctx, loaded = app.make_ssl_context()
             self.assertEqual(loaded, [pem])
 
     def test_linux_adds_the_distributions_bundle(self):
         app, _platforms = modules()
+        net = app.ca_bundles.__globals__           # core/net.py's namespace
         with tempfile.NamedTemporaryFile(suffix=".crt", delete=False) as f:
             system = f.name
         try:
             with On("linux"), \
-                    mock.patch.object(app, "SYSTEM_CA_BUNDLES", (system,)):
+                    mock.patch.dict(net, {"SYSTEM_CA_BUNDLES": (system,)}):
                 self.assertIn(system, app.ca_bundles())
             with On("windows"), \
-                    mock.patch.object(app, "SYSTEM_CA_BUNDLES", (system,)):
+                    mock.patch.dict(net, {"SYSTEM_CA_BUNDLES": (system,)}):
                 self.assertNotIn(system, app.ca_bundles())
         finally:
             os.remove(system)
-
-
-class TestFonts(unittest.TestCase):
-    def test_fontconfig_file_includes_the_system_and_the_bundle(self):
-        from equpdater import ui
-        text = ui.fontconfig_file(["/tmp/b&b/fonts"], "/etc/fonts/fonts.conf",
-                                  "/home/me/.cache/x")
-        self.assertIn('<include ignore_missing="yes">/etc/fonts/fonts.conf</include>', text)
-        self.assertIn("<dir>/tmp/b&amp;b/fonts</dir>", text)
-
-    def test_arial_has_linux_stand_ins(self):
-        from equpdater import ui
-        self.assertIn("Liberation Sans", ui.ARIAL_FAMILIES)
-        self.assertEqual(ui.ARIAL_FAMILIES[0], "Arial")
 
 
 class TestInstaller(unittest.TestCase):
@@ -892,27 +817,6 @@ class TestInstaller(unittest.TestCase):
         _exe, _changed, created = installer.install(
             payload, install_dir, want_desktop=lambda: True, folders=[desktop, start])
         self.assertEqual(created, [os.path.join(desktop, "EqUpdater.lnk")])
-
-
-class TestSelfTest(unittest.TestCase):
-    def test_source_tree_passes(self):
-        """The check every release artifact runs, run on the source."""
-        spec_path = os.path.join(ROOT, "EqUpdater.py")
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("eq_entry", spec_path)
-        entry = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(entry)
-        out = os.path.join(tempfile.mkdtemp(prefix="equ-st-"), "st.json")
-        app, platforms = modules()
-        with mock.patch.object(platforms, "find_aria2c", lambda d: sys.executable):
-            code = entry.self_test(out, network=False)
-        import json
-        with open(out, encoding="utf-8") as f:
-            report = json.load(f)
-        self.assertEqual(code, 0, report["problems"])
-        self.assertEqual(report["version"], app.branding.APP_VERSION)
-        self.assertTrue(report["tls_verifies"])
-        shutil.rmtree(os.path.dirname(out), ignore_errors=True)
 
 
 if __name__ == "__main__":

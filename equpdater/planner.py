@@ -35,7 +35,7 @@ class Component:
 
     __slots__ = (
         "id", "kind", "name",
-        "installed", "managed", "enabled", "ignore_updates",
+        "installed", "managed", "enabled",
         "files_present", "installed_version", "remote_version",
         "installed_sha", "remote_sha", "ancestry",
         "installed_source", "configured_source", "custom_source",
@@ -45,7 +45,7 @@ class Component:
 
     def __init__(self, id: str, kind: str = "mod", name: str | None = None,
                  installed: bool = False, managed: bool = False,
-                 enabled: bool = True, ignore_updates: bool = False,
+                 enabled: bool = True,
                  files_present: bool = True,
                  installed_version=None, remote_version=None,
                  installed_sha=None, remote_sha=None,
@@ -60,7 +60,6 @@ class Component:
         self.installed = installed
         self.managed = managed
         self.enabled = enabled
-        self.ignore_updates = ignore_updates
         self.files_present = files_present
         self.installed_version = installed_version
         self.remote_version = remote_version
@@ -167,11 +166,6 @@ def plan(c: Component) -> Plan:
     # answer to every automatic flow is no.
     if not c.managed:
         return made(Action.SKIP_UNMANAGED, Status.UNMANAGED)
-
-    # An explicit "leave this alone" outranks every discovery below it,
-    # including a perfectly good newer release.
-    if c.ignore_updates:
-        return made(Action.SKIP_IGNORED, Status.IGNORED)
 
     # ── 3. the local copy is not what was installed ──────────────────────────
     if not c.files_present:

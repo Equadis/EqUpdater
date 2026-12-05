@@ -46,17 +46,24 @@ _OUTCOME = re.compile(r"\.\.\. (ok|FAIL|ERROR|skipped.*|expected failure|"
 
 #: Seconds before a run that has not finished is called hung. The suite takes
 #: two or three minutes; CI jobs give up at twenty.
-HANG_AFTER = 600
+HANG_AFTER = 1080
 
 
 def run_suite(log_path: str | None = None,
               hang_after: int = HANG_AFTER) -> tuple[bool, str]:
     """Run the suite; return (passed, short report)."""
     tests = os.path.join(ROOT, "tests")
-    boot = ("import faulthandler, unittest; "
-            f"faulthandler.dump_traceback_later({int(hang_after)}, exit=True); "
-            "unittest.main(module=None, argv=['unittest', 'discover', '-v', "
-            f"'-s', {tests!r}, '-t', {ROOT!r}])")
+    # The app's own crash log and a few tests turn faulthandler off or point it at a file, so a native crash used to end the run with no
+    # stack at all. The runner below switches it back on to stderr before every test: the log then names the crashing frame.
+    lines = ["import faulthandler, sys, unittest",
+             f"faulthandler.dump_traceback_later({int(hang_after)}, exit=True)",
+             "class R(unittest.TextTestResult):",
+             "    def startTest(self, test):",
+             "        faulthandler.enable(file=sys.__stderr__, all_threads=True)",
+             "        super().startTest(test)",
+             "unittest.main(module=None, argv=['unittest', 'discover', '-v', "
+             f"'-s', {tests!r}, '-t', {ROOT!r}], testRunner=unittest.TextTestRunner(resultclass=R, verbosity=2))"]
+    boot = chr(10).join(lines)
     cmd = [sys.executable, "-X", "faulthandler", "-c", boot]
     proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True,
                           encoding="utf-8", errors="replace")

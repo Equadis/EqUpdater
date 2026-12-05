@@ -35,7 +35,6 @@ STRINGS = {
     "Apr": "апр.",
     "Aug": "авг.",
     "Auto Loot": "Автосбор добычи",
-    "Blocked by antivirus – open Settings (⚙) → 'Exclude from Defender', then retry": "Заблокировано антивирусом – откройте Настройки (⚙) → «Исключить из Defender» и повторите попытку",
     "By {author}": "Автор: {author}",
     "CAMERA": "КАМЕРА",
     "CHANGELOG": "СПИСОК ИЗМЕНЕНИЙ",
@@ -59,7 +58,6 @@ STRINGS = {
     "Different source": "Другой источник",
     "Differs from source": "Отличается от источника",
     "Distance at which nameplates are visible. [0–41]": "Расстояние, на котором видны индикаторы здоровья. [0 – 41]",
-    "Downloaded archive is corrupted (possibly blocked by antivirus) – retry, or use Settings (⚙) → 'Exclude from Defender'": "Загруженный архив повреждён (возможно, заблокирован антивирусом) – повторите попытку или используйте Настройки (⚙) → «Исключить из Defender»",
     "Downloading addons…": "Загрузка аддонов…",
     "Downloading mods…": "Загрузка модов…",
     "Downloading the game": "Загрузка игры",
@@ -76,7 +74,6 @@ STRINGS = {
     "Every tweak goes back to its default value.": "Все твики вернутся к значениям по умолчанию.",
     "Everything up to date": "Всё актуально",
     "Everything up to date!": "Всё актуально!",
-    "Excluded from updates at your request.": "Исключено из обновлений по вашему желанию.",
     "Expands the addon API with functions from later WoW versions.": "Расширяет API аддонов функциями из более поздних версий WoW.",
     "FONT": "ШРИФТ",
     "Feb": "февр.",
@@ -98,8 +95,6 @@ STRINGS = {
     "INSTALLED": "УСТАНОВЛЕНО",
     "Iceland": "Исландия",
     "Ignore speech.mpq": "Игнорировать speech.mpq",
-    "Ignore updates": "Не обновлять",
-    "Ignored": "Игнорируется",
     "Ignores verification and updates for speech.mpq, allowing custom speech sounds.": "Пропускает проверку и обновление speech.mpq, чтобы можно было использовать свою озвучку",
     "Increases the maximum supported texture resolution and improves memory allocation.":
         "Увеличивает максимальное разрешение текстур и улучшает распределение памяти.",
@@ -148,7 +143,6 @@ STRINGS = {
     "Minimize {app} on game launch": "Сворачивать {app} при запуске игры",
     "Missing .toc file": "Нет файла .toc",
     "Missing dependencies: {names}": "Не хватает зависимостей: {names}",
-    "Mod errors – check the MODS tab": "Ошибки модов – см. вкладку МОДЫ",
     "Modified locally": "Изменено локально",
     "Mods marked with {star} are essential": "Моды, отмеченные {star}, – основные",
     "Moving bubbles behind the window. Off shows a still image and uses less CPU.":
@@ -179,8 +173,6 @@ STRINGS = {
     "REPOSITORY URL": "АДРЕС РЕПОЗИТОРИЯ",
     "Ready to update": "Готово к обновлению",
     "Recommended addon": "Рекомендуемый аддон",
-    "Recommended values by aspect ratio: [4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]":
-        "Рекомендуемые значения по соотношению сторон: [4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]",
     "Reduces input lag and expands the addon API.": "Уменьшает задержку ввода и расширяет API аддонов.",
     "Refreshing…": "Обновление…",
     "Remove addon": "Удалить аддон",
@@ -373,7 +365,6 @@ STRINGS = {
     "up to date": "актуально",
     "update": "обновить",
     "update to {version}": "обновить до {version}",
-    "updates ignored": "обновления отключены",
     "{app} can install these client mods:\n\n{mods}\n\nThey are DLLs the game loads at start-up, downloaded from each mod's own release page. Nothing is installed unless you say yes.\n\nYou can change this later in Settings → Install essential mods, or pick mods one at a time on the MODS tab.\n\nInstall them now?":
         "{app} может установить эти моды клиента:\n\n{mods}\n\nЭто DLL, которые игра загружает при запуске; они скачиваются со страницы релизов каждого мода. Без вашего согласия ничего не устанавливается.\n\nПозже это можно изменить в Настройки → Устанавливать основные моды или выбрать моды по одному на вкладке МОДЫ.\n\nУстановить их сейчас?",
     "{app} downloads the game with aria2c, the same tool the official launcher uses.\n\nYou may be asked to allow aria2c through the firewall. You can safely reject the request, but download speeds may be slightly lower.\n\nThis message is shown only once.":
@@ -530,15 +521,12 @@ STRINGS = {
         'Недостаточно места на диске для файлов аддона.',
     'Open the log for details?':
         'Открыть журнал с подробностями?',
-    'Some addons failed – see the message for details':
-        'Некоторые аддоны не установлены – подробности в сообщении',
     'The AddOns folder exists twice with different copies of this addon. Choose which to keep, then try again.':
         'Папка AddOns существует дважды с разными копиями этого аддона. Выберите, какую оставить, и повторите попытку.',
     "The addon's address is not on an allowed git host.":
         'Адрес аддона не относится к разрешённому git-хостингу.',
     'The file from {host} is not a valid addon archive. Try again later.':
         'Файл с {host} не является корректным архивом аддона. Повторите попытку позже.',
-    "The files were blocked or removed while being written – usually antivirus. Open Settings (⚙) → 'Exclude from Defender', then retry.": "Файлы были заблокированы или удалены во время записи – обычно это антивирус. Откройте Настройки (⚙) → «Исключить из Defender» и повторите попытку.",
     'The installed copy was left as it was.':
         'Установленная копия осталась без изменений.',
     'The other {n} finished.':
@@ -609,6 +597,20 @@ STRINGS = {
         'Не удалось прочитать {name}: {error}',
     'Data already has a file named {name}.':
         'В Data уже есть файл с именем {name}.',
+    'Update available':
+        'Доступно обновление',
+    'Update available: v{version}':
+        'Доступно обновление: v{version}',
+    'EqUpdater v{version} is available. You have v{current}.\n\nDownload it now? Your settings and account are kept.':
+        'Доступен EqUpdater v{version}. У вас v{current}.\n\nСкачать сейчас? Настройки и аккаунт сохранятся.',
+    'Add Mod':
+        'Добавить мод',
+    'Choose your game folder in Settings first.':
+        'Сначала выберите папку игры в настройках.',
+    'Another install is still running.':
+        'Другая установка ещё выполняется.',
+    'No published release was found at that link. Check the address: the repository must have a release.':
+        'По этой ссылке нет опубликованного релиза. Проверьте адрес: в репозитории должен быть релиз.',
     'Find mod files':
         'Найти файлы мода',
     "It loads no .dll: the game reads its files as it would an addon's or a patch's.":
@@ -700,8 +702,6 @@ STRINGS = {
         "Не удалось проверить источник аддона: {reason}. Установленные файлы не изменены.",
     "the source lists no commits":
         "в источнике нет коммитов",
-    "On: looting takes everything, and Shift opens the loot window. Off: looting opens the window, and Shift takes everything. This wins over addons with an auto-loot of their own.":
-        "Вкл.: при обыске всё забирается, а Shift открывает окно добычи. Выкл.: открывается окно добычи, а Shift забирает всё. Эта настройка важнее аддонов с собственной автодобычей.",
     "Cancel":
         "Отмена",
     "Check for new evidence":
@@ -845,4 +845,358 @@ STRINGS = {
     "Deletes the game's WDB cache before each launch: the item and creature data the server sent. Clearing it fixes stale names and tooltips; the game builds it again as you play.": "Удаляет кэш WDB игры перед каждым запуском: данные о предметах и существах, присланные сервером. Это исправляет устаревшие названия и подсказки; игра заново соберёт его по ходу игры.",
     "Minimizes {app} to the taskbar a moment after the game starts.": "Сворачивает {app} на панель задач вскоре после запуска игры.",
     "When on, the recommended addons (marked ★ on the Addons tab) are installed wherever they are missing. Addons already in the client are never replaced.": "Если включено, рекомендуемые аддоны (отмечены ★ на вкладке «Аддоны») устанавливаются там, где их нет. Уже установленные аддоны никогда не заменяются.",
+    "Scanning reads every file in the game folder and compares it with the client's manifest. Nothing is changed or downloaded.":
+        "Проверка читает каждый файл в папке игры и сравнивает его с манифестом клиента. Ничего не изменяется и не загружается.",
+    '7z and RAR archives cannot be opened here. Extract it with your archive program, then choose the folder.':
+        'Архивы 7z и RAR здесь открыть нельзя. Распакуйте его своим архиватором и выберите папку.',
+    'A usual place for the game':
+        'Обычное место для игры',
+    'Choose an empty folder, or one that does not exist yet.':
+        'Выберите пустую папку или ещё не существующую.',
+    "Complete: WoW.exe and the game's data are here":
+        'Полная: WoW.exe и данные игры на месте',
+    'Could not extract: {error}':
+        'Не удалось распаковать: {error}',
+    'Extracted to {path}':
+        'Распаковано в {path}',
+    'Extracting…':
+        'Распаковка…',
+    'Found next to another game folder':
+        'Найдена рядом с другой папкой игры',
+    'Found {count} game folder(s).':
+        'Найдено папок с игрой: {count}.',
+    'Looking for the game on this computer…':
+        'Поиск игры на этом компьютере…',
+    "No game here: WoW.exe or the game's data are missing":
+        'Игры здесь нет: отсутствует WoW.exe или данные игры',
+    'No game was found. Choose the folder, or extract the archive you downloaded.':
+        'Игра не найдена. Выберите папку или распакуйте скачанный архив.',
+    'Stopped. Nothing was kept.':
+        'Остановлено. Ничего не сохранено.',
+    'That folder does not hold the game.':
+        'В этой папке нет игры.',
+    'That is not a ZIP or TAR archive.':
+        'Это не архив ZIP или TAR.',
+    'The WoW.exe in that archive is not a game program.':
+        'WoW.exe в этом архиве не является программой игры.',
+    'The archive cannot be read: {error}':
+        'Не удаётся прочитать архив: {error}',
+    'The archive expands far more than it should.':
+        'Архив распаковывается в объём, намного превышающий норму.',
+    'The archive holds a file name that cannot be used: {name}':
+        'В архиве есть недопустимое имя файла: {name}',
+    'The archive holds a link: {name}':
+        'В архиве есть ссылка: {name}',
+    'The archive holds a path that would leave the folder: {name}':
+        'В архиве есть путь, выходящий за пределы папки: {name}',
+    'The archive holds something that is not a file: {name}':
+        'В архиве есть объект, не являющийся файлом: {name}',
+    'The archive holds too many files to be a game.':
+        'В архиве слишком много файлов для игры.',
+    'The folder EqUpdater 2 uses':
+        'Папка, которую использует EqUpdater 2',
+    'The folder OctoLauncher uses':
+        'Папка, которую использует OctoLauncher',
+    'The game is running from that folder. Close it first.':
+        'Игра запущена из этой папки. Сначала закройте её.',
+    'There is no WoW.exe in that archive, so it is not the game.':
+        'В этом архиве нет WoW.exe, значит, это не игра.',
+    'There is not enough free space: {need} MB needed, {have} MB free.':
+        'Недостаточно свободного места: нужно {need} МБ, свободно {have} МБ.',
+    'Unfinished download: some files are still being fetched':
+        'Незавершённая загрузка: часть файлов ещё скачивается',
+    'Using {path}':
+        'Используется {path}',
+    'WoW.exe is there but is not a game program (too small or damaged)':
+        'WoW.exe есть, но это не программа игры (слишком мал или повреждён)',
+    'WoW.exe not found':
+        'WoW.exe не найден',
+    '{count} game data archives in Data':
+        'Архивов данных игры в Data: {count}',
+    '{count} unfinished download files':
+        'Незавершённых файлов загрузки: {count}',
+    '{files} files, {mb} MB. Choose an empty folder to put them in.':
+        'Файлов: {files}, {mb} МБ. Выберите пустую папку для них.',
+    'Choose the game folder first.':
+        'Сначала выберите папку игры.',
+    'Windows Defender is not used on this system.':
+        'Windows Defender в этой системе не используется.',
+    'Login response':
+        'Ответ при входе',
+    'No server information yet':
+        'Данных о сервере пока нет',
+    'Players online':
+        'Игроков онлайн',
+    'Server offline':
+        'Сервер не в сети',
+    'Server online':
+        'Сервер в сети',
+    'Server partly available':
+        'Сервер доступен частично',
+    'Server status unknown':
+        'Состояние сервера неизвестно',
+    'Waiting for the first update.':
+        'Ожидание первого обновления.',
+    'Website':
+        'Сайт',
+    'available':
+        'доступен',
+    'just now':
+        'только что',
+    'no data':
+        'нет данных',
+    'unavailable':
+        'недоступен',
+    '{count} players online':
+        'Игроков онлайн: {count}',
+    '{n} days ago':
+        '{n} дн. назад',
+    '{n} h ago':
+        '{n} ч назад',
+    '{n} min ago':
+        '{n} мин назад',
+    'A forum user name is 3 to 32 letters, numbers, spaces, dots, dashes or underscores.':
+        'Имя пользователя форума: 3–32 символа (буквы, цифры, пробелы, точки, дефисы, подчёркивания).',
+    'Away':
+        'Отошёл',
+    'Favorites':
+        'Избранное',
+    'OctoWoW could not be reached: {error}':
+        'Не удалось связаться с OctoWoW: {error}',
+    'OctoWoW has not published a sign-in service that EqUpdater can use yet, and EqUpdater will not ask for your forum password. Everything else works without an account.':
+        'OctoWoW пока не опубликовал службу входа, которую может использовать EqUpdater, а EqUpdater не будет спрашивать пароль от форума. Всё остальное работает без учётной записи.',
+    'OctoWoW offers no service that says whether a character is online, so friends are shown with an unavailable status. Your friends list is kept on this computer.':
+        'OctoWoW не предоставляет службы, показывающей, в сети ли персонаж, поэтому у друзей отображается статус «недоступен». Список друзей хранится на этом компьютере.',
+    'Offline':
+        'Не в сети',
+    'Online':
+        'В сети',
+    'Showing the last known information.':
+        'Показаны последние известные данные.',
+    'Sign in to OctoWoW':
+        'Войти в OctoWoW',
+    'Sign-in took too long and was stopped.':
+        'Вход занял слишком много времени и был остановлен.',
+    'Sign-in was cancelled.':
+        'Вход отменён.',
+    'The friends list is full ({count}).':
+        'Список друзей заполнен ({count}).',
+    'The presence service asked EqUpdater to slow down.':
+        'Служба статусов попросила EqUpdater делать запросы реже.',
+    'The presence service asked EqUpdater to slow down; trying again soon.':
+        'Служба статусов попросила делать запросы реже; повтор скоро.',
+    'The presence service could not be reached.':
+        'Не удалось связаться со службой статусов.',
+    'The sign-in answer could not be verified.':
+        'Не удалось проверить ответ на вход.',
+    'The sign-in service answered unexpectedly ({status}).':
+        'Служба входа ответила неожиданно ({status}).',
+    'The sign-in service did not say who you are.':
+        'Служба входа не сообщила, кто вы.',
+    'The sign-in was not approved.':
+        'Вход не был подтверждён.',
+    'Your sign-in has expired. Please sign in again.':
+        'Срок действия входа истёк. Войдите снова.',
+    '{name} is already in your friends list.':
+        '{name} уже в вашем списке друзей.',
+    '{n} online':
+        '{n} в сети',
+    "Do Not Disturb": "Не беспокоить",
+    "Invisible": "Невидимый",
+    "Unavailable": "Недоступно",
+    "A username is 3 to 20 letters, numbers, dashes or underscores.": "Имя пользователя — от 3 до 20 букв, цифр, дефисов или подчёркиваний.",
+    "In-game": "В игре",
+    "No user has that name.": "Пользователя с таким именем нет.",
+    "Sign in to add friends.": "Войдите, чтобы добавлять друзей.",
+    "Sign in to change your friends.": "Войдите, чтобы изменять список друзей.",
+    "The account service answered unexpectedly ({status}).": "Сервис учётных записей ответил неожиданно ({status}).",
+    "The account service could not be reached.": "Не удалось связаться с сервисом учётных записей.",
+    "The account service is full or paused.": "Сервис учётных записей переполнен или приостановлен.",
+    "Too many attempts. Please wait a while and try again.": "Слишком много попыток. Подождите и повторите.",
+    "download": "скачать",
+    "Downloading {font}...": "Загрузка {font}...",
+    "{font} installed.": "{font} установлен.",
+    "Could not download the font.": "Не удалось скачать шрифт.",
+    "Could not download the font ({reason}).": "Не удалось скачать шрифт ({reason}).",
+    "Unknown font.": "Неизвестный шрифт.",
+    "The download is larger than expected; it was discarded.": "Загрузка больше ожидаемой и была отброшена.",
+    "The download was not a font archive.": "Загруженный файл не является архивом шрифтов.",
+    "The archive contained no font files.": "В архиве нет файлов шрифтов.",
+    "The archive contained too many files; it was discarded.": "В архиве слишком много файлов; он отброшен.",
+    "The archive contained no usable font files.": "В архиве нет подходящих файлов шрифтов.",
+    "Troubleshooting": "Устранение неполадок",
+    "Close": "Закрыть",
+    "Browse": "Обзор",
+    "Find": "Найти",
+    "Open logs folder": "Открыть папку журналов",
+    "Compares each game file with the client manifest. It only reads: nothing is changed or downloaded.": "Сравнивает каждый файл игры с манифестом клиента. Только чтение: ничего не изменяется и не скачивается.",
+    "Checks for common login problems. It changes nothing unless you press Repair and confirm.": "Проверяет типичные проблемы со входом. Ничего не меняет, пока вы не нажмёте «Исправить» и не подтвердите.",
+    "Shows what happened on recent launches and can export a support report. It changes nothing.": "Показывает, что происходило при последних запусках, и может экспортировать отчёт для поддержки. Ничего не меняет.",
+    "Opens the folder where EqUpdater saves error reports. Nothing is changed or sent.": "Открывает папку, где EqUpdater сохраняет отчёты об ошибках. Ничего не меняется и не отправляется.",
+    "Shows what EqUpdater has done since it started. It is read-only.": "Показывает, что делал EqUpdater с момента запуска. Только чтение.",
+    "Back": "Назад",
+    "Blocked": "Заблокирован",
+    "Closed": "Закрыто",
+    "Command": "Команда",
+    "Crash reports not linked to this launch": "Отчёты о сбоях, не связанные с этим запуском",
+    "Crashed": "Сбой",
+    "Early exit": "Ранний выход",
+    "Errors and warnings": "Ошибки и предупреждения",
+    "Exit error": "Выход с ошибкой",
+    "Export support ZIP": "Экспортировать ZIP для поддержки",
+    "Game not seen": "Игра не обнаружена",
+    "Handed off": "Передано",
+    "In progress": "Выполняется",
+    "Launch outcome": "Результат запуска",
+    "Launch route": "Способ запуска",
+    "Launcher error": "Ошибка лаунчера",
+    "Launcher problem": "Проблема лаунчера",
+    "Launcher stuck": "Лаунчер завис",
+    "Running": "Работает",
+    "Started": "Запущено",
+    "Successful": "Успешно",
+    "Summary": "Сводка",
+    "Check again": "Проверить снова",
+    "Link source": "Привязать источник",
+    "Reinstall": "Переустановить",
+    "Replace": "Заменить",
+    "Sign in": "Войти",
+    "Username": "Имя пользователя",
+    "That username is already registered, and not from this computer.": "Это имя пользователя уже зарегистрировано, и не с этого компьютера.",
+    "Accept": "Принять",
+    "Decline": "Отклонить",
+    "Withdraw request": "Отозвать запрос",
+    "Friend Requests": "Запросы в друзья",
+    "Wants to be your friend": "Хочет добавить вас в друзья",
+    "Request sent": "Запрос отправлен",
+    "Send Friend Request": "Отправить запрос в друзья",
+    "Friend request sent.": "Запрос в друзья отправлен.",
+    "Favorite": "В избранное",
+    "Unfavorite": "Убрать из избранного",
+    "You are already friends.": "Вы уже друзья.",
+    "You already sent a friend request to this user.": "Вы уже отправили запрос этому пользователю.",
+    "Administrator rights needed": "Нужны права администратора",
+    "Sign in with your OctoBot account in your browser. Optional: nothing needs it.": "Войдите в аккаунт OctoBot в браузере. Необязательно: для работы он не нужен.",
+    "Manage account": "Управление аккаунтом",
+    "Verify your email address to use friends. Check your inbox.": "Подтвердите адрес почты, чтобы пользоваться друзьями. Проверьте почту.",
+    "Verify your email address first. We sent you a link.": "Сначала подтвердите почту. Мы отправили ссылку.",
+    "{name} is in use by another program. If the game is running, close it and try again.": "{name} используется другой программой. Если игра запущена, закройте её и повторите попытку.",
+    "{name} is read-only and could not be changed. Clear the read-only flag in its Properties and try again.": "{name} доступен только для чтения и не был изменён. Снимите отметку «Только чтение» в свойствах файла и повторите.",
+    "Windows does not let EqUpdater change files in this folder without administrator rights. Restart EqUpdater as administrator, or move the game to a folder you own.": "Windows не позволяет EqUpdater менять файлы в этой папке без прав администратора. Перезапустите EqUpdater от имени администратора или перенесите игру в свою папку.",
+    "Windows (Controlled Folder Access) blocked the change to {name}. Allow EqUpdater in Windows Security, or move the game to a folder it does not protect.": "Windows (контролируемый доступ к папкам) заблокировал изменение {name}. Разрешите EqUpdater в «Безопасности Windows» или перенесите игру в незащищённую папку.",
+    "EqUpdater does not have permission to change {name}. Check the file's permissions.": "У EqUpdater нет разрешения изменять {name}. Проверьте права доступа к файлу.",
+    "{name} or its folder was not found. Check the game folder in Settings.": "{name} или его папка не найдены. Проверьте папку игры в настройках.",
+    "The path to {name} is too long for Windows. Move the game folder closer to the drive root.": "Путь к {name} слишком длинный для Windows. Перенесите папку игры ближе к корню диска.",
+    "There is not enough disk space to write {name}.": "Недостаточно места на диске для записи {name}.",
+    "The file": "Файл",
+    "The file could not be changed.": "Не удалось изменить файл.",
+    "Windows does not let EqUpdater change files in the game folder without administrator rights.\n\nRestart EqUpdater as administrator now? Windows will ask you to confirm.": "Windows не позволяет EqUpdater менять файлы в папке игры без прав администратора.\n\nПерезапустить EqUpdater от имени администратора? Windows попросит подтверждение.",
+    "Windows Defender recorded a detection for these files and removed them. Open Settings (⚙) → 'Exclude from Defender', then retry.": "Windows Defender зафиксировал обнаружение в этих файлах и удалил их. Откройте Настройки (⚙) → «Исключить из Defender» и повторите.",
+    "The downloaded archive is damaged (the download was probably cut short). Retry.": "Скачанный архив повреждён (загрузка, вероятно, прервалась). Повторите.",
+    "Windows Defender recorded a detection for {name} and removed it. Add the game folder to your Defender exclusions (Settings), then retry.": "Windows Defender зафиксировал обнаружение в {name} и удалил файл. Добавьте папку игры в исключения Defender (Настройки) и повторите.",
+    "{name} disappeared right after it was written, and the cause is not known. Retry; if it keeps happening, security software or another program may be removing it.": "{name} исчез сразу после записи, причина неизвестна. Повторите; если повторится, файл может удалять антивирус или другая программа.",
+    "Defender exclusion not applied": "Исключение Defender не применено",
+    "The last update did not finish. See the log.": "Последнее обновление не завершилось. Смотрите журнал.",
+    "Game monitor": "Монитор для игры",
+    "Main display (automatic)": "Основной экран (автоматически)",
+    "Off (do not manage)": "Выкл. (не управлять)",
+    "Which monitor's resolutions the game offers. EqUpdater keeps this right when Windows renumbers your monitors.": "Разрешения какого монитора предлагает игра. EqUpdater поддерживает это верным, когда Windows меняет нумерацию мониторов.",
+    'The game did not start: the launcher stays open.':
+        'Игра не запустилась: лаунчер остаётся открытым.',
+    '4GB Memory Patch':
+        'Патч памяти 4 ГБ',
+    'Allows the game to access up to 4GB of memory on compatible systems, reducing memory-related crashes.':
+        'Позволяет игре использовать до 4 ГБ памяти на совместимых системах и уменьшает число сбоев из-за нехватки памяти.',
+    'Addon errors':
+        'Ошибки аддонов ↗',
+    'DND':
+        'Не беспокоить',
+    'Mod errors':
+        'Ошибки модов ↗',
+    '{n} day':
+        '{n} день',
+    '{n} days':
+        '{n} дней',
+    '{n} hour':
+        '{n} час',
+    '{n} hours':
+        '{n} часов',
+    '{n} minute':
+        '{n} минута',
+    '{n} minutes':
+        '{n} минут',
+    '{n} month':
+        '{n} месяц',
+    '{n} months':
+        '{n} месяцев',
+    '{n} year':
+        '{n} год',
+    '{n} years':
+        '{n} лет',
+    " {n} you removed are left out.": " Удалённые вами ({n}) пропущены.",
+    "Another installation is running. Wait for it to finish.": "Уже идёт другая установка. Дождитесь её завершения.",
+    "Defender exclusion not confirmed": "Исключение Defender не подтверждено",
+    "Everything is already installed.": "Всё уже установлено.",
+    "Installed {done} of {n} {what}; {failed} failed (see the session log).": "Установлено {done} из {n}: {what}; не удалось: {failed} (см. журнал сеанса).",
+    "Installed {n} {what}.": "Установлено ({n}): {what}.",
+    "Installing {n} {what}…": "Установка ({n}): {what}…",
+    "Nothing was installed.": "Ничего не установлено.",
+    "Windows did not confirm the exclusion for {folder}. It may or may not have been added.\n\nCheck Windows Security → Virus & threat protection → Manage settings → Exclusions.": "Windows не подтвердила исключение для {folder}. Оно могло быть добавлено, а могло и нет.\n\nПроверьте: Безопасность Windows → Защита от вирусов и угроз → Управление настройками → Исключения.",
+    "Windows refused the exclusion for {folder}.\n\nAnother antivirus, Tamper Protection or a policy may control Defender here.": "Windows отклонила исключение для {folder}.\n\nЗдесь Defender может управляться другим антивирусом, защитой от подделки или политикой.",
+    "essential mods": "основные моды",
+    "recommended addons": "рекомендуемые аддоны",
+    "{app} can install these client mods:\n\n{mods}\n\nThey are DLLs the game loads at start-up, downloaded from each mod's own release page. Nothing is installed unless you say yes.\n\nYou can install them later with Settings → Quick install, or pick mods one at a time on the MODS tab.\n\nInstall them now?": "{app} может установить эти моды клиента:\n\n{mods}\n\nЭто DLL, которые игра загружает при запуске, скачанные со страницы релизов каждого мода. Без вашего «да» ничего не устанавливается.\n\nПозже их можно установить в Настройки → Быстрая установка или выбрать моды по одному на вкладке MODS.\n\nУстановить сейчас?",
+    "Uninstall EqUpdater": "Удалить EqUpdater",
+    "Remove EqUpdater from this computer?\n\nYour settings and your game files are kept.": "Удалить EqUpdater с этого компьютера?\n\nНастройки и файлы игры сохранятся.",
+    "EqUpdater is still working in the background. Try again in a few seconds.": "EqUpdater всё ещё работает в фоне. Повторите через несколько секунд.",
+    "Share Discord Status": "Показывать статус в Discord",
+    "Display your OctoWoW activity on your Discord profile while playing.": "Показывает вашу активность в OctoWoW в профиле Discord во время игры.",
+    "After starting game": "После запуска игры",
+    "Keep launcher open": "Не закрывать лаунчер",
+    "Minimise launcher": "Свернуть лаунчер",
+    "Close launcher": "Закрыть лаунчер",
+    "What the launcher does once the game is really running. Friends and presence keep working in the background if it closes.": "Что делает лаунчер, когда игра уже запущена. Друзья и присутствие продолжают работать в фоне, даже если он закроется.",
+    "Pause animation on loss of focus": "Приостанавливать анимацию при потере фокуса",
+    "QUICK INSTALL": "БЫСТРАЯ УСТАНОВКА",
+    "Installs the essential mods that are missing, once. Mods you removed yourself are left out.": "Один раз устанавливает недостающие основные моды. Моды, которые вы удалили сами, пропускаются.",
+    "Installs the recommended addons that are missing, once. Addons you removed yourself are left out.": "Один раз устанавливает недостающие рекомендуемые аддоны. Аддоны, которые вы удалили сами, пропускаются.",
+    "Find game": "Найти игру",
+    "Type or paste the path to your game folder, then press Enter to use it.": "Введите или вставьте путь к папке с игрой и нажмите Enter.",
+    "Troubleshooter": "Устранение неполадок",
+    "Server Population": "Население сервера",
+    "Donate through Ko-fi": "Пожертвовать через Ko-fi",
+    "On: looting takes everything, and Shift opens the loot window.\nOff: looting opens the window, and Shift takes everything.\nThis wins over addons with an auto-loot of their own.": "Вкл.: при луте берётся всё, а Shift открывает окно добычи.\nВыкл.: при луте открывается окно, а Shift забирает всё.\nЭто важнее аддонов со своим автолутом.",
+    "How wide the game's view is: a larger value shows more to the sides.\nRecommended by aspect ratio:\n[4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]": "Ширина обзора в игре: чем больше значение, тем больше видно по сторонам.\nРекомендуется по соотношению сторон:\n[4:3 = 90] [16:9 = 110] [21:9 = 150] [32:9 = 180]",
+    'In Launcher': 'В лаунчере',
+    'January': 'января',
+    'February': 'февраля',
+    'March': 'марта',
+    'April': 'апреля',
+    'June': 'июня',
+    'July': 'июля',
+    'August': 'августа',
+    'September': 'сентября',
+    'October': 'октября',
+    'November': 'ноября',
+    'December': 'декабря',
+    'Message': 'Сообщение',
+    'Message time format': 'Формат времени сообщений',
+    '24-hour': '24-часовой',
+    '12-hour': '12-часовой',
+    'Mute': 'Без звука',
+    'Unmute': 'Со звуком',
+    'Open fonts folder': 'Открыть папку шрифтов',
+    'Send': 'Отправить',
+    'Message {name}': 'Написать {name}',
+    'No messages yet.': 'Сообщений пока нет.',
+    'Messages are not available right now.': 'Сообщения сейчас недоступны.',
+    '{name} is offline and will get your message later.': '{name} не в сети и получит сообщение позже.',
+    'Sending…': 'Отправка…',
+    'Not sent': 'Не отправлено',
+    'A message is 1 to 500 characters.': 'Сообщение — от 1 до 500 символов.',
+    'You are sending messages too fast. Wait a moment.': 'Слишком много сообщений. Подождите немного.',
+    'You can only message friends.': 'Писать можно только друзьям.',
+    'This friend has too many messages waiting.': 'У этого друга слишком много непрочитанных.',
+    'Sign in to send messages.': 'Войдите, чтобы отправлять сообщения.',
+    'Not connected. The message was not sent.': 'Нет соединения. Сообщение не отправлено.',
 }
