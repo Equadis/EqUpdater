@@ -15,6 +15,8 @@ Item {
         function onChanged() { if (root.peer !== chat.name) { root.peer = chat.name; line.clearText(); root.focusLine() } }
     }
     property string peer: chat ? chat.name || "" : ""          // `chat` is gone first when the window is torn down
+    readonly property string statusText: chat ? chat.statusLine || "" : ""
+    readonly property color dotColour: chat && chat.dot ? chat.dot : "transparent"
 
     SkinPanel {
         anchors.fill: parent
@@ -27,23 +29,23 @@ Item {
                 id: head
                 anchors { left: parent.left; right: parent.right; top: parent.top }
                 height: 30
-                Rectangle { id: headDot; width: 10; height: 10; radius: 5; color: chat.dot; anchors.verticalCenter: parent.verticalCenter }
+                Rectangle { id: headDot; width: 10; height: 10; radius: 5; color: root.dotColour; anchors.verticalCenter: parent.verticalCenter }
                 SkinText {
                     id: headName
                     objectName: "chatName"
                     anchors { left: headDot.right; leftMargin: 8; verticalCenter: parent.verticalCenter }
-                    kind: "panel.header"; text: chat.name
+                    kind: "panel.header"; text: root.peer
                     width: Math.min(implicitWidth, parent.width * 0.4); elide: Text.ElideRight
                 }
                 SkinText {
                     objectName: "chatStatus"
                     anchors { left: headName.right; leftMargin: 10; right: muteButton.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                    kind: "text.dim"; text: chat.statusLine; color: chat.dot; elide: Text.ElideRight
+                    kind: "text.dim"; text: root.statusText; color: root.dotColour; elide: Text.ElideRight
                 }
                 SkinIconButton {                     // a speaker, with a slash through it while muted
                     id: muteButton
                     objectName: "chatMute"
-                    anchors { right: closeButton.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                    anchors { right: closeButton.left; rightMargin: -4; verticalCenter: parent.verticalCenter }
                     kind: chat.muted ? "icon.muted" : "icon.sound"
                     tip: chat.muted ? app.t("Unmute") : app.t("Mute")
                     onClicked: chat.toggleMute("")
@@ -91,7 +93,7 @@ Item {
                                text: entry.isDay ? "" : "[" + modelData.time + "]" }
                     SkinText { id: who; visible: !entry.isDay; x: stamp.width + 6; font.bold: true
                                kind: !entry.isDay && modelData.mine ? "text.link" : "text.body"
-                               text: entry.isDay ? "" : (modelData.mine ? account.username : chat.name) + ":" }
+                               text: entry.isDay ? "" : (modelData.mine ? account.username : root.peer) + ":" }
                     TextEdit {                                   // plain text, selectable for copying
                         id: body
                         objectName: "chatText"
@@ -137,7 +139,7 @@ Item {
                            kind: chat.error !== "" ? "text.error" : "text.dim"
                            text: chat.error !== "" ? chat.error
                                  : !chat.available ? app.t("Messages are not available right now.")
-                                 : chat.offline ? app.t("{name} is offline and will get your message later.").replace("{name}", chat.name) : "" }
+                                 : chat.offline ? app.t("{name} is offline and will get your message later.").replace("{name}", root.peer) : "" }
             }
             Item {
                 id: inputRow
@@ -148,7 +150,7 @@ Item {
                     objectName: "chatInput"
                     anchors { left: parent.left; right: sendButton.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                     maximumLength: 500
-                    placeholder: app.t("Message {name}").replace("{name}", chat.name)
+                    placeholder: app.t("Message {name}").replace("{name}", root.peer)
                     onAccepted: sendButton.send()
                 }
                 SkinButton {
@@ -156,7 +158,10 @@ Item {
                     objectName: "chatSend"
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     kind: "button.primary"
-                    text: app.t("Send")
+                    iconKind: "icon.send"
+                    iconSize: 18
+                    width: 44
+                    Accessible.name: app.t("Send")
                     enabled: chat.available && line.text.trim() !== ""
                     function send() { if (enabled && chat.send(line.text)) line.clearText(); root.focusLine() }
                     onClicked: send()

@@ -68,7 +68,7 @@ COMPONENTS = (
     "icon.support", "icon.logo", "icon.external", "icon.update",
     "icon.download", "icon.remove", "icon.release", "icon.link", "icon.check",
     "icon.folder", "icon.close", "icon.wrench", "icon.up",
-    "icon.search", "icon.trash", "icon.sound", "icon.muted",
+    "icon.search", "icon.trash", "icon.sound", "icon.muted", "icon.send", "icon.add",
 )
 
 #: Implicit parents (``extends`` in a theme overrides these).

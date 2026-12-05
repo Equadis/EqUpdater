@@ -1,5 +1,13 @@
 # EqUpdater 3.0: what changed from 2.1.4
 
+## 3.0.0
+* **Send** is a paper plane, and adding a friend is a **+** beside *FRIENDS*.
+* **Your own fonts**: a folder button beside *Font* opens the fonts folder; fonts put there appear in the list.
+* Drop-downs in Settings are only as wide as their longest choice.
+* The program is named **EqUpdater3** in the Start menu, on the desktop and in Apps & features.
+* A softer, lower sound for new messages.
+* A plain speaker icon for Mute, closer to the close button.
+
 ## 3.0.0 Beta 7
 * A friend's whole status line (status and realm or time) is in the status colour, in the list and in the conversation.
 * The conversation's **Mute** button is a speaker icon, crossed out while muted. The friend menu entry is now **Mute** / **Unmute**.

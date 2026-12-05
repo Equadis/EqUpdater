@@ -133,7 +133,7 @@ class TestInstall(Tmp):
         exe, created = self.go()
         self.assertTrue(os.path.isfile(exe))
         names = sorted(os.path.basename(c) for c in created)
-        self.assertEqual(names, ["EqUpdater 3.lnk", "EqUpdater 3.lnk"])
+        self.assertEqual(names, ["EqUpdater3.lnk", "EqUpdater3.lnk"])
         self.assertFalse(any(n.startswith("EqUpdater.") for n in names))
 
     def test_a_2x_shortcut_is_never_touched(self):

@@ -33,13 +33,13 @@ from .version3 import APP_VERSION_V3
 
 APP = "EqUpdater3"
 EXE = APP + ".exe"
-TITLE = "EqUpdater 3"
+TITLE = "EqUpdater3"
 PAYLOAD = "EqUpdater-app.zip"
 MARKER = "install.json"
 UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\EqUpdater3"
 SHORTCUT = TITLE + ".lnk"
-#: The shortcut the beta installers made. 3.0 is named "EqUpdater 3"; an upgrade retires the old one (only if it points at this program).
-BETA_SHORTCUT = "EqUpdater 3 Beta.lnk"
+#: Names earlier installers used. An upgrade retires these shortcuts (only if they point at this program).
+OLD_SHORTCUTS = ("EqUpdater 3.lnk", "EqUpdater 3 Beta.lnk")
 
 
 class InstallError(RuntimeError):
@@ -270,32 +270,33 @@ def install(payload: str, install_dir: str | None = None, want_desktop=lambda: T
         warm(exe)
     folders = folders if folders is not None else deploy.shortcut_folders()
     created = []
-    had_desktop_beta = _retire_beta_shortcuts(folders, exe)
+    had_old_desktop = _retire_old_shortcuts(folders, exe)
     start = folders[1] if len(folders) > 1 else None
     if start and os.path.isdir(start):
         lnk = os.path.join(start, SHORTCUT)
         if _shortcut(lnk, exe):                  # our own entry: (re)written, never another's
             created.append(lnk)
     desktop = os.path.join(folders[0], SHORTCUT) if folders else None
-    if desktop and not os.path.exists(desktop) and (had_desktop_beta or want_desktop()) and _shortcut(desktop, exe):
+    if desktop and not os.path.exists(desktop) and (had_old_desktop or want_desktop()) and _shortcut(desktop, exe):
         created.append(desktop)
     return exe, created
 
 
-def _retire_beta_shortcuts(folders, exe: str) -> bool:
-    """Remove the beta's shortcuts that point at this program. True when the desktop one existed (so it is replaced, not asked about again)."""
+def _retire_old_shortcuts(folders, exe: str) -> bool:
+    """Remove earlier names' shortcuts that point at this program. True when the desktop one existed (so it is replaced, not asked about again)."""
     had_desktop = False
     for i, folder in enumerate(folders or []):
-        lnk = os.path.join(folder, BETA_SHORTCUT)
-        if not os.path.isfile(lnk):
-            continue
-        try:
-            target = deploy.read_shortcut(lnk)[0]
-        except Exception:                                  # noqa: BLE001 - unreadable: leave it alone
-            continue
-        if target and os.path.normcase(os.path.normpath(target)) == os.path.normcase(os.path.normpath(exe)):
-            if _remove(lnk) and i == 0:
-                had_desktop = True
+        for name in OLD_SHORTCUTS:
+            lnk = os.path.join(folder, name)
+            if not os.path.isfile(lnk):
+                continue
+            try:
+                target = deploy.read_shortcut(lnk)[0]
+            except Exception:                              # noqa: BLE001 - unreadable: leave it alone
+                continue
+            if target and os.path.normcase(os.path.normpath(target)) == os.path.normcase(os.path.normpath(exe)):
+                if _remove(lnk) and i == 0:
+                    had_desktop = True
     return had_desktop
 
 
@@ -316,8 +317,7 @@ def uninstall(install_dir: str | None = None, folders=None, registry_key: str | 
         raise InstallError(f"{TITLE} is running. Close it and try again. Nothing was removed.")
     folders = folders if folders is not None else deploy.shortcut_folders()
     exe = os.path.join(install_dir, EXE)
-    for folder in folders:
-        lnk = os.path.join(folder, SHORTCUT)
+    for lnk in [os.path.join(folder, name) for folder in folders for name in (SHORTCUT, *OLD_SHORTCUTS)]:
         if not os.path.isfile(lnk):
             continue
         try:                                           # only ours: it must point at this program

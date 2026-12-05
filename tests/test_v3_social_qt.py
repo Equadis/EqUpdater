@@ -181,7 +181,7 @@ class TestSidebar(Social):
         texts = {str(i.property("text")) for i in walk(find(self.win, "socialSidebar")) if i.property("text") is not None}
         for banned in ("All", "N'Zoth", "Y'Shaarj", "C'Thun", "‹", "›", "Sort: Status", "Sort"):
             self.assertNotIn(banned, texts, banned)
-        self.assertIn("Add Friend", texts)
+        self.assertIsNotNone(find(self.win, "addFriendButton"))       # the + beside FRIENDS
         self.assertIn("FRIENDS", texts)
 
     def test_the_sidebar_has_a_fixed_width_that_leaves_the_pages_their_room(self):
