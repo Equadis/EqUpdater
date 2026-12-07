@@ -16,6 +16,7 @@ Lines for the views are ``(text, tone)`` with tone one of ``head``, ``big``,
 from __future__ import annotations
 
 import os
+import re
 import threading
 import time
 import urllib.error
@@ -109,43 +110,121 @@ def attempt_lines(data: dict, is_last: bool) -> list:
     return out
 
 
+#: What a finding is called when it names no file (or, for the rest, as a fallback).
+FINDING_TITLES = {
+    "no_client": N_("Game folder is missing"),
+    "unreadable": N_("File could not be read"),
+    "unenumerable": N_("Folder could not be listed"),
+    "empty_file": N_("Empty file"),
+    "bad_binary": N_("Damaged program file"),
+    "wrong_arch": N_("Program built for the wrong processor"),
+    "bad_archive": N_("Damaged MPQ archive"),
+    "misplaced_mpq": N_("MPQ archive outside Data"),
+    "mod_files_missing": N_("Mod files are missing"),
+    "mod_files_changed": N_("Mod files have changed"),
+    "link_skipped": N_("Links and junctions were skipped"),
+    "other_folders": N_("Folders the game does not use"),
+    "case_collision": N_("File names differ only in letter case"),
+    "duplicate_critical": N_("Launch file found more than once"),
+    "no_game_exe": N_("WoW.exe is missing"),
+    "nested_addon": N_("Addon unpacked too deep"),
+    "dll_proxies": N_("Several proxy DLLs"),
+    "reshade_and_d3d9": N_("ReShade and d3d9.dll"),
+    "manifest_missing": N_("Client file is missing"),
+    "manifest_size": N_("Client file has the wrong size"),
+    "manifest_hash": N_("Client file contents differ"),
+    "no_manifest": N_("Client manifest unavailable"),
+    "launch_component": N_("Launch component problem"),
+    "login_client": N_("Game client"),
+    "login_realmlist": N_("Realm list"),
+    "login_config": N_("Login configuration"),
+    "login_octologin": N_("OctoLogin"),
+    "memory_patch": N_("4GB Memory Patch"),
+}
+_WRONG_SIZE = re.compile(r"^Should be (\d+) bytes, and is (\d+)\.\s*(.*)$", re.S)
+
+
+def _finding_lines(f: dict, tone: str) -> list:
+    """One finding: the file (or a plain title), what is wrong and what to do
+    about it, then where that came from."""
+    code, why = f.get("code") or "", f.get("why") or ""
+    title = f.get("path") or (tr(FINDING_TITLES[code]) if code in FINDING_TITLES
+                              else code.replace("_", " ").capitalize())
+    out = [(title, tone)]
+    size = _WRONG_SIZE.match(why) if code == "manifest_size" else None
+    if size:
+        out.append((tr("Expected {expected} bytes · Found {found} bytes",
+                       expected=f"{int(size[1]):,}", found=f"{int(size[2]):,}"), "sub"))
+        why = size[3]
+    elif code == "bad_archive":
+        why = re.sub(r"\d{4,}", lambda m: f"{int(m[0]):,}", why)
+    if code == "memory_patch":
+        why = why.split(": ", 1)[-1]             # the title already names it
+    if why:
+        out.append((why, "sub"))
+    evidence = f.get("evidence") or ""
+    if evidence:
+        source = (code.startswith(("login_", "manifest_", "mod_files_"))
+                  or code == "launch_component")
+        out.append((tr("Source: {source}", source=evidence) if source
+                    else tr("Evidence: {evidence}", evidence=evidence), "subdim"))
+    out.append(("", ""))
+    return out
+
+
+def _count(n: int, one: str, many: str) -> str:
+    return tr(one if n == 1 else many, count=n)
+
+
 def scan_lines(scan: dict) -> list:
+    """The report: when and how it ran, the three counts, then the findings."""
     cov = scan.get("coverage") or {}
     n = clientscan.counts(scan)
+    mode = tr("Deep scan") if scan.get("mode") == clientscan.DEEP else tr("Quick scan")
     out = [(tr("Folder scan"), "head"),
-           (when(scan.get("finished_at")) + f"  ({scan.get('mode')})", "dim"),
-           (f"{tr('Confirmed problems')}: {n['confirmed']}   "
-            f"{tr('Possible conflicts')}: {n['possible']}   "
-            f"{tr('Information')}: {n['info']}", "big"), ("", ""),
-           (tr("Coverage"), "head"),
-           (f"{cov.get('files', 0)} files, {cov.get('bytes', 0) // (1024 * 1024)} MB "
-            f"listed; {cov.get('skipped', 0)} skipped; {cov.get('unreadable', 0)} "
-            f"unreadable; {cov.get('private_files', 0)} in private folders listed "
-            f"by count only.", "dim"),
-           (f"Manifest: {cov.get('manifest') or 'none'}, "
-            f"{cov.get('manifest_files', 0)} files. Hash-checked "
-            f"{cov.get('hashed', 0)}, not hash-checked {cov.get('hash_skipped', 0)}. "
-            f"MPQ archives verified: {'yes' if cov.get('mpq_verified') else 'no'}."
-            + (" Stopped early." if cov.get("cancelled") else ""), "dim"),
-           ("", "")]
-    for level, title, tone in (("confirmed", tr("Confirmed problems"), "err"),
-                               ("possible", tr("Possible conflicts"), "warn"),
-                               ("info", tr("Information"), "dim")):
+           (f"{when(scan.get('finished_at'))} · {mode}"
+            + (f" · {tr('Stopped early')}" if cov.get("cancelled") else ""), "dim"),
+           ("\t".join((
+               _count(n["confirmed"], N_("{count} confirmed problem"), N_("{count} confirmed problems")),
+               _count(n["possible"], N_("{count} possible conflict"), N_("{count} possible conflicts")),
+               _count(n["info"], N_("{count} informational finding"), N_("{count} informational findings")),
+           )), "counts"), ("", "")]
+    for level, title, tone in (("confirmed", tr("Confirmed problems"), "item-err"),
+                               ("possible", tr("Possible conflicts"), "item-warn"),
+                               ("info", tr("Information"), "item-info")):
         items = [f for f in scan.get("findings", []) if f.get("level") == level]
         if not items:
             continue
         out.append((title, "head"))
         for f in items[:200]:
-            out.append((f.get("path") or f.get("code"), tone))
-            out.append(("    " + (f.get("why") or ""), ""))
-            if f.get("evidence"):
-                out.append(("    " + f["evidence"], "dim"))
-        out.append(("", ""))
+            out += _finding_lines(f, tone)
+        if len(items) > 200:
+            out += [(tr("{count} more are not shown.", count=len(items) - 200), "dim"), ("", "")]
     if scan.get("recent_changes"):
         out.append((tr("Recently changed launch files"), "head"))
         out += [(f"{when(c.get('modified'))}  {c.get('file')}", "dim")
                 for c in scan["recent_changes"][:20]]
     return out
+
+
+def scan_details(scan: dict) -> list:
+    """What the scan covered. Listed is not verified: they are counted apart."""
+    cov = scan.get("coverage") or {}
+    if not cov.get("mpq_verified"):
+        mpq = tr("No")
+    else:
+        mpq = tr("Not finished") if cov.get("cancelled") else tr("Yes")
+    return [_kv(tr(label), value) for label, value in (
+        (N_("Files listed"), f"{cov.get('files', 0):,}"),
+        (N_("Size listed"), tr("{count} bytes", count=f"{cov.get('bytes', 0):,}")),
+        (N_("Skipped"), f"{cov.get('skipped', 0):,}"),
+        (N_("Unreadable"), f"{cov.get('unreadable', 0):,}"),
+        (N_("In private folders (counted only)"), f"{cov.get('private_files', 0):,}"),
+        (N_("Manifest"), cov.get("manifest") or tr("None")),
+        (N_("Files in manifest"), f"{cov.get('manifest_files', 0):,}"),
+        (N_("Files hash-checked"), f"{cov.get('hashed', 0):,}"),
+        (N_("Files not hash-checked"), f"{cov.get('hash_skipped', 0):,}"),
+        (N_("MPQ archives verified"), mpq))]
 
 
 def client_manifest() -> dict | None:

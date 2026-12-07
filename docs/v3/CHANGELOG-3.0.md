@@ -1,5 +1,10 @@
 # EqUpdater 3.0: what changed from 2.1.4
 
+## 3.0.1
+* **Troubleshooting** keeps clicks, scrolling and the Tab key to itself, and closing it returns you to the wrench.
+* *Run again* and *Check again* are matching refresh buttons.
+* **Verify game files** is easier to read: findings in plain words, byte counts with separators, and the rest under *Scan details*.
+
 ## 3.0.0
 * *Updated files:* the Font list no longer shows the heavy and slanted Object Sans styles as fonts of their own.
 * *Updated files:* upgrading now removes the old "EqUpdater 3" and "EqUpdater 3 Beta" shortcuts.

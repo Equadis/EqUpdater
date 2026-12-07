@@ -32,6 +32,17 @@ Flickable {
                 var tab = t.indexOf("\t")
                 var label = tab < 0 ? "" : t.substring(0, tab), value = tab < 0 ? t : t.substring(tab + 1)
                 out += "<p style='" + style + "'><span style='color:" + col("text.dim") + "'>" + esc(label) + "&nbsp;&nbsp;</span><span style='color:" + col("text.body") + "'>" + esc(value) + "</span></p>"
+            } else if (tone === "counts") {
+                var parts = t.split("\t"), kinds = ["text.error", "text.link", "text.dim"], spans = []
+                for (var j = 0; j < parts.length; j++)
+                    spans.push("<span style='color:" + col(kinds[j % 3]) + ";font-weight:bold'>" + esc(parts[j]).replace(/ /g, "&nbsp;") + "</span>")
+                out += "<p style='" + style + "'>" + spans.join(" <span style='color:" + col("text.dim") + "'>·</span> ") + "</p>"
+            } else if (tone.indexOf("item-") === 0) {
+                var level = tone === "item-err" ? "text.error" : tone === "item-warn" ? "text.link" : "text.body"
+                out += "<p style='" + style + "'><span style='color:" + col(level) + ";font-weight:bold'>" + esc(t) + "</span></p>"
+            } else if (tone === "sub" || tone === "subdim") {
+                var small = tone === "subdim" ? "font-size:" + (body - 1) + "px;" : ""
+                out += "<p style='margin:" + top + "px 0 3px 16px;'><span style='color:" + col(tone === "sub" ? "text.body" : "text.dim") + ";" + small + "'>" + esc(t) + "</span></p>"
             } else if (tone === "mono")
                 out += "<p style='" + style + "white-space:pre-wrap'><span style='color:" + col("text.dim") + ";font-family:Consolas,monospace;font-size:" + (body - 1) + "px'>" + esc(t) + "</span></p>"
             else {

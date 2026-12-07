@@ -24,5 +24,6 @@ SkinRowActions 1.0 SkinRowActions.qml
 SkinInlineActions 1.0 SkinInlineActions.qml
 SkinSelect 1.0 SkinSelect.qml
 SkinCloseButton 1.0 SkinCloseButton.qml
+SkinFocusTrap 1.0 SkinFocusTrap.qml
 SkinItemName 1.0 SkinItemName.qml
 SkinBackButton 1.0 SkinBackButton.qml

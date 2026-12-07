@@ -137,7 +137,15 @@ Window {
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
             Accessible.name: app.t("Troubleshooting")
-            Keys.onSpacePressed: win.openTroubleshooting()
+            Keys.onSpacePressed: { win.troubleByKey = true; win.openTroubleshooting() }
+            Keys.onReturnPressed: { win.troubleByKey = true; win.openTroubleshooting() }
+            Rectangle {      // focus ring: only when the keyboard opened Troubleshooting and has come back
+                anchors.fill: parent
+                visible: wrench.activeFocus && win.troubleByKey
+                color: "transparent"
+                border.color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff")
+                radius: 3
+            }
             readonly property bool skinned: Style.theme.components["icon.wrench"].icon !== ""
             SkinIcon { visible: wrench.skinned; kind: "icon.wrench"; size: 18; anchors.centerIn: parent
                        opacity: wh.hovered ? 1 : 0.7 }
@@ -148,7 +156,7 @@ Window {
                 opacity: wh.hovered ? 1 : 0.7
             }
             HoverHandler { id: wh; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: win.openTroubleshooting() }
+            TapHandler { onTapped: { win.troubleByKey = false; win.openTroubleshooting() } }
             SkinToolTipArea { tip: app.t("Troubleshooter") }
         }
         Item {
@@ -366,5 +374,16 @@ Window {
     }
     function openTroubleshooting() {
         diag.openView("overview")
+    }
+    // Closing Troubleshooting puts the keyboard back on the wrench that opens it.
+    property bool troubleByKey: false
+    property bool troubleWasOpen: false
+    Connections {
+        target: diag
+        function onOpenChanged() {
+            if (win.troubleWasOpen && !diag.isOpen)
+                Qt.callLater(function () { wrench.forceActiveFocus() })
+            win.troubleWasOpen = diag.isOpen
+        }
     }
 }

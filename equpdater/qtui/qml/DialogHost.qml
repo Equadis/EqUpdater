@@ -9,6 +9,15 @@ Item {
     visible: dialog.open
     focus: dialog.open
     Keys.onEscapePressed: dialog.answer(false)
+    // The question takes the keyboard (so Space cannot press the button behind it again) and gives it back.
+    property Item previousFocus: null
+    function takeFocus() { previousFocus = Window.activeFocusItem; forceActiveFocus() }
+    onVisibleChanged: {
+        if (visible) takeFocus()
+        else if (previousFocus && previousFocus.visible) previousFocus.forceActiveFocus()
+    }
+    Component.onCompleted: if (visible) takeFocus()
+    SkinFocusTrap { scope: root; active: root.visible }
     Rectangle {
         anchors.fill: parent
         color: Style.pick(Style.theme.components["scrim"].colors, "normal", "#99000000")

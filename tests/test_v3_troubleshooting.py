@@ -10,7 +10,8 @@ from tests.test_v3_social_qt import find
 from tests.test_v3_social_robust import overlap
 
 if HAVE_QT:
-    from PySide6.QtCore import QMetaObject, QObject, QPoint, QPointF, Qt, QUrl
+    from PySide6.QtCore import QCoreApplication, QMetaObject, QObject, QPoint, QPointF, Qt, QTimer, QUrl
+    from PySide6.QtGui import QWheelEvent
     from PySide6.QtTest import QTest
 
 ACTIONS = ("scan", "doctor", "attempt", "logs", "session")
@@ -389,6 +390,266 @@ class TestTroubleshootingPanel(T):
         self.open_trouble()
         self.assertIsNotNone(self.win.findChild(QObject, "troubleshootingOverlay"))
         self.assertEqual(self.qml_errors(), [])
+
+
+class TestModal(T):
+    """Nothing behind the window answers while it is open."""
+    VIEWS = ("overview", "scan", "doctor", "attempt", "session")
+
+    def inside(self, item):
+        while item is not None:
+            if item is self.tov:
+                return True
+            item = item.parentItem()
+        return False
+
+    def test_clicks_and_wheel_never_reach_the_news_behind_and_do_again_after_closing(self):
+        p = self.start()
+        p["diag_service"]._fetch = lambda url, timeout: 200
+        pump(600)
+        lst = next(i for i in walk(find(self.win, "pageArea")) if (i.objectName() or "").endswith("List")
+                   and i.property("contentHeight") is not None)
+        top = rect(lst)
+        point = QPoint(int(top[0]) + 60, int(top[1]) + 22)                 # the first post's header
+        size = lambda: round(lst.property("contentHeight"))
+        p["news"].start()
+        self.settle_news()
+        self.assertTrue(lst.property("count"), "the news never loaded")
+        pump(600)
+
+        def click():
+            QTest.mouseClick(self.win, Qt.LeftButton, Qt.NoModifier, point)
+            pump(450)
+
+        before = size()
+        click()
+        self.assertNotEqual(size(), before)                                # the header really is clickable
+        click()
+        for view in self.VIEWS:
+            self.open_trouble()
+            p["diag"].openView(view)
+            pump(450)
+            before, y = size(), lst.property("contentY")
+            box = rect(find(self.win, "troubleshootingBox"))
+            self.wheel(point)
+            self.wheel(QPoint(int(box[0]) + 20, int(box[3]) - 20))
+            self.wheel(QPoint(4, 300))
+            self.assertEqual(lst.property("contentY"), y, view)
+            self.assertTrue(self.visible("troubleshootingOverlay"), view)
+            click()                                                        # outside the window it closes it, inside it does nothing
+            self.assertEqual(size(), before, view)
+            self.key(Qt.Key_Escape)
+        click()
+        self.assertNotEqual(size(), before)                                # the news works again
+
+    def wheel(self, point):
+        ev = QWheelEvent(QPointF(point), QPointF(self.win.mapToGlobal(point)), QPoint(0, 0), QPoint(0, -120),
+                         Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False)
+        QCoreApplication.sendEvent(self.win, ev)
+        pump(80)
+
+    def test_tab_and_shift_tab_stay_inside_every_view(self):
+        p = self.start()
+        p["diag_service"]._fetch = lambda url, timeout: 200
+        self.open_trouble()
+        for view in self.VIEWS:
+            p["diag"].openView(view)
+            pump(300)
+            for mod, key in ((Qt.NoModifier, Qt.Key_Tab), (Qt.ShiftModifier, Qt.Key_Backtab)):
+                seen = set()
+                for _ in range(14):
+                    QTest.keyClick(self.win, key, mod)
+                    pump(30)
+                    item = self.win.activeFocusItem()
+                    self.assertTrue(self.inside(item), (view, item.objectName()))
+                    seen.add(item.objectName() or item.metaObject().className())
+                self.assertGreaterEqual(len(seen), 1, view)
+                if view == "overview":
+                    self.assertGreaterEqual(len(seen), 5, seen)
+        self.assertEqual(self.qml_errors(), [])
+
+    def test_closing_returns_the_keyboard_to_the_wrench(self):
+        self.start()
+        wrench = find(self.win, "troubleshootingWrench")
+        for how in ("escape", "x", "outside"):
+            self.click_at(wrench)
+            pump(450)
+            if how == "escape":
+                self.key(Qt.Key_Escape)
+            elif how == "x":
+                self.click_at(next(i for i in walk(find(self.win, "troubleshootingOverlay")) if i.objectName() == "closeButton"))
+            else:
+                QTest.mouseClick(self.win, Qt.LeftButton, Qt.NoModifier, QPoint(4, 300))
+                pump(300)
+            self.assertFalse(self.visible("troubleshootingOverlay"), how)
+            self.assertIs(self.win.activeFocusItem(), wrench, how)
+
+
+class TestRefreshButtons(T):
+    def test_both_are_icon_only_as_tall_as_their_neighbours_and_work_by_keyboard(self):
+        p = self.start()
+        p["diag_service"]._fetch = lambda url, timeout: 200
+        ran = []
+        p["diag"].service.doctor_run = lambda on_change: ran.append("doctor")
+        p["diag"].service.recheck = lambda aid, on_done: ran.append("recheck")
+        self.open_trouble()
+        for view, name, neighbour, label in (("doctor", "doctorAgainButton", "repairButton", "Run again"),
+                                             ("attempt", "recheckButton", "launchDiagButton", "Check again")):
+            p["diag"].openView(view)
+            p["diag"]._selected = "x"
+            pump(300)
+            del ran[:]
+            button = find(self.win, name)
+            self.assertEqual(button.property("text"), "")
+            self.assertEqual((button.width(), button.height()), (32, 32))
+            self.assertEqual(button.height(), find(self.win, neighbour).height())
+            tips = [i.property("tip") for i in walk(button) if i.property("tip") is not None]
+            self.assertEqual(tips, [label])
+            button.setProperty("enabled", True)
+            button.forceActiveFocus()
+            self.key(Qt.Key_Space)
+            self.key(Qt.Key_Return)
+            self.assertEqual(len(ran), 2, view)
+
+
+class TestScanReport(T):
+    SCAN = {
+        "mode": "deep", "finished_at": 1796655925.0,
+        "coverage": {"files": 55990, "bytes": 15098197882, "skipped": 1, "unreadable": 0, "private_files": 1533,
+                     "manifest": "client torrent 4d91d8b3b546", "manifest_files": 50, "hashed": 4,
+                     "hash_skipped": 36, "mpq_verified": False},
+        "findings": [
+            {"level": "info", "code": "link_skipped", "why": "1 link was not followed.", "path": "", "evidence": "a/" + "long-folder/" * 20},
+            {"level": "info", "code": "other_folders", "why": "Not judged.", "path": "", "evidence": "release, sound"},
+            {"level": "possible", "code": "login_config", "why": "patchList points elsewhere", "path": "", "evidence": "Login Doctor"},
+            {"level": "confirmed", "code": "manifest_size", "path": "Data/patch-5.mpq", "evidence": "client torrent 4d91d8b3b546",
+             "why": "Should be 285393625 bytes, and is 284177607. Verify game files repairs it."},
+        ],
+        "recent_changes": [{"file": "dlls.txt", "modified": 1796333023.0}],
+    }
+
+    def test_the_text_is_ordered_plain_and_complete(self):
+        from equpdater.core.diagnostics_service import scan_details, scan_lines
+        text = [t for t, _tone in scan_lines(self.SCAN)]
+        order = ["Confirmed problems", "Data/patch-5.mpq", "Expected 285,393,625 bytes · Found 284,177,607 bytes",
+                 "Verify game files repairs it.", "Possible conflicts", "Login configuration", "Information",
+                 "Links and junctions were skipped", "Folders the game does not use", "Recently changed launch files"]
+        self.assertEqual([t for t in text if t in order], order)
+        self.assertIn("1 confirmed problem\t1 possible conflict\t2 informational findings", text)
+        for raw in ("login_config", "link_skipped", "other_folders", "manifest_size"):
+            self.assertFalse([t for t in text if raw in t], raw)
+        self.assertIn("Source: Login Doctor", text)
+        self.assertIn("Evidence: release, sound", text)
+        self.assertFalse([t for t in text if t.startswith("Files listed")])
+        details = dict(t.split("\t") for t, _tone in scan_details(self.SCAN))
+        self.assertEqual(details["Files listed"], "55,990")
+        self.assertEqual(details["Size listed"], "15,098,197,882 bytes")
+        self.assertEqual((details["Skipped"], details["Unreadable"]), ("1", "0"))
+        self.assertEqual(details["In private folders (counted only)"], "1,533")
+        self.assertEqual((details["Files hash-checked"], details["Files not hash-checked"]), ("4", "36"))
+        self.assertEqual(details["MPQ archives verified"], "No")
+
+    def test_details_expand_the_report_scrolls_alone_and_nothing_leaves_a_small_window(self):
+        p = self.start()
+        p["diag_service"].latest_scan = lambda: self.SCAN
+        asked = []
+        p["diag"].service.start_scan = lambda deep, mpq, done: asked.append((deep, mpq)) or False
+        problems = []
+        for sid in SKIN_IDS:
+            p["settings_bridge"].setSkin(sid)
+            self.win.setProperty("width", 860)
+            self.win.setProperty("height", 600)
+            self.open_trouble()
+            self.tov.setProperty("detailsOpen", False)
+            p["diag"].openView("scan")
+            pump(300)
+            report, details = find(self.win, "scanReport"), find(self.win, "scanDetails")
+            self.assertFalse(details.isVisible(), sid)
+            toggle = find(self.win, "scanDetailsToggle")
+            toggle.forceActiveFocus()
+            self.key(Qt.Key_Space)
+            self.assertTrue(details.isVisible(), sid)
+            box = rect(find(self.win, "troubleshootingBox"))
+            buttons = [rect(find(self.win, n)) for n in ("scanButton", "scanCancel", "scanDeep", "scanMpq")]
+            if len({round((r[1] + r[3]) / 2) for r in buttons[:2]}) != 1:
+                problems.append(f"{sid}: Scan and Cancel are not on one line")
+            for r in buttons + [rect(report)]:
+                if r[0] < box[0] - 0.5 or r[2] > box[2] + 0.5 or r[3] > box[3] + 0.5:
+                    problems.append(f"{sid}: {r} leaves the panel {box}")
+            self.assertGreater(report.property("contentHeight"), report.height(), sid)
+            before = rect(find(self.win, "scanButton"))
+            report.setProperty("contentY", report.property("contentHeight") - report.height())
+            pump(150)
+            self.assertEqual(rect(find(self.win, "scanButton")), before, sid)
+            self.key(Qt.Key_Escape)
+        self.assertEqual(problems, [])
+        self.open_trouble()
+        p["diag"].openView("scan")
+        pump(300)
+        self.click_at(find(self.win, "scanButton"))
+        self.assertEqual(asked, [(True, False)])
+        self.assertEqual(self.qml_errors(), [])
+
+
+class TestActionsStillRun(T):
+    def test_cancel_repair_export_and_launch_reach_their_code_through_the_modal_window(self):
+        p = self.start()
+        p["diag_service"]._fetch = lambda url, timeout: 200
+        svc, ran, asked = p["diag"].service, [], []
+        svc.cancel_scan = lambda: ran.append("cancel")
+        svc.repair_plan = lambda: [("x", "y")]
+        svc.can_repair = lambda: True
+        svc.repair_text = lambda: "?"
+        svc.repair = lambda: ran.append("repair") or ""
+        svc.export_preview = lambda aid: ("?", None)
+        svc.diagnostic_note = lambda: "?"
+        svc.launch_diagnostic = lambda: ran.append("launch")
+        p["dialog"].auto = lambda kind, title, body: asked.append(title) or True
+        self.open_trouble()
+        p["diag"].openView("scan")
+        pump(450)
+        cancel = find(self.win, "scanCancel")
+        cancel.setProperty("enabled", True)
+        self.click_at(cancel)
+        p["diag"].openView("doctor")
+        pump(450)
+        self.click_at(find(self.win, "repairButton"))
+        p["diag"].openView("attempt")
+        pump(450)
+        p["diag"]._selected = "x"
+        button = find(self.win, "exportZip")
+        button.setProperty("enabled", True)
+        self.assertTrue(p["diag"].confirmExport())                      # not clicked: that would open the system's save dialog
+        button = find(self.win, "launchDiagButton")
+        button.setProperty("enabled", True)
+        self.click_at(button)
+        self.assertEqual(ran, ["cancel", "repair", "launch"])
+        self.assertEqual(asked, ["Repair login configuration", "Export support ZIP", "Launch with diagnostics"])
+
+    def test_a_question_over_the_window_holds_the_keyboard_and_gives_it_back(self):
+        p = self.start()
+        self.open_trouble()
+        p["diag"].openView("scan")
+        pump(450)
+        opener = find(self.win, "scanButton")
+        opener.forceActiveFocus()
+        seen = []
+
+        def look():
+            host = find(self.win, "dialogHost")
+            for _ in range(5):
+                QTest.keyClick(self.win, Qt.Key_Tab)
+                item = self.win.activeFocusItem()
+                while item is not None and item is not host:
+                    item = item.parentItem()
+                seen.append(item is host)
+            p["dialog"].answer(False)
+
+        QTimer.singleShot(600, look)
+        p["dialog"].ask("yes_no", "Question", "?")
+        pump(200)
+        self.assertEqual(seen, [True] * 5)
+        self.assertIs(self.win.activeFocusItem(), opener)
 
 
 class TestLayout(T):
