@@ -1252,4 +1252,5 @@ STRINGS = {
     "Files hash-checked": "已校验哈希的文件",
     "Files not hash-checked": "未校验哈希的文件",
     "MPQ archives verified": "MPQ 档案已校验",
+    "Checking server status…": "正在检查服务器状态…",
 }

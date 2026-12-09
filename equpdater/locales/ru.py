@@ -1251,4 +1251,5 @@ STRINGS = {
     "Files hash-checked": "Проверено по хешу",
     "Files not hash-checked": "Не проверено по хешу",
     "MPQ archives verified": "Архивы MPQ проверены",
+    "Checking server status…": "Проверка состояния сервера…",
 }
