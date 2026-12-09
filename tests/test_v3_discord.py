@@ -200,6 +200,7 @@ class TestWhatIsShown(Base):
             p.tick()
             self.assertEqual(self.shown()["details"], text)
             self.assertEqual(self.shown()["timestamps"], {"start": 1000})
+            self.assertEqual(self.shown()["assets"], {"large_image": "octowow_rtp_logo", "large_text": "OctoWoW"})
         for unknown in ("", "someplace"):
             self.source.value = Activity(IN_GAME, unknown)
             p.tick()
