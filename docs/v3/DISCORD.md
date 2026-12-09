@@ -21,7 +21,7 @@ While the launcher is open it holds the Discord connection. When it closes with 
 
 ## How it works
 
-Discord's local IPC (`core/discord_rpc.py`, standard library only): a named pipe on Windows, a Unix socket on Linux (native, Flatpak, Snap and Vesktop locations). Application ID `1578368333818892288`. The application has no Rich Presence art assets, so the picture is the application's icon, referenced by its Discord CDN address (`core/discord_presence.py`, `IMAGE`). **If the application icon is changed, update that address.**
+Discord's local IPC (`core/discord_rpc.py`, standard library only): a named pipe on Windows, a Unix socket on Linux (native, Flatpak, Snap and Vesktop locations). Application ID `1578368333818892288`. The large picture uses the registered Rich Presence art asset key `octowow_rtp_logo` (`core/discord_presence.py`, `IMAGE`). To change the logo, update the registered asset in the Discord Developer Portal and change `IMAGE` only if the asset key changes.
 
 Cost: when off, one settings check every 3 seconds. When on, a process check every 3 seconds (plus the connection table while the game runs), and a small local message. Reconnects back off from 5 to 60 seconds. No server of ours is involved.
 
