@@ -2,7 +2,9 @@
 
 ## 3.0.1
 * **Troubleshooting** keeps clicks, scrolling and the Tab key to itself, and closing it returns you to the wrench.
-* *Run again* and *Check again* are matching refresh buttons.
+* *Run again*, *Check again* and *Export support ZIP* are plain icons with tooltips, and *Launch with diagnostics* has a play icon.
+* **Discord status** shows the new OctoWoW logo.
+* The server popup no longer flashes old numbers when opened.
 * **Verify game files** is easier to read: findings in plain words, byte counts with separators, and the rest under *Scan details*.
 
 ## 3.0.0
