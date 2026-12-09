@@ -19,8 +19,8 @@ from . import discord_rpc, gamewatch
 from .single import SingleInstance
 
 CLIENT_ID = "1578368333818892288"
-#: the application's own icon (the OctoWoW logo). The application has no Rich Presence art assets; Discord accepts an address.
-IMAGE = "https://cdn.discordapp.com/app-icons/1578368333818892288/5c842c215fe1dc06630b1bfffae772a0.png?size=512"
+#: Registered Rich Presence art asset key for the OctoWoW logo.
+IMAGE = "octowow_rtp_logo"
 REALMS = {"cthun": ("Hardcore", "C'Thun"), "nzoth": ("PvE", "N'Zoth"), "yshaarj": ("PvP", "Y'Shaarj")}
 SETTING = "discord_share"
 LOCK_NAME = "discord.lock"
