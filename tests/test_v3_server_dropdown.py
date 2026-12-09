@@ -213,6 +213,29 @@ class TestServerDropdown(TestServerChip):
         self.assertEqual(problems, [])
         self.assertGreater(box[3] - box[1], 120)
 
+    def test_old_numbers_are_not_shown_while_the_fresh_ones_are_fetched(self):
+        self.fixture(**self.states()["stale"])
+        p = self.start()
+        self.win.setProperty("width", self.W)
+        self.win.setProperty("height", self.H)
+        p["server"].start()
+        pump(until=lambda: p["server"].hasData, limit=6000)
+        pump(600)
+        server = p["server"]
+        server._timer.stop()
+        server.refresh()                                                      # what a click on the chip does
+        self.assertEqual(server.summary, "Checking server status…")
+        self.assertEqual(server.lines, [])
+        pump(until=lambda: not server._awaiting, limit=6000)                  # the answer is in (or the wait ran out)
+        self.assertNotEqual(server.summary, "Checking server status…")
+        self.assertTrue(server.lines)
+
+    def test_fresh_numbers_are_shown_at_once(self):
+        p = self.ready()
+        p["server"].refresh()
+        self.assertNotEqual(p["server"].summary, "Checking server status…")
+        self.assertTrue(p["server"].lines)
+
     def test_the_content_and_the_link_are_unchanged(self):
         p = self.ready()
         self.click(self.chip())

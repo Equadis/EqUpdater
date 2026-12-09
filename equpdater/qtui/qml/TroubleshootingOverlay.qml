@@ -170,30 +170,25 @@ Item {
             visible: root.view === "attempt"
             anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: parent.bottom; topMargin: 10 }
 
-            SkinButton {
-                id: exportBtn
-                objectName: "exportZip"
-                width: attemptTools.groupW                           // one group with the two buttons below: all as wide as the widest
-                kind: "button.primary"
-                text: app.t("Export support ZIP")
-                height: root.buttonHeight
-                enabled: diag.hasAttempts && !diag.exporting
-                onClicked: if (diag.confirmExport()) exportDialog.open()
-            }
             Row {
                 id: attemptTools
-                readonly property real groupW: Math.max(exportBtn.implicitWidth, launchBtn.implicitWidth)
-                anchors { left: parent.left; top: exportBtn.bottom; topMargin: 8 }
+                anchors { left: parent.left; top: parent.top }
                 spacing: 8
-                SkinButton { objectName: "recheckButton"; kind: "button.small"; iconKind: "icon.refresh"; iconSize: 16
-                             width: root.buttonHeight; height: root.buttonHeight
-                             Accessible.name: app.t("Check again")
-                             enabled: diag.hasAttempts; onClicked: diag.recheck()
-                             opacity: enabled ? 1 : 0.5
-                             SkinToolTipArea { tip: app.t("Check again") } }
-                SkinButton { id: launchBtn; width: attemptTools.groupW; objectName: "launchDiagButton"; kind: "button.small"; text: app.t("Launch with diagnostics")
+                height: root.buttonHeight
+                SkinButton { id: launchBtn; objectName: "launchDiagButton"; kind: "button.small"; glyph: "play"; iconSize: 12
+                             text: app.t("Launch with diagnostics")
                              height: root.buttonHeight
                              enabled: diag.canLaunch; onClicked: diag.launchWithDiagnostics() }
+                // the two icons have no box: the icon, its tooltip and its accessible name are the button
+                SkinIconButton { objectName: "recheckButton"; kind: "icon.refresh"; size: 18
+                                 width: root.buttonHeight; height: root.buttonHeight
+                                 tip: app.t("Check again")
+                                 enabled: diag.hasAttempts; onClicked: diag.recheck() }
+                SkinIconButton { objectName: "exportZip"; glyphKind: "export"; size: 18
+                                 width: root.buttonHeight; height: root.buttonHeight
+                                 tip: app.t("Export support ZIP")
+                                 enabled: diag.hasAttempts && !diag.exporting
+                                 onClicked: if (diag.confirmExport()) exportDialog.open() }
                 SkinText { anchors.verticalCenter: parent.verticalCenter; kind: "text.dim"; text: diag.statusText
                            width: attemptView.width - x - 8; elide: Text.ElideRight }
             }
@@ -348,11 +343,10 @@ Item {
                 SkinButton { objectName: "repairButton"; kind: "button.primary"; text: app.t("Repair login configuration")
                              height: root.buttonHeight
                              enabled: diag.canRepair; onClicked: diag.repairLogin() }
-                SkinButton { objectName: "doctorAgainButton"; kind: "button.small"; iconKind: "icon.refresh"; iconSize: 16
-                             width: root.buttonHeight; height: root.buttonHeight
-                             Accessible.name: app.t("Run again")
-                             onClicked: diag.doctorAgain()
-                             SkinToolTipArea { tip: app.t("Run again") } }
+                SkinIconButton { objectName: "doctorAgainButton"; kind: "icon.refresh"; size: 18
+                                 width: root.buttonHeight; height: root.buttonHeight
+                                 tip: app.t("Run again")
+                                 onClicked: diag.doctorAgain() }
             }
             SkinText { id: doctorStatus; anchors { left: parent.left; right: parent.right; top: doctorTools.bottom; topMargin: 6 }
                        kind: "text.dim"; elide: Text.ElideRight; text: diag.statusText }

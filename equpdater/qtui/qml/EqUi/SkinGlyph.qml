@@ -1,7 +1,7 @@
 import QtQuick
 
 // A small line icon drawn in the text colour it is given (so it suits every skin, light or dark, with no image per skin).
-// kind: "shield-check" | "stethoscope" | "activity" | "folder" | "file-text". Drawn on a 24 x 24 grid, scaled to `size`.
+// kind: "shield-check" | "stethoscope" | "activity" | "folder" | "file-text" | "arrow-left" | "play" | "export". Drawn on a 24 x 24 grid, scaled to `size`.
 Canvas {
     id: root
     property string kind: "folder"
@@ -40,6 +40,13 @@ Canvas {
         } else if (kind === "arrow-left") {
             c.moveTo(19, 12); c.lineTo(5, 12)
             c.moveTo(11, 5.5); c.lineTo(4.5, 12); c.lineTo(11, 18.5)
+        } else if (kind === "play") {                                     // a solid right-pointing triangle
+            c.moveTo(7, 4); c.lineTo(19.5, 12); c.lineTo(7, 20); c.closePath()
+            c.fill()
+        } else if (kind === "export") {                                   // an arrow leaving a tray
+            c.moveTo(12, 15); c.lineTo(12, 3.5)
+            c.moveTo(7.5, 8); c.lineTo(12, 3.5); c.lineTo(16.5, 8)
+            c.moveTo(5, 14); c.lineTo(5, 20); c.lineTo(19, 20); c.lineTo(19, 14)
         } else if (kind === "file-text") {
             c.moveTo(6, 3); c.lineTo(14, 3); c.lineTo(19, 8); c.lineTo(19, 21); c.lineTo(6, 21); c.closePath()
             c.moveTo(14, 3); c.lineTo(14, 8); c.lineTo(19, 8)

@@ -500,7 +500,8 @@ class TestRefreshButtons(T):
             pump(300)
             del ran[:]
             button = find(self.win, name)
-            self.assertEqual(button.property("text"), "")
+            self.assertIsNone(button.property("text"))                    # an icon with no box and no label
+            self.assertEqual(button.property("kind"), "icon.refresh")
             self.assertEqual((button.width(), button.height()), (32, 32))
             self.assertEqual(button.height(), find(self.win, neighbour).height())
             tips = [i.property("tip") for i in walk(button) if i.property("tip") is not None]
