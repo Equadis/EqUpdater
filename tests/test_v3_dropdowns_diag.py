@@ -422,20 +422,23 @@ class TestGameDiagnosticsLayout(Diag):
         pump(100)
         self.assertEqual(det.property("contentY"), 80)
 
-    def test_export_zip_is_the_prominent_top_action_without_ellipsis(self):
+    def test_the_actions_are_one_row_launch_with_a_play_icon_then_two_plain_icons(self):
         p = self.start()
         self.open_diag(p, n=3)
-        exp = find(self.win, "exportZip")
-        self.assertEqual(exp.property("text"), "Export support ZIP")
-        self.assertEqual(exp.property("kind"), "button.primary")
+        exp, again, launch = (find(self.win, n) for n in ("exportZip", "recheckButton", "launchDiagButton"))
+        self.assertEqual(launch.property("glyph"), "play")                        # the right-pointing triangle
+        self.assertEqual(launch.property("text"), "Launch with diagnostics")
+        self.assertEqual(exp.property("glyphKind"), "export")
+        self.assertEqual(exp.property("tip"), "Export support ZIP")               # no text, no box: the tooltip names it
+        self.assertEqual(again.property("tip"), "Check again")
+        self.assertIsNone(exp.property("text"))
         self.assertTrue(exp.property("enabled"))
-        others = [find(self.win, n) for n in ("recheckButton", "launchDiagButton")]
-        er = rect(exp)
-        for o in others:
-            self.assertLess(er[1], rect(o)[1])                                    # above the secondary buttons
-            self.assertGreater(exp.width(), o.width() * 0.99)                    # and at least as wide
+        rows = [rect(i) for i in (launch, again, exp)]
+        self.assertEqual({round(r[1]) for r in rows}, {round(rows[0][1])})        # one row, one height
+        self.assertLess(rows[0][2], rows[1][0])                                   # launch, then reload, then export
+        self.assertLess(rows[1][2], rows[2][0])
         hist = find(self.win, "attemptsList")
-        self.assertLess(er[3], rect(hist)[1])                                     # near the top, above the history
+        self.assertLess(max(r[3] for r in rows), rect(hist)[1])                   # above the history
         texts = [i.property("text") for i in walk(find(self.win, "troubleshootingOverlay")) if isinstance(i.property("text"), str)]
         self.assertFalse([t for t in texts if "Export support ZIP…" in t or t.endswith("...")])
 

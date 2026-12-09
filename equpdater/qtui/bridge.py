@@ -626,6 +626,7 @@ class ServerBridge(QObject):
         self._age.timeout.connect(self.changed.emit)
         self._busy = False
         self._started = False
+        self._awaiting = False                         # opened on old data: say so until the fresh answer is in
 
     # -- schedule -----------------------------------------------------------------
     def start(self):
@@ -657,6 +658,7 @@ class ServerBridge(QObject):
 
         def done(changed):
             self._busy = False
+            self._awaiting = False
             self.changed.emit()
             self._schedule()
         self.tasks.submit("server:poll", self.feed.fetch_once, on_done=done,
@@ -713,11 +715,18 @@ class ServerBridge(QObject):
             return "degraded"                            # some realms confirmed, others not: not "all"
         return v["state"] if v["state"] in ("online", "offline") else "degraded"
 
+    def _waiting(self, v) -> bool:
+        """True while the popover was opened on old numbers and the fresh ones are on their way (it shows
+        neither the old figures nor "10 h ago" for that moment)."""
+        return self._awaiting and v["has_data"] and (v["stale"] or v["status_stale"])
+
     @Property(str, notify=changed)
     def summary(self):
         v = self._view()
         if not v["has_data"]:
             return tr("No server information yet")
+        if self._waiting(v):
+            return tr("Checking server status…")
         word = {"online": tr("Server online"), "offline": tr("Server offline"),
                 "degraded": tr("Server partly available"), "unknown": tr("Server status unknown")}
         head = word[v["state"]] if not v["status_stale"] else tr("Server status unknown")
@@ -731,6 +740,8 @@ class ServerBridge(QObject):
         v = self._view()
         if not v["has_data"]:
             return [{"label": tr("Waiting for the first update."), "value": "", "tone": "dim"}]
+        if self._waiting(v):
+            return []
         pop_old = f" · {age_text(v['age'])}" if v["stale"] and v["age"] is not None else ""
         st_old = f" · {age_text(v['status_age'])}" if v["status_stale"] and v.get("status_age") is not None else ""
         rows = []
@@ -763,7 +774,17 @@ class ServerBridge(QObject):
     @Slot()
     def refresh(self):
         if self._started:
+            v = self._view()
+            if v["has_data"] and (v["stale"] or v["status_stale"]):
+                self._awaiting = True
+                self.changed.emit()
+                QTimer.singleShot(5000, self._stop_waiting)    # offline or slow: show what there is rather than wait
             self._schedule(0.1)
+
+    def _stop_waiting(self):
+        if self._awaiting:
+            self._awaiting = False
+            self.changed.emit()
 
 
 class AppBridge(QObject):

@@ -2,11 +2,13 @@ import QtQuick
 import QtQuick.Controls.Basic as C
 import EqUi
 
-// An icon-only button from the skin (icon.*) with a skinned tooltip.
+// An icon-only button from the skin (icon.*) with a skinned tooltip. With `glyphKind` set it draws that SkinGlyph line
+// icon in the skin's link colour instead (for an action no skin has a picture for).
 Item {
     id: root
     property string kind: "icon.link"
     property string tip: ""
+    property string glyphKind: ""
     property int size: 16
     property bool busy: false                 // keeps a refresh arrow turning while the work it started is still going
     signal clicked()
@@ -16,9 +18,20 @@ Item {
     Accessible.role: Accessible.Button
     Accessible.name: tip
     Keys.onSpacePressed: if (enabled) clicked()
+    Keys.onReturnPressed: if (enabled) clicked()
+    SkinGlyph {
+        objectName: "iconLineGlyph"
+        visible: root.glyphKind !== ""
+        kind: root.glyphKind === "" ? "folder" : root.glyphKind
+        size: root.size
+        color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff")
+        anchors.centerIn: parent
+        opacity: !root.enabled ? 0.35 : hover.hovered ? 1.0 : 0.72
+    }
     SkinIcon {
         id: glyph
         objectName: "iconGlyph"
+        visible: root.glyphKind === ""
         kind: root.kind
         size: root.size
         anchors.centerIn: parent

@@ -23,6 +23,23 @@ Item {
     property double viewChangedAt: 0
     onViewChanged: { viewChangedAt = Date.now(); if (visible) forceActiveFocus() }   // the button that was clicked may be hidden now
     Keys.onEscapePressed: close()
+    Component.onCompleted: if (visible) forceActiveFocus()
+    readonly property int buttonHeight: 32                     // every button in every view
+    property bool detailsOpen: false
+
+    // Modal: while this window is the top one, the keyboard stays in it. A window above it (a question,
+    // sign-in, ...) takes over until it closes.
+    readonly property bool onTop: visible && !dialog.open && !account.loginOpen && !social.addOpen
+                                  && !general.languagePromptOpen
+    SkinFocusTrap { scope: root; active: root.onTop }
+    readonly property Item focused: Window.activeFocusItem
+    onFocusedChanged: if (onTop) Qt.callLater(reclaimFocus)
+    function reclaimFocus() {
+        if (!onTop) return
+        for (var p = Window.activeFocusItem; p; p = p.parent)
+            if (p === root) return
+        forceActiveFocus()
+    }
     property bool deep: true
     property bool mpq: false
 
@@ -66,15 +83,26 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: Style.pick(Style.theme.components["scrim"].colors, "normal", "#99000000")
-        // close only for a tap that really landed outside the window
-        TapHandler {
-            onTapped: function (ep) {
-                // The click that changed the view (Back, a tool) may have resized the window under the pointer: that is not an outside tap.
-                if (Date.now() - root.viewChangedAt < 400) return
-                var l = box.mapFromItem(null, ep.scenePosition.x, ep.scenePosition.y)
-                if (l.x < 0 || l.y < 0 || l.x > box.width || l.y > box.height) root.close()
-            }
+    }
+    // Takes every click, hover and wheel turn that nothing in the window used, so none reaches the
+    // launcher behind. A click that starts and ends outside the window closes it.
+    MouseArea {
+        id: shield
+        objectName: "troubleShield"
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.AllButtons
+        property bool pressedOutside: false
+        function outside(m) {
+            var l = box.mapFromItem(shield, m.x, m.y)
+            return l.x < 0 || l.y < 0 || l.x > box.width || l.y > box.height
         }
+        onPressed: function (m) { pressedOutside = outside(m) }
+        // (the click that changed the view may have resized the window under the pointer: that is not an outside click)
+        onClicked: function (m) {
+            if (m.button === Qt.LeftButton && pressedOutside && outside(m) && Date.now() - root.viewChangedAt >= 400) root.close()
+        }
+        onWheel: function (w) { w.accepted = true }
     }
     SkinPanel {
         id: box
@@ -86,7 +114,6 @@ Item {
         height: root.view === "overview" ? Math.min(box.padTop + head.height + 10 + rows.implicitHeight + box.padBottom + 10, parent.height - 30)
                                          : Math.min(620, parent.height - 30)
         anchors.centerIn: parent
-        TapHandler { }                                    // swallow clicks
 
         Item {
             id: head
@@ -143,25 +170,25 @@ Item {
             visible: root.view === "attempt"
             anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: parent.bottom; topMargin: 10 }
 
-            SkinButton {
-                id: exportBtn
-                objectName: "exportZip"
-                width: attemptTools.groupW                           // one group with the two buttons below: all as wide as the widest
-                kind: "button.primary"
-                text: app.t("Export support ZIP")
-                height: 34
-                enabled: diag.hasAttempts && !diag.exporting
-                onClicked: if (diag.confirmExport()) exportDialog.open()
-            }
             Row {
                 id: attemptTools
-                readonly property real groupW: Math.max(exportBtn.implicitWidth, recheckBtn.implicitWidth, launchBtn.implicitWidth)
-                anchors { left: parent.left; top: exportBtn.bottom; topMargin: 8 }
+                anchors { left: parent.left; top: parent.top }
                 spacing: 8
-                SkinButton { id: recheckBtn; width: attemptTools.groupW; objectName: "recheckButton"; kind: "button.small"; text: app.t("Check again")
-                             enabled: diag.hasAttempts; onClicked: diag.recheck() }
-                SkinButton { id: launchBtn; width: attemptTools.groupW; objectName: "launchDiagButton"; kind: "button.small"; text: app.t("Launch with diagnostics")
+                height: root.buttonHeight
+                SkinButton { id: launchBtn; objectName: "launchDiagButton"; kind: "button.small"; glyph: "play"; iconSize: 12
+                             text: app.t("Launch with diagnostics")
+                             height: root.buttonHeight
                              enabled: diag.canLaunch; onClicked: diag.launchWithDiagnostics() }
+                // the two icons have no box: the icon, its tooltip and its accessible name are the button
+                SkinIconButton { objectName: "recheckButton"; kind: "icon.refresh"; size: 18
+                                 width: root.buttonHeight; height: root.buttonHeight
+                                 tip: app.t("Check again")
+                                 enabled: diag.hasAttempts; onClicked: diag.recheck() }
+                SkinIconButton { objectName: "exportZip"; glyphKind: "export"; size: 18
+                                 width: root.buttonHeight; height: root.buttonHeight
+                                 tip: app.t("Export support ZIP")
+                                 enabled: diag.hasAttempts && !diag.exporting
+                                 onClicked: if (diag.confirmExport()) exportDialog.open() }
                 SkinText { anchors.verticalCenter: parent.verticalCenter; kind: "text.dim"; text: diag.statusText
                            width: attemptView.width - x - 8; elide: Text.ElideRight }
             }
@@ -230,21 +257,77 @@ Item {
             objectName: "scanView"
             visible: root.view === "scan"
             anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: parent.bottom; topMargin: 10 }
-            Row {
+            // the buttons and options share one line height, and wrap as whole controls
+            Flow {
                 id: scanTools
+                objectName: "scanTools"
+                anchors { left: parent.left; right: parent.right; top: parent.top }
                 spacing: 8
-                height: 30
-                SkinButton { kind: "button.primary"; text: app.t("Scan"); enabled: !diag.scanning
-                             onClicked: diag.startScan(root.deep, root.mpq) }
-                SkinButton { kind: "button.small"; text: app.t("Cancel"); enabled: diag.scanning; onClicked: diag.cancelScan() }
-                SkinCheckBox { text: app.t("Check every file's contents"); checked: root.deep; onToggled: root.deep = !root.deep }
-                SkinCheckBox { text: app.t("Include MPQ archives"); checked: root.mpq; onToggled: root.mpq = !root.mpq }
+                SkinButton { objectName: "scanButton"; kind: "button.primary"; text: app.t("Scan"); height: root.buttonHeight
+                             enabled: !diag.scanning; onClicked: diag.startScan(root.deep, root.mpq) }
+                SkinButton { objectName: "scanCancel"; kind: "button.small"; text: app.t("Cancel"); height: root.buttonHeight
+                             enabled: diag.scanning; onClicked: diag.cancelScan() }
+                Item {
+                    width: deepBox.implicitWidth + 8; height: root.buttonHeight
+                    SkinCheckBox { id: deepBox; objectName: "scanDeep"; anchors.centerIn: parent
+                                   text: app.t("Check every file's contents"); checked: root.deep; onToggled: root.deep = !root.deep }
+                }
+                Item {
+                    width: mpqBox.implicitWidth + 8; height: root.buttonHeight
+                    SkinCheckBox { id: mpqBox; objectName: "scanMpq"; anchors.centerIn: parent
+                                   text: app.t("Include MPQ archives"); checked: root.mpq; onToggled: root.mpq = !root.mpq }
+                }
             }
             SkinText { id: scanStatus; anchors { left: parent.left; right: parent.right; top: scanTools.bottom; topMargin: 6 }
                        kind: "text.dim"; elide: Text.ElideRight; text: diag.statusText }
-            DiagText {
+            // only the report scrolls: the controls above stay where they are
+            Flickable {
+                id: report
+                objectName: "scanReport"
                 anchors { left: parent.left; right: parent.right; top: scanStatus.bottom; bottom: parent.bottom; topMargin: 6 }
-                lines: root.view === "scan" ? diag.lines : []
+                clip: true
+                contentWidth: width
+                contentHeight: reportColumn.height
+                boundsBehavior: Flickable.StopAtBounds
+                C.ScrollBar.vertical: SkinScrollBar {}
+                function scrollBy(dy) { contentY = Math.max(0, Math.min(contentY + dy, contentHeight - height)) }
+                Keys.onUpPressed: scrollBy(-40)
+                Keys.onDownPressed: scrollBy(40)
+                Keys.onPressed: function (e) {
+                    if (e.key !== Qt.Key_PageUp && e.key !== Qt.Key_PageDown) return
+                    scrollBy(e.key === Qt.Key_PageUp ? -height : height)
+                    e.accepted = true
+                }
+                Column {
+                    id: reportColumn
+                    width: report.width - 14
+                    spacing: 8
+                    DiagText {
+                        objectName: "scanFindings"
+                        width: parent.width
+                        height: contentHeight
+                        interactive: false
+                        lines: root.view === "scan" ? diag.lines : []
+                        onLinesChanged: if (!diag.scanning) report.contentY = 0
+                    }
+                    SkinButton {
+                        objectName: "scanDetailsToggle"
+                        kind: "button.small"
+                        height: root.buttonHeight
+                        visible: diag.scanDetails.length > 0
+                        text: (root.detailsOpen ? "▾  " : "▸  ") + app.t("Scan details")
+                        Accessible.name: app.t("Scan details")
+                        onClicked: root.detailsOpen = !root.detailsOpen
+                    }
+                    DiagText {
+                        objectName: "scanDetails"
+                        visible: root.detailsOpen && diag.scanDetails.length > 0
+                        width: parent.width
+                        height: contentHeight
+                        interactive: false
+                        lines: root.view === "scan" ? diag.scanDetails : []
+                    }
+                }
             }
         }
 
@@ -256,10 +339,14 @@ Item {
             Row {
                 id: doctorTools
                 spacing: 8
-                height: 30
-                SkinButton { kind: "button.primary"; text: app.t("Repair login configuration")
+                height: root.buttonHeight
+                SkinButton { objectName: "repairButton"; kind: "button.primary"; text: app.t("Repair login configuration")
+                             height: root.buttonHeight
                              enabled: diag.canRepair; onClicked: diag.repairLogin() }
-                SkinButton { kind: "button.small"; text: "⟳  " + app.t("Run again"); onClicked: diag.doctorAgain() }
+                SkinIconButton { objectName: "doctorAgainButton"; kind: "icon.refresh"; size: 18
+                                 width: root.buttonHeight; height: root.buttonHeight
+                                 tip: app.t("Run again")
+                                 onClicked: diag.doctorAgain() }
             }
             SkinText { id: doctorStatus; anchors { left: parent.left; right: parent.right; top: doctorTools.bottom; topMargin: 6 }
                        kind: "text.dim"; elide: Text.ElideRight; text: diag.statusText }
