@@ -1252,4 +1252,13 @@ STRINGS = {
     "Files not hash-checked": "Archivos sin verificar por hash",
     "MPQ archives verified": "Archivos MPQ verificados",
     "Checking server status…": "Comprobando el estado del servidor…",
+    "Add custom MPQ": "Añadir MPQ propio",
+    "ADD CUSTOM MPQ": "AÑADIR MPQ PROPIO",
+    "Save as (optional)": "Guardar como (opcional)",
+    "Add": "Añadir",
+    "Set the game folder first.": "Primero elige la carpeta del juego.",
+    "Another pack is being worked on. Try again in a moment.": "Se está trabajando con otro paquete. Inténtalo de nuevo en un momento.",
+    "The game only loads files named patch-A.mpq to patch-Z.mpq. Type one of those under Save as.": "El juego solo carga archivos llamados de patch-A.mpq a patch-Z.mpq. Escribe uno de ellos en Guardar como.",
+    "{file} is already in the Data folder. Type another name under Save as, or use Link source on its row.": "{file} ya está en la carpeta Data. Escribe otro nombre en Guardar como o usa Vincular origen en su fila.",
+    "A GitHub, Codeberg or OctoWoW Git repository or release download, or a dl.octowow.st link. The game only loads files named patch-A.mpq to patch-Z.mpq. Only add packs from people you trust.": "Un repositorio o descarga de versión de GitHub, Codeberg u OctoWoW Git, o un enlace de dl.octowow.st. El juego solo carga archivos llamados de patch-A.mpq a patch-Z.mpq. Añade solo paquetes de personas en las que confíes.",
 }

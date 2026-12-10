@@ -1253,4 +1253,13 @@ STRINGS = {
     "Files not hash-checked": "未校验哈希的文件",
     "MPQ archives verified": "MPQ 档案已校验",
     "Checking server status…": "正在检查服务器状态…",
+    "Add custom MPQ": "添加自定义 MPQ",
+    "ADD CUSTOM MPQ": "添加自定义 MPQ",
+    "Save as (optional)": "另存为（可选）",
+    "Add": "添加",
+    "Set the game folder first.": "请先设置游戏文件夹。",
+    "Another pack is being worked on. Try again in a moment.": "正在处理另一个资源包。请稍后再试。",
+    "The game only loads files named patch-A.mpq to patch-Z.mpq. Type one of those under Save as.": "游戏只加载名为 patch-A.mpq 到 patch-Z.mpq 的文件。请在“另存为”中输入其中一个。",
+    "{file} is already in the Data folder. Type another name under Save as, or use Link source on its row.": "{file} 已在 Data 文件夹中。请在“另存为”中输入其他名称，或在其所在行关联来源。",
+    "A GitHub, Codeberg or OctoWoW Git repository or release download, or a dl.octowow.st link. The game only loads files named patch-A.mpq to patch-Z.mpq. Only add packs from people you trust.": "GitHub、Codeberg 或 OctoWoW Git 的仓库或发布下载链接，或 dl.octowow.st 链接。游戏只加载名为 patch-A.mpq 到 patch-Z.mpq 的文件。请只添加来自可信人员的资源包。",
 }

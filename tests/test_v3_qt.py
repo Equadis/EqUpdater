@@ -509,6 +509,43 @@ class TestMpqPage(Base):
         pump(100)
         self.assertFalse(dlg.property("visible"))
 
+    def add(self, p, url, name=""):
+        p["mpq"].openAdd()
+        p["mpq"].add(url, name)
+        pump(until=lambda: not p["mpq"].addBusy, limit=6000)
+        return p["mpq"].addError
+
+    def test_adding_a_pack_from_a_link_installs_it_and_never_overwrites(self):
+        from unittest import mock
+        from equpdater import mpq as M
+        p = self.open_page()
+        data = os.path.join(p["mpq"].host._game_path.get(), "Data")
+        remote = M.Remote(sha=None, marker="1:t", url="https://github.com/o/r/releases/download/v1/patch-Z.mpq")
+        fetched = []
+
+        def download(rem, data_dir, filename, **kw):
+            fetched.append(filename)
+            with open(os.path.join(data_dir, filename), "wb") as f:
+                f.write(b"new")
+            return "ab" * 32
+
+        saved = []
+        with mock.patch("equpdater.core.mpq_page_ops.resolve_mpq_source", lambda src, name: remote), \
+                mock.patch("equpdater.core.mpq_page_ops.download_mpq", download), \
+                mock.patch.object(type(p["mpq"].host), "_mpq_save_record", staticmethod(lambda n, r: saved.append((n, r)))):
+            self.assertIn("https", self.add(p, "nonsense"))                      # refused, dialog stays
+            self.assertIn("patch-A.mpq", self.add(p, "https://github.com/o/r", "speech.mpq"))
+            self.assertIn("already", self.add(p, "https://github.com/o/r", "PATCH-q.mpq"))
+            self.assertEqual(fetched, [])
+            with open(os.path.join(data, "patch-Q.mpq"), "rb") as f:
+                self.assertEqual(f.read(), b"theirs")
+            self.assertTrue(p["mpq"].addOpen)
+            self.assertEqual(self.add(p, "https://github.com/o/r"), "")          # the name comes from the release
+        self.assertEqual(fetched, ["patch-Z.mpq"])
+        self.assertEqual([n for n, _r in saved], ["patch-Z.mpq"])
+        self.assertFalse(p["mpq"].addOpen)
+        self.assertEqual(self.qml_errors(), [])
+
     def test_collapsing_a_section_does_not_reset_the_model(self):
         p = self.open_page()
         before = p["mpq"].model.stats["resets"]

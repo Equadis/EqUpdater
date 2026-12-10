@@ -16,7 +16,9 @@ SkinPanel {
         anchors { left: parent.left; right: parent.right; top: parent.top }
         height: 34
         SkinText { kind: "panel.header"; text: app.t("MPQ"); anchors.verticalCenter: parent.verticalCenter }
-        SkinIconButton { anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+        SkinIconButton { objectName: "addCustomMpq"; anchors { right: refresh.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                         kind: "icon.add"; tip: app.t("Add custom MPQ"); onClicked: mpq.openAdd() }
+        SkinIconButton { id: refresh; anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                          kind: "icon.refresh"; tip: app.t("Check again"); onClicked: mpq.recheck() }
     }
     Rectangle {
@@ -134,6 +136,49 @@ SkinPanel {
             checked: mpq.ignoreSpeech
             onToggled: mpq.ignoreSpeech = !mpq.ignoreSpeech
             SkinToolTipArea { tip: app.t("Ignores verification and updates for speech.mpq, allowing custom speech sounds.") }
+        }
+    }
+
+    // A texture pack of the player's own choosing: a link, and the name to save it under.
+    Item {
+        objectName: "mpqAddDialog"
+        anchors.fill: parent
+        visible: mpq.addOpen
+        onVisibleChanged: if (visible) { addUrl.text = ""; addName.text = "" }
+        Rectangle { anchors.fill: parent
+                    color: Style.pick(Style.theme.components["scrim"].colors, "normal", "#99000000")
+                    TapHandler { onTapped: mpq.closeAdd() } }
+        SkinPanel {
+            kind: "dialog"
+            width: Math.min(560, parent.width - 40)
+            height: acol.implicitHeight + 40
+            anchors.centerIn: parent
+            TapHandler { }
+            Column {
+                id: acol
+                width: parent.width
+                spacing: 10
+                SkinText { kind: "panel.header"; text: app.t("ADD CUSTOM MPQ") }
+                SkinText { kind: "text.body"; text: app.t("Link") }
+                SkinSearchField { id: addUrl; objectName: "mpqAddUrl"; width: parent.width; placeholder: "https://github.com/…" }
+                SkinText { kind: "text.body"; text: app.t("Save as (optional)") }
+                SkinSearchField { id: addName; objectName: "mpqAddName"; width: parent.width; placeholder: "patch-X.mpq" }
+                SkinText { kind: "text.dim"; width: parent.width; wrapMode: Text.Wrap
+                           text: app.t("A GitHub, Codeberg or OctoWoW Git repository or release download, or a dl.octowow.st link. The game only loads files named patch-A.mpq to patch-Z.mpq. Only add packs from people you trust.") }
+                SkinText { kind: "text.error"; objectName: "mpqAddError"; visible: mpq.addError !== ""; width: parent.width
+                           wrapMode: Text.Wrap; text: mpq.addError }
+                Row {
+                    spacing: 10
+                    anchors.right: parent.right
+                    SkinText { anchors.verticalCenter: parent.verticalCenter; visible: mpq.addBusy; kind: "text.dim"; text: app.t("Downloading…") }
+                    SkinButton { text: app.t("Cancel"); onClicked: mpq.closeAdd() }
+                    SkinButton {
+                        objectName: "mpqAddButton"
+                        kind: "button.primary"; text: app.t("Add"); enabled: !mpq.addBusy
+                        onClicked: mpq.add(addUrl.text, addName.text)
+                    }
+                }
+            }
         }
     }
 

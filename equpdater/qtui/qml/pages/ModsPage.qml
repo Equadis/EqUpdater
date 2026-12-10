@@ -16,11 +16,11 @@ SkinPanel {
         anchors { left: parent.left; right: parent.right; top: parent.top }
         height: 34
         SkinText { kind: "panel.header"; text: app.t("MODS"); anchors.verticalCenter: parent.verticalCenter }
-        SkinButton {
+        SkinIconButton {
             objectName: "addCustomMod"
-            kind: "button.small"
-            anchors { right: refreshBox.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-            text: app.t("Add custom git mod")
+            kind: "icon.add"
+            anchors { right: refreshBox.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
+            tip: app.t("Add custom git mod")
             onClicked: customSrc.open("mod")
         }
         Item {

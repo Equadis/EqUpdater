@@ -25,6 +25,7 @@ tested directly. The app resolves sources and hashes files, then asks.
 from __future__ import annotations
 
 import fnmatch
+import re
 from collections import namedtuple
 from urllib.parse import unquote, urlsplit
 
@@ -104,6 +105,15 @@ def parse_source(text: str) -> dict:
 
     raise ValueError(tr("Texture packs can be linked to a GitHub, Codeberg or "
                         "OctoWoW Git repository, or to dl.octowow.st."))
+
+
+def pack_name(text: str) -> str:
+    """``text`` as a pack's file name, or raise ValueError. The game loads lettered patches only."""
+    name = (text or "").strip()
+    if not re.fullmatch(r"patch-[a-z]\.mpq", name, re.IGNORECASE):
+        raise ValueError(tr("The game only loads files named patch-A.mpq to patch-Z.mpq. "
+                            "Type one of those under Save as."))
+    return name
 
 
 def catalogue_source(filename: str) -> dict:

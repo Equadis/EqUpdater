@@ -27,13 +27,13 @@ SkinPanel {
             placeholder: app.t("Search addons")
             onEdited: function (t) { addons.setFilter(t) }
         }
-        SkinButton {
+        SkinIconButton {
             id: addCustom
             objectName: "addCustomAddon"
-            kind: "button.small"
-            anchors { right: refresh.left; rightMargin: 8 }
+            kind: "icon.add"
+            anchors { right: refresh.left; rightMargin: 4 }
             y: (38 - height) / 2
-            text: app.t("Add custom git addon")
+            tip: app.t("Add custom git addon")
             onClicked: customSrc.open("addon")
         }
         SkinIconButton {
