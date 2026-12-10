@@ -68,12 +68,12 @@ class TestHeaderAndFooter(TT.T):
             link = rect(find(self.win, "footerLink_icon.discord"))
             self.assertAlmostEqual((rect(chip)[1] + rect(chip)[3]) / 2, (link[1] + link[3]) / 2, delta=0.5)     # level with Discord/Ko-fi
 
-    def test_the_version_reads_v3_0_1(self):
+    def test_the_version_reads_v3_0_2(self):
         p = self.start()
         pump(100)
         from equpdater.version3 import APP_VERSION_V3
-        self.assertEqual(APP_VERSION_V3, "3.0.1")
-        self.assertEqual(find(self.win, "versionLabel").property("text"), "v3.0.1")
+        self.assertEqual(APP_VERSION_V3, "3.0.2")
+        self.assertEqual(find(self.win, "versionLabel").property("text"), "v3.0.2")
 
 
 @unittest.skipUnless(HAVE_QT, "needs PySide6")
