@@ -1263,4 +1263,11 @@ STRINGS = {
     "A GitHub, Codeberg or OctoWoW Git repository or release download, or a dl.octowow.st link. The game only loads files named patch-A.mpq to patch-Z.mpq. Only add packs from people you trust.": "Ein GitHub-, Codeberg- oder OctoWoW-Git-Repository oder Release-Download oder ein Link von dl.octowow.st. Das Spiel lädt nur Dateien mit den Namen patch-A.mpq bis patch-Z.mpq. Füge nur Pakete von Personen hinzu, denen du vertraust.",
     "Auto Dismount": "Automatisch absteigen",
     "Casting a spell while mounted gets you off your mount first.\nProfession spells that open a menu do not. This wins over addons.": "Wer im Sattel einen Zauber wirkt, steigt zuerst ab.\nBerufszauber, die ein Menü öffnen, nicht. Gilt vor allen Addons.",
+    "Hidden while you are Invisible.": "Ausgeblendet, solange du unsichtbar bist.",
+    "Waiting for the game to start.": "Warte auf den Spielstart.",
+    "Sharing your status on Discord.": "Dein Status wird auf Discord geteilt.",
+    "Discord is not running. Start the Discord app.": "Discord läuft nicht. Starte die Discord-App.",
+    "Discord did not answer. Trying again.": "Discord hat nicht geantwortet. Neuer Versuch.",
+    "Could not reach Discord. Trying again.": "Discord ist nicht erreichbar. Neuer Versuch.",
+    "Another EqUpdater process is sharing your status.": "Ein anderer EqUpdater-Prozess teilt deinen Status.",
 }

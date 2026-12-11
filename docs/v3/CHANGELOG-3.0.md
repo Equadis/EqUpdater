@@ -2,6 +2,10 @@
 
 ## Unreleased
 * **Auto Dismount** (Tweaks, off by default): casting a spell while mounted gets you off your mount first, instead of "You are mounted". It is built into WoW.exe, so addons cannot get in its way. Profession spells that open a menu are left alone.
+* **Discord status:** a line under *Share Discord Status* says why it does or does not show (Discord not running, not answering, waiting for the game). The support ZIP has a new `discord.txt`, and the launcher and the background process share one `presence.log`. If one Discord connection point does not answer, the next is tried.
+* **Tweaks:** *Reset to defaults* is now a reset icon at the bottom right.
+* **Settings:** while a window is open, the mouse no longer shows a hand over the page behind it.
+* **Nampower** now comes from brues-code/nampower.
 
 ## 3.0.2
 * **Custom MPQ:** a **+** on the MPQ tab adds a texture pack from a link. It never overwrites a file you already have.

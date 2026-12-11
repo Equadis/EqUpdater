@@ -19,6 +19,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: Style.pick(Style.theme.components["scrim"].colors, "normal", "#99000000")
+        HoverHandler { cursorShape: Qt.ArrowCursor }          // not the hand of whatever lies under the dim layer
         // Close only for a tap that really landed outside the window. A TapHandler on the scrim
         // also sees taps inside the window (the window's own handler does not stop siblings
         // below it), and a control that is rebuilt by its own click, as a theme change does,
@@ -206,6 +207,15 @@ Item {
                     kind: "text.dim"
                     wrapMode: Text.Wrap
                     text: app.t("Display your OctoWoW activity on your Discord profile while playing.")
+                }
+                SkinText {
+                    objectName: "discordStatusLine"
+                    x: 26
+                    width: parent.width - x
+                    visible: text !== ""
+                    kind: general.discordStatusKind
+                    wrapMode: Text.Wrap
+                    text: general.discordStatus
                 }
                 Rectangle { width: parent.width; height: 1
                             color: Style.pick(Style.theme.components["divider"].colors, "normal", "#444") }

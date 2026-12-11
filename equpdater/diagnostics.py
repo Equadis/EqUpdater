@@ -1886,6 +1886,36 @@ def file_operations_report(client_dir: str) -> dict:
         return {"error": type(e).__name__}
 
 
+def discord_report(client_dir: str = "") -> str:
+    """Why Share Discord Status does or does not show, as plain lines: the setting, the state it is in and why, which Discord
+    connection points exist (names only, nothing is connected or sent), whether the game is found and running, and the end of
+    presence.log. No account, no token; the caller redacts paths."""
+    lines = []
+    try:
+        import sys
+        from .core import discord_presence, discord_rpc, gamewatch, settings as core_settings
+        data_dir = core_settings.data_dir()
+        settings = core_settings.open_settings(data_dir)
+        game_dir = settings.get("game_dir") or client_dir or ""
+        state = discord_presence.STATUS["state"]
+        lines += [f"Share Discord Status: {'on' if settings.get(discord_presence.SETTING) else 'off'}",
+                  f"State: {state}" + (f" ({discord_presence.STATUS['detail']})" if discord_presence.STATUS["detail"] else ""),
+                  f"Shown in Settings: {discord_presence.STATES.get(state) or '-'}",
+                  f"Discord connection points present: {', '.join(discord_rpc.present()) or 'none'}",
+                  f"Game folder set: {'yes' if game_dir else 'no'}",
+                  f"WoW.exe in it: {'yes' if game_dir and os.path.isfile(os.path.join(game_dir, 'WoW.exe')) else 'no'}",
+                  f"WoW.exe running from it: {'yes' if gamewatch.game_running(game_dir) else 'no'}",
+                  f"Any WoW.exe process running: {'yes' if sys.platform == 'win32' and gamewatch._windows_game_pids() else 'no'}",
+                  "", "presence.log (end):"]
+        try:
+            lines += read_tail(os.path.join(data_dir, "logs", discord_presence.LOG_NAME), 16 * 1024).splitlines()[-60:]
+        except OSError:
+            lines.append("(none yet)")
+    except Exception as e:                                                # noqa: BLE001 - a report must never fail the export
+        lines.append(f"unavailable: {type(e).__name__}")
+    return "\n".join(lines) + "\n"
+
+
 def plan_bundle(data: dict, scan: dict | None, store: Store,
                 session_lines=None) -> tuple:
     """(what will be included, what will not and why): the preview. No file is
@@ -1920,6 +1950,7 @@ def plan_bundle(data: dict, scan: dict | None, store: Store,
         include.append(("session-log.txt", "End of this session's EqUpdater log, filtered"))
     else:
         omitted.append(("session-log.txt", "not available"))
+    include.append(("discord.txt", "Discord status: the setting, its state and why, the end of its log (no account, no token)"))
     include.append(("file-operations.json", "Recent failed file operations (cause, error numbers) and Defender exclusion state"))
     include.append(("display-modes.json", "Monitors and the resolutions each lists, the Direct3D 9 layer, display settings (read only)"))
     omitted.append(("Errors/*.dmp", "memory dumps are never included"))
@@ -2006,6 +2037,7 @@ def export_bundle(dest: str, data: dict, scan: dict | None, store: Store,
                     omitted.append((name, f"unreadable: {e}"))
             if session_lines:
                 add(zf, "session-log.txt", red.text("".join(session_lines[-500:])))
+            add(zf, "discord.txt", red.text(discord_report(client)))
             add(zf, "file-operations.json", red.text(json.dumps(file_operations_report(client), indent=2)))
             add(zf, "display-modes.json", red.text(json.dumps(display_report(client), indent=2)))
             add(zf, "omitted.txt", red.text("\n".join(

@@ -184,6 +184,131 @@ class Base(unittest.TestCase):
         return self.discords[-1].activities()[-1] if self.discords else None
 
 
+class TestWhyItDoesNotShow(Base):
+    """The state Settings and the support report show: what is wrong, in the player's words."""
+
+    def test_each_state_and_every_change_is_announced_once(self):
+        p = self.presence()
+        seen = []
+        p.on_state = lambda: seen.append(p.state)
+        self.settings["discord_share"] = False
+        p.tick()
+        self.assertEqual(p.state, "off")
+        self.settings["discord_share"] = True
+        self.source.value = Activity(LAUNCHER)
+        p.tick()
+        p.tick()
+        self.assertEqual(p.state, "waiting")
+        self.source.value = Activity(IN_GAME, "cthun")
+        p.tick()
+        p.tick()
+        self.assertEqual(p.state, "sharing")
+        self.settings.update(own_status="invisible", account_username="me")
+        p.tick()
+        self.assertEqual(p.state, "invisible")
+        self.assertEqual(seen, ["waiting", "sharing", "invisible"])                # not again while it stays the same
+
+    def test_discord_not_running_not_answering_and_anything_else_are_told_apart(self):
+        p = self.presence()
+        for message, state in (("Discord is not running", "no_discord"), ("Discord did not answer", "no_answer"),
+                               ("Discord refused the connection: 4000", "error")):
+            def connect(client_id, message=message):
+                raise R.DiscordError(message)
+            p.connect, p.retry_at = connect, 0.0
+            p.tick()
+            self.assertEqual(p.state, state, message)
+            self.assertIn(state, DP.PROBLEMS)
+        p.connect, p.retry_at = self.connect, 0.0
+        p.tick()
+        self.assertEqual(p.state, "sharing")
+
+    def test_every_state_has_words_and_the_problems_are_the_ones_that_need_the_player(self):
+        self.assertEqual(set(DP.STATES), {"off", "invisible", "waiting", "sharing", "no_discord", "no_answer", "error", "elsewhere"})
+        self.assertTrue(all(DP.STATES[s] for s in DP.STATES if s != "off"))
+        self.assertEqual(DP.PROBLEMS, {"no_discord", "no_answer", "error"})
+
+    def test_another_process_holding_the_connection_is_said(self):
+        other = SingleInstance(self.dir, DP.LOCK_NAME)
+        self.assertTrue(other.acquire(wait=0.0))
+        self.addCleanup(other.release)
+        p = self.presence()
+        p.tick()
+        self.assertEqual(p.state, "elsewhere")
+        self.assertEqual(self.discords, [])
+
+    def test_the_launcher_and_the_background_process_log_to_the_same_file(self):
+        class Realms:
+            pass
+        for who in ("launcher", "background"):
+            p = DP.create(self.dir, self.settings, lambda: [], who=who, connect=self.connect,
+                          started_at=lambda g: 1.0)
+            p.source = self.source
+            self.source.value = Activity(LAUNCHER)
+            p.tick()
+            self.addCleanup(p.clear)
+        with open(os.path.join(self.dir, "logs", DP.LOG_NAME), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("launcher: Discord status: waiting", text)
+        self.assertIn("background: Discord status: waiting", text)
+
+    def test_a_failure_is_in_the_file_once(self):
+        p = DP.create(self.dir, self.settings, lambda: [], connect=self.connect, started_at=lambda g: 1.0)
+        p.source = self.source
+        self.addCleanup(p.clear)
+        self.up = False
+        p.tick()
+        p.retry_at = 0.0
+        p.tick()
+        with open(os.path.join(self.dir, "logs", DP.LOG_NAME), encoding="utf-8") as f:
+            self.assertEqual(f.read().count("Discord: Discord is not running"), 1)
+
+
+class TestEndpoints(unittest.TestCase):
+    def test_one_that_does_not_answer_as_discord_does_not_hide_the_next(self):
+        bad, good = FakeDiscord(ready=False), FakeDiscord()
+        with mock.patch.object(R, "open_transports", lambda paths=None: iter([bad, good])), \
+                mock.patch.dict(os.environ, {"EQUPDATER_OFFLINE": "", "EQU3_OFFLINE": ""}):
+            c = R.connect("1")
+        self.assertIs(c.t, good)
+        self.assertTrue(bad.closed)
+
+    def test_when_none_answers_the_last_reason_is_raised(self):
+        with mock.patch.object(R, "open_transports", lambda paths=None: iter([FakeDiscord(ready=False)])), \
+                mock.patch.dict(os.environ, {"EQUPDATER_OFFLINE": "", "EQU3_OFFLINE": ""}):
+            with self.assertRaises(R.DiscordError) as e:
+                R.connect("1")
+        self.assertIn("refused", str(e.exception))
+        with mock.patch.object(R, "open_transports", lambda paths=None: iter([])), \
+                mock.patch.dict(os.environ, {"EQUPDATER_OFFLINE": "", "EQU3_OFFLINE": ""}):
+            with self.assertRaises(R.DiscordError) as e:
+                R.connect("1")
+        self.assertIn("not running", str(e.exception))
+
+    def test_present_lists_names_only(self):
+        self.assertEqual(R.present("win32", listing=["discord-ipc-1", "discord-ipc-0", "other"]), ["discord-ipc-0", "discord-ipc-1"])
+        self.assertEqual(R.present("linux", {"XDG_RUNTIME_DIR": os.path.join(tempfile.gettempdir(), "no-such-run-dir")}), [])
+
+
+class TestSupportReport(Base):
+    def test_the_report_says_why_and_holds_no_account_or_token(self):
+        from equpdater import diagnostics
+        DP.STATUS.update(state="no_discord", detail="Discord is not running")
+        DP.write_log(self.dir, "launcher: Discord: Discord is not running")
+        with mock.patch("equpdater.core.settings.data_dir", return_value=self.dir), \
+                mock.patch("equpdater.core.settings.open_settings", return_value=self.settings):
+            text = diagnostics.discord_report("")
+        self.assertIn("Share Discord Status: on", text)
+        self.assertIn("State: no_discord (Discord is not running)", text)
+        self.assertIn("Shown in Settings: Discord is not running. Start the Discord app.", text)
+        self.assertIn("launcher: Discord: Discord is not running", text)
+        self.assertNotIn("token", text.lower())
+
+    def test_the_report_is_a_member_of_the_zip(self):
+        from equpdater import diagnostics
+        include, _omitted = diagnostics.plan_bundle({"id": "x"}, None, mock.Mock(attempt_dir=lambda i: self.dir))
+        self.assertIn("discord.txt", [name for name, _why in include])
+
+
 class TestWhatIsShown(Base):
     def test_off_by_default_and_nothing_is_read_or_connected(self):
         from equpdater.core.settings import DEFAULTS
@@ -404,6 +529,35 @@ class TestSettingsSwitch(UI):
         general.discordShare = True
         self.assertEqual(poked, [True])
         self.assertTrue(parts["settings"].get("discord_share"))
+
+    def test_the_line_under_the_switch_says_why_in_every_skin(self):
+        parts = self.start()
+        parts["setup"].close()
+        general = parts["general"]
+        self.assertEqual(general.discordStatus, "")                               # off: nothing to say
+        self.open_settings()
+        line = find(self.win, "discordStatusLine")
+        self.assertFalse(line.property("visible"))
+        general.discordShare = True
+        self.assertEqual(general.discordStatus, "Waiting for the game to start.")      # the first look is a moment away
+        self.assertEqual(general.discordStatusKind, "text.dim")
+        parts["discord"].state = "no_discord"
+        parts["discord"].on_state()                                                  # as the sharing thread does it
+        pump(150)
+        self.assertEqual(general.discordStatus, "Discord is not running. Start the Discord app.")
+        self.assertEqual(general.discordStatusKind, "text.error")
+        parts["discord"].state = "sharing"
+        parts["discord"].on_state()
+        pump(150)
+        self.assertEqual(general.discordStatusKind, "text.ok")
+        for skin_id in SKIN_IDS:
+            parts["settings_bridge"].setSkin(skin_id)
+            pump(150)
+            self.assertTrue(line.property("visible"), skin_id)
+            r = rect(line)
+            self.assertGreater(r[3] - r[1], 0, skin_id)
+        general.discordShare = False
+        self.assertEqual(general.discordStatus, "")
 
 
 if __name__ == "__main__":

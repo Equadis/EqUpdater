@@ -28,7 +28,7 @@ import sys
 #: 1.4.3's mod list.
 LAUNCHER_MODS = {
     "vanillaFixes":    ("VanillaFixes", "github.com/hannesmann/vanillafixes"),
-    "nampower":        ("nampower", "github.com/emyrk/nampower"),
+    # nampower is not here: EqUpdater installs brues-code's, OctoLauncher Emyrk's, so a version of one says nothing about the other.
     "classicApi":      ("ClassicAPI", "github.com/brues-code/classicapi"),
     "superWow":        ("SuperWoW", "github.com/balakethelock/superwow"),
     "transmogFix":     ("transmogfix", "codeberg.org/marcelinevq/weirdutils"),

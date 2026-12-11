@@ -1,7 +1,7 @@
 import QtQuick
 
 // A small line icon drawn in the text colour it is given (so it suits every skin, light or dark, with no image per skin).
-// kind: "shield-check" | "stethoscope" | "activity" | "folder" | "file-text" | "arrow-left" | "play" | "export". Drawn on a 24 x 24 grid, scaled to `size`.
+// kind: "shield-check" | "stethoscope" | "activity" | "folder" | "file-text" | "arrow-left" | "play" | "export" | "reset". Drawn on a 24 x 24 grid, scaled to `size`.
 Canvas {
     id: root
     property string kind: "folder"
@@ -47,6 +47,10 @@ Canvas {
             c.moveTo(12, 15); c.lineTo(12, 3.5)
             c.moveTo(7.5, 8); c.lineTo(12, 3.5); c.lineTo(16.5, 8)
             c.moveTo(5, 14); c.lineTo(5, 20); c.lineTo(19, 20); c.lineTo(19, 14)
+        } else if (kind === "reset") {                                    // an arrow running back round (counter-clockwise)
+            c.arc(12, 12, 9, Math.PI, -2.39, true)
+            c.lineTo(3, 8)
+            c.moveTo(3, 3); c.lineTo(3, 8); c.lineTo(8, 8)
         } else if (kind === "file-text") {
             c.moveTo(6, 3); c.lineTo(14, 3); c.lineTo(19, 8); c.lineTo(19, 21); c.lineTo(6, 21); c.closePath()
             c.moveTo(14, 3); c.lineTo(14, 8); c.lineTo(19, 8)

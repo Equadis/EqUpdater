@@ -329,6 +329,40 @@ class TestTweaksPage(Base):
         self.assertEqual(self.qml_errors(), [])
 
 
+class TestOverlayCursor(Base):
+    """Under a dim layer nothing answers the pointer, and the cursor must not claim otherwise (the hand of a tab or a news
+    link under Settings used to show through)."""
+
+    def shape_at(self, x, y):
+        from PySide6.QtCore import QPoint
+        from PySide6.QtTest import QTest
+        QTest.mouseMove(self.win, QPoint(x - 5, y))
+        pump(60)
+        QTest.mouseMove(self.win, QPoint(x, y))
+        pump(150)
+        return self.win.cursor().shape()
+
+    def test_the_hand_of_what_lies_under_an_overlay_does_not_show(self):
+        tab = (610, 58)                                     # the ADDONS tab at 860 x 600
+        for opener in ("openSettings", "openTroubleshooting"):
+            p = self.start()
+            self.win.setProperty("width", 860)
+            self.win.setProperty("height", 600)
+            p["setup"].close()                              # (a first-run Setup would itself be an overlay)
+            p["app"].tab = "news"
+            pump(600)
+            hands = [pt for pt in ((x, y) for y in (50, 58, 66) for x in range(560, 700, 20))
+                     if self.shape_at(*pt) == Qt.CursorShape.PointingHandCursor]
+            self.assertTrue(hands, "a tab is a button")
+            tab = hands[0]
+            QMetaObject.invokeMethod(self.win, opener)
+            pump(400)
+            self.assertEqual(self.shape_at(*tab), Qt.CursorShape.ArrowCursor, opener)
+            self.stop()
+            for name in ("win", "engine", "p", "app"):
+                self.__dict__.pop(name, None)
+
+
 class TestModsPage(Base):
     def open_page(self):
         p = self.start()

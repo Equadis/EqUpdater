@@ -280,6 +280,8 @@ class TestIdentification(Base):
 class TestOctoLauncherHints(Base):
     def settings(self, **over):
         st = {"clientDir": self.client, "activeClientDir": self.client, "mods": {
+            "classicApi": {"installedVersion": "v1.2.3",
+                           "installedFiles": ["ClassicAPI.dll"]},
             "nampower": {"installedVersion": "v4.6.2",
                          "installedFiles": ["nampower.dll"]},
             "dxvk": {"installedVersion": "v2.7.1-1",
@@ -292,7 +294,7 @@ class TestOctoLauncherHints(Base):
     def test_reads_versions_for_this_folder(self):
         hints = octolauncher.version_hints(self.client, app.MODS_REGISTRY,
                                            self.settings())
-        self.assertEqual(hints, {"nampower": "v4.6.2"})
+        self.assertEqual(hints, {"ClassicAPI": "v1.2.3"})                 # nampower is another project's than the launcher's
 
     def test_another_game_folder_says_nothing(self):
         st = self.settings(clientDir=r"C:\elsewhere", activeClientDir=None)

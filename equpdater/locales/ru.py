@@ -1263,4 +1263,11 @@ STRINGS = {
     "A GitHub, Codeberg or OctoWoW Git repository or release download, or a dl.octowow.st link. The game only loads files named patch-A.mpq to patch-Z.mpq. Only add packs from people you trust.": "Репозиторий или файл релиза на GitHub, Codeberg или OctoWoW Git либо ссылка dl.octowow.st. Игра загружает только файлы с именами от patch-A.mpq до patch-Z.mpq. Добавляйте пакеты только от тех, кому доверяете.",
     "Auto Dismount": "Автоматически спешиваться",
     "Casting a spell while mounted gets you off your mount first.\nProfession spells that open a menu do not. This wins over addons.": "Если применить заклинание верхом, вы сначала спешитесь.\nЗаклинания профессий, открывающие меню, не спешивают. Действует поверх аддонов.",
+    "Hidden while you are Invisible.": "Скрыто, пока вы невидимы.",
+    "Waiting for the game to start.": "Ожидание запуска игры.",
+    "Sharing your status on Discord.": "Ваш статус показывается в Discord.",
+    "Discord is not running. Start the Discord app.": "Discord не запущен. Запустите приложение Discord.",
+    "Discord did not answer. Trying again.": "Discord не ответил. Повторная попытка.",
+    "Could not reach Discord. Trying again.": "Не удалось связаться с Discord. Повторная попытка.",
+    "Another EqUpdater process is sharing your status.": "Другой процесс EqUpdater показывает ваш статус.",
 }

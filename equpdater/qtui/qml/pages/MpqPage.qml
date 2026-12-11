@@ -147,6 +147,7 @@ SkinPanel {
         onVisibleChanged: if (visible) { addUrl.text = ""; addName.text = "" }
         Rectangle { anchors.fill: parent
                     color: Style.pick(Style.theme.components["scrim"].colors, "normal", "#99000000")
+                    HoverHandler { cursorShape: Qt.ArrowCursor }          // not the hand of whatever lies under the dim layer
                     TapHandler { onTapped: mpq.closeAdd() } }
         SkinPanel {
             kind: "dialog"
@@ -193,6 +194,7 @@ SkinPanel {
         onVisibleChanged: if (visible) { err = ""; urlField.text = ""; choice = "url" }
         Rectangle { anchors.fill: parent
                     color: Style.pick(Style.theme.components["scrim"].colors, "normal", "#99000000")
+                    HoverHandler { cursorShape: Qt.ArrowCursor }          // not the hand of whatever lies under the dim layer
                     TapHandler { onTapped: mpq.closeLink() } }
         SkinPanel {
             kind: "dialog"

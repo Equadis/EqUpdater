@@ -482,6 +482,7 @@ class GeneralBridge(QObject):
     session log. Skin and animation options stay on ``settings``."""
     changed = Signal()
     logChanged = Signal()
+    discordStateChanged = Signal()
 
     def __init__(self, service: GeneralService, app_bridge, skin_bridge):
         super().__init__()
@@ -515,6 +516,25 @@ class GeneralBridge(QObject):
 
     # Share Discord Status (core/discord_presence.py): takes effect at once
     on_discord_changed = None
+    discord = None                                   # the DiscordPresence, set by qtui/main.py
+
+    def _discord_state(self) -> str:
+        if not self.service.settings.get("discord_share"):
+            return "off"
+        state = getattr(self.discord, "state", "off")
+        return "waiting" if state == "off" else state             # just switched on: the first look is a moment away
+
+    @Property(str, notify=discordStateChanged)
+    def discordStatus(self):
+        """Why the status does or does not show, under the checkbox ("" while it is off)."""
+        from ..core import discord_presence
+        return tr(discord_presence.STATES.get(self._discord_state(), ""))
+
+    @Property(str, notify=discordStateChanged)
+    def discordStatusKind(self):
+        from ..core import discord_presence
+        state = self._discord_state()
+        return "text.error" if state in discord_presence.PROBLEMS else "text.ok" if state == "sharing" else "text.dim"
 
     @Property(bool, notify=changed)
     def discordShare(self):
@@ -526,6 +546,7 @@ class GeneralBridge(QObject):
         if self.on_discord_changed:
             self.on_discord_changed()
         self.changed.emit()
+        self.discordStateChanged.emit()
 
     # After starting the game: keep | minimize | close (one choice; core/launch_behaviour.py)
     @Property(str, notify=changed)
