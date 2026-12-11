@@ -304,6 +304,30 @@ class TestTweaksPage(Base):
         self.assertFalse(tw.dirty)                       # saved
         self.assertEqual(json.load(open(config.CONFIG_FILE))["tweaks"]["fieldOfView"], 180)
 
+    def test_the_reset_question_fits_the_page_in_every_skin(self):
+        from tests.test_v3_beta2_ui import rect
+        from tests.test_v3_social_qt import find
+        p = self.start()
+        p["setup"].close()
+        self.win.setProperty("width", 860)
+        self.win.setProperty("height", 600)
+        p["app"].tab = "tweaks"
+        pump(until=lambda: p["tweaks"].service.loaded, limit=4000)
+        QMetaObject.invokeMethod(find(self.win, "tweaksReset"), "clicked")
+        pump(200)
+        box = find(self.win, "tweaksResetConfirm")
+        self.assertTrue(box.property("visible"))
+        for sid in p["manager"].skins:
+            p["settings_bridge"].setSkin(sid)
+            pump(150)
+            left, _top, right, _bottom = rect(box)
+            for child in box.childItems():              # the question, then the buttons: each inside the box, none beside another
+                cl, _ct, cr, _cb = rect(child)
+                self.assertGreaterEqual(cl, left - 1, sid)
+                self.assertLessEqual(cr, right + 1, sid)
+            self.assertLessEqual(right, 860, sid)
+        self.assertEqual(self.qml_errors(), [])
+
     def test_auto_dismount_is_a_checkbox_that_starts_off_and_is_saved(self):
         from equpdater import config
         p = self.start()

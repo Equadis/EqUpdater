@@ -141,18 +141,24 @@ SkinPanel {
                 onClicked: root.confirmReset = true
             }
         }
-        Row {
+        Column {                                        // the question wraps on its own lines; the buttons never share them
+            objectName: "tweaksResetConfirm"
+            width: parent.width
             spacing: 10
             visible: root.confirmReset
             SkinText {
+                width: parent.width
                 kind: "text.body"
-                anchors.verticalCenter: parent.verticalCenter
+                wrapMode: Text.Wrap
                 text: app.t("Every tweak goes back to its default value.") + " "
                       + app.t("Your current values are not kept.")
             }
-            SkinButton { kind: "button.primary"; text: app.t("Reset tweaks?")
-                         onClicked: { root.confirmReset = false; tweaks.resetToDefaults() } }
-            SkinButton { text: app.t("Cancel"); onClicked: root.confirmReset = false }
+            Row {
+                spacing: 10
+                SkinButton { kind: "button.primary"; text: app.t("Reset tweaks?")
+                             onClicked: { root.confirmReset = false; tweaks.resetToDefaults() } }
+                SkinButton { text: app.t("Cancel"); onClicked: root.confirmReset = false }
+            }
         }
     }
 }
