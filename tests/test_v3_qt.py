@@ -80,6 +80,10 @@ class Base(unittest.TestCase):
 
     def start(self, data_dir=None, skin=None, offline=False, fx=None):
         from equpdater.qtui import main as m
+        if self.__dict__.get("engine") is not None:                  # a second start in one test: the first window must be gone, not
+            self.stop()                                              # left alive while the objects it reads are freed under it
+            for name in ("win", "engine", "p", "app"):
+                self.__dict__.pop(name, None)
         self.data = data_dir or tempfile.mkdtemp(prefix="equ-q-")
         env = {"EQU3_DATA_DIR": self.data, "EQU3_SKIN": skin or self.skin,
                "EQU3_NEWS_FIXTURE": fx or self.fx}
@@ -110,14 +114,18 @@ class Base(unittest.TestCase):
         self.p["tasks"].shutdown()
         # The window goes first, while everything it reads (app, chat, server...) is still alive. Left to the engine's own teardown it could
         # outlive them and log "Unable to assign [undefined]" in the middle of a later test.
+        # (Deleted for certain, not just asked to be: a window still alive when the bridges behind it are freed logs the error in a later test.)
+        gone = []
         win = self.__dict__.get("win")
         if win is not None:
+            win.destroyed.connect(lambda *_: gone.append("win"))
             win.deleteLater()
             QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-            pump(50)
+            pump(until=lambda: "win" in gone, limit=3000)
+        self.engine.destroyed.connect(lambda *_: gone.append("engine"))
         self.engine.deleteLater()
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-        pump(50)
+        pump(until=lambda: "engine" in gone, limit=3000)
         MESSAGES.clear()           # teardown noise belongs to no test
 
     def tearDown(self):
