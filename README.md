@@ -60,9 +60,11 @@ To get past it: **Windows Security → Virus & threat protection → Protection 
 - **Lower CPU use:** much lighter on your computer.
 - **New tweaks:** including the 4GB Patch.
 - **Auto Loot fix:** takes priority over addons.
+- **Auto Dismount:** casting a spell while mounted gets you off your mount first. Also takes priority over addons.
 - **Messages between friends:** chat inside the launcher.
 - **After the game starts:** choose whether the launcher stays open, minimises or closes.
 - **Better antivirus exclusion:** Defender exclusions are set up and checked properly.
+- **Add your own:** a **+** adds a custom mod, addon or MPQ texture pack from a link.
 - And more.
 
 ---
@@ -86,6 +88,7 @@ To get past it: **Windows Security → Virus & threat protection → Protection 
 **Discord status (optional)**
 - Share Discord Status: shows "Playing OctoWoW", the realm and your time played on your Discord profile.
 - To turn it on: **Settings > General > Share Discord Status**. The Discord desktop app must be running, with activity sharing enabled in Discord.
+- A line under the switch says why it is or is not showing, and the support ZIP includes a Discord report to help with problems.
 - No account or sign-in needed. [What is shared](docs/v3/DISCORD.md)
 
 **Social (optional)**
