@@ -37,6 +37,8 @@ from .net import ALLOWED_DOWNLOAD_HOSTS, secure_urlopen
 from .tweaks import *            # noqa: F401,F403  (constants and functions)
 from .errors import *            # noqa: F401,F403
 from .mods import *              # noqa: F401,F403
+from urllib.parse import unquote, urlsplit
+
 from .addons import *            # noqa: F401,F403
 from .mpq_ops import *           # noqa: F401,F403
 from . import tweaks as _tw, errors as _er, mods as _md, addons as _ad, mpq_ops as _mq
@@ -235,6 +237,46 @@ class MpqPageOps:
                 else:
                     self._log_line(f"✓  {label} installed.\n", "ok")
                 self._mpq_finish()
+            self.after(0, done)
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _mpq_add(self, source: dict, filename: str, finished):
+        """Install a pack the user linked to, as ``filename`` or, when that is empty, under the name the source gives it.
+        Never overwrites: a file already in Data is the user's. ``finished(error)`` gets "" on success."""
+        data_dir = self._mpq_start(filename or "?", tr("Downloading…"))
+        if data_dir is None:
+            finished(tr("Another pack is being worked on. Try again in a moment.")
+                     if self._game_path.get().strip() else tr("Set the game folder first."))
+            return
+        where = mpq.describe_source(source)
+        self._log_line(f"\nAdding a texture pack from {where}…\n", "acct")
+
+        def worker():
+            err, name = "", filename
+            try:
+                remote = resolve_mpq_source(source, name)
+                if not name:
+                    name = mpq.pack_name(unquote(urlsplit(remote.url or "").path.rsplit("/", 1)[-1]))
+                with oplock.game_folder(os.path.dirname(data_dir.rstrip("/\\")),
+                                        30.0, "installing a texture pack"):
+                    if name.lower() in {f.lower() for f in self._scan_mpq_patches()}:
+                        raise RuntimeError(tr("{file} is already in the Data folder. Type another name under "
+                                              "Save as, or use Link source on its row.", file=name))
+                    sha = download_mpq(remote, data_dir, name)
+                self._mpq_save_record(name, mpq.installed_record(
+                    sha=sha, source=source, remote=remote,
+                    installed_by=branding.APP_NAME))
+            except Exception as e:
+                err = fileops.describe(e) if isinstance(e, OSError) else str(e)
+                fileops.offer_elevation(self, e)
+
+            def done():
+                if err:
+                    self._log_line(f"✗  Could not add the texture pack: {err}\n", "err")
+                else:
+                    self._log_line(f"✓  {name} installed.\n", "ok")
+                self._mpq_finish()
+                finished(err)
             self.after(0, done)
         threading.Thread(target=worker, daemon=True).start()
 

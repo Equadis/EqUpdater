@@ -328,6 +328,7 @@ _MPQ_ROLES = ["key", "kind", "section", "file", "name", "showFile", "description
 class MpqBridge(QObject):
     changed = Signal()
     linkChanged = Signal()
+    addChanged = Signal()
     badgeChanged = Signal()
 
     def __init__(self, service: MpqService, host: OpsHost, app_bridge):
@@ -335,6 +336,7 @@ class MpqBridge(QObject):
         self.service, self.host, self.app = service, host, app_bridge
         self.lm = KeyedListModel(_MPQ_ROLES)
         self._link_for = ""
+        self._add_open, self._add_busy, self._add_error = False, False, ""
         service.on_rows = self._rows
 
     def _rows(self, items):
@@ -423,10 +425,47 @@ class MpqBridge(QObject):
     def openUrl(self, url):
         self.app.openUrl(url)
 
+    # -- add a pack from a link ------------------------------------------
+    @Property(bool, notify=addChanged)
+    def addOpen(self):
+        return self._add_open
+
+    @Property(bool, notify=addChanged)
+    def addBusy(self):
+        return self._add_busy
+
+    @Property(str, notify=addChanged)
+    def addError(self):
+        return self._add_error
+
+    @Slot()
+    def openAdd(self):
+        self._add_open, self._add_error = True, ""
+        self.addChanged.emit()
+
+    @Slot()
+    def closeAdd(self):
+        self._add_open = False                       # a download already started carries on and reports in the log
+        self.addChanged.emit()
+
+    @Slot(str, str)
+    def add(self, url, filename):
+        if self._add_busy:
+            return
+        self._add_busy, self._add_error = True, ""
+        self.addChanged.emit()
+
+        def finished(error):
+            self._add_busy, self._add_error = False, error
+            if not error:
+                self._add_open = False
+            self.addChanged.emit()
+        self.service.add(url, filename, finished)
+
 
 _FONT_DOWNLOAD_WORD = N_("download")        # shown in Settings > Font as "Friz Quadrata (download)": SettingsOverlay.qml
 # Text used by QML (SettingsOverlay.qml, TroubleshootingOverlay.qml, EqUi/SkinCloseButton.qml): registered so it is translated
-_QML_TEXT = (N_("Game monitor"), N_("Main display (automatic)"), N_("Off (do not manage)"),
+_QML_TEXT = (N_("Game monitor"), N_("Add custom MPQ"), N_("ADD CUSTOM MPQ"), N_("Save as (optional)"), N_("Add"), N_("A GitHub, Codeberg or OctoWoW Git repository or release download, or a dl.octowow.st link. The game only loads files named patch-A.mpq to patch-Z.mpq. Only add packs from people you trust."), N_("Main display (automatic)"), N_("Off (do not manage)"),
              N_("Which monitor's resolutions the game offers. EqUpdater keeps this right when Windows renumbers your monitors."), N_("Updating…"), N_("The last update did not finish. See the log."), N_("Sign in with your OctoBot account in your browser. Optional: nothing needs it."), N_("Manage account"),
              N_("Verify your email address to use friends. Check your inbox."), N_("Accept"), N_("Decline"), N_("Withdraw request"), N_("Send Friend Request"), N_("Friend request sent."),
              N_("Favorite"), N_("Unfavorite"), N_("Install"), N_("Reinstall"), N_("Update"), N_("Manage"), N_("Check again"), N_("Scan details"), N_("Replace"), N_("Modified locally"),

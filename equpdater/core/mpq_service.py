@@ -152,6 +152,16 @@ class MpqService:
         self.host._mpq_link(file, source)
         return ""
 
+    def add(self, url: str, filename: str, finished) -> None:
+        """Add a pack from a link. ``finished(error)`` is called once, with "" on success."""
+        try:
+            source = mpq.parse_source(url)
+            name = mpq.pack_name(filename) if filename.strip() else ""
+        except ValueError as e:
+            finished(str(e))
+            return
+        self.host._mpq_add(source, name, finished)
+
     def set_ignore_speech(self, value: bool):
         from ..config import update_config
         update_config(lambda c: c.__setitem__("ignore_speech", bool(value)))

@@ -1,5 +1,9 @@
 # EqUpdater 3.0: what changed from 2.1.4
 
+## 3.0.2
+* **Custom MPQ:** a **+** on the MPQ tab adds a texture pack from a link. It never overwrites a file you already have.
+* *Add custom git mod* and *Add custom git addon* are now **+** icons.
+
 ## 3.0.1
 * **Troubleshooting** keeps clicks, scrolling and the Tab key to itself, and closing it returns you to the wrench.
 * *Run again*, *Check again* and *Export support ZIP* are plain icons with tooltips, and *Launch with diagnostics* has a play icon.
