@@ -304,6 +304,22 @@ class TestTweaksPage(Base):
         self.assertFalse(tw.dirty)                       # saved
         self.assertEqual(json.load(open(config.CONFIG_FILE))["tweaks"]["fieldOfView"], 180)
 
+    def test_auto_dismount_is_a_checkbox_that_starts_off_and_is_saved(self):
+        from equpdater import config
+        p = self.start()
+        p["app"].tab = "tweaks"
+        pump(until=lambda: p["tweaks"].service.loaded, limit=4000)
+        tw = p["tweaks"]
+        rows = {tw.model.index(i).data(Qt.ItemDataRole.UserRole + 1): tw.model.index(i) for i in range(tw.model.rowCount())}
+        self.assertIn("autoDismount", rows)
+        self.assertIs(tw.service.values["autoDismount"], False)
+        self.assertIs(tw.setValue("autoDismount", True), True)
+        self.assertTrue(tw.dirty)
+        tw.apply()
+        pump(until=lambda: not tw.busy, limit=4000)
+        self.assertIs(json.load(open(config.CONFIG_FILE))["tweaks"]["autoDismount"], True)
+        self.assertEqual(self.qml_errors(), [])
+
     def test_every_skin_renders_the_page(self):
         p = self.start()
         p["app"].tab = "tweaks"

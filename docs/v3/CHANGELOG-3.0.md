@@ -1,5 +1,8 @@
 # EqUpdater 3.0: what changed from 2.1.4
 
+## Unreleased
+* **Auto Dismount** (Tweaks, off by default): casting a spell while mounted gets you off your mount first, instead of "You are mounted". It is built into WoW.exe, so addons cannot get in its way. Profession spells that open a menu are left alone.
+
 ## 3.0.2
 * **Custom MPQ:** a **+** on the MPQ tab adds a texture pack from a link. It never overwrites a file you already have.
 * *Add custom git mod* and *Add custom git addon* are now **+** icons.

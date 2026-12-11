@@ -1262,4 +1262,6 @@ STRINGS = {
     "The game only loads files named patch-A.mpq to patch-Z.mpq. Type one of those under Save as.": "游戏只加载名为 patch-A.mpq 到 patch-Z.mpq 的文件。请在“另存为”中输入其中一个。",
     "{file} is already in the Data folder. Type another name under Save as, or use Link source on its row.": "{file} 已在 Data 文件夹中。请在“另存为”中输入其他名称，或在其所在行关联来源。",
     "A GitHub, Codeberg or OctoWoW Git repository or release download, or a dl.octowow.st link. The game only loads files named patch-A.mpq to patch-Z.mpq. Only add packs from people you trust.": "GitHub、Codeberg 或 OctoWoW Git 的仓库或发布下载链接，或 dl.octowow.st 链接。游戏只加载名为 patch-A.mpq 到 patch-Z.mpq 的文件。请只添加来自可信人员的资源包。",
+    "Auto Dismount": "自动下马",
+    "Casting a spell while mounted gets you off your mount first.\nProfession spells that open a menu do not. This wins over addons.": "骑乘时施放法术会先让你下马。\n会打开菜单的专业技能不会下马。优先于插件。",
 }

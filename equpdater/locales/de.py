@@ -1261,4 +1261,6 @@ STRINGS = {
     "The game only loads files named patch-A.mpq to patch-Z.mpq. Type one of those under Save as.": "Das Spiel lädt nur Dateien mit den Namen patch-A.mpq bis patch-Z.mpq. Gib einen davon unter „Speichern als“ ein.",
     "{file} is already in the Data folder. Type another name under Save as, or use Link source on its row.": "{file} ist bereits im Data-Ordner. Gib unter „Speichern als“ einen anderen Namen ein oder nutze „Quelle verknüpfen“ in seiner Zeile.",
     "A GitHub, Codeberg or OctoWoW Git repository or release download, or a dl.octowow.st link. The game only loads files named patch-A.mpq to patch-Z.mpq. Only add packs from people you trust.": "Ein GitHub-, Codeberg- oder OctoWoW-Git-Repository oder Release-Download oder ein Link von dl.octowow.st. Das Spiel lädt nur Dateien mit den Namen patch-A.mpq bis patch-Z.mpq. Füge nur Pakete von Personen hinzu, denen du vertraust.",
+    "Auto Dismount": "Automatisch absteigen",
+    "Casting a spell while mounted gets you off your mount first.\nProfession spells that open a menu do not. This wins over addons.": "Wer im Sattel einen Zauber wirkt, steigt zuerst ab.\nBerufszauber, die ein Menü öffnen, nicht. Gilt vor allen Addons.",
 }
