@@ -27,6 +27,24 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MESSAGES = []
 
 
+STARTED = []                                         # every app a test started: (test id, engine, window, chat bridge)
+
+
+def _world() -> str:
+    """What is alive when a stray error is logged: the windows Qt still has, and each earlier test's engine, window and chat bridge."""
+    try:
+        from shiboken6 import isValid
+        from PySide6.QtGui import QGuiApplication
+        wins = [f"{type(w).__name__}:{w.objectName() or '-'}:{'visible' if w.isVisible() else 'hidden'}" for w in QGuiApplication.allWindows()]
+        def state(ref):
+            obj = ref()
+            return "collected" if obj is None else isValid(obj)
+        old = [f"{tid.rsplit('.', 1)[-1][:40]}(engine={state(e)},win={state(w)},chat={state(c)})" for tid, e, w, c in STARTED[-6:]]
+        return f"windows={len(wins)} {wins}; started={len(STARTED)}; last={old}"
+    except Exception as e:                           # noqa: BLE001 - a diagnostic must not break the test
+        return f"world unavailable: {type(e).__name__}"
+
+
 CURRENT = [""]                                       # the test whose window is up, so a stray message names the test that was running
 
 
@@ -34,6 +52,7 @@ def _handler(mode, ctx, msg):
     if "Unable to assign" in msg or "TypeError" in msg or "ReferenceError" in msg:
         import traceback
         frames = traceback.extract_stack(limit=14)[:-1]
+        msg += f"  [{_world()}]"
         msg += f"  [during {CURRENT[0]}; python: " + " < ".join(f"{os.path.basename(f.filename)}:{f.lineno}:{f.name}" for f in reversed(frames)) + "]"
     MESSAGES.append(msg)
 
@@ -111,6 +130,8 @@ class Base(unittest.TestCase):
         self.engine.load(QUrl.fromLocalFile(os.path.join(m.QML_DIR, "Main.qml")))
         self.assertTrue(self.engine.rootObjects(), "\n".join(MESSAGES))
         self.win = self.engine.rootObjects()[0]
+        import weakref                                               # (weak: what is watched must not be kept alive by watching it)
+        STARTED.append((self.id(), weakref.ref(self.engine), weakref.ref(self.win), weakref.ref(self.p["chat"])))
         self.win.setProperty("width", 1000)
         self.win.setProperty("height", 700)
         pump(100)
