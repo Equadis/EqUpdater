@@ -115,17 +115,19 @@ class Base(unittest.TestCase):
         # The window goes first, while everything it reads (app, chat, server...) is still alive. Left to the engine's own teardown it could
         # outlive them and log "Unable to assign [undefined]" in the middle of a later test.
         # (Deleted for certain, not just asked to be: a window still alive when the bridges behind it are freed logs the error in a later test.)
+        from shiboken6 import isValid
         gone = []
         win = self.__dict__.get("win")
-        if win is not None:
+        if win is not None and isValid(win):                  # (a test may already have stopped it itself)
             win.destroyed.connect(lambda *_: gone.append("win"))
             win.deleteLater()
             QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
             pump(until=lambda: "win" in gone, limit=3000)
-        self.engine.destroyed.connect(lambda *_: gone.append("engine"))
-        self.engine.deleteLater()
-        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-        pump(until=lambda: "engine" in gone, limit=3000)
+        if isValid(self.engine):
+            self.engine.destroyed.connect(lambda *_: gone.append("engine"))
+            self.engine.deleteLater()
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+            pump(until=lambda: "engine" in gone, limit=3000)
         MESSAGES.clear()           # teardown noise belongs to no test
 
     def tearDown(self):
