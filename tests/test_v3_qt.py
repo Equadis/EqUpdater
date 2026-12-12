@@ -27,7 +27,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MESSAGES = []
 
 
+CURRENT = [""]                                       # the test whose window is up, so a stray message names the test that was running
+
+
 def _handler(mode, ctx, msg):
+    if "Unable to assign" in msg or "TypeError" in msg or "ReferenceError" in msg:
+        import traceback
+        frames = traceback.extract_stack(limit=14)[:-1]
+        msg += f"  [during {CURRENT[0]}; python: " + " < ".join(f"{os.path.basename(f.filename)}:{f.lineno}:{f.name}" for f in reversed(frames)) + "]"
     MESSAGES.append(msg)
 
 
@@ -94,6 +101,7 @@ class Base(unittest.TestCase):
             os.environ.pop(k, None)
         os.environ.update(env)
         MESSAGES.clear()
+        CURRENT[0] = self.id()
         from PySide6.QtGui import QFontDatabase                      # the machine's own fonts must not decide what needs downloading
         real = QFontDatabase.families
         QFontDatabase.families = staticmethod(lambda *a, **k: [f for f in real(*a, **k) if f not in ("Friz Quadrata", "Object Sans")])
