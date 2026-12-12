@@ -93,7 +93,7 @@ def build(data_dir: str):
 def build_discord(data_dir: str, settings):
     from . import realms as _realms
     realm_list = _realms.RealmList(core_settings.open_social_store(data_dir))         # the cached list: no fetch
-    return discord_presence.create(data_dir, settings, realm_list.all, log=lambda text: _log(data_dir, text))
+    return discord_presence.create(data_dir, settings, realm_list.all, who="background")     # logs to presence.log itself
 
 
 def wait_connected(data_dir: str, timeout: float = 8.0, sleep=time.sleep, clock=time.monotonic) -> bool:
@@ -120,22 +120,12 @@ def _await_link(provider, timeout: float = START_WAIT_S, sleep=time.sleep, clock
         sleep(0.05)
 
 
-LOG_NAME = "presence.log"
-LOG_LIMIT = 200_000
+LOG_NAME = discord_presence.LOG_NAME
 
 
 def _log(data_dir: str, text: str) -> None:
     """One line in ``<data>/logs/presence.log`` (kept small): the background process has no window, so this is how a problem is found."""
-    try:
-        folder = os.path.join(data_dir, "logs")
-        os.makedirs(folder, exist_ok=True)
-        path = os.path.join(folder, LOG_NAME)
-        if os.path.exists(path) and os.path.getsize(path) > LOG_LIMIT:
-            os.replace(path, path + ".old")
-        with open(path, "a", encoding="utf-8") as f:
-            f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + text + chr(10))
-    except OSError:
-        pass
+    discord_presence.write_log(data_dir, text)
 
 
 def _marker(data_dir: str, on: bool) -> None:

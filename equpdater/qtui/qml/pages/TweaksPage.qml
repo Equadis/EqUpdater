@@ -25,7 +25,7 @@ SkinPanel {
     ListView {
         id: list
         anchors { left: parent.left; right: parent.right; top: rule.bottom; bottom: actions.top
-                  topMargin: 6; bottomMargin: 8 }
+                  topMargin: 6; bottomMargin: 12 }
         clip: true
         model: tweaks.model
         boundsBehavior: Flickable.StopAtBounds
@@ -98,33 +98,31 @@ SkinPanel {
         }
     }
 
-    Item {
+    // Sized by what it holds (the message is a line of its own above the buttons), so nothing is squeezed against the list.
+    Column {
         id: actions
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: root.confirmReset ? 76 : 40
-        Column {
-            anchors.fill: parent
-            spacing: 6
-            SkinText {
-                visible: tweaks.message !== ""
-                kind: tweaks.messageIsError ? "text.error" : "text.ok"
-                text: tweaks.message
-                width: parent.width
-                elide: Text.ElideRight
-            }
+        spacing: 10
+        SkinText {
+            visible: tweaks.message !== ""
+            kind: tweaks.messageIsError ? "text.error" : "text.ok"
+            text: tweaks.message
+            width: parent.width
+            elide: Text.ElideRight
+        }
+        Item {                                          // Apply at the left, Reset (an icon) at the right
+            width: parent.width
+            height: applyButton.implicitHeight
+            visible: !root.confirmReset
             Row {
-                spacing: 10
-                visible: !root.confirmReset
+                spacing: 12
+                anchors.verticalCenter: parent.verticalCenter
                 SkinButton {
+                    id: applyButton
                     kind: "button.primary"
                     text: tweaks.busy ? app.t("Patching…") : app.t("Apply")
                     enabled: tweaks.dirty && !tweaks.busy
                     onClicked: tweaks.apply()
-                }
-                SkinButton {
-                    text: app.t("Reset to defaults")
-                    enabled: !tweaks.busy
-                    onClicked: root.confirmReset = true
                 }
                 SkinText {
                     visible: !tweaks.hasGame
@@ -133,15 +131,30 @@ SkinPanel {
                     text: app.t("WoW.exe not found – run Update first.")
                 }
             }
+            SkinIconButton {
+                objectName: "tweaksReset"
+                glyphKind: "reset"
+                size: 20
+                tip: app.t("Reset to defaults")
+                enabled: !tweaks.busy
+                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                onClicked: root.confirmReset = true
+            }
+        }
+        Column {                                        // the question wraps on its own lines; the buttons never share them
+            objectName: "tweaksResetConfirm"
+            width: parent.width
+            spacing: 10
+            visible: root.confirmReset
+            SkinText {
+                width: parent.width
+                kind: "text.body"
+                wrapMode: Text.Wrap
+                text: app.t("Every tweak goes back to its default value.") + " "
+                      + app.t("Your current values are not kept.")
+            }
             Row {
                 spacing: 10
-                visible: root.confirmReset
-                SkinText {
-                    kind: "text.body"
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: app.t("Every tweak goes back to its default value.") + " "
-                          + app.t("Your current values are not kept.")
-                }
                 SkinButton { kind: "button.primary"; text: app.t("Reset tweaks?")
                              onClicked: { root.confirmReset = false; tweaks.resetToDefaults() } }
                 SkinButton { text: app.t("Cancel"); onClicked: root.confirmReset = false }

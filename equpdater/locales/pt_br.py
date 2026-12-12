@@ -1262,4 +1262,13 @@ STRINGS = {
     "The game only loads files named patch-A.mpq to patch-Z.mpq. Type one of those under Save as.": "O jogo só carrega arquivos chamados de patch-A.mpq a patch-Z.mpq. Digite um deles em Salvar como.",
     "{file} is already in the Data folder. Type another name under Save as, or use Link source on its row.": "{file} já está na pasta Data. Digite outro nome em Salvar como ou use Vincular origem na linha dele.",
     "A GitHub, Codeberg or OctoWoW Git repository or release download, or a dl.octowow.st link. The game only loads files named patch-A.mpq to patch-Z.mpq. Only add packs from people you trust.": "Um repositório ou download de versão do GitHub, Codeberg ou OctoWoW Git, ou um link de dl.octowow.st. O jogo só carrega arquivos chamados de patch-A.mpq a patch-Z.mpq. Adicione apenas pacotes de pessoas em quem você confia.",
+    "Auto Dismount": "Desmontar automaticamente",
+    "Casting a spell while mounted gets you off your mount first.\nProfession spells that open a menu do not. This wins over addons.": "Lançar uma magia montado faz você desmontar primeiro.\nMagias de profissão que abrem um menu não fazem isso. Tem prioridade sobre os addons.",
+    "Hidden while you are Invisible.": "Oculto enquanto você estiver invisível.",
+    "Waiting for the game to start.": "Aguardando o jogo iniciar.",
+    "Sharing your status on Discord.": "Compartilhando seu status no Discord.",
+    "Discord is not running. Start the Discord app.": "O Discord não está em execução. Abra o aplicativo do Discord.",
+    "Discord did not answer. Trying again.": "O Discord não respondeu. Tentando de novo.",
+    "Could not reach Discord. Trying again.": "Não foi possível conectar ao Discord. Tentando de novo.",
+    "Another EqUpdater process is sharing your status.": "Outro processo do EqUpdater está compartilhando seu status.",
 }

@@ -318,6 +318,8 @@ def build(argv=None):
     general_service = GeneralService(host, settings, tasks)
     general_bridge = ops_bridge.GeneralBridge(general_service, app_bridge, skin_bridge)
     general_bridge.on_discord_changed = discord.poke
+    general_bridge.discord = discord
+    discord.on_state = general_bridge.discordStateChanged.emit        # (from the sharing thread: Qt queues it)
     uninstalling = {}
     _offer_uninstall(general_bridge, dialog_bridge, app, data or core_settings.data_dir(), uninstalling)
     tweaks_bridge.on_applied = lambda: host._offer_language_restart()

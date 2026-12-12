@@ -10,7 +10,7 @@ import shutil
 import struct
 import subprocess
 
-from .. import branding, gamepaths, lootgate, platforms
+from .. import autodismount, branding, gamepaths, lootgate, platforms
 from ..config import ensure_dir, load_config, update_config
 from ..i18n import N_
 from . import atomic
@@ -353,6 +353,8 @@ def update_config_wtf(client_dir: str, tweaks: dict):
 TWEAKS_DEFAULTS = {
     "locale":          DEFAULT_LOCALE,
     "alwaysAutoLoot":  True,
+    # Off: the client's own behaviour (casting while mounted fails with "You are mounted").
+    "autoDismount":    False,
     "largeAddress":    True,
     "nameplateRange":  41,
     "fieldOfView":     110,
@@ -376,6 +378,11 @@ TWEAKS_ITEMS = [
      N_("On: looting takes everything, and Shift opens the loot window.\n"
         "Off: looting opens the window, and Shift takes everything.\n"
         "This wins over addons with an auto-loot of their own."),
+     None, None, None),
+
+    ("autoDismount",      N_("Auto Dismount"),    "checkbox", False, None,
+     N_("Casting a spell while mounted gets you off your mount first.\n"
+        "Profession spells that open a menu do not. This wins over addons."),
      None, None, None),
 
     ("largeAddress",      N_("4GB Memory Patch"), "checkbox", True,  None,
@@ -560,6 +567,7 @@ def build_tweaks(buf, tweaks: dict | None = None):
 
     always_loot = tweaks.get("alwaysAutoLoot", TWEAKS_DEFAULTS["alwaysAutoLoot"])
     locale      = tweaks.get("locale", TWEAKS_DEFAULTS["locale"])
+    auto_dismount = tweaks.get("autoDismount", TWEAKS_DEFAULTS["autoDismount"])
 
     # fmt: off
     return [
@@ -573,6 +581,8 @@ def build_tweaks(buf, tweaks: dict | None = None):
         ("soundInBackground",     "int8",   0x3a4869,  snd_bg),
         ("alwaysAutoLoot", "bytes", None,
          lootgate.patches_for(buf, always_loot)),
+        ("autoDismount", "bytes", None,
+         autodismount.patches_for(buf, auto_dismount)),
         # cameraSkipFix is baked into the torrent's WoW.exe, so we don't
         # apply it. skillUiGateHijack and octowowUrlAllowlist below are
         # baked in too, but the official launcher still applies these 2

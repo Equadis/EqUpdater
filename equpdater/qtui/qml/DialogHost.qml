@@ -21,6 +21,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: Style.pick(Style.theme.components["scrim"].colors, "normal", "#99000000")
+        HoverHandler { cursorShape: Qt.ArrowCursor }          // not the hand of whatever lies under the dim layer
         TapHandler { }                                  // modal: swallow clicks
     }
     SkinPanel {

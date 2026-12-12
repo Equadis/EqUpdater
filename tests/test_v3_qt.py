@@ -80,6 +80,10 @@ class Base(unittest.TestCase):
 
     def start(self, data_dir=None, skin=None, offline=False, fx=None):
         from equpdater.qtui import main as m
+        if self.__dict__.get("engine") is not None:                  # a second start in one test: the first window must be gone, not
+            self.stop()                                              # left alive while the objects it reads are freed under it
+            for name in ("win", "engine", "p", "app"):
+                self.__dict__.pop(name, None)
         self.data = data_dir or tempfile.mkdtemp(prefix="equ-q-")
         env = {"EQU3_DATA_DIR": self.data, "EQU3_SKIN": skin or self.skin,
                "EQU3_NEWS_FIXTURE": fx or self.fx}
@@ -110,14 +114,20 @@ class Base(unittest.TestCase):
         self.p["tasks"].shutdown()
         # The window goes first, while everything it reads (app, chat, server...) is still alive. Left to the engine's own teardown it could
         # outlive them and log "Unable to assign [undefined]" in the middle of a later test.
+        # (Deleted for certain, not just asked to be: a window still alive when the bridges behind it are freed logs the error in a later test.)
+        from shiboken6 import isValid
+        gone = []
         win = self.__dict__.get("win")
-        if win is not None:
+        if win is not None and isValid(win):                  # (a test may already have stopped it itself)
+            win.destroyed.connect(lambda *_: gone.append("win"))
             win.deleteLater()
             QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-            pump(50)
-        self.engine.deleteLater()
-        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-        pump(50)
+            pump(until=lambda: "win" in gone, limit=3000)
+        if isValid(self.engine):
+            self.engine.destroyed.connect(lambda *_: gone.append("engine"))
+            self.engine.deleteLater()
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+            pump(until=lambda: "engine" in gone, limit=3000)
         MESSAGES.clear()           # teardown noise belongs to no test
 
     def tearDown(self):
@@ -304,6 +314,46 @@ class TestTweaksPage(Base):
         self.assertFalse(tw.dirty)                       # saved
         self.assertEqual(json.load(open(config.CONFIG_FILE))["tweaks"]["fieldOfView"], 180)
 
+    def test_the_reset_question_fits_the_page_in_every_skin(self):
+        from tests.test_v3_beta2_ui import rect
+        from tests.test_v3_social_qt import find
+        p = self.start()
+        p["setup"].close()
+        self.win.setProperty("width", 860)
+        self.win.setProperty("height", 600)
+        p["app"].tab = "tweaks"
+        pump(until=lambda: p["tweaks"].service.loaded, limit=4000)
+        QMetaObject.invokeMethod(find(self.win, "tweaksReset"), "clicked")
+        pump(200)
+        box = find(self.win, "tweaksResetConfirm")
+        self.assertTrue(box.property("visible"))
+        for sid in p["manager"].skins:
+            p["settings_bridge"].setSkin(sid)
+            pump(150)
+            left, _top, right, _bottom = rect(box)
+            for child in box.childItems():              # the question, then the buttons: each inside the box, none beside another
+                cl, _ct, cr, _cb = rect(child)
+                self.assertGreaterEqual(cl, left - 1, sid)
+                self.assertLessEqual(cr, right + 1, sid)
+            self.assertLessEqual(right, 860, sid)
+        self.assertEqual(self.qml_errors(), [])
+
+    def test_auto_dismount_is_a_checkbox_that_starts_off_and_is_saved(self):
+        from equpdater import config
+        p = self.start()
+        p["app"].tab = "tweaks"
+        pump(until=lambda: p["tweaks"].service.loaded, limit=4000)
+        tw = p["tweaks"]
+        rows = {tw.model.index(i).data(Qt.ItemDataRole.UserRole + 1): tw.model.index(i) for i in range(tw.model.rowCount())}
+        self.assertIn("autoDismount", rows)
+        self.assertIs(tw.service.values["autoDismount"], False)
+        self.assertIs(tw.setValue("autoDismount", True), True)
+        self.assertTrue(tw.dirty)
+        tw.apply()
+        pump(until=lambda: not tw.busy, limit=4000)
+        self.assertIs(json.load(open(config.CONFIG_FILE))["tweaks"]["autoDismount"], True)
+        self.assertEqual(self.qml_errors(), [])
+
     def test_every_skin_renders_the_page(self):
         p = self.start()
         p["app"].tab = "tweaks"
@@ -311,6 +361,40 @@ class TestTweaksPage(Base):
             p["settings_bridge"].setSkin(sid)
             pump(150)
         self.assertEqual(self.qml_errors(), [])
+
+
+class TestOverlayCursor(Base):
+    """Under a dim layer nothing answers the pointer, and the cursor must not claim otherwise (the hand of a tab or a news
+    link under Settings used to show through)."""
+
+    def shape_at(self, x, y):
+        from PySide6.QtCore import QPoint
+        from PySide6.QtTest import QTest
+        QTest.mouseMove(self.win, QPoint(x - 5, y))
+        pump(60)
+        QTest.mouseMove(self.win, QPoint(x, y))
+        pump(150)
+        return self.win.cursor().shape()
+
+    def test_the_hand_of_what_lies_under_an_overlay_does_not_show(self):
+        tab = (610, 58)                                     # the ADDONS tab at 860 x 600
+        for opener in ("openSettings", "openTroubleshooting"):
+            p = self.start()
+            self.win.setProperty("width", 860)
+            self.win.setProperty("height", 600)
+            p["setup"].close()                              # (a first-run Setup would itself be an overlay)
+            p["app"].tab = "news"
+            pump(600)
+            hands = [pt for pt in ((x, y) for y in (50, 58, 66) for x in range(560, 700, 20))
+                     if self.shape_at(*pt) == Qt.CursorShape.PointingHandCursor]
+            self.assertTrue(hands, "a tab is a button")
+            tab = hands[0]
+            QMetaObject.invokeMethod(self.win, opener)
+            pump(400)
+            self.assertEqual(self.shape_at(*tab), Qt.CursorShape.ArrowCursor, opener)
+            self.stop()
+            for name in ("win", "engine", "p", "app"):
+                self.__dict__.pop(name, None)
 
 
 class TestModsPage(Base):

@@ -127,10 +127,10 @@ MODS_REGISTRY = [
         "essential": True,
         "name":        "Nampower",
         "description": N_("Reduces input lag and expands the addon API."),
-        "repo_url":    "https://github.com/Emyrk/nampower",
+        "repo_url":    "https://github.com/brues-code/nampower",
         "source": {
             "kind":          "github_release",
-            "owner":         "Emyrk",
+            "owner":         "brues-code",
             "repo":          "nampower",
             "asset_pattern": "nampower.dll",
             "prefer_no":     None,

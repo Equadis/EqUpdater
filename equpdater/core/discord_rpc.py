@@ -109,15 +109,34 @@ class SocketTransport:
         self._s.close()
 
 
-def open_transport(paths=None):
-    """The first endpoint that answers, or ``DiscordError`` when Discord is not installed or not running."""
+def open_transports(paths=None):
+    """Every endpoint that can be opened, one after the other (a generator: the next one is only opened when asked for)."""
     kind = PipeTransport if sys.platform == "win32" else SocketTransport
     for path in (endpoints() if paths is None else paths):
         try:
-            return kind(path)
+            yield kind(path)
         except OSError:
             continue
+
+
+def open_transport(paths=None):
+    """The first endpoint that opens, or ``DiscordError`` when Discord is not installed or not running."""
+    for transport in open_transports(paths):
+        return transport
     raise DiscordError("Discord is not running")
+
+
+def present(platform: str | None = None, env=None, listing=None) -> list:
+    """The names of the endpoints that exist right now (for the support report): no connection is made, nothing is sent."""
+    platform = platform or sys.platform
+    try:
+        if platform == "win32":
+            names = set(os.listdir("\\\\.\\pipe\\")) if listing is None else set(listing)
+            return [f"discord-ipc-{i}" for i in range(10) if f"discord-ipc-{i}" in names]
+        return [os.path.basename(p) + (" (" + os.path.dirname(p).rsplit("/", 1)[-1] + ")" if os.path.dirname(p).rsplit("/", 1)[-1] else "")
+                for p in endpoints(platform, env) if os.path.exists(p)]
+    except OSError:
+        return []
 
 
 class Connection:
@@ -186,4 +205,11 @@ def connect(client_id: str) -> Connection:
     # offline runs (the test suite, the packaged self-test) never reach a real Discord
     if os.environ.get("EQUPDATER_OFFLINE") or os.environ.get("EQU3_OFFLINE") == "1":
         raise DiscordError("offline")
-    return Connection(client_id, open_transport())
+    # One that opens but does not answer as Discord does (another program's, an old one's) must not hide the next: try each.
+    error: Exception = DiscordError("Discord is not running")
+    for transport in open_transports():
+        try:
+            return Connection(client_id, transport)
+        except (DiscordError, OSError) as e:
+            error = e
+    raise error
