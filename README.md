@@ -60,7 +60,7 @@ To get past it: **Windows Security → Virus & threat protection → Protection 
 - **Lower CPU use:** much lighter on your computer.
 - **New tweaks:** including the 4GB Patch.
 - **Auto Loot fix:** takes priority over addons.
-- **Auto Dismount:** casting a spell while mounted gets you off your mount first. Also takes priority over addons.
+- **Auto Dismount:** casting a spell or attacking while mounted gets you off your mount first. Also takes priority over addons.
 - **Messages between friends:** chat inside the launcher.
 - **After the game starts:** choose whether the launcher stays open, minimises or closes.
 - **Better antivirus exclusion:** Defender exclusions are set up and checked properly.

@@ -19,10 +19,18 @@ CAVE_HEX = ("608b8f100100008d99a400000031ff8b0cbb85c97e2f3b0d8cd7c0007f27a188d7c
             "700100004e741b83b8740100004e74124783ff3072c4618b0e6a006affe99dace0ffe84c80eeff618b4618e9a5ace0ff")
 
 
+LOOP_HEX = "608b9f100100006a305f8b8cbba000000085c97e193b0d8cd7c0007f11a188d7c0008b048885c07405e88ee3ffff4f75d9e9a7e3ffff"
+TAIL_HEX = "83b86c0100004e741283b8700100004e740983b8740100004e7505e81f9cf8ffc3615f5e8be55de9635debff"
+
+
 def fake_exe(stock_cave=True):
     """Every place the patch reads, as the stock client has them (and the zeros after the code)."""
     data = bytearray(A.CAVE_OFFSET + A.CAVE_SPACE)
     data[A._SIGNATURE_OFFSET:A._SIGNATURE_OFFSET + len(A._SIGNATURE)] = A._SIGNATURE
+    for va, want in A._ATTACK_SIGNATURE:
+        data[va - A._TEXT_DELTA:va - A._TEXT_DELTA + len(want)] = want
+    for va, stock, _on in A._attack_sites():
+        data[va - A._TEXT_DELTA:va - A._TEXT_DELTA + len(stock)] = stock
     if not stock_cave:
         data[A.CAVE_OFFSET] = 0x90
     return data
@@ -84,8 +92,9 @@ class TestSetting(unittest.TestCase):
         stock = bytes(fake_exe())
         data = apply(fake_exe(), True)
         changed = [i for i, (a, b) in enumerate(zip(stock, data)) if a != b]
-        self.assertTrue(all(A.HOOK_OFFSET <= i < A.HOOK_OFFSET + 6 or A.CAVE_OFFSET <= i < A.CAVE_OFFSET + len(A._CAVE)
-                            for i in changed))
+        spans = [(A.HOOK_OFFSET, 6), (A.CAVE_OFFSET, len(A._CAVE))]
+        spans += [(va - A._TEXT_DELTA, len(on)) for va, _off, on in A._attack_sites()]
+        self.assertTrue(all(any(o <= i < o + n for o, n in spans) for i in changed))
 
     def test_off_on_an_unpatched_file_writes_nothing(self):
         self.assertEqual(A.patches_for(fake_exe(), False), [])
@@ -129,6 +138,30 @@ class TestSetting(unittest.TestCase):
         if not os.environ.get("EQUPDATER_TEST_CLIENT") or not os.path.exists(real):
             self.skipTest("no client here")
         self.assertIn(A.exe_state(real), (True, False))
+
+
+class TestAttack(unittest.TestCase):
+    def test_the_routines_are_the_ones_that_were_checked(self):
+        self.assertEqual((A._LOOP.hex(), A._TAIL.hex()), (LOOP_HEX, TAIL_HEX))
+
+    def test_a_casting_only_file_gains_the_attack_part_and_off_removes_all_of_it(self):
+        stock = bytes(fake_exe())
+        data = fake_exe()
+        for off, blob in A.patches(True):                                  # what 3.0.3 wrote
+            data[off:off + len(blob)] = blob
+        self.assertEqual((A.layout_of(data), A.attack_layout_of(data)), ("patched", "stock"))
+        apply(data, True)
+        self.assertEqual(A.attack_layout_of(data), "patched")
+        apply(data, False)
+        self.assertEqual(bytes(data), stock)
+
+    def test_padding_in_use_leaves_the_attack_part_out_and_keeps_casting(self):
+        data = fake_exe()
+        data[A.LOOP_VA - A._TEXT_DELTA] = 0x90
+        apply(data, True)
+        self.assertEqual(A.layout_of(data), "patched")
+        self.assertIsNone(A.attack_layout_of(data))
+        self.assertEqual(data[A.ATTACK_SKIP_VA - A._TEXT_DELTA], 0x7e)     # the refusal stays
 
 
 class TestTweak(unittest.TestCase):
