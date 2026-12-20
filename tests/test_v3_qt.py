@@ -135,7 +135,24 @@ class Base(unittest.TestCase):
         self.win.setProperty("width", 1000)
         self.win.setProperty("height", 700)
         pump(100)
+        if self.qml_errors():
+            self.probe()
         return self.p
+
+    def probe(self):
+        """A binding read "undefined" while the window was built: say what QML and Python see now, and every message."""
+        from PySide6.QtQml import QQmlExpression
+        ctx = self.engine.rootContext()
+        for text in ("String(chat)", "typeof chat.error", "typeof chat.available", "String(server)", "typeof server.enabled",
+                     "typeof app.version", "typeof settings", "typeof social.rows"):
+            value = QQmlExpression(ctx, None, text).evaluate()
+            print(f"PROBE {text} -> {value}", file=sys.__stderr__)
+        for name in ("chat", "server"):
+            held = ctx.contextProperty(name)
+            print(f"PROBE {name}: context={held!r} python={self.p[name]!r} same={held is self.p[name]}", file=sys.__stderr__)
+        for message in self.qml_errors():
+            print(f"PROBE message {message[:300]}", file=sys.__stderr__)
+        sys.__stderr__.flush()
 
     def stop(self):
         for key in ("settings", "cache", "social_store", "server_cache"):
