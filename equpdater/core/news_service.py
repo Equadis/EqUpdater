@@ -397,6 +397,8 @@ class NewsService:
         self._notify_listing(sec, before, changed)
         self._ensure_bodies(sec)
         self._save_cache(sec)
+        if is_refresh:
+            self.mark_seen(sec.key)        # this session keeps its marks (sec.last_seen); the next one compares with now
 
     def _listing_failed(self, sec, epoch, exc):
         if epoch != sec.epoch:

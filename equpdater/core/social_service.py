@@ -168,6 +168,17 @@ class SocialService:
             return 0
         return sum(1 for f in self.book.all() if self.presence.state_of(f)[0] in (P.IN_GAME, P.LAUNCHER, P.AWAY, P.DND))
 
+    def folded(self, group: str) -> bool:
+        """Whether a section is folded away. A search shows every match, folded or not."""
+        return not (self.search or "").strip() and group in (self.s.get("friends_collapsed") or [])
+
+    def toggle_group(self, group: str):
+        folded = [g for g in (self.s.get("friends_collapsed") or []) if g != group]
+        if group not in (self.s.get("friends_collapsed") or []):
+            folded.append(group)
+        self.s.set("friends_collapsed", folded)
+        self.on_change()
+
     def rows(self) -> list:
         """Header and friend rows: Favourites first, then by presence (in game, online, away, busy),
         offline last; searched by name. There is no other filter or order."""
@@ -185,8 +196,9 @@ class SocialService:
             title = titles[g]
             if g == "offline" and all(state_of(f) == P.UNKNOWN for f in buckets[g]):
                 title = tr("Unavailable")                      # nobody said they were offline
-            out.append({"key": "h:" + g, "kind": "header", "group": g, "title": title, "count": len(buckets[g])})
-            for f in buckets[g]:
+            folded = self.folded(g)
+            out.append({"key": "h:" + g, "kind": "header", "group": g, "title": title, "count": len(buckets[g]), "collapsed": folded})
+            for f in ([] if folded else buckets[g]):
                 out.append(self._row(f))
         out += self._request_rows()
         return out
@@ -202,8 +214,8 @@ class SocialService:
         if not rows:
             return []
         out = [{"key": "h:requests", "kind": "header", "group": "requests", "title": tr("Friend Requests"),
-                "count": sum(1 for d, _n in rows if d == "incoming")}]
-        for direction, name in rows:
+                "count": sum(1 for d, _n in rows if d == "incoming"), "collapsed": self.folded("requests")}]
+        for direction, name in ([] if self.folded("requests") else rows):
             out.append({"key": "r:%s:%s" % (direction, name.casefold()), "kind": "request", "group": "requests",
                         "direction": direction, "id": name, "avatarUrl": self.avatar_of(name), "name": name, "dot": "#7d8590", "state": "offline",
                         "statusLine": tr("Wants to be your friend") if direction == "incoming" else tr("Request sent"),
@@ -233,7 +245,7 @@ class SocialService:
             suffix = P.relative_age(self.presence.now() - obs.last_seen)
         line = f"{word} · {suffix}" if suffix else word
         return {"key": "f:" + f.id, "kind": "friend", "group": F.group_of(f, state), "id": f.id, "avatarUrl": self.avatar_of(f.label),
-                "name": f.label, "favourite": f.favourite, "state": state, "stale": stale,
+                "name": f.shown, "renamed": bool(f.nickname), "favourite": f.favourite, "state": state, "stale": stale,
                 "dot": dot, "statusLine": line, "statusName": P.status_name(status),
                 "status": word, "suffix": suffix, "realm": realm, "title": "", "count": 0,
                 "unread": self.chat.unread(f.label) if self.chat else 0, "muted": self.chat.muted(f.label) if self.chat else False}

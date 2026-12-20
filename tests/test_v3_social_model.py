@@ -98,6 +98,35 @@ class TestFriendList(Tmp):
         again = F.FriendBook(store(self.d))
         self.assertEqual([f.label for f in again.all()], ["Thrall"])
 
+    def test_a_folded_section_keeps_its_header_and_is_remembered(self):
+        kept = Settings()
+        svc, *_ = make(self.d, settings=kept)
+        svc.add_friend("Thrall")
+        group = next(r["group"] for r in svc.rows() if r["kind"] == "header")
+        svc.toggle_group(group)
+        self.assertEqual([(r["kind"], r["collapsed"]) for r in svc.rows()], [("header", True)])
+        self.assertEqual(kept["friends_collapsed"], [group])
+        svc.search = "thr"                                  # a search shows the match anyway
+        self.assertEqual([r["kind"] for r in svc.rows()], ["header", "friend"])
+        svc.search = ""
+        svc.toggle_group(group)
+        self.assertEqual([r["kind"] for r in svc.rows()], ["header", "friend"])
+
+    def test_a_rename_shows_in_the_list_and_who_they_are_stays(self):
+        svc, book, *_ = make(self.d)
+        svc.add_friend("Thrall")
+        row = lambda: next(r for r in svc.rows() if r["kind"] == "friend")          # noqa: E731
+        fid = book.all()[0].id
+        self.assertTrue(book.set_nickname(fid, "  Warchief  "))
+        self.assertEqual((row()["name"], row()["renamed"], book.get(fid).label), ("Warchief", True, "Thrall"))
+        self.assertEqual(F.FriendBook(store(self.d)).get(fid).nickname, "Warchief")
+        book.sync_from([{"username": "Thrall", "favourite": False}])                 # the service's list keeps it
+        self.assertEqual(book.get(fid).nickname, "Warchief")
+        for back in ("", "Thrall"):
+            book.set_nickname(fid, "Warchief")
+            book.set_nickname(fid, back)
+            self.assertEqual((row()["name"], row()["renamed"]), ("Thrall", False))
+
     def test_what_is_refused(self):
         svc, book, *_ = make(self.d)
         self.assertNotEqual(svc.add_friend(""), "")

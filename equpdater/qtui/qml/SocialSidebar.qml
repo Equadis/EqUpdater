@@ -4,7 +4,7 @@ import Qt.labs.qmlmodels
 import EqUi
 
 // The friends list, on every page and in every skin (component "sidebar"). Always there:
-// no collapse, no filters, no sort. Favorites, Online, Offline, then Friend Requests.
+// no filters, no sort. Favorites, Online, Offline, then Friend Requests, each of which folds away.
 // Each friend is the forum user name, a presence dot, and "Status ・ Realm" (the realm only
 // while playing). The list is local; statuses come from a presence service when one exists
 // and read "Unavailable" otherwise: never "Offline" just because a friend is not in EqUpdater.
@@ -61,9 +61,16 @@ Item {
                     DelegateChoice {
                         roleValue: "header"
                         delegate: Item {
+                            objectName: "sectionHeader"
                             width: ListView.view.width - 8
                             height: Math.max(26, headingText.implicitHeight + 6)
-                            SkinText { id: headingText; width: parent.width; wrapMode: Text.Wrap
+                            TapHandler { onTapped: social.toggleGroup(model.group) }
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
+                            Accessible.role: Accessible.Button
+                            Accessible.name: headingText.text
+                            SkinText { id: foldArrow; objectName: "foldArrow"; anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
+                                       kind: "text.dim"; text: model.collapsed ? "▸" : "▾" }
+                            SkinText { id: headingText; width: parent.width - foldArrow.width - 12; wrapMode: Text.Wrap
                                        anchors.verticalCenter: parent.verticalCenter; kind: "text.heading"
                                        font.pixelSize: Style.theme.fonts.body.size
                                        text: model.group === "requests" && model.count === 0 ? model.title
@@ -148,12 +155,18 @@ Item {
                                 anchors { left: avatar.right; leftMargin: 10; right: unreadBadge.visible ? unreadBadge.left : parent.right
                                           rightMargin: 6; verticalCenter: parent.verticalCenter }
                                 spacing: 1
-                                SkinText {
-                                    objectName: "friendName"
+                                Row {
                                     width: parent.width
-                                    text: model.name
-                                    font.bold: true
-                                    elide: Text.ElideRight
+                                    spacing: 3
+                                    SkinText {
+                                        objectName: "friendName"
+                                        width: Math.min(implicitWidth, parent.width - (renamedMark.visible ? renamedMark.width + parent.spacing : 0))
+                                        text: model.name
+                                        font.bold: true
+                                        elide: Text.ElideRight
+                                    }
+                                    SkinText { id: renamedMark; objectName: "renamedMark"; visible: model.renamed === true
+                                               kind: "text.dim"; text: "*" }
                                 }
                                 Flow {                               // "In-game · Realm": the separator is drawn; a long one wraps
                                     objectName: "friendStatus"
@@ -190,7 +203,7 @@ Item {
                             TapHandler { acceptedButtons: Qt.LeftButton; onTapped: chat.openChat(model.id) }
                             TapHandler { acceptedButtons: Qt.RightButton
                                          onTapped: { ctx.friendId = model.id; ctx.fav = model.favourite; ctx.muted = model.muted === true
-                                                     ctx.label = model.name; ctx.popup() } }
+                                                     ctx.popup() } }
                             activeFocusOnTab: true
                             Keys.onReturnPressed: chat.openChat(model.id)
                             Accessible.role: Accessible.ListItem
@@ -216,15 +229,12 @@ Item {
         }
     }
 
-    TextEdit { id: copier; visible: false }
-
     SkinActionMenu {
         id: ctx
         objectName: "friendMenu"
         property string friendId: ""
         property bool fav: false
         property bool muted: false
-        property string label: ""
         parent: C.Overlay.overlay
         function popup() { x = Math.max(6, root.mapToItem(C.Overlay.overlay, 0, 0).x - 170)
                            open()
@@ -233,7 +243,7 @@ Item {
             { id: "message", label: app.t("Message") },
             { id: "mute", label: ctx.muted ? app.t("Unmute") : app.t("Mute") },
             { id: "fav", label: ctx.fav ? app.t("Unfavorite") : app.t("Favorite") },
-            { id: "copy", label: app.t("Copy Name") },
+            { id: "rename", label: app.t("Rename") },
             { separator: true },
             { id: "remove", label: app.t("Remove Friend"), tone: "danger" }
         ]
@@ -242,7 +252,7 @@ Item {
             else if (id === "mute") chat.toggleMute(friendId)
             else if (id === "fav") social.toggleFavourite(friendId)
             else if (id === "remove") social.removeFriend(friendId)
-            else if (id === "copy") { copier.text = label; copier.selectAll(); copier.copy() }
+            else if (id === "rename") social.openRename(friendId)
         }
     }
 }

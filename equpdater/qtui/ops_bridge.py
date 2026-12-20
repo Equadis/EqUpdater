@@ -465,7 +465,7 @@ class MpqBridge(QObject):
 
 _FONT_DOWNLOAD_WORD = N_("download")        # shown in Settings > Font as "Friz Quadrata (download)": SettingsOverlay.qml
 # Text used by QML (SettingsOverlay.qml, TroubleshootingOverlay.qml, EqUi/SkinCloseButton.qml): registered so it is translated
-_QML_TEXT = (N_("Game monitor"), N_("Add custom MPQ"), N_("ADD CUSTOM MPQ"), N_("Save as (optional)"), N_("Add"), N_("A GitHub, Codeberg or OctoWoW Git repository or release download, or a dl.octowow.st link. The game only loads files named patch-A.mpq to patch-Z.mpq. Only add packs from people you trust."), N_("Main display (automatic)"), N_("Off (do not manage)"),
+_QML_TEXT = (N_("Rename"), N_("RENAME FRIEND"), N_("Game monitor"), N_("Add custom MPQ"), N_("ADD CUSTOM MPQ"), N_("Save as (optional)"), N_("Add"), N_("A GitHub, Codeberg or OctoWoW Git repository or release download, or a dl.octowow.st link. The game only loads files named patch-A.mpq to patch-Z.mpq. Only add packs from people you trust."), N_("Main display (automatic)"), N_("Off (do not manage)"),
              N_("Which monitor's resolutions the game offers. EqUpdater keeps this right when Windows renumbers your monitors."), N_("Updating…"), N_("The last update did not finish. See the log."), N_("Sign in with your OctoBot account in your browser. Optional: nothing needs it."), N_("Manage account"),
              N_("Verify your email address to use friends. Check your inbox."), N_("Accept"), N_("Decline"), N_("Withdraw request"), N_("Send Friend Request"), N_("Friend request sent."),
              N_("Favorite"), N_("Unfavorite"), N_("Install"), N_("Reinstall"), N_("Update"), N_("Manage"), N_("Check again"), N_("Scan details"), N_("Replace"), N_("Modified locally"),
@@ -474,7 +474,9 @@ _QML_TEXT = (N_("Game monitor"), N_("Add custom MPQ"), N_("ADD CUSTOM MPQ"), N_(
              N_("Checks for common login problems. It changes nothing unless you press Repair and confirm."),
              N_("Shows what happened on recent launches and can export a support report. It changes nothing."),
              N_("Opens the folder where EqUpdater saves error reports. Nothing is changed or sent."),
-             N_("Shows what EqUpdater has done since it started. It is read-only."))
+             N_("Shows what EqUpdater has done since it started. It is read-only."),
+             N_("GAME CLIENT UPDATE"), N_("Import local archive…"), N_("Import updated client folder…"), N_("Retry"), N_("Game client update"),
+             N_("This is the game itself, not EqUpdater, addons or mods. EqUpdater does not download game files: choose a ZIP or a client folder you already have. Only files that need it are replaced, after they are verified."))
 
 
 class GeneralBridge(QObject):

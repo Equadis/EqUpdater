@@ -220,6 +220,9 @@ Item {
                 Rectangle { width: parent.width; height: 1
                             color: Style.pick(Style.theme.components["divider"].colors, "normal", "#444") }
 
+                SkinButton { objectName: "clientUpdateButton"; kind: "button.small"; text: app.t("Game client update")
+                             onClicked: { clientUpdate.open(); clientUpdate.checkAgain() } }
+
                 // ── QUICK INSTALL ──────────────────────────────────────
                 SkinText { kind: "text.heading"; text: app.t("QUICK INSTALL") }
                 Flow {                                                  // long translations put the second button below

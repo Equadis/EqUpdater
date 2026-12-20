@@ -35,6 +35,8 @@ from .. import branding                                      # noqa: E402
 from ..i18n import tr                                       # noqa: E402
 from ..core import settings as core_settings                 # noqa: E402
 from ..core.launch import LaunchService                      # noqa: E402
+from ..core.clientupdate_service import ClientUpdateService    # noqa: E402
+from .clientupdate_bridge import ClientUpdateBridge            # noqa: E402
 from ..core.news_service import Fetcher                      # noqa: E402
 from ..core.tasks import TaskManager                         # noqa: E402
 from ..core.tweaks_service import TweaksService              # noqa: E402
@@ -332,6 +334,25 @@ def build(argv=None):
     launch_service = LaunchService(settings)
     launch_bridge = bridge.LaunchBridge(launch_service, tasks, app_bridge, host)
 
+    from ..core import gamewatch
+    update_service = ClientUpdateService(lambda: settings.get("game_dir") or "", data or core_settings.data_dir())
+
+    def confirm_replace(files):
+        return host._ask_yes_no(tr("Replace changed files?"),
+                                tr("These files are not an earlier official copy, so they may hold your own changes. They will be replaced, and a copy of each is kept.\n\n{files}",
+                                   files="\n".join(files[:12])))
+    update_bridge = ClientUpdateBridge(update_service, tasks, confirm_replace, gamewatch.game_running)
+
+    splash_bridge = bridge.SplashBridge(settings, tasks, gamewatch.game_running)
+
+    def before_play():
+        if splash_bridge.on:
+            splash_bridge.sync()
+        update_bridge.autoCheck()
+    launch_bridge.before_play = before_play
+    if splash_bridge.on:
+        splash_bridge.sync()
+
     gd = settings.get("game_dir") or ""
     if gd and os.path.isdir(gd):
         app_bridge.setStatus(gd, False)
@@ -343,7 +364,7 @@ def build(argv=None):
     ctx = engine.rootContext()
     for name, obj in (("app", app_bridge), ("skin", skin_bridge),
                       ("settings", settings_bridge), ("news", news_bridge),
-                      ("tweaks", tweaks_bridge), ("launch", launch_bridge),
+                      ("tweaks", tweaks_bridge), ("launch", launch_bridge), ("clientUpdate", update_bridge), ("splash", splash_bridge),
                       ("mods", mods_bridge), ("addons", addons_bridge), ("mpq", mpq_bridge), ("general", general_bridge), ("diag", diag_bridge), ("server", server_bridge), ("account", account_bridge), ("social", social_bridge), ("chat", chat_bridge), ("setup", setup_bridge), ("customSrc", custom_bridge),
                       ("dialog", dialog_bridge)):
         ctx.setContextProperty(name, obj)
@@ -352,7 +373,7 @@ def build(argv=None):
     parts = dict(uninstalling=uninstalling, discord=discord, social_store=social_store, server_cache=server_cache, account=account_bridge, account_service=account_service, social=social_bridge, social_service=social_service, chat=chat_bridge, chat_service=chat_service, presence_service=presence_service, friend_book=friend_book, realm_list=realm_list, server=server_bridge, server_feed=server_feed, setup=setup_bridge, setup_service=setup_service, custom=custom_bridge, custom_service=custom_service, diag=diag_bridge, diag_service=diag_service, general=general_bridge, general_service=general_service, mpq=mpq_bridge, mpq_service=mpq_service, addons=addons_bridge, addons_service=addons_service,
                  mods=mods_bridge, mods_service=mods_service, host=host,
                  dialog=dialog_bridge, tweaks=tweaks_bridge, settings=settings, tasks=tasks, news=news_bridge,
-                 launch=launch_bridge, app=app_bridge, skin=skin_bridge,
+                 launch=launch_bridge, client_update=update_bridge, app=app_bridge, skin=skin_bridge,
                  settings_bridge=settings_bridge, marks=marks, fetcher=fetcher,
                  dispatcher=dispatcher, manager=manager, cache=news_cache)
     return app, engine, parts
@@ -406,16 +427,16 @@ def start_optional_services(p):
 
 
 def check_for_launcher_update(p):
-    """Look (on a worker) for a newer EqUpdater. The footer then shows a link; the question is asked once per version,
-    and never on top of the first-run windows."""
+    """Look (on a worker) for a newer EqUpdater. The footer then shows a link; the question is asked once every time
+    the launcher is opened, and never on top of the first-run windows."""
     from ..core import update_check
 
     def done(version):
         p["app"].setUpdateVersion(version)
-        if (not version or p["settings"].get("update_prompted") == version or p["setup"].isOpen
+        if (not version or p.get("update_asked") == version or p["setup"].isOpen
                 or p["general"].promptLanguageIfNeeded()):
             return
-        p["settings"].set("update_prompted", version)
+        p["update_asked"] = version                  # in memory: asked again at the next launch, not at the 6-hour look
         if p["dialog"].ask("yes_no", tr("Update available"),
                            tr("EqUpdater v{version} is available. You have v{current}.\n\nDownload it now? Your "
                               "settings and account are kept.", version=version, current=p["app"].version)):
@@ -508,6 +529,13 @@ def _run(argv=None) -> int:
         p["tasks"].submit("startup:migrations", p["host"]._new_version_installed)
         first_run_setup(p)
         check_for_launcher_update(p)
+        # game client updates: now, then whenever the files change (another launcher) or the manifest is due
+        from ..core import display_compat
+        p["tasks"].submit("startup:displays", display_compat.devices)     # PLAY then finds the monitor modes already read
+        p["client_update"].autoCheck()
+        watch = QTimer(app)
+        watch.timeout.connect(p["client_update"].autoCheck)
+        watch.start(30_000)
         from ..core import update_check
         again = QTimer(app)
         again.timeout.connect(lambda: check_for_launcher_update(p))

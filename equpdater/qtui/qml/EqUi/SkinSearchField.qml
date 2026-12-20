@@ -8,7 +8,10 @@ Item {
     property string text: ""
     property string placeholder: ""
     property int maximumLength: 32767
+    property bool keepPlaceholder: false   // show the placeholder while focused too, until something is typed
     function clearText() { field.text = ""; root.text = "" }
+    // Fill the field and put the cursor at its end (typing has broken the `text` binding, so set both).
+    function editText(t) { root.text = t; field.text = t; field.forceActiveFocus(); field.cursorPosition = field.length }
     signal edited(string text)
     signal accepted()                      // Enter
     readonly property var spec: Style.theme.components["input"]
@@ -41,7 +44,7 @@ Item {
         onTextEdited: { root.text = text; root.edited(text) }
         onAccepted: root.accepted()
         Text {
-            visible: field.text === "" && !field.activeFocus
+            visible: field.text === "" && (root.keepPlaceholder || !field.activeFocus)
             text: root.placeholder
             color: Style.pick(Style.theme.components["text.dim"].textColors, "normal", "#888")
             font: field.font

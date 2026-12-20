@@ -1,4 +1,4 @@
-"""The launcher tells the player about a newer EqUpdater: a footer link, and one question per version."""
+"""The launcher tells the player about a newer EqUpdater: a footer link, and one question each time it is opened."""
 import os
 import unittest
 from unittest import mock
@@ -59,7 +59,7 @@ class TestUpdatePrompt(UI):
             r = rect(link)
             self.assertTrue(r[0] >= play[2] and r[2] <= 860, (sid, r, play))
 
-    def test_the_question_is_asked_once_per_version_and_download_only_on_yes(self):
+    def test_the_question_is_asked_once_per_launch_and_download_only_on_yes(self):
         from equpdater.qtui import main
         from equpdater.core import update_check as checker      # looked up now: other tests reload modules, and main sees the current one
         p = self.start()
@@ -78,7 +78,7 @@ class TestUpdatePrompt(UI):
             pump(300)
             self.assertEqual((len(asked), opened), (1, []))
             answer[0] = True
-            p["settings"].set("update_prompted", "")
+            p.pop("update_asked")                          # the next launch
             main.check_for_launcher_update(p)
             pump(until=lambda: opened, limit=4000)
         self.assertEqual(opened, [1])

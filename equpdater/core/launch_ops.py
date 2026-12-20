@@ -39,6 +39,7 @@ from .addons import *            # noqa: F401,F403
 from .mpq_ops import *           # noqa: F401,F403
 from .launch_funcs import *      # noqa: F401,F403
 from .. import diagnostics
+from . import clientupdate_service
 UPDATER_VERSION = branding.APP_VERSION
 from . import tweaks as _tw, errors as _er, mods as _md, addons as _ad, mpq_ops as _mq, launch_funcs as _lf
 
@@ -165,6 +166,12 @@ class LaunchOps:
         cfg        = load_config()
         attempt    = self._diag_begin(client_dir, diagnostic)
 
+        blocked = clientupdate_service.launch_block(client_dir)
+        if blocked:
+            attempt.block("launch_settings", blocked)
+            self._show_error(tr("Cannot start the game"), blocked)
+            return
+
         # The loader reads dlls.txt in a moment. Anything that edited that file
         # since the last Apply - the official launcher, a restore, a hand edit
         # - can have dropped an enabled mod, and a mod dropped here is a mod
@@ -185,6 +192,11 @@ class LaunchOps:
                 self._log_line(note + chr(10), "acct")
         except Exception as e:
             self._log_line(f"Could not check the 4GB Memory Patch before launch: {e}" + chr(10), "err")
+        try:
+            for note in enforce_autodismount(client_dir):
+                self._log_line(note + chr(10), "acct")
+        except Exception as e:
+            self._log_line(f"Could not check Auto Dismount before launch: {e}" + chr(10), "err")
         # Trust VanillaFixes.exe on disk, not the config record. That record
         # is absent after a game-folder switch, after a config reset, and on
         # any install this updater did not perform itself - and falling back

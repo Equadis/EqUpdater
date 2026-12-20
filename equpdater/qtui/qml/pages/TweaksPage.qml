@@ -62,6 +62,13 @@ SkinPanel {
                         visible: model.id === "fieldOfView"
                         text: app.t("Suggested for this display:") + " " + tweaks.fovHint
                     }
+                    SkinText {
+                        kind: "text.error"
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        visible: model.kind === "splash" && splash.message !== ""
+                        text: splash.message
+                    }
                 }
                 Item {
                     id: control
@@ -77,6 +84,16 @@ SkinPanel {
                         step: model.step || 1
                         enabled: !tweaks.busy
                         onCommitted: function (t) { tweaks.setValue(model.id, t) }
+                    }
+                    SkinCheckBox {
+                        objectName: model.kind === "splash" ? "customSplashBox" : ""
+                        visible: model.kind === "splash"
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        checked: splash.on
+                        enabled: !splash.busy
+                        text: checked ? app.t("On") : app.t("Off")
+                        onToggled: splash.setOn(!splash.on)
                     }
                     SkinCheckBox {
                         visible: model.kind === "checkbox"

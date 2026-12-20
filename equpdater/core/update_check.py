@@ -1,4 +1,4 @@
-"""Is there a newer EqUpdater? Asked of this project's own GitHub releases, at most once a day (the answer is cached),
+"""Is there a newer EqUpdater? Asked of this project's own GitHub releases, once when the launcher opens and then at most once a day,
 through the shared GitHub rate-limit gate. Nothing is downloaded or installed here: the player is shown a link.
 
 Only a higher VERSION counts. Files replaced under the same version are not an update."""
@@ -17,12 +17,21 @@ N_("Update available: v{version}")      # the footer link (Main.qml), listed her
 RECHECK_MS = 6 * 3600 * 1000        # a launcher left open looks again; the day-long cache decides whether to ask GitHub
 
 
+_looked = False                     # the first look of a launch asks GitHub; later ones may use the day's answer
+
+
+def _latest_tag():
+    global _looked
+    first, _looked = not _looked, True
+    return (M.fetch_updater_latest_tag(force=True) if first else None) or M.fetch_updater_latest_tag()
+
+
 def newer_version(current: str = APP_VERSION_V3, fetch=None) -> str:
     """The newer released version ("3.0.1"), or "". Never raises; offline runs ask nobody."""
     if os.environ.get("EQU3_OFFLINE") == "1" or os.environ.get("EQUPDATER_OFFLINE"):
         return ""
     try:
-        tag = (fetch or M.fetch_updater_latest_tag)()
+        tag = (fetch or _latest_tag)()
     except Exception:                                                    # noqa: BLE001 - an optional convenience
         return ""
     version = (tag or "").strip().lstrip("vV")

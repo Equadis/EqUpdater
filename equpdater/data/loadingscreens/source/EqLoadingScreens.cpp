@@ -1,0 +1,333 @@
+// EqLoadingScreens: random native 16:9 loading backgrounds for the WoW 1.12.1 client (build 5875), part of the EqShaders overhaul.
+//
+// How the client draws a loading screen (LoadingScreen.cpp, found by disassembly of this WoW.exe; addresses below):
+//   0x406cd0  draws the background: the taxi map tiles if there are any, else 0x406cf0
+//   0x406cf0  the background quad: loads the texture on first use (0x406e20 -> 0x449d90 with the path from LoadingScreens.dbc, or the
+//             fallback "Interface\Glues\loading"), then draws ONE unit quad with texture [0x882e04] and the uv array at 0x882b8c
+//   0x406a60  the loading frame: sets the viewport (x0,x1,y0,y1,z0,z1 in 0..1), pillarboxed to 4:3 from the aspect at [0x832a4c]
+//             (1 at 4:3, 1.333 at 16:9), draws the background, then the progress bar and the rest inside that 4:3 box
+//   0x407e80  tears the loading screen down: frees the texture and clears [0x882e04]      (so every loading event loads it again)
+// That 4:3 viewport is the black pillarbox. The art is one texture over a unit quad, whatever its size.
+//
+// What this module changes (three call sites, each checked byte for byte before it is touched; any mismatch = nothing is patched):
+//   0x406eba, 0x406ef1  `call 0x449d90` (create the background texture) -> HookTex: once per loading event pick a variant at random
+//                       (never the previous one) and create OUR texture instead; if that fails, try another variant, then the original
+//   0x406cdc            `call 0x406cf0` (draw the background)           -> HookBg: when our texture is the background, draw it with the
+//                       viewport set to the whole screen (the 16:9 art + fills are baked into one 32:9 texture, uv centre-cropped to the
+//                       screen's aspect), then put the 4:3 viewport back, so the bar, text and logos are drawn exactly as before
+// Only the world's screens are replaced (IsWorldScreen): an instance, raid, battleground or event map keeps its own.
+// Everything else is the client's own code. Failure of any kind = the original loading screen.
+//
+// Config: <game>\EqLoadingScreens\loading_screens.ini (re-read at every loading event)
+//         Assets: Data\patch-L.mpq, Interface\Glues\LoadingScreens\EqLoadingScreens\<n>[_g].blp (the client reads textures from MPQs, not loose files)
+//         Log (if log=1): <game>\Logs\EqLoadingScreens.log
+
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <atomic>
+#include <cstdarg>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
+#include <set>
+#include <string>
+
+#include "EqLoadingScreensMVP.h"
+
+namespace
+{
+    // WoW.exe 1.12.1.5875 (image base 0x400000, no relocation)
+    constexpr uintptr_t kCallBg = 0x406cdc;       // call kFnBg
+    constexpr uintptr_t kCallTexDbc = 0x406eba;   // call kFnTexCreate (path from the DBC)
+    constexpr uintptr_t kCallTexFall = 0x406ef1;  // call kFnTexCreate ("Interface\Glues\loading")
+    constexpr uintptr_t kFnBg = 0x406cf0;
+    constexpr uintptr_t kFnLoadTex = 0x406e20;
+    constexpr uintptr_t kFnTexCreate = 0x449d90;
+    constexpr uintptr_t kFnSetViewport = 0x58af60;
+    constexpr uintptr_t kFnSetRenderState = 0x589e60;   // fastcall(ecx = state, edx = value); the loading frame uses it for states 0xe, 0xf and 7
+    constexpr int kRsBlend = 7;                          // the progress bar sets it to 2 (alpha) at 0x4071b1
+    constexpr int kBlendOpaque = 0;    constexpr uintptr_t kVarTexture = 0x882e04;
+    constexpr uintptr_t kVarLoadId = 0x82f00c;
+    constexpr uintptr_t kVarAspect = 0x832a4c;
+    constexpr uintptr_t kUv = 0x882b8c;           // 4 vertices x (u, v), shared with the progress bar's quads: restored after every use
+
+    constexpr float kCompositeAspect = 32.0f / 9.0f;   // what tools\build_loading_assets.py bakes
+    constexpr float kArtAspect = 16.0f / 9.0f;
+
+    using TexCreate_t = void*(__fastcall*)(const char* path, void* st, int a, int b, int c);   // ecx, edx, 3 on the stack, callee cleans
+    using SetViewport_t = void(__stdcall*)(float, float, float, float, float, float);
+    using Bg_t = char(__cdecl*)();
+    using SetRenderState_t = void(__fastcall*)(int state, int value);
+
+    EqLoadingScreens::MVP g_mvp;
+    std::string g_gameDir;
+    FILE* g_log = nullptr;
+    bool g_logOn = false;
+    bool g_ready = false;
+    std::atomic<bool> g_active{false};     // our texture is the current background
+    std::atomic<bool> g_eventOpen{false};
+    std::atomic<DWORD> g_eventStart{0};
+    HWND g_hwnd = nullptr;
+    int g_lastW = 0, g_lastH = 0;
+
+    void Log(const char* fmt, ...)
+    {
+        if (!g_logOn) return;
+        if (!g_log)
+        {
+            const std::string path = g_gameDir + "Logs\\EqLoadingScreens.log";
+            g_log = fopen(path.c_str(), "w");
+            if (!g_log) { g_logOn = false; return; }
+        }
+        fputs("[EqLoadingScreens] ", g_log);
+        va_list a; va_start(a, fmt); vfprintf(g_log, fmt, a); va_end(a);
+        fputc('\n', g_log); fflush(g_log);
+    }
+
+    bool FileExists(const std::string& p) { const DWORD a = GetFileAttributesA(p.c_str()); return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY); }
+
+    // the game window's client size = the back buffer
+    bool ScreenSize(int& w, int& h)
+    {
+        if (!g_hwnd || !IsWindow(g_hwnd))
+        {
+            g_hwnd = FindWindowA("GxWindowClassD3d", nullptr);
+            if (!g_hwnd) g_hwnd = FindWindowA(nullptr, "World of Warcraft");
+        }
+        RECT r{};
+        if (g_hwnd && GetClientRect(g_hwnd, &r) && r.right > 0 && r.bottom > 0) { g_lastW = r.right; g_lastH = r.bottom; }
+        w = g_lastW; h = g_lastH;
+        return w > 0 && h > 0;
+    }
+
+    std::string TexPath(const std::string& stem, bool gradient)
+    {
+        return "Interface\\Glues\\LoadingScreens\\EqLoadingScreens\\" + stem + (gradient ? "_g" : "") + ".blp";
+    }
+    std::string Stem(const std::string& filename) { return filename.substr(0, filename.rfind('.')); }
+    std::string Hex(const EqLoadingScreens::Colour& c) { char b[16]; snprintf(b, sizeof b, "#%02X%02X%02X", c.r, c.g, c.b); return b; }
+
+    void LogEvent(const EqLoadingScreens::Variant& v, int w, int h)
+    {
+        Log("Begin loading event");
+        Log("Variant: %s", v.filename.c_str());
+        Log("Backbuffer: %dx%d (aspect %.3f)", w, h, h ? (float)w / h : 0.0f);
+        Log("Target aspect: 16:9");
+        if (w > 0 && h > 0)
+        {
+            const float aspect = (float)w / h;
+            if (aspect >= kArtAspect)
+            {
+                const float artW = h * kArtAspect, x0 = (w - artW) * 0.5f;
+                Log("Art rect: x=%.0f -> %.0f of %d (fill %s: left %.0f px, right %.0f px)", x0, x0 + artW, w, g_mvp.GetSettings().gradient ? "gradient" : "solid", x0, x0);
+                if (x0 > 0.5f) { Log("Left fill: %s", Hex(v.leftFill).c_str()); Log("Right fill: %s", Hex(v.rightFill).c_str()); }
+            }
+            else
+                Log("Narrower than 16:9: centre-cover crop, %.1f%% of the art's width shown", 100.0f * aspect / kArtAspect);
+        }
+    }
+
+    // ---- the texture hook --------------------------------------------------------------------------------------------------------
+    void* __fastcall HookTex(const char* path, void* st, int a, int b, int c)
+    {
+        const TexCreate_t orig = reinterpret_cast<TexCreate_t>(kFnTexCreate);
+        if (!g_ready) return orig(path, st, a, b, c);
+        if (!EqLoadingScreens::IsWorldScreen(path))
+        {
+            g_active = false;                  // the client's own quad and uv, not our full-width one
+            Log("Keeping the client's screen: %s", path ? path : "(none)");
+            return orig(path, st, a, b, c);
+        }
+
+        g_mvp.ReloadSettings(g_gameDir + "EqLoadingScreens\\loading_screens.ini");   // ultrawide_fill, log, debug: edits apply at the next load
+        g_logOn = g_mvp.GetSettings().log;
+        if (!g_mvp.GetSettings().enabled) return orig(path, st, a, b, c);
+        int w = 0, h = 0;
+        ScreenSize(w, h);
+        if (!g_mvp.BeginLoadingEvent(static_cast<uint32_t>(w), static_cast<uint32_t>(h)))
+        {
+            Log("No valid custom backgrounds available");
+            Log("Restoring original loading renderer");
+            return orig(path, st, a, b, c);
+        }
+        g_eventOpen = true;
+        g_eventStart = GetTickCount();
+        const bool wantGradient = g_mvp.GetSettings().gradient;
+        do
+        {
+            const EqLoadingScreens::Variant* v = g_mvp.CurrentVariant();
+            if (!v) break;
+            const std::string stem = Stem(v->filename);
+            for (int pass = 0; pass < 2; ++pass)
+            {
+                const bool gradient = wantGradient && pass == 0;
+                if (pass == 1 && !wantGradient) break;
+                const std::string tp = TexPath(stem, gradient);
+                void* tex = orig(tp.c_str(), st, a, b, c);
+                if (tex)
+                {
+                    g_active = true;
+                    LogEvent(*v, w, h);
+                    if (gradient != wantGradient) Log("Gradient texture missing for %s, using the solid one", v->filename.c_str());
+                    return tex;
+                }
+                Log("Failed to create texture for %s", tp.c_str());
+            }
+            Log("Trying another variant");
+        } while (g_mvp.RetryNext());
+
+        g_active = false;
+        Log("No valid custom backgrounds available");
+        Log("Restoring original loading renderer");
+        return orig(path, st, a, b, c);
+    }
+
+    // ---- the draw hook -----------------------------------------------------------------------------------------------------------
+    extern "C" void __cdecl HookBg()
+    {
+        const Bg_t bg = reinterpret_cast<Bg_t>(kFnBg);
+        if (!g_ready) { bg(); return; }
+
+        // make the texture exist first, so we know whose art it is before choosing a viewport (what kFnBg would do itself)
+        if (*reinterpret_cast<volatile uint32_t*>(kVarTexture) == 0 && *reinterpret_cast<volatile int32_t*>(kVarLoadId) != -1)
+            reinterpret_cast<Bg_t>(kFnLoadTex)();
+        if (!g_active) { bg(); return; }
+
+        int w = 0, h = 0;
+        ScreenSize(w, h);
+        const float screen = (w > 0 && h > 0) ? (float)w / h : kArtAspect;
+        const int dbg = g_mvp.GetSettings().debug;                   // developer switch, 0 in normal use
+        const float fit = screen / kCompositeAspect;
+        const float vis = dbg == 2 ? 1.0f : (fit < 1.0f ? fit : 1.0f);   // share of the 32:9 texture that fits the screen
+        const float u0 = (1.0f - vis) * 0.5f, u1 = 1.0f - u0;
+
+        float* uv = reinterpret_cast<float*>(kUv);
+        float saved[8];
+        memcpy(saved, uv, sizeof saved);
+        const SetViewport_t setvp = reinterpret_cast<SetViewport_t>(kFnSetViewport);
+        if (dbg != 1)
+        {
+            uv[0] = u0; uv[1] = 1.0f; uv[2] = u1; uv[3] = 1.0f; uv[4] = u0; uv[5] = 0.0f; uv[6] = u1; uv[7] = 0.0f;   // the client's own v order
+            setvp(0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f);              // the whole screen: no pillarbox for the background
+        }
+        // the client never sets a blend mode for the background (the bar sets its own, 2, later): it inherits the last frame's, and a
+        // blending mode lets the previous scene show through the art
+        const SetRenderState_t setrs = reinterpret_cast<SetRenderState_t>(kFnSetRenderState);
+        setrs(kRsBlend, kBlendOpaque);
+        bg();
+        if (dbg != 1)
+        {
+            // back to the 4:3 viewport the client chose for the rest of the loading screen (the same maths as 0x406a60)
+            const float v = *reinterpret_cast<volatile float*>(kVarAspect);
+            float A = 1.0f, B = 0.0f, C = 0.0f, D = 1.0f;
+            if (v > 1.0f) { D = 1.0f / v; B = (1.0f - D) * 0.5f; }
+            else if (v < 1.0f) { A = v; C = (1.0f - A) * 0.5f; }
+            setvp(B, D + B, C, A + C, 0.0f, 1.0f);
+        }
+        memcpy(uv, saved, sizeof saved);
+    }
+
+    // ---- loading-event end: the client frees the texture and clears the handle ------------------------------------------------------
+    DWORD WINAPI Watcher(LPVOID)
+    {
+        int idle = 0;
+        for (;;)
+        {
+            Sleep(150);
+            if (!g_eventOpen) { idle = 0; continue; }
+            const bool gone = *reinterpret_cast<volatile uint32_t*>(kVarTexture) == 0;
+            idle = gone && GetTickCount() - g_eventStart > 700 ? idle + 1 : 0;
+            if (idle >= 3)                                          // gone for ~450 ms, so not the gap before the handle is stored
+            {
+                Log("End loading event");
+                g_eventOpen = false; g_active = false; idle = 0;
+                g_mvp.EndLoadingEvent();
+            }
+        }
+    }
+
+    // a `call rel32` at `site` that goes to `expectedTarget`
+    bool CheckCall(uintptr_t site, uintptr_t expectedTarget, const char* what)
+    {
+        const uint8_t* p = reinterpret_cast<const uint8_t*>(site);
+        if (IsBadReadPtr(p, 5) || p[0] != 0xE8) { Log("patch %s: no call at 0x%08X", what, (unsigned)site); return false; }
+        const int32_t rel = *reinterpret_cast<const int32_t*>(p + 1);
+        if (static_cast<uintptr_t>(site + 5 + rel) != expectedTarget) { Log("patch %s: call at 0x%08X goes elsewhere (another client build?)", what, (unsigned)site); return false; }
+        return true;
+    }
+
+    bool PatchCall(uintptr_t site, void* hook)
+    {
+        uint8_t* p = reinterpret_cast<uint8_t*>(site);
+        DWORD old = 0;
+        if (!VirtualProtect(p, 5, PAGE_EXECUTE_READWRITE, &old)) return false;
+        *reinterpret_cast<int32_t*>(p + 1) = static_cast<int32_t>(reinterpret_cast<uintptr_t>(hook) - (site + 5));
+        VirtualProtect(p, 5, old, &old);
+        FlushInstructionCache(GetCurrentProcess(), p, 5);
+        return true;
+    }
+
+    void Init(HMODULE self)
+    {
+        char buf[MAX_PATH] = {};
+        GetModuleFileNameA(self, buf, MAX_PATH);
+        g_gameDir = buf;
+        g_gameDir = g_gameDir.substr(0, g_gameDir.find_last_of("\\/") + 1);
+        // VanillaFixes loads dlls from the game folder; if this one sits elsewhere use the exe's folder
+        if (!FileExists(g_gameDir + "WoW.exe"))
+        {
+            GetModuleFileNameA(nullptr, buf, MAX_PATH);
+            g_gameDir = buf; g_gameDir = g_gameDir.substr(0, g_gameDir.find_last_of("\\/") + 1);
+        }
+
+        if (!g_mvp.LoadIni(g_gameDir + "EqLoadingScreens\\loading_screens.ini")) { return; }   // no config: nothing to do, nothing logged
+        g_logOn = g_mvp.GetSettings().log;
+        if (!g_mvp.GetSettings().enabled) { Log("Disabled in loading_screens.ini"); return; }
+        if (reinterpret_cast<uintptr_t>(GetModuleHandleA(nullptr)) != 0x400000) { Log("WoW.exe is not at 0x400000: not patching"); return; }
+
+        // the pool: the variants the installer converted (runtime_assets.txt), else whatever .blp files are on disk
+        const std::string dir = g_gameDir + "Interface\\Glues\\LoadingScreens\\EqLoadingScreens\\";
+        std::set<std::string> listed;
+        bool haveList = false;
+        {
+            std::ifstream f(g_gameDir + "EqLoadingScreens\\runtime_assets.txt");
+            std::string line;
+            while (f && std::getline(f, line))
+            {
+                while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
+                if (!line.empty()) { listed.insert(line); haveList = true; }
+            }
+        }
+        const size_t before = g_mvp.VariantCount();
+        // the list = what the installer packed into patch-L.mpq; without a list, loose files on disk
+        const size_t left = g_mvp.Filter([&](const std::string& stem) { return haveList ? listed.count(stem) != 0 : FileExists(dir + stem + ".blp"); });
+        Log("Variants in the config: %u, with converted textures: %u (%s fill)", (unsigned)before, (unsigned)left, g_mvp.GetSettings().gradient ? "gradient" : "solid");
+        if (!left) { Log("No valid custom backgrounds available"); Log("Restoring original loading renderer"); return; }
+
+        // every site is checked before any is touched: a partial patch would be worse than none
+        if (!CheckCall(kCallTexDbc, kFnTexCreate, "texture (DBC path)") || !CheckCall(kCallTexFall, kFnTexCreate, "texture (fallback)") ||
+            !CheckCall(kCallBg, kFnBg, "background draw"))
+        {
+            Log("A call site did not match: the original loading renderer stays");
+            return;
+        }
+        PatchCall(kCallTexDbc, reinterpret_cast<void*>(&HookTex));
+        PatchCall(kCallTexFall, reinterpret_cast<void*>(&HookTex));
+        PatchCall(kCallBg, reinterpret_cast<void*>(&HookBg));
+        g_ready = true;
+        Log("Hooks installed");
+        CreateThread(nullptr, 0, Watcher, nullptr, 0, nullptr);
+    }
+}
+
+BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID)
+{
+    if (reason == DLL_PROCESS_ATTACH)
+    {
+        DisableThreadLibraryCalls(inst);
+        Init(inst);
+    }
+    return TRUE;
+}

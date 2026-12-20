@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from ..i18n import tr
 
 MAX_FRIENDS = 200
+NICKNAME_MAX = 32
 NAME_RE = re.compile(r"^[^\W\d_]{2,12}$")                  # a first-beta character entry
 FORUM_RE = re.compile(r"^[\w.\- ]{3,32}$")
 
@@ -30,6 +31,7 @@ class Friend:
     forum: str = ""                # forum user name, for an account friend
     favourite: bool = False
     added: float = 0.0
+    nickname: str = ""             # the player's own name for them, shown in the list; never sent anywhere
 
     @property
     def key(self) -> tuple:
@@ -39,9 +41,15 @@ class Friend:
     def label(self) -> str:
         return self.name or self.forum
 
+    @property
+    def shown(self) -> str:
+        """What the list calls them. ``label`` stays who they are: chat, avatar and the service go by it."""
+        return self.nickname or self.label
+
     def to_json(self) -> dict:
         return {"id": self.id, "name": self.name, "realm": self.realm, "forum": self.forum,
-                "favourite": self.favourite, "added": self.added}
+                "favourite": self.favourite, "added": self.added,
+                **({"nickname": self.nickname} if self.nickname else {})}
 
     @classmethod
     def from_json(cls, d) -> "Friend | None":
@@ -51,7 +59,7 @@ class Friend:
         if not (NAME_RE.match(name) if name else FORUM_RE.match(forum)):
             return None
         return cls(d["id"], name, str(d.get("realm") or ""), forum, bool(d.get("favourite")),
-                   float(d.get("added") or 0))
+                   float(d.get("added") or 0), str(d.get("nickname") or "")[:NICKNAME_MAX])
 
 
 class FriendError(Exception):
@@ -82,7 +90,7 @@ class FriendBook:
 
     def search(self, text: str = "") -> list:
         q = (text or "").strip().casefold()
-        return [f for f in self._friends if not q or q in f.name.casefold() or q in f.forum.casefold()]
+        return [f for f in self._friends if not q or q in f.name.casefold() or q in f.forum.casefold() or q in f.nickname.casefold()]
 
     # -- changing ----------------------------------------------------------------------------------
     def _save(self):
@@ -116,7 +124,7 @@ class FriendBook:
             if f is None:
                 f = Friend(uuid.uuid4().hex[:12], "", "", name, False, self.now())
             else:
-                f = Friend(f.id, "", "", name, f.favourite, f.added)           # a first-beta character entry becomes the account
+                f = Friend(f.id, "", "", name, f.favourite, f.added, f.nickname)           # a first-beta character entry becomes the account
             f.favourite = bool(e.get("favourite"))
             new.append(f)
         if [f.to_json() for f in new] == [f.to_json() for f in self._friends]:
@@ -132,6 +140,20 @@ class FriendBook:
             self._save()
             return True
         return False
+
+    def set_nickname(self, friend_id: str, text: str) -> bool:
+        """Empty, or their own name, goes back to their own name."""
+        f = self.get(friend_id)
+        if f is None:
+            return False
+        nickname = " ".join((text or "").split())[:NICKNAME_MAX]
+        if nickname == f.label:
+            nickname = ""
+        if nickname == f.nickname:
+            return False
+        f.nickname = nickname
+        self._save()
+        return True
 
     def set_favourite(self, friend_id: str, value: bool) -> bool:
         f = self.get(friend_id)
@@ -159,5 +181,5 @@ def sort_key(state_of, last_seen_of=None):
     def key(f):
         state = state_of(f)
         recent = -(last_seen_of(f) or 0.0) if (last_seen_of and state == "offline") else 0.0
-        return (STATE_ORDER.get(state, 9), recent, f.label.casefold())
+        return (STATE_ORDER.get(state, 9), recent, f.shown.casefold())
     return key

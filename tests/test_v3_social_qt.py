@@ -306,7 +306,34 @@ class TestFriendActions(Social):
         entries = menu.property("entries")
         entries = entries.toVariant() if hasattr(entries, "toVariant") else entries
         self.assertEqual([e.get("label") for e in entries if not e.get("separator")],
-                         ["Message", "Mute", "Favorite", "Copy Name", "Remove Friend"])
+                         ["Message", "Mute", "Favorite", "Rename", "Remove Friend"])
+
+    def test_rename_fills_applies_reopens_and_clears(self):
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+        p = self.start()
+        self.seed(p)
+        fid = next(r for r in self.rows(p) if r.get("name") == "Jaina")["id"]
+        row = lambda: next(r for r in self.rows(p) if r.get("id") == fid)          # noqa: E731
+
+        def open_window():
+            p["social"].openRename(fid)
+            pump(250)
+            return find(self.win, "renameField")
+
+        self.assertEqual(open_window().property("text"), "")                         # not renamed: their name is only the hint
+        for ch in "Proudmoore":
+            QTest.keyClick(self.win, ch)
+        QTest.keyClick(self.win, Qt.Key_Return)
+        pump(150)
+        self.assertEqual((row()["name"], row()["renamed"]), ("Proudmoore", True))
+        self.assertEqual(open_window().property("text"), "Proudmoore")
+        for _ in "Proudmoore":                                                       # typing works at once on reopening
+            QTest.keyClick(self.win, Qt.Key_Backspace)
+        QTest.keyClick(self.win, Qt.Key_Return)
+        pump(150)
+        self.assertEqual((row()["name"], row()["renamed"]), ("Jaina", False))
+        self.assertEqual(self.qml_errors(), [])
 
     def test_friend_rows_and_dialogs_render_in_every_skin(self):
         p = self.start()

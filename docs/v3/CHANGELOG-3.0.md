@@ -1,5 +1,29 @@
 # EqUpdater 3.0: what changed from 2.1.4
 
+## 3.0.4
+
+### New
+
+* **Game client updates:** EqUpdater notices when the official client has new, missing or changed files and says so beside PLAY. If files are missing or out of date, the update window opens once each time you open EqUpdater; it is also under *Settings > Game client update*. Choose a ZIP or an updated client folder you already have: only what is needed is verified and installed, and a failed update is undone. No game files are downloaded.
+* **Use Custom Load Screen Art** (Tweaks > Graphics, off by default): shows event or content release art on the two continent loading screens. Dungeon, raid, battleground and event screens are unchanged. The art is downloaded from EqUpdater's GitHub, and new art is picked up by itself. It needs VanillaFixes, and takes effect the next time the game starts.
+* **Rename friends:** *right-click > Rename* gives a friend your own name, marked with `*`. It stays on your computer. Clear it to go back. Replaces *Copy Name*.
+* **Folding friends list:** each section has an arrow, and stays the way you left it.
+
+### Changed
+
+* **Auto Dismount** now also covers attacking and attack abilities, and is put back before PLAY if an update or another launcher replaced WoW.exe.
+* **EqUpdater updates:** if a newer version is out, you are asked each time you open EqUpdater (before, once per version). The link beside PLAY stays.
+* **Discord status:** *Share Discord Status* is on for new installs. An existing install keeps its setting.
+* **PLAY** is quicker: the list of monitor resolutions is no longer read on every launch.
+* **Download:** *Code > Download ZIP* on GitHub includes the Windows installer and the Linux AppImage.
+
+### Fixed
+
+* **Renamed addon folders** stay managed and keep updating (for example *pfUI-Octo* renamed to *pfUI*).
+* **Linux:** an addon whose `.toc` file differs only in capital letters is no longer reported as missing it.
+* **News:** NEW! now clears on the next launch for posts you have already been shown (posts under three days old keep it).
+* **Tweaks:** an old saved copy of WoW.exe is never written over a newer game, and a tweak with no place in a new game version is skipped.
+
 ## 3.0.3
 * **Auto Dismount** (Tweaks, off by default): casting a spell while mounted gets you off your mount first, instead of "You are mounted". It is built into WoW.exe, so addons cannot get in its way. Profession spells that open a menu are left alone.
 * **Discord status:** a line under *Share Discord Status* says why it does or does not show (Discord not running, not answering, waiting for the game). The support ZIP has a new `discord.txt`, and the launcher and the background process share one `presence.log`. If one Discord connection point does not answer, the next is tried.
