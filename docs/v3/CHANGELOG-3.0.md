@@ -19,6 +19,8 @@
 
 ### Fixed
 
+* **Renamed addon folders** stay managed and keep updating (for example *pfUI-Octo* renamed to *pfUI*).
+* **Linux:** an addon whose `.toc` file differs only in capital letters is no longer reported as missing it.
 * **News:** NEW! now clears on the next launch for posts you have already been shown (posts under three days old keep it).
 * **Tweaks:** an old saved copy of WoW.exe is never written over a newer game, and a tweak with no place in a new game version is skipped.
 

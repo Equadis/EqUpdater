@@ -221,6 +221,17 @@ class AddonsOps:
             records = load_config().get("addons", {})
             ap = addons_path(client) if client else ""
             if ap and os.path.isdir(ap):
+                moved = renamed_addons(ap, records)
+                if moved:
+                    def follow(c):
+                        saved = c.setdefault("addons", {})
+                        for old, new in moved.items():
+                            if old in saved:
+                                saved[new] = saved.pop(old)
+                    update_config(follow)
+                    records = load_config().get("addons", {})
+                    for old, new in moved.items():
+                        log(f"Addon folder {old} is now {new}: still managed.")
                 for name in sorted(os.listdir(ap)):
                     if name == lootgate.FOLDER:
                         continue        # part of the Auto Loot setting
@@ -232,8 +243,8 @@ class AddonsOps:
                     rec = {"folder": name, "status": "unknown", "git": None,
                            "branch": None, "ref": None, "toc": {},
                            "description": None, "error": None}
-                    toc_path = os.path.join(dirp, f"{name}.toc")
-                    if not os.path.exists(toc_path):
+                    toc_path = find_toc(dirp, name)
+                    if not toc_path:
                         rec.update(status="invalid",
                                    error=N_("Missing .toc file"))
                         addons[name] = rec

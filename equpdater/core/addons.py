@@ -180,6 +180,45 @@ def addon_is_managed(saved: dict | None) -> bool:
     return bool(saved.get("sha") and saved.get("git"))
 
 
+def find_toc(folder_path: str, name: str) -> str | None:
+    """The addon's ``<name>.toc``, whatever its capital letters (the game does not mind them; Linux does), or None."""
+    exact = os.path.join(folder_path, f"{name}.toc")
+    if os.path.isfile(exact):
+        return exact
+    wanted = f"{name}.toc".lower()
+    try:
+        match = next((f for f in sorted(os.listdir(folder_path)) if f.lower() == wanted), None)
+    except OSError:
+        return None
+    return os.path.join(folder_path, match) if match else None
+
+
+def renamed_addons(root: str, records: dict) -> dict:
+    """``{recorded folder: the folder it is now}`` for managed addons the player renamed.
+
+    Known by the files: a folder holding exactly what was installed, while the folder it was installed into is gone.
+    The new name may already have a record, left from an addon that used to be there; it is taken over unless that
+    record's own files are what is in the folder."""
+    try:
+        present = {n for n in os.listdir(root) if os.path.isdir(os.path.join(root, n))}
+    except OSError:
+        return {}
+    gone = {folder: saved["content_hash"] for folder, saved in records.items()
+            if folder not in present and addon_is_managed(saved) and saved.get("content_hash")}
+    if not gone:
+        return {}
+    matches = {}
+    for name in sorted(present):
+        current = folder_hash(os.path.join(root, name))
+        saved = records.get(name)
+        if addon_is_managed(saved) and saved.get("content_hash") == current:
+            continue
+        for folder, installed in gone.items():
+            if installed == current:
+                matches.setdefault(folder, []).append(name)
+    return {folder: names[0] for folder, names in matches.items() if len(names) == 1}   # two copies: no guessing
+
+
 def addon_offers_replace(rec: dict) -> bool:
     """Whether an installed addon's row offers Replace: the held-back
     states, and "unable to verify" when the source does have a different
