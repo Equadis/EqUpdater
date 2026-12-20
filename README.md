@@ -24,6 +24,8 @@
 
 **[Download the AppImage](https://github.com/Equadis/EqUpdater/releases/latest/download/EqUpdater-Linux-x86_64.AppImage)**
 
+The same two files are also at the top of this repository, so **Code > Download ZIP** includes them.
+
 Older versions are on the [releases page](https://github.com/Equadis/EqUpdater/releases).
 
 ---
@@ -60,7 +62,7 @@ To get past it: **Windows Security → Virus & threat protection → Protection 
 - **Lower CPU use:** much lighter on your computer.
 - **New tweaks:** including the 4GB Patch.
 - **Auto Loot fix:** takes priority over addons.
-- **Auto Dismount:** casting a spell while mounted gets you off your mount first. Also takes priority over addons.
+- **Auto Dismount:** casting a spell or attacking while mounted gets you off your mount first. Also takes priority over addons.
 - **Messages between friends:** chat inside the launcher.
 - **After the game starts:** choose whether the launcher stays open, minimises or closes.
 - **Better antivirus exclusion:** Defender exclusions are set up and checked properly.
@@ -87,7 +89,7 @@ To get past it: **Windows Security → Virus & threat protection → Protection 
 
 **Discord status (optional)**
 - Share Discord Status: shows "Playing OctoWoW", the realm and your time played on your Discord profile.
-- To turn it on: **Settings > General > Share Discord Status**. The Discord desktop app must be running, with activity sharing enabled in Discord.
+- It is on for new installs; an existing install keeps its setting. Change it under **Settings > General > Share Discord Status**. The Discord desktop app must be running, with activity sharing enabled in Discord.
 - A line under the switch says why it is or is not showing, and the support ZIP includes a Discord report to help with problems.
 - No account or sign-in needed. [What is shared](docs/v3/DISCORD.md)
 
@@ -104,6 +106,7 @@ To get past it: **Windows Security → Virus & threat protection → Protection 
 - No file fiddling: No more starting different versions from Explorer.
 
 **Updates and control**
+- Game client updates: notices new or changed official files and installs them from a ZIP or folder you already have. It downloads no game files.
 - Opt-in updates: Nothing updates unless you say so.
 - Addon and mod update detection: See when an update is available.
 - Mod syncing and compatibility fixes: Helps keep your mods working.

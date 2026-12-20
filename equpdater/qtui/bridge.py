@@ -26,6 +26,7 @@ from PySide6.QtGui import QDesktopServices, QFontDatabase
 from .. import branding
 from ..core import settings as core_settings
 from ..core import skin as core_skin
+from ..core import loadingscreens
 from ..core.launch import LaunchService
 from ..core.news_service import NewsService, safe_url, SECTIONS
 from ..core.server import age_text
@@ -228,6 +229,7 @@ class LaunchBridge(QObject):
         self.service, self.tasks, self.app, self.host = service, tasks, app_bridge, host
         self._options, self._target = [], None
         self._mode, self._label = "play", ""
+        self.before_play = None                  # the client update check (never waited for)
 
     @Property(str, notify=changed)
     def playText(self):
@@ -288,6 +290,8 @@ class LaunchBridge(QObject):
         the GUI thread and the worker waits for the answer."""
         if self._mode != "play" or self._target is None:
             return
+        if self.before_play:
+            self.before_play()
         if self.host is None:                         # service-only mode (tests)
             self.app.setStatus(tr("Launching…"), False)
 
@@ -431,6 +435,69 @@ class TweaksBridge(QObject):
         if self.service.reset(self._applied):
             self.app.setStatus(tr("Applying tweaks…"), False)
             self._sync()
+
+
+# ── custom splash art ────────────────────────────────────────────────────────
+
+class SplashBridge(QObject):
+    """Tweaks > Graphics > Use Custom Load Screen Art (core/loadingscreens.py). Takes effect at once, no Apply."""
+    changed = Signal()
+
+    def __init__(self, settings, tasks, game_running=lambda folder: False, fetch=None):
+        super().__init__()
+        self.s, self.tasks, self.running = settings, tasks, game_running
+        self.fetch = fetch
+        self._busy, self._message = False, ""
+
+    @Property(bool, notify=changed)
+    def on(self):
+        return bool(self.s.get("custom_splash"))
+
+    @Property(bool, notify=changed)
+    def busy(self):
+        return self._busy
+
+    @Property(str, notify=changed)
+    def message(self):
+        return self._message
+
+    @Slot(bool)
+    def setOn(self, on):
+        if not self._busy:
+            self.s.set("custom_splash", bool(on))
+            self.sync()
+
+    @Slot()
+    def sync(self):
+        """Make the game folder match the choice; with it on, pick up a new season. Also run at start and before PLAY."""
+        game, on = (self.s.get("game_dir") or "").strip(), self.on
+        if self._busy or not game or not os.path.isdir(game):
+            self.changed.emit()
+            return
+        self._busy, self._message = True, ""
+        self.changed.emit()
+
+        def work():
+            have = loadingscreens.installed(game)
+            if on and not (have and self.running(game)):          # never replace an archive the game holds open
+                try:
+                    loadingscreens.update(game, **({"fetch": self.fetch} if self.fetch else {}))
+                except Exception:
+                    if not have:
+                        raise                                     # offline with art already there is fine
+            loadingscreens.apply(game, on)
+
+        def done(_result):
+            self._busy = False
+            self.changed.emit()
+
+        def failed(exc):
+            from ..core.logsink import log
+            log(f"Custom splash art: {exc!r}")
+            self._busy, self._message = False, tr("Could not set up the splash art. Check your connection and try again.")
+            self.changed.emit()
+
+        self.tasks.submit("splash:sync", work, on_done=done, on_error=failed)
 
 
 # ── skins ────────────────────────────────────────────────────────────────────

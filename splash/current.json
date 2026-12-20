@@ -1,0 +1,28 @@
+{
+ "season": "christmas-2026",
+ "pack": "christmas-2026/pack.zip",
+ "size": 7012352,
+ "sha256": "d095651f6fa9c4cbb8dfbefa00ba874a171f0bf0e081643961368d78e33f3af0",
+ "variants": [
+  {
+   "name": "splash1",
+   "left": "293644",
+   "right": "1D253B"
+  },
+  {
+   "name": "splash2",
+   "left": "7D9EC9",
+   "right": "72A7CE"
+  },
+  {
+   "name": "splash3",
+   "left": "637F93",
+   "right": "2D4E88"
+  },
+  {
+   "name": "splash4",
+   "left": "141837",
+   "right": "141834"
+  }
+ ]
+}

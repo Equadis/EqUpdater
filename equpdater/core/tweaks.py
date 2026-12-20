@@ -632,6 +632,35 @@ def base_problem(base: bytes) -> str | None:
     return None
 
 
+#: Where each fixed-place patch writes, and what a client it fits has there (stock or already patched).
+_SITE_FLOATS = {"fieldOfView": (0.5, 3.2), "cameraDistance": (10.0, 200.0), "farClip": (100.0, 20000.0),
+                "frillDistance": (1.0, 1000.0), "nameplateRange": (5.0, 200.0)}
+
+
+def incompatible_patches(base: bytes, patches) -> set:
+    """The labels of ``patches`` (from ``build_tweaks``) that this WoW.exe has no place for: an official update can
+    move the code, and writing to the old offset would damage it."""
+    out = set()
+    for label, kind, offset, value in patches:
+        if label in _SITE_FLOATS:
+            lo, hi = _SITE_FLOATS[label]
+            ok = offset + 4 <= len(base) and lo <= struct.unpack_from("<f", base, offset)[0] <= hi
+        elif label == "soundInBackground":
+            ok = offset < len(base) and base[offset] in (0x14, 0x27)
+        elif label == "gameLanguage":
+            ok = base[_LOCALE_TAG_OFFSET:_LOCALE_TAG_OFFSET + 1] in (b"\xa1", b"\xb8")
+        elif label == "skillUiGateHijack":
+            ok = all(base[off:off + 3] == b"\x55\x8b\xec" for off, _data in value)
+        elif label == "octowowUrlAllowlist":
+            ok = all(all(c == 0 or 32 <= c < 127 for c in base[off:off + len(data)]) and base[off:off + 1] != b"\0"
+                     for off, data in value)
+        else:
+            ok = True                                    # these check their own bytes
+        if not ok:
+            out.add(label)
+    return out
+
+
 @oplock.guarded(0, "patching WoW.exe")
 def patch_exe(out_dir: str, tweaks: dict | None = None, log_fn=None):
     """Write WoW.exe = pristine base + the tweak patches.
@@ -658,8 +687,16 @@ def patch_exe(out_dir: str, tweaks: dict | None = None, log_fn=None):
     if problem:
         raise RuntimeError(f"Not patching: {problem}. WoW.exe was left as it is. "
                            f"Use Settings -> Verify game files.")
+    if not _base_fits(exe, base):
+        raise RuntimeError("Not patching: the saved clean WoW.exe is from a different client version than the one "
+                           "installed, so WoW.exe was left as it is. Use Check again under game client updates.")
     buf = bytearray(base)
-    for label, kind, offset, value in build_tweaks(buf, tweaks):
+    patches = build_tweaks(buf, tweaks)
+    skipped = incompatible_patches(base, patches)
+    for label, kind, offset, value in patches:
+        if label in skipped:
+            say(f"  {label}: skipped, this client version has no place for it", "err")
+            continue
         say(f"  {label}", "dim")
         if kind == "float":
             struct.pack_into("<f", buf, offset, value)
@@ -696,6 +733,20 @@ def patch_exe(out_dir: str, tweaks: dict | None = None, log_fn=None):
         except OSError:
             pass
     say("WoW.exe patched.", "ok")
+    return sorted(skipped)
+
+
+def _base_fits(exe: str, base: bytes) -> bool:
+    """False when the installed WoW.exe is a whole client that differs from ``base`` by far more than tweaks do, so
+    writing ``base`` over it would swap the player's game version."""
+    with open(exe, "rb") as f:
+        now = f.read()
+    if base_problem(now) or now == base:                  # damaged or not a program: the clean copy repairs it
+        return True
+    if len(now) != len(base):
+        return False
+    changed = sum(1 for off in range(0, len(now), 4096) if now[off:off + 4096] != base[off:off + 4096])
+    return changed <= 64                                  # pages touched; the tweaks use about a dozen
 
 
 def _clean_base_head() -> bytes | None:

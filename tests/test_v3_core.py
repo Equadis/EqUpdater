@@ -188,6 +188,18 @@ class TestNews(unittest.TestCase):
     def settle(self):
         self.pump.drain(self.tasks)
 
+    def test_a_shown_list_is_not_new_again_next_launch(self):
+        self.svc.start()
+        self.settle()
+        stamp = self.seen.get("news_seen")["announcements"]
+        self.assertEqual(stamp, self.clock[0])
+        self.assertIsNone(self.svc.sections["announcements"].last_seen)     # this session still marks them
+        self.clock[0] += 10 * 86400
+        again = NewsService(self.store, self.tasks, self.fetch, self.lst, now=lambda: self.clock[0], seen_store=self.seen)
+        ids = again.visible_ids("announcements")
+        self.assertTrue(ids)
+        self.assertFalse(any(again.entry("announcements", i)["isNew"] for i in ids))
+
     def test_first_run_lists_prefetches_latest_and_opens_it(self):
         self.svc.start()
         self.settle()

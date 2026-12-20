@@ -8,10 +8,10 @@ import os
 import re
 import shutil
 
-from .. import branding, gamepaths, lootgate, platforms
+from .. import autodismount, branding, gamepaths, lootgate, platforms
 from ..i18n import N_, tr
 from ..config import APP_DATA_DIR
-from . import oplock
+from . import atomic, oplock
 from .logsink import log
 from .tweaks import client_exe_locked, load_tweaks_config
 from .addons import writable_addons_path
@@ -27,6 +27,31 @@ def remove_wdb(client_dir: str):
         log("WDB cache cleared.", "dim")
     except Exception as e:
         log(f"Could not clear WDB: {e}", "err")
+
+
+def enforce_autodismount(client_dir: str) -> list:
+    """Put the Auto Dismount bytes back when the setting is on and another launcher, or an update, replaced WoW.exe.
+    Off is left alone here: Apply on the Tweaks page removes it. Never prevents a launch."""
+    if not load_tweaks_config().get("autoDismount"):
+        return []
+    exe = os.path.join(client_dir, "WoW.exe")
+    try:
+        with open(exe, "rb") as f:
+            data = bytearray(f.read())
+    except OSError:
+        return []
+    before = bytes(data)
+    patches = autodismount.patches_for(data, True)
+    if not patches:
+        return ["Auto Dismount: this WoW.exe is a build it does not fit, so it was not applied."]
+    for off, blob in patches:
+        data[off:off + len(blob)] = blob
+    if data == before:
+        return []
+    if client_exe_locked(client_dir):
+        return ["Auto Dismount: WoW.exe does not match the setting, and it is in use so it was left as it is."]
+    atomic.write_bytes(exe, bytes(data))
+    return ["Auto Dismount: WoW.exe did not have it (an update or another launcher replaced the file); applied."]
 
 
 def get_client_version(out_dir: str) -> str:

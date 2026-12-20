@@ -265,6 +265,21 @@ Window {
                     kind: "text.dim"
                     text: app.progressText
                 }
+                SkinText {
+                    objectName: "clientUpdateNotice"
+                    visible: clientUpdate.notice !== ""
+                    anchors.verticalCenter: parent.verticalCenter
+                    kind: "text.link"
+                    font.underline: true
+                    text: clientUpdate.notice
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Link
+                    Accessible.name: text
+                    Keys.onSpacePressed: clientUpdate.open()
+                    Keys.onReturnPressed: clientUpdate.open()
+                    HoverHandler { cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: clientUpdate.open() }
+                }
             }
         }
         Row {
@@ -362,10 +377,12 @@ Window {
     LazyOverlay { id: troubleL; z: 90; source: "TroubleshootingOverlay.qml"; wanted: diag.isOpen }   // all troubleshooting tools: one window
     LazyOverlay { z: 90; source: "CustomOverlay.qml"; wanted: customSrc.isOpen }
     LazyOverlay { z: 90; source: "SetupOverlay.qml"; wanted: setup.isOpen }
+    LazyOverlay { z: 91; source: "ClientUpdateOverlay.qml"; wanted: clientUpdate.isOpen }
     LazyOverlay { z: 95; source: "LanguageOverlay.qml"; wanted: general.languagePromptOpen }
     LazyOverlay { z: 100; source: "DialogHost.qml"; wanted: dialog.open }
 
     LazyOverlay { z: 92; source: "AddFriendOverlay.qml"; wanted: social.addOpen }
+    LazyOverlay { z: 92; source: "RenameFriendOverlay.qml"; wanted: social.renameOpen }
     LazyOverlay { z: 93; source: "LoginOverlay.qml"; wanted: account.loginOpen }
 
     function openSettings() {

@@ -22,12 +22,14 @@ DEFAULTS = {
     "font_override": "",           # "", "arial", "friz", "opendyslexic", "objectsans"
     "game_launcher": None,           # Linux launch command / env, as in 2.x
     "news_seen": {},
-    "discord_share": False,        # Share Discord Status (core/discord_presence.py)
+    "discord_share": False,        # Share Discord Status (core/discord_presence.py); a new install turns it on
     "time_format": "24",           # message times: "24" or "12" hour
     "display_compat": True,         # manage which monitor's resolutions the game lists (several monitors); False = hands off
     "game_monitor": "",             # "" = the main display; else the monitor's persistent key (core/display_compat.py)
     "game_monitor_adopted": False,  # an existing hand-set choice was looked at once
     "imported_from_2x": False,
+    "custom_splash": False,        # show the season's loading screens (core/loadingscreens.py)
+    "friends_collapsed": [],       # friends-list sections the player has folded away
 }
 
 
@@ -116,7 +118,11 @@ def migrate_social(s) -> None:
 
 def open_settings(directory: str | None = None, legacy: dict | None = None):
     d = directory or data_dir()
-    s = SettingsStore(os.path.join(d, "settings.json"), DEFAULTS, schema=1)
+    path = os.path.join(d, "settings.json")
+    new_install = not os.path.exists(path)
+    s = SettingsStore(path, DEFAULTS, schema=1)
+    if new_install:
+        _store.JsonStore.set(s, "discord_share", True)     # only here: an existing install keeps what it has
     migrate_social(s)
     if not s.get("imported_from_2x"):
         if legacy is None:

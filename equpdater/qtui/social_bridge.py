@@ -18,7 +18,7 @@ from ..core.social_service import SocialService
 from ..i18n import tr
 from .models import KeyedListModel
 
-_ROLES = ["key", "kind", "group", "title", "count", "id", "name", "favourite", "state", "stale", "dot", "statusLine", "statusName", "status", "suffix", "realm", "direction", "avatarUrl", "unread", "muted"]
+_ROLES = ["key", "kind", "group", "title", "count", "id", "name", "favourite", "state", "stale", "dot", "statusLine", "statusName", "status", "suffix", "realm", "direction", "avatarUrl", "unread", "muted", "collapsed", "renamed"]
 
 
 def _open_url(url: str) -> bool:
@@ -358,6 +358,7 @@ class SocialBridge(QObject):
     settingsChanged = Signal()
     refreshRequested = Signal()          # emitted from any thread; handled on the GUI thread
     addFinished = Signal(str)            # "" or the reason a friend was not added
+    renameChanged = Signal()
 
     def __init__(self, service: SocialService, tasks, realm_fetch=None):
         super().__init__()
@@ -434,6 +435,42 @@ class SocialBridge(QObject):
     @Slot(str)
     def setSearch(self, text):
         self.service.search = text or ""
+        self._refresh()
+
+    # -- the rename window -------------------------------------------------
+    @Property(bool, notify=renameChanged)
+    def renameOpen(self):
+        return self.service.book.get(getattr(self, "_renaming", "")) is not None
+
+    @Property(str, notify=renameChanged)
+    def renameDefault(self):
+        f = self.service.book.get(getattr(self, "_renaming", ""))
+        return f.label if f else ""
+
+    @Property(str, notify=renameChanged)
+    def renameCurrent(self):
+        f = self.service.book.get(getattr(self, "_renaming", ""))
+        return f.nickname if f else ""
+
+    @Slot(str)
+    def openRename(self, friend_id):
+        self._renaming = friend_id
+        self.renameChanged.emit()
+
+    @Slot()
+    def closeRename(self):
+        self._renaming = ""
+        self.renameChanged.emit()
+
+    @Slot(str)
+    def applyRename(self, text):
+        self.service.book.set_nickname(getattr(self, "_renaming", ""), text)
+        self.closeRename()
+        self._refresh()
+
+    @Slot(str)
+    def toggleGroup(self, group):
+        self.service.toggle_group(group)
         self._refresh()
 
     @Slot(str, result=str)

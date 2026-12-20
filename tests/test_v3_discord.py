@@ -514,6 +514,7 @@ class TestSettingsSwitch(UI):
         parts = self.start()
         parts["setup"].close()
         general = parts["general"]
+        general.discordShare = False                                              # an install that had it off
         general.on_discord_changed = lambda: poked.append(True)
         self.assertFalse(general.discordShare)
         self.open_settings()
@@ -534,6 +535,7 @@ class TestSettingsSwitch(UI):
         parts = self.start()
         parts["setup"].close()
         general = parts["general"]
+        general.discordShare = False
         self.assertEqual(general.discordStatus, "")                               # off: nothing to say
         self.open_settings()
         line = find(self.win, "discordStatusLine")

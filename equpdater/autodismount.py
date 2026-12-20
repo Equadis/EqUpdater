@@ -21,6 +21,12 @@ Profession spells that open a menu (Alchemy, Cooking, First Aid, ...) never reac
 (0x6e4b60) opens their window and returns before it (the spell's first effect is TRADE_SKILL, 47), so they neither
 dismount nor change. Spells flagged castable while mounted are not touched either. Using an item is another path.
 
+Attacking is refused separately ("Can't attack while mounted"), by the attack check at 0x612df0, which Attack, the
+attack-starting abilities and the cast routine all go through, before it has looked at the target. So that a missing or
+friendly target never throws the player off, the refusal is skipped (one byte at ATTACK_SKIP_VA) and the mount is
+cancelled only where the check answers yes: its success exit jumps to a second routine, which does the same aura search.
+It lives in two runs of unused padding between functions, as the end of the code section is full.
+
 Not tested in game by the author of this change: what was checked is every byte against the client, the routine's
 logic on a model of the registers and memory it reads, and the rest here."""
 
@@ -61,6 +67,22 @@ _AURA_NAMES = (0x16c, 0x170, 0x174)  # their offsets in a spell record
 _UNIT_DATA = 0x110                   # the unit's data block, in the unit object
 _AURA_LIST = 0xa4                    # the 48 aura spell ids, in that block
 _AURA_SLOTS = 0x30
+
+
+#: The attack check. Its mount refusal is ``mov eax,[ecx+0x1fc]; test eax,eax; jle past; push 0xa4; call error``; the
+#: ``jle`` becomes ``jmp``. Its success exit starts ``pop edi; pop esi; mov esp,ebp; pop ebp``: five bytes, one jump.
+ATTACK_SKIP_VA = 0x613041
+_ATTACK_EXIT_VA = 0x61318b
+_ATTACK_RETURN_VA = 0x613190
+_STOCK_SKIP = b"\x7e"
+_STOCK_EXIT = bytes.fromhex("5f5e8be55d")
+#: What must surround those two: (virtual address, stock bytes).
+_ATTACK_SIGNATURE = ((0x613039, bytes.fromhex("8b81fc01000085c0")), (0x613042, bytes.fromhex("1a68a4000000")),
+                     (0x613190, bytes.fromhex("8be3b8010000005bc20400")))
+
+#: Padding (int3) between functions that nothing jumps to or reads: the search loop, and what it calls and ends in.
+LOOP_VA, _LOOP_SPACE = 0x75f045, 59
+TAIL_VA, _TAIL_SPACE = 0x75d401, 63
 
 
 def _jump(opcode: int, at_va: int, target_va: int) -> bytes:
@@ -126,6 +148,78 @@ def _hook() -> bytes:
     return _jump(0xe9, HOOK_OFFSET + _TEXT_DELTA, CAVE_VA) + b"\x90"
 
 
+def _build_attack() -> tuple:
+    """(loop, tail). The loop runs with the attack check's registers (edi = the player) and calls, for each aura, the
+    routine at the start of the tail, which cancels it if it is a mount. The rest of the tail is the check's exit."""
+    tail = bytearray()                                  # ecx = the aura's spell id, eax = its record
+    hits = []
+    for field in _AURA_NAMES:
+        tail += b"\x83\xb8" + struct.pack("<I", field) + bytes([_MOUNTED_AURA])    # cmp dword [eax+field],78
+        hits.append(len(tail))
+        tail += b"\x74\x00"                                                          # je cancel
+    tail[-2] = 0x75                                                                   # the last one: jne out
+    cancel = len(tail)
+    tail += _jump(0xe8, TAIL_VA + len(tail), _CANCEL_AURA_VA)                         # call cancel (ecx = the mount)
+    out = len(tail)
+    tail += b"\xc3"                                                                   # ret
+    for pos in hits[:-1]:
+        tail[pos + 1] = cancel - (pos + 2)
+    tail[hits[-1] + 1] = out - (hits[-1] + 2)
+    done_va = TAIL_VA + len(tail)
+    tail += b"\x61" + _STOCK_EXIT                                                     # popad; what the client had
+    tail += _jump(0xe9, TAIL_VA + len(tail), _ATTACK_RETURN_VA)
+
+    loop = bytearray(b"\x60")                                                         # pushad
+    loop += b"\x8b\x9f" + struct.pack("<I", _UNIT_DATA)                               # mov ebx,[edi+0x110]
+    loop += b"\x6a" + bytes([_AURA_SLOTS]) + b"\x5f"                                  # push 48; pop edi
+    top = len(loop)
+    loop += b"\x8b\x8c\xbb" + struct.pack("<I", _AURA_LIST - 4)                        # mov ecx,[ebx+edi*4+0xa0]
+    loop += b"\x85\xc9"                                                               # test ecx,ecx
+    skips = [len(loop)]
+    loop += b"\x7e\x00"                                                               # jle next
+    loop += b"\x3b\x0d" + struct.pack("<I", _SPELL_MAX_VA)                            # cmp ecx,[highest id]
+    skips.append(len(loop))
+    loop += b"\x7f\x00"                                                               # jg next
+    loop += b"\xa1" + struct.pack("<I", _SPELL_TABLE_VA)                              # mov eax,[spell table]
+    loop += b"\x8b\x04\x88"                                                            # mov eax,[eax+ecx*4]
+    loop += b"\x85\xc0"                                                               # test eax,eax
+    skips.append(len(loop))
+    loop += b"\x74\x00"                                                               # jz next
+    loop += _jump(0xe8, LOOP_VA + len(loop), TAIL_VA)                                 # call: cancel if a mount
+    nxt = len(loop)
+    loop += b"\x4f"                                                                   # dec edi
+    loop += b"\x75" + bytes([(top - (len(loop) + 2)) & 0xff])                          # jnz top
+    loop += _jump(0xe9, LOOP_VA + len(loop), done_va)
+    for pos in skips:
+        loop[pos + 1] = nxt - (pos + 2)
+    assert len(loop) <= _LOOP_SPACE and len(tail) <= _TAIL_SPACE, (len(loop), len(tail))
+    return bytes(loop), bytes(tail)
+
+
+_LOOP, _TAIL = _build_attack()
+
+
+def _attack_sites() -> tuple:
+    """(virtual address, stock bytes, patched bytes) of everything the attack part writes, routines first."""
+    return ((LOOP_VA, b"\xcc" * len(_LOOP), _LOOP),
+            (TAIL_VA, b"\xcc" * len(_TAIL), _TAIL),
+            (ATTACK_SKIP_VA, _STOCK_SKIP, b"\xeb"),
+            (_ATTACK_EXIT_VA, _STOCK_EXIT, _jump(0xe9, _ATTACK_EXIT_VA, LOOP_VA)))
+
+
+def attack_layout_of(data) -> str | None:
+    """As ``layout_of``, for the attack part: "stock", "patched", or None when its places hold anything else."""
+    def at(va, n):
+        return bytes(data[va - _TEXT_DELTA:va - _TEXT_DELTA + n])
+    if any(at(va, len(want)) != want for va, want in _ATTACK_SIGNATURE):
+        return None
+    sites = _attack_sites()
+    for state, pick in (("stock", 1), ("patched", 2)):
+        if all(at(site[0], len(site[pick])) == site[pick] for site in sites):
+            return state
+    return None
+
+
 def layout_of(data) -> str | None:
     """"stock" (nothing patched), "patched" (this patch is in), or None when the bytes are not those of the client
     build this was written for, or the space it needs is already in use."""
@@ -158,16 +252,27 @@ def exe_state(exe_path: str) -> bool | None:
 
 
 def patches(enabled: bool) -> list:
-    """Every (file offset, bytes) the setting writes; off writes the stock bytes back."""
+    """Every (file offset, bytes) the casting part writes; off writes the stock bytes back."""
     if enabled:
         return [(CAVE_OFFSET, _CAVE), (HOOK_OFFSET, _hook())]
     return [(HOOK_OFFSET, _STOCK_HOOK), (CAVE_OFFSET, bytes(len(_CAVE)))]
 
 
+def attack_patches(enabled: bool) -> list:
+    """The same for the attack part."""
+    sites = _attack_sites() if enabled else _attack_sites()[::-1]     # off: unhook before clearing the routines
+    return [(va - _TEXT_DELTA, on if enabled else off) for va, off, on in sites]
+
+
 def patches_for(data, enabled: bool) -> list:
-    """``patches`` for this WoW.exe's bytes: none at all when it is another build, or when the space is in use (a jump
-    into code that is not there would crash the game), and none when off and nothing is patched."""
+    """What the setting writes into this WoW.exe's bytes: nothing when it is another build, or when the space is in use
+    (a jump into code that is not there would crash the game), and nothing when off and nothing is patched. The attack
+    part is decided on its own, so a file patched by a version that only had casting gains it."""
     state = layout_of(data)
-    if state is None or (state == "stock" and not enabled):
+    if state is None:
         return []
-    return patches(enabled)
+    out = [] if state == "stock" and not enabled else patches(enabled)
+    attack = attack_layout_of(data)
+    if attack == "patched" or (attack == "stock" and enabled):
+        out += attack_patches(enabled)
+    return out

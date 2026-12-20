@@ -109,6 +109,11 @@ def _serial_from_edid(edid: bytes) -> str:
     return "%08X" % num if num else ""
 
 
+#: Each monitor's widest mode, by (adapter entry, adapter, monitor): listing every mode took most of PLAY's own time, and
+#: the list only changes with what is plugged in, which these name.
+_widest: dict = {}
+
+
 def devices() -> list:
     """Display devices in EnumDisplayDevices order (the numbering the game and the hook use), attached or not:
     {"index", "name", "gpu", "attached", "primary", "width", "height", "widest", "hw", "label"}. [] off Windows."""
@@ -135,17 +140,20 @@ def devices() -> list:
                     row["hw"] = parts[1] if len(parts) > 1 else mon.DeviceID          # e.g. GSM5B7A: the monitor's own PnP id
                     row["label"] = mon.DeviceString
                     row["serial"] = _edid_serial(mon.DeviceID)
-                    row["serial"] = _edid_serial(mon.DeviceID)
                 cur = displays._DEVMODEW()
                 cur.dmSize = ctypes.sizeof(cur)
                 if user32.EnumDisplaySettingsW(dev.DeviceName, 0xFFFFFFFF, ctypes.byref(cur)):
                     row["width"], row["height"] = int(cur.dmPelsWidth), int(cur.dmPelsHeight)
-                m = displays._DEVMODEW()
-                m.dmSize = ctypes.sizeof(m)
-                j = 0
-                while j < displays.LIMIT and user32.EnumDisplaySettingsW(dev.DeviceName, j, ctypes.byref(m)):
-                    j += 1
-                    row["widest"] = max(row["widest"], int(m.dmPelsWidth))
+                key = (dev.DeviceName, dev.DeviceString, row["hw"], row["serial"])
+                if key not in _widest:
+                    m = displays._DEVMODEW()
+                    m.dmSize = ctypes.sizeof(m)
+                    j = widest = 0
+                    while j < displays.LIMIT and user32.EnumDisplaySettingsW(dev.DeviceName, j, ctypes.byref(m)):
+                        j += 1
+                        widest = max(widest, int(m.dmPelsWidth))
+                    _widest[key] = widest
+                row["widest"] = _widest[key]
             out.append(row)
             i += 1
     except Exception:                                                     # noqa: BLE001 - never stops a launch

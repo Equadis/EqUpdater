@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 
+from ..i18n import N_
 from . import tweaks as T
 
 
@@ -34,6 +35,10 @@ class TweaksService:
         out = []
         for tid, label, kind, _on, _x, tip, lo, hi, step in T.TWEAKS_ITEMS:
             if tid is None:
+                if label == "SOUND":         # the last row under GRAPHICS; it acts at once, so it is no tweak of WoW.exe
+                    out.append({"id": "customSplash", "label": N_("Use Custom Load Screen Art"), "kind": "splash", "value": None,
+                                "tip": N_("Uses randomly selected load screen art dependent on events or recent content releases instead of the default."),
+                                "min": None, "max": None, "step": 1, "default": None, "changed": False})
                 out.append({"id": "", "label": label, "kind": "section"})
                 continue
             if tid == "locale":              # the Language control lives in Settings, not on this page
