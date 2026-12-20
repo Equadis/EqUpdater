@@ -718,6 +718,7 @@ class ServerBridge(QObject):
             return
         self._timer.start(int(delay * 1000))
 
+    @Slot()
     def _tick(self):
         if self._busy or not self._started:
             return
