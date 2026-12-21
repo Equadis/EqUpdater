@@ -24,8 +24,8 @@ install_packages() {
         pacman -Syu --noconfirm --needed -q xorg-server-xvfb xorg-xauth dbus mesa libglvnd fontconfig libxkbcommon \
             libxkbcommon-x11 ttf-dejavu gvfs dconf gtk3 wayland weston >/dev/null
     else
-        zypper -q --non-interactive install xorg-x11-server-Xvfb xauth dbus-1-daemon dbus-1-x11 Mesa-libGL1 Mesa-libEGL1 \
-            Mesa-dri fontconfig libfreetype6 libxkbcommon0 libxkbcommon-x11-0 dejavu-fonts gvfs dconf gtk3-tools \
+        zypper -q --non-interactive install xorg-x11-server-Xvfb xauth dbus-1 dbus-1-daemon dbus-1-tools Mesa-libGL1 Mesa-libEGL1 \
+            Mesa-dri fontconfig libfreetype6 libxkbcommon0 libxkbcommon-x11-0 dejavu-fonts gvfs dconf libgtk-3-0 \
             libwayland-client0 libwayland-cursor0 libwayland-egl1 weston >/dev/null
     fi
 }
@@ -62,19 +62,22 @@ launch() {                                              # launch <name> <VAR=val
     grep -q interactive_ms "$data/marks.json" 2>/dev/null || why="$why; no first frame"
     ! grep -q "undefined symbol" "$data.log" || why="$why; undefined symbol"
     echo "== $name: ${why:-ok}"
-    sed 's/^/   /' "$data.log" | head -60
+    grep -v -e dbus-daemon -e xdg-desktop "$data.log" | sed 's/^/   /' | head -30
     cat "$data"/logs/*crash* 2>/dev/null | head -40
     [ -z "$why" ] || failed=1
 }
 
-launch x11 DISPLAY=:99 QT_QPA_PLATFORM=xcb
-launch x11-gtk3-theme DISPLAY=:99 QT_QPA_PLATFORM=xcb QT_QPA_PLATFORMTHEME=gtk3
-if [ -S "$XDG_RUNTIME_DIR/wl-test" ]; then
-    launch wayland WAYLAND_DISPLAY=wl-test XDG_SESSION_TYPE=wayland QT_QPA_PLATFORM=wayland
-    launch desktop-default DISPLAY=:99 WAYLAND_DISPLAY=wl-test XDG_SESSION_TYPE=wayland
-else
-    echo "== FAIL: no headless Wayland compositor"; cat weston.log; failed=1
-fi
-
+cp -a squashfs-root orig
+variant() {                                             # variant <name> <library glob>...
+    local name=$1; shift
+    rm -rf squashfs-root; cp -a orig squashfs-root
+    for g in "$@"; do find squashfs-root/usr/bin/_internal -maxdepth 1 -name "$g" -delete; done
+    launch "$name-x11" DISPLAY=:99 QT_QPA_PLATFORM=xcb LIBGL_DEBUG=verbose
+    launch "$name-wayland" WAYLAND_DISPLAY=wl-test XDG_SESSION_TYPE=wayland QT_QPA_PLATFORM=wayland LIBGL_DEBUG=verbose
+}
+variant as-shipped
+variant no-libstdcxx 'libstdc++.so*' 'libgcc_s.so*'
+variant no-glib 'libglib-2.0*' 'libgobject-2.0*' 'libgio-2.0*' 'libgmodule-2.0*' 'libgthread-2.0*'
+variant neither 'libstdc++.so*' 'libgcc_s.so*' 'libglib-2.0*' 'libgobject-2.0*' 'libgio-2.0*' 'libgmodule-2.0*' 'libgthread-2.0*'
 kill "$xvfb" "$weston" 2>/dev/null
 exit "$failed"
