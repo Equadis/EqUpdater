@@ -201,16 +201,16 @@ def drop_dangling_links(root: str) -> int:
     return n
 
 
-def strip_host_font_stack(internal: str) -> list:
-    """Linux: the host's fontconfig/freetype are used, not the build machine's (an old bundled
-    fontconfig reading a newer /etc/fonts floods the terminal; see platforms.HOST_FONT_STACK and
-    build.py). Returns the names removed. A no-op on Windows."""
+def strip_host_libraries(internal: str) -> list:
+    """Linux: leave out what must come from the player's system, not the build machine's: the font
+    stack (platforms.HOST_FONT_STACK; see build.py) and the compiler runtime, GLib and graphics
+    plumbing (platforms.HOST_SYSTEM_STACK). Returns the names removed. A no-op on Windows."""
     removed = []
     if WINDOWS:
         return removed
-    from equpdater.platforms import HOST_FONT_STACK
+    from equpdater.platforms import HOST_FONT_STACK, HOST_SYSTEM_STACK
     for folder in (internal, *(os.path.join(r, "lib") for r in qt_roots(internal))):
-        for name in HOST_FONT_STACK:
+        for name in HOST_FONT_STACK + HOST_SYSTEM_STACK:
             p = os.path.join(folder, name)
             if os.path.lexists(p):
                 os.remove(p)
@@ -289,7 +289,7 @@ def main() -> None:
         raise SystemExit(f"PyInstaller reported success but {exe} is missing")
     freed = prune(os.path.join(folder, "_internal"))
     if not WINDOWS:
-        print("  host font stack left out:", ", ".join(strip_host_font_stack(os.path.join(folder, "_internal"))) or "none bundled")
+        print("  host libraries left out:", ", ".join(strip_host_libraries(os.path.join(folder, "_internal"))) or "none bundled")
     print(f"\n  {exe}\n  folder: {folder_size(folder) / 1048576:.0f} MB "
           f"(left out {freed / 1048576:.0f} MB Qt never loads)")
     if "--no-test" not in sys.argv:

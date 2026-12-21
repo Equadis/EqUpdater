@@ -470,6 +470,8 @@ def _qt_message(mode, context, message):
             return
         _qt_message.seen = getattr(_qt_message, "seen", {})
         n = _qt_message.seen[message] = _qt_message.seen.get(message, 0) + 1
+        if mode == QtMsgType.QtFatalMsg and sys.stderr:    # Qt aborts next: the session log dies with us
+            print("Qt: " + message.strip(), file=sys.stderr, flush=True)
         if n <= 3:
             log("Qt: " + message.strip()[:400], "err" if mode != QtMsgType.QtWarningMsg else "dim")
 

@@ -114,11 +114,32 @@ jobs:
           path: dist/EqUpdater3-v${{ steps.version.outputs.version }}-Linux-x86_64.AppImage
           if-no-files-found: error
 
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+  # The file just built is launched for real on several distributions before anything is attached.
+  linux-launch:
+    needs: linux
+    uses: ./.github/workflows/appimage.yml
+    with:
+      artifact: EqUpdater3-v${{ needs.linux.outputs.version }}-Linux
+
+  linux-attach:
+    needs: [linux, linux-launch]
+    if: inputs.tag != ''
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: EqUpdater3-v${{ needs.linux.outputs.version }}-Linux
+          path: dist
+
       - name: Attach to the release
-        if: inputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          V="dist/EqUpdater3-v${{ steps.version.outputs.version }}-Linux-x86_64.AppImage"
+          V="dist/EqUpdater3-v${{ needs.linux.outputs.version }}-Linux-x86_64.AppImage"
           cp "$V" dist/EqUpdater-Linux-x86_64.AppImage
           gh release upload "${{ inputs.tag }}" "$V" dist/EqUpdater-Linux-x86_64.AppImage --clobber
