@@ -1,0 +1,270 @@
+{
+ "loading": [
+  "925B33",
+  "502922"
+ ],
+ "loadscreen_tombofsargerasdungeon": [
+  "1D1C1B",
+  "1D1B17"
+ ],
+ "loadscreenahnqiraj20man": [
+  "4E2C0E",
+  "4E2B0E"
+ ],
+ "loadscreenahnqiraj40man": [
+  "1E1209",
+  "311E0F"
+ ],
+ "loadscreenarathibasin": [
+  "3C2911",
+  "412C13"
+ ],
+ "loadscreenazsharacrater": [
+  "372C19",
+  "1E180E"
+ ],
+ "loadscreenbalor": [
+  "252A22",
+  "20261F"
+ ],
+ "loadscreenblackfathomdeeps": [
+  "543A18",
+  "3D3620"
+ ],
+ "loadscreenblackrockdepths": [
+  "1E0C03",
+  "230B02"
+ ],
+ "loadscreenblackrockspire": [
+  "513515",
+  "3B1F08"
+ ],
+ "loadscreenblackwinglair": [
+  "2B1708",
+  "2D1608"
+ ],
+ "loadscreenbladesedgearena": [
+  "090906",
+  "0D0B07"
+ ],
+ "loadscreenblizzcon09": [
+  "0E0A0B",
+  "080A04"
+ ],
+ "loadscreencave": [
+  "23120E",
+  "1E0E0B"
+ ],
+ "loadscreencavernstime": [
+  "2A1908",
+  "271609"
+ ],
+ "loadscreenchampionshall": [
+  "39220A",
+  "3D2209"
+ ],
+ "loadscreencowlevel": [
+  "412A12",
+  "38220E"
+ ],
+ "loadscreendeadmines": [
+  "212015",
+  "1E1C12"
+ ],
+ "loadscreendeepruntram": [
+  "48290E",
+  "40210B"
+ ],
+ "loadscreendiremaul": [
+  "1F0E04",
+  "230D03"
+ ],
+ "loadscreendragonmaw": [
+  "2B190B",
+  "29170B"
+ ],
+ "loadscreendungeon": [
+  "1D1612",
+  "1E1C1B"
+ ],
+ "loadscreeneasternkingdom": [
+  "212920",
+  "282417"
+ ],
+ "loadscreenemeralddream": [
+  "3A4532",
+  "5A6653"
+ ],
+ "loadscreenemeraldsanctum": [
+  "1B261C",
+  "182A18"
+ ],
+ "loadscreenenviroment": [
+  "1F1505",
+  "1C1105"
+ ],
+ "loadscreenfrostmane": [
+  "24231B",
+  "363225"
+ ],
+ "loadscreengilneascity": [
+  "241C16",
+  "211B18"
+ ],
+ "loadscreengnomeregan": [
+  "271F13",
+  "251C11"
+ ],
+ "loadscreenhalloflegends": [
+  "3B250D",
+  "37200D"
+ ],
+ "loadscreenhateforge": [
+  "50361D",
+  "4F3219"
+ ],
+ "loadscreenhellfirecitadel5man": [
+  "3B230F",
+  "351D0E"
+ ],
+ "loadscreenkalimdor": [
+  "211C20",
+  "38332D"
+ ],
+ "loadscreenkarazhan": [
+  "262D36",
+  "191C22"
+ ],
+ "loadscreenkarazhancrypt": [
+  "19221F",
+  "152925"
+ ],
+ "loadscreenkarazhanforty": [
+  "423D40",
+  "37312E"
+ ],
+ "loadscreenlordaeronarena": [
+  "1B1E15",
+  "1D1F16"
+ ],
+ "loadscreenmaraudon": [
+  "292D1B",
+  "1B190D"
+ ],
+ "loadscreenmoltencore": [
+  "431406",
+  "431506"
+ ],
+ "loadscreenmonastery": [
+  "22210E",
+  "1F1508"
+ ],
+ "loadscreennaxxramas": [
+  "251E15",
+  "28251F"
+ ],
+ "loadscreenpvpbattleground": [
+  "3A3253",
+  "4D4863"
+ ],
+ "loadscreenragefirechasm": [
+  "2E1405",
+  "1E0E04"
+ ],
+ "loadscreenraid": [
+  "242716",
+  "24190E"
+ ],
+ "loadscreenrazorfendowns": [
+  "291E10",
+  "291D0F"
+ ],
+ "loadscreenrazorfenkraul": [
+  "37210C",
+  "2B1606"
+ ],
+ "loadscreenruinedcity": [
+  "291711",
+  "220F05"
+ ],
+ "loadscreenscarletcitadel": [
+  "312319",
+  "3C2B21"
+ ],
+ "loadscreenscholomance": [
+  "261706",
+  "281A07"
+ ],
+ "loadscreenshadowfangkeep": [
+  "131716",
+  "17140E"
+ ],
+ "loadscreenstormwindstockade": [
+  "28221B",
+  "27221D"
+ ],
+ "loadscreenstrathome": [
+  "221004",
+  "1F0D03"
+ ],
+ "loadscreensunkentemple": [
+  "221A07",
+  "29240A"
+ ],
+ "loadscreensunnyglade": [
+  "5A4C32",
+  "605336"
+ ],
+ "loadscreensunstridercourt": [
+  "201912",
+  "1B1A14"
+ ],
+ "loadscreensunwell5man": [
+  "66432E",
+  "341F10"
+ ],
+ "loadscreenthorngorge": [
+  "251E0F",
+  "332611"
+ ],
+ "loadscreentimbermaw": [
+  "2F2A24",
+  "372C22"
+ ],
+ "loadscreentorta": [
+  "53421B",
+  "303931"
+ ],
+ "loadscreentwistedbranchgrove": [
+  "2A2822",
+  "333431"
+ ],
+ "loadscreenuldaman": [
+  "221A0C",
+  "21190C"
+ ],
+ "loadscreenwailingcaverns": [
+  "211908",
+  "251608"
+ ],
+ "loadscreenwarsonggulch": [
+  "150B09",
+  "180D10"
+ ],
+ "loadscreenwindhorn": [
+  "423724",
+  "46321E"
+ ],
+ "loadscreenwinterveil": [
+  "27312F",
+  "394B53"
+ ],
+ "loadscreenzulfarrak": [
+  "47280C",
+  "47250B"
+ ],
+ "loadscreenzulgurub": [
+  "472C0E",
+  "46260C"
+ ]
+}

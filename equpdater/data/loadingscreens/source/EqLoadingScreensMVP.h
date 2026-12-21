@@ -5,14 +5,20 @@
 
 namespace EqLoadingScreens {
 
-// Whether the screen the client asked for is the world's: the two continents (LoadingScreens.dbc) and the client's
-// fallback for a map with none. Dungeons, raids, battlegrounds, arenas and event maps keep their own picture.
-inline bool IsWorldScreen(const char* path) {
-    if (!path) return false;
+// The screen's name: the file name without folder or extension, in lower case.
+inline std::string ScreenName(const char* path) {
+    if (!path) return {};
     std::string name(path);
     name = name.substr(name.find_last_of("\\/") + 1);
     name = name.substr(0, name.rfind('.'));
     for (char& c : name) if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+    return name;
+}
+
+// Whether the screen the client asked for is the world's: the two continents (LoadingScreens.dbc) and the client's
+// fallback for a map with none. Dungeons, raids, battlegrounds, arenas and event maps keep their own picture.
+inline bool IsWorldScreen(const char* path) {
+    const std::string name = ScreenName(path);
     return name == "loadscreeneasternkingdom" || name == "loadscreenkalimdor" || name == "loading";
 }
 

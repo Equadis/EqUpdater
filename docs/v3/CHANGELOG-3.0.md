@@ -1,5 +1,9 @@
 # EqUpdater 3.0: what changed from 2.1.4
 
+## 3.0.4.1
+
+* **Use Custom Load Screen Art:** on a wide monitor the game's own loading screens (continents, dungeons, raids, battlegrounds and events) now have coloured sides instead of black ones, taken from each picture's edges. It takes effect the next time the game starts.
+
 ## 3.0.4
 
 ### New

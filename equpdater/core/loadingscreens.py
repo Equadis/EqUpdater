@@ -2,8 +2,10 @@
 
 Turning it on downloads the current season's pack into ``<game>/EqLoadingScreens/splash/``, puts its textures in a patch
 archive of our own, makes sure the EqLoadingScreens mod (bundled, ``data/loadingscreens``) is there and listed in
-``dlls.txt``, and names the season's pictures in ``runtime_assets.txt``, the list the mod picks from. Turning it off puts
-the player's own pictures back on that list (none: the game's loading screens). The mod reads it all when the game starts.
+``dlls.txt``, and names the season's pictures in ``runtime_assets.txt``, the list the mod picks from. The same archive
+holds the side fills that colour the game's other loading screens on a wide monitor (``fillart``), named in
+``fills.txt``. Turning it off empties that and puts the player's own pictures back on the list (none: the game's loading
+screens). The mod reads it all when the game starts.
 
 A new season is a new ``splash/current.json`` on main (``tools/build_splash.py``)."""
 
@@ -18,7 +20,7 @@ import re
 import shutil
 import zipfile
 
-from . import atomic, mpqwrite, net
+from . import atomic, fillart, mpqwrite, net
 
 BASE_URL = "https://raw.githubusercontent.com/Equadis/EqUpdater/main/splash/"
 _HOSTS = {"raw.githubusercontent.com"}
@@ -35,6 +37,12 @@ _CONFIG = "[general]\nenabled=1\nultrawide_fill=gradient\nlog=0\n\n[variants]\n"
 
 class SplashError(Exception):
     pass
+
+
+def _fills_id() -> str:
+    """Which side fills an archive holds: their colours and the way they are drawn."""
+    text = json.dumps(fillart.colours(), sort_keys=True)
+    return f"{fillart.FORMAT}-{hashlib.sha256(text.encode()).hexdigest()[:16]}"
 
 
 def _path(game: str, *parts: str) -> str:
@@ -96,7 +104,8 @@ def update(game: str, fetch=_web) -> str:
     downloaded and checked."""
     info = _season(fetch)
     have = installed(game)
-    if have.get("sha256") == info["sha256"]:
+    fills = _fills_id()
+    if have.get("sha256") == info["sha256"] and have.get("fills") == fills:
         return info["season"]
     pack = fetch(info["pack"])
     if hashlib.sha256(pack).hexdigest() != info["sha256"]:
@@ -107,11 +116,13 @@ def update(game: str, fetch=_web) -> str:
             texture = zf.read(v["name"] + ".blp")
             files[_TEXTURES + v["name"] + "_g.blp"] = texture
             files[_TEXTURES + v["name"] + ".blp"] = texture      # for a config that asks for the flat fill
+    files.update(fillart.textures(_TEXTURES))
     archive = _free_archive(game, have.get("archive", ""))
     atomic.write_bytes(os.path.join(game, "Data", archive), mpqwrite.build(files))
     atomic.write_bytes(_path(game, "splash", "pack.zip"), pack)
     atomic.write_text(_path(game, "splash", "installed.json"), json.dumps(
-        {"season": info["season"], "sha256": info["sha256"], "archive": archive, "stems": [v["name"] for v in info["variants"]]}))
+        {"season": info["season"], "sha256": info["sha256"], "archive": archive, "stems": [v["name"] for v in info["variants"]],
+         "fills": fills}))
     _write_config(game, info["variants"])
     return info["season"]
 
@@ -163,12 +174,19 @@ def _ensure_mod(game: str) -> None:
 def apply(game: str, on: bool) -> None:
     """List the season's pictures, or the player's own, for the next game start."""
     have = installed(game)
+    fills = _path(game, "fills.txt")
     if on:
         if not have:
             raise SplashError("the splash art has not been downloaded")
         _ensure_mod(game)
         stems = have["stems"]
+        # only what the archive holds: one the game kept open may predate the fills
+        names = sorted(fillart.colours()) if have.get("fills") == _fills_id() else []
+        if _read(fills).split() != names:
+            atomic.write_text(fills, "".join(n + "\n" for n in names))
     else:
+        if os.path.isfile(fills):
+            os.remove(fills)
         if not os.path.isfile(_path(game, "runtime_assets.txt")):
             return                                         # never set up: nothing to put back
         stems = _own_pictures(game)
