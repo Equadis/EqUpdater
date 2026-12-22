@@ -1,6 +1,8 @@
 # EqUpdater 3.0: what changed from 2.1.4
 
-## 3.0.4.1
+## 3.0.5
+
+* **Linux:** the AppImage starts again on current distributions (Ubuntu 24.04 and ZorinOS 18, Debian 13, Fedora, Arch, openSUSE). It used to abort on start with `undefined symbol` messages about GLib. It now uses the system's own C++ and GLib libraries, and every release is test-started on seven distributions first.
 
 * **Use Custom Load Screen Art:** on a wide monitor the game's own loading screens (continents, dungeons, raids, battlegrounds and events) now have coloured sides instead of black ones, taken from each picture's edges. It takes effect the next time the game starts.
 
