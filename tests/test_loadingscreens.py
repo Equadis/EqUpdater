@@ -2,11 +2,13 @@ import hashlib
 import io
 import json
 import os
+import struct
 import tempfile
 import unittest
 import zipfile
+from unittest import mock
 
-from equpdater.core import loadingscreens as L
+from equpdater.core import fillart, loadingscreens as L
 
 
 def season(names=("splash1", "splash2"), name="winter"):
@@ -80,6 +82,48 @@ class TestLoadingScreens(unittest.TestCase):
             L.update(self.game, lambda n: good(n) if n == "current.json" else b"junk")
         self.assertEqual(os.listdir(os.path.join(self.game, "Data")), [])
         self.assertFalse(os.path.exists(os.path.join(self.game, "EqLoadingScreens")))
+
+    def test_the_games_screens_get_side_fills_only_while_the_art_is_on(self):
+        L.update(self.game, season())
+        L.apply(self.game, True)
+        names = self.get("EqLoadingScreens/fills.txt").decode().split()
+        self.assertEqual(names, sorted(fillart.colours()))
+        for name in ("loading", "loadscreendeadmines", "loadscreenwarsonggulch", "loadscreenmoltencore"):
+            self.assertIn(name, names)
+        L.apply(self.game, False)
+        self.assertFalse(os.path.exists(os.path.join(self.game, "EqLoadingScreens", "fills.txt")))
+
+    def test_an_install_from_before_the_fills_is_rebuilt(self):
+        pack = season()                                           # one zip: its checksum changes with the clock
+        L.update(self.game, pack)
+        path = "EqLoadingScreens/splash/installed.json"
+        old = json.loads(self.get(path))
+        del old["fills"]
+        self.put(path, json.dumps(old))
+        L.apply(self.game, True)                                  # the game still holds the old archive: no names yet
+        self.assertEqual(self.get("EqLoadingScreens/fills.txt") if os.path.exists(
+            os.path.join(self.game, "EqLoadingScreens", "fills.txt")) else b"", b"")
+        with mock.patch.object(L.mpqwrite, "build", wraps=L.mpqwrite.build) as build:
+            L.update(self.game, pack)
+            L.update(self.game, pack)
+        self.assertEqual(build.call_count, 1)
+        self.assertIn(L._TEXTURES + "fill_loadscreendeadmines_g.blp", build.call_args[0][0])
+
+    def test_a_fill_runs_from_the_edge_colour_to_a_darker_far_edge(self):
+        data = fillart.texture("804020", "204080")
+        self.assertEqual(data[:4], b"BLP2")
+        width, height = struct.unpack_from("<II", data, 12)
+        offset = struct.unpack_from("<I", data, 20)[0]
+        row = data[offset:offset + width]
+        palette = data[148:148 + 1024]
+
+        def rgb(x):
+            b, g, r, _ = palette[row[x] * 4:row[x] * 4 + 4]
+            return r, g, b
+        self.assertEqual((width, height), (fillart.WIDTH, fillart.HEIGHT))
+        self.assertEqual(rgb(int(width * 0.3125) - 1), (0x80, 0x40, 0x20))      # beside the picture, on the left
+        self.assertEqual(rgb(int(width * 0.6875)), (0x20, 0x40, 0x80))          # and on the right
+        self.assertEqual(rgb(0), (round(0x80 * 0.45), round(0x40 * 0.45), round(0x20 * 0.45)))
 
     def test_off_on_a_game_that_never_had_it_writes_nothing(self):
         L.apply(self.game, False)

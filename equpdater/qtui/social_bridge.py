@@ -249,6 +249,7 @@ class ChatBridge(QObject):
         if self.social.status != "dnd":                  # Do Not Disturb is quiet
             self.play()
 
+    @Slot()
     def _refresh(self):
         rows = self.chat.rows(self._name, self.twelveHour) if self._name else []
         if rows != self._rows:
@@ -257,6 +258,7 @@ class ChatBridge(QObject):
         self.changed.emit()
         self.social_bridge.refreshRequested.emit()       # the unread marks
 
+    @Slot()
     def _friends_changed(self):
         """The friend list or someone's status changed: the header follows; a friend who is gone closes the window."""
         if self._peer:
@@ -382,6 +384,7 @@ class SocialBridge(QObject):
         self._refresh()
 
     # -- model ---------------------------------------------------------------------------------------
+    @Slot()
     def _refresh(self):
         """A social failure must never reach the launcher: keep what is shown and carry on."""
         try:
@@ -554,6 +557,7 @@ class SocialBridge(QObject):
             return
         self._timer.start(int(delay * 1000))
 
+    @Slot()
     def _tick(self):
         if self._busy or not self._started:
             return
@@ -596,6 +600,7 @@ class SocialBridge(QObject):
             self.service.note_activity()
         return False
 
+    @Slot()
     def _check_idle(self):
         try:
             if self.service.check_idle():

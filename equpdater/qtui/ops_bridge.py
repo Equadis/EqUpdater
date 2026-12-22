@@ -270,6 +270,7 @@ class AddonsBridge(QObject):
         self._pending_filter = text
         self._filter_timer.start()
 
+    @Slot()
     def _apply_filter(self):
         self.service.set_filter(self._pending_filter)
 

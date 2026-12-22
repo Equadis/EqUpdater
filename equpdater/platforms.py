@@ -117,6 +117,20 @@ HOST_FONT_STACK = ("libfontconfig.so.1", "libfreetype.so.6", "libexpat.so.1",
                    "libpng16.so.16", "libbrotlidec.so.1", "libbrotlicommon.so.1")
 
 
+#: Libraries EqUpdater 3's AppImage must take from the player's system, by file
+#: name. The player's own graphics driver, GIO modules (dconf, gvfs) and GTK
+#: load into the same process and are built against the system's versions, which
+#: are newer than the build machine's (Ubuntu 22.04):
+#:   * the compiler runtime: an old bundled libstdc++ stops the graphics driver
+#:     from loading, and Qt aborts before drawing its window;
+#:   * GLib: an old bundled one makes dconf and gvfs fail with "undefined symbol".
+#: Newer system copies are backwards compatible with what was built on 22.04.
+#: libgthread stays bundled: it is a stub, and openSUSE packages it apart from GLib.
+HOST_SYSTEM_STACK = ("libstdc++.so.6", "libgcc_s.so.1",
+                     "libglib-2.0.so.0", "libgobject-2.0.so.0", "libgio-2.0.so.0", "libgmodule-2.0.so.0",
+                     "libX11.so.6", "libX11-xcb.so.1", "libz.so.1", "libgbm.so.1")
+
+
 def loaded_library(stem: str, maps: str = "/proc/self/maps") -> str | None:
     """The file of a shared library this process has loaded, by name stem
     (``"libfontconfig.so"``), from /proc/self/maps; None if none."""

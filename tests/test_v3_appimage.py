@@ -87,7 +87,7 @@ class TestAssembly(Tmp):
             text = f.read()
         self.assertIn('f"{NAME}-v{APP_VERSION_V3}-Linux-x86_64.AppImage"', text)
         self.assertEqual(self.ai.NAME, "EqUpdater3")
-        self.assertEqual(APP_VERSION_V3, "3.0.4")
+        self.assertEqual(APP_VERSION_V3, "3.0.5")
 
 
 class TestLibraries(Tmp):
@@ -211,15 +211,18 @@ class TestPruneKnowsLinuxLayout(Tmp):
 class TestLinuxFontStack(Tmp):
     def test_the_hosts_fontconfig_is_used_not_the_build_machines(self):
         if sys.platform == "win32":
-            self.assertEqual(self.bv.strip_host_font_stack(self.d), [])          # a no-op on Windows
+            self.assertEqual(self.bv.strip_host_libraries(self.d), [])          # a no-op on Windows
             return
         internal = os.path.join(self.d, "_internal")
         os.makedirs(os.path.join(internal, "PySide6", "Qt", "lib"))
-        for n in ("libfontconfig.so.1", "libfreetype.so.6", "libQt6Core.so.6"):
+        for n in ("libfontconfig.so.1", "libfreetype.so.6", "libstdc++.so.6",
+                  "libglib-2.0.so.0", "libgthread-2.0.so.0", "libQt6Core.so.6"):
             with open(os.path.join(internal, n), "wb") as f:
                 f.write(b"x")
-        removed = self.bv.strip_host_font_stack(internal)
-        self.assertIn("libfontconfig.so.1", removed)
+        removed = self.bv.strip_host_libraries(internal)
+        for name in ("libfontconfig.so.1", "libstdc++.so.6", "libglib-2.0.so.0"):
+            self.assertIn(name, removed)
+        self.assertTrue(os.path.exists(os.path.join(internal, "libgthread-2.0.so.0")))
         self.assertTrue(os.path.exists(os.path.join(internal, "libQt6Core.so.6")))
 
 

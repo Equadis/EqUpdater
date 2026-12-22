@@ -1,0 +1,95 @@
+# Builds the Linux AppImage and launches that packaged file on several distributions (tools/qa/appimage_launch.sh).
+# The source tests (tests.yml) cannot see what a packaged build does: which libraries it carries, and whether the
+# player's own GIO modules and GTK can load beside them.
+#
+# Run by hand with a release tag to test the file players already download instead of a new build.
+name: appimage
+
+on:
+  pull_request:
+  push:
+    branches: ["fix/appimage-**"]
+  workflow_call:
+    inputs:
+      artifact:
+        description: "Name of an already built AppImage artifact to test instead of building one"
+        type: string
+        required: false
+        default: ""
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Test this release's AppImage instead of building one"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: ${{ !inputs.artifact }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: System libraries Qt's X11 plugin and the build need
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0 libdbus-1-3 libfontconfig1 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xkb1 libxcb-xinerama0 libxcb-util1 fonts-liberation
+
+      - name: Build the AppImage
+        if: inputs.release_tag == ''
+        run: |
+          python -m pip install pillow==12.3.0 certifi==2026.7.22 pyside6==6.12.0 pyinstaller==6.22.3 pyinstaller-hooks-contrib==2026.7 psutil==7.2.2
+          python tools/build_appimage_v3.py
+          mkdir out && cp dist/EqUpdater3-v*-Linux-x86_64.AppImage out/
+
+      - name: Or fetch the released one
+        if: inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: gh release download "$TAG" --pattern EqUpdater-Linux-x86_64.AppImage --dir out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appimage-under-test
+          path: out/*.AppImage
+          if-no-files-found: error
+
+  launch:
+    needs: build
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - "ubuntu:22.04"
+          - "ubuntu:24.04"                  # ZorinOS 18 is built on it
+          - "debian:12"
+          - "debian:13"
+          - "fedora:latest"
+          - "archlinux:latest"
+          - "opensuse/tumbleweed"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact || 'appimage-under-test' }}
+          path: out
+
+      - name: Launch it in ${{ matrix.image }}
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          chmod +x out/*.AppImage
+          docker run --rm -v "$PWD:/work:ro" "$IMAGE" bash /work/tools/qa/appimage_launch.sh "/work/$(ls out/*.AppImage)"

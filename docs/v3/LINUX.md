@@ -13,11 +13,13 @@
 |---|---|
 | Python, PySide6/Qt Quick, certifi, the QML, skins, fonts | inside the image (PyInstaller) |
 | `libxcb-cursor`, `libxcb-icccm`, `libxcb-image`, `libxcb-keysyms`, `libxcb-render-util`, `libxcb-shape`, `libxcb-xkb`, `libxcb-util`, `libxcb-xinerama`, `libxkbcommon-x11` | found with `ldd` on Qt's xcb plugin, allow-listed by name, **copied into the image** (many desktops lack `libxcb-cursor0`, which Qt 6.5+ requires) |
-| glibc, libstdc++, GL/EGL and the GPU driver, X11/Wayland client libraries, dbus, **fontconfig and freetype** | the player's system (the AppImage excludelist advice; bundling a GPU stack or an old fontconfig breaks other machines). The build ubuntu-22.04 sets the oldest glibc supported |
+| glibc, libstdc++/libgcc, GLib (glib, gobject, gio, gmodule), libX11, zlib, GL/EGL/GBM and the GPU driver, Wayland client libraries, **fontconfig and freetype** | the player's system: their driver and GIO modules load into EqUpdater's process, and an older bundled copy breaks them (`platforms.HOST_SYSTEM_STACK`; 3.0.4 bundled them and aborted on newer distributions). The build on ubuntu-22.04 sets the oldest glibc and GLib supported |
 | FUSE | not needed to run (appimagetool's static runtime); `--appimage-extract-and-run` also works |
 | Wine / UMU / Proton | the player's own, as in 2.x; EqUpdater only starts them |
 
 Tested here: the layout and file contents of the AppDir, the desktop entry, `AppRun`, the library selection logic on sample `ldd` output, the prune rules on Linux-shaped trees (`tests/test_v3_appimage.py`, 16 tests). **Not tested:** that the libraries `ldd` finds on a real build are the right set, that the image starts on any distribution.
+**Packaged launch test:** `.github/workflows/appimage.yml` starts the built AppImage (X11 and Wayland, first frame drawn, clean exit) on Ubuntu 22.04 and 24.04, Debian 12 and 13, Fedora, Arch and openSUSE Tumbleweed, with their own GNOME libraries, in containers with software rendering. `release.yml` attaches the AppImage only after it passes. Not covered: real GPUs and a real desktop session (ZorinOS itself included).
+
 
 ## Not tested (needs a Linux machine, ideally several)
 1. Building the AppImage at all, and the size and contents of the result.
