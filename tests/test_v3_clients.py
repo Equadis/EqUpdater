@@ -190,6 +190,9 @@ class TestSettings(Case):
         self.assertNotIn("tweaks", config.load_config())
         self.use(clients.CLASSIC)                                         # the player sees the same choices there
         self.assertEqual((shared_prefs.locale(self.settings), self.general.after_launch()), ("ruRU", "close"))
+        from equpdater.core import cloudsync, cloudsync_service           # and the cloud copy says what is shown
+        read = cloudsync.read_prefs(config.load_config(), cloudsync_service._own_settings(self.settings))
+        self.assertEqual(read["after_game_start"], "close")
         self.general.set_after_launch("keep")                             # chosen in 1.12: its own record holds it again
         self.general.choose_language("esES")
         self.assertEqual((self.settings.get("ui_locale"), self.settings.get("after_game_start")), ("", ""))

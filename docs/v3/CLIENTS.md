@@ -54,6 +54,9 @@ See `core/shared_prefs.py`. A language chosen in Forever changes EqUpdater only.
 **Folders never overlap.** A client refuses a folder that is, contains, or is inside the other's. Links are followed first. 1.12 also
 refuses any folder that carries Forever's marker, even when nobody has chosen that install yet.
 
+**Switching while a game runs** leaves the game alone. Friends then see the player as online, not in-game, because EqUpdater watches
+the chosen client only.
+
 ## Forever
 
 OctoLauncher installs, updates and repairs this client. EqUpdater downloads and patches nothing of it.

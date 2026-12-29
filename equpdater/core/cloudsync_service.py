@@ -18,6 +18,7 @@ from . import account as A
 from . import cloudsync as S
 from . import loadingscreens
 from . import mods as M
+from . import shared_prefs
 from .addons import CURATED_ADDONS, addon_is_managed, addons_path
 from .custom_service import CustomSourceService
 from .logsink import log
@@ -42,7 +43,7 @@ class _Inline:
 
 
 def _own_settings(settings) -> dict:
-    return {k: settings.get(k) for k in S.PREFS if k not in S.CONFIG_PREFS}
+    return {k: settings.get(k) for k in S.PREFS if k not in S.CONFIG_PREFS or k == shared_prefs.AFTER_LAUNCH}
 
 
 def look(host, settings, skins) -> S.Here:

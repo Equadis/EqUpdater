@@ -86,7 +86,8 @@ class Item:
 
 def read_prefs(config: dict, settings: dict) -> dict:
     out = {k: (config if k in CONFIG_PREFS else settings).get(k) for k in PREFS}
-    out["after_game_start"] = launch_behaviour.current(config)
+    chosen = settings.get("after_game_start")                    # made while the other client was in use (core/shared_prefs.py)
+    out["after_game_start"] = chosen if chosen in launch_behaviour.CHOICES else launch_behaviour.current(config)
     for key, (_label, kind) in PREFS.items():
         if kind is bool:
             out[key] = bool(out[key])
