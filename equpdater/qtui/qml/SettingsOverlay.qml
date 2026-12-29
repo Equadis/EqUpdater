@@ -304,6 +304,12 @@ Item {
                                          onClicked: general.openFontsFolder() }
                     }
                 }
+                SkinCheckBox {
+                    objectName: "showFriendsBox"
+                    text: app.t("Show friends list")
+                    checked: !settings.friendsHidden
+                    onToggled: settings.friendsHidden = !settings.friendsHidden
+                }
                 Row {                                         // only with several monitors: which one's resolutions the game lists
                     objectName: "gameMonitorRow"
                     visible: general.monitorChoices.length > 0

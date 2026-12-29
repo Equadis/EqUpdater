@@ -30,12 +30,13 @@ DEFAULTS = {
     "imported_from_2x": False,
     "custom_splash": False,        # show the season's loading screens (core/loadingscreens.py)
     "friends_collapsed": [],       # friends-list sections the player has folded away
+    "friends_hidden": False,       # the whole friends list is off the window; sign-in, presence and chat go on without it
 }
 
 
-#: The only social preferences left. Everything else about the sidebar and presence is fixed in
-#: ``core/social_service.py`` (sidebar always on; launcher and in-game presence on, subject to the
-#: chosen status; realm shown while in game; character and zone never; Away after 15 minutes idle).
+#: The only social preferences left. Whether the friends list is on screen is ``friends_hidden`` above, a
+#: matter of layout. Everything else is fixed in ``core/social_service.py`` (launcher and in-game presence on,
+#: subject to the chosen status; realm shown while in game; character and zone never; Away after 15 minutes idle).
 SOCIAL_DEFAULTS = {
     "own_status": "online",             # the player's own choice: online | away | dnd | invisible
     "account_username": "",

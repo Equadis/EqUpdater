@@ -634,6 +634,15 @@ class SettingsBridge(QObject):
         self.optionsChanged.emit()
         self.app.animationChanged.emit()
 
+    @Property(bool, notify=optionsChanged)
+    def friendsHidden(self):
+        return bool(self.s.get("friends_hidden"))
+
+    @friendsHidden.setter
+    def friendsHidden(self, v):
+        self.s.set("friends_hidden", bool(v))
+        self.optionsChanged.emit()
+
     @Slot(str)
     def setSkin(self, sid):
         t0 = time.perf_counter()

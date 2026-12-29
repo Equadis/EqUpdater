@@ -94,10 +94,11 @@ Window {
                 }
             }
         }
-        // The control group (account chip, troubleshooter, settings) ends where the Friends pane and the footer icons end. When the
-        // window is wide enough it shares the tabs' row; otherwise it stays on the row above them (nothing ever overlaps the tabs).
-        readonly property real controlsW: accountChip.implicitWidth + 12 + 28 + 4 + 28
-        readonly property bool roomy: win.width >= logoRow.x + logoRow.width + (win.layout.navLeftMargin || 40) + nav.width + 20 + controlsW + win.margin
+        // The control group (account chip, the friends button while the list is hidden, troubleshooter, settings) ends where the
+        // Friends pane and the footer icons end. When the window is wide enough it shares the tabs' row; otherwise it stays on the row above them (nothing ever overlaps the tabs).
+        readonly property real controlsW: accountChip.implicitWidth + 12 + (friendsButton.visible ? 28 + 4 : 0) + 28 + 4 + 28
+        // (closer to the title while the friends button is there, so hiding the list at the default size does not move the tabs down)
+        readonly property bool roomy: win.width >= logoRow.x + logoRow.width + (win.layout.navLeftMargin || (friendsButton.visible ? 24 : 40)) + nav.width + 20 + controlsW + win.margin
         Row {
             id: nav
             objectName: "navRow"
@@ -125,7 +126,34 @@ Window {
         }
         AccountChip {
             id: accountChip
-            anchors { right: wrench.left; rightMargin: 12; verticalCenter: gear.verticalCenter }
+            anchors { right: friendsButton.visible ? friendsButton.left : wrench.left; rightMargin: 12; verticalCenter: gear.verticalCenter }
+        }
+        // Only while the friends list is hidden: brings it back, and carries the marks the list would have shown
+        SkinIconButton {
+            id: friendsButton
+            objectName: "showFriendsButton"
+            visible: settings.friendsHidden
+            width: 28; height: 28
+            anchors { right: wrench.left; rightMargin: 4 }
+            y: gear.y
+            glyphKind: "friends"
+            size: 18
+            tip: app.t("Show friends list")
+            onClicked: settings.friendsHidden = false
+            Rectangle {
+                objectName: "friendsAttentionBadge"
+                visible: social.attentionCount > 0
+                anchors { right: parent.right; rightMargin: -3; top: parent.top; topMargin: -3 }
+                width: Math.max(16, attentionText.implicitWidth + 8); height: 16; radius: 8
+                color: "#ed4245"                             // the unread mark's own red (SocialSidebar.qml)
+                Text {
+                    id: attentionText
+                    objectName: "friendsAttentionText"
+                    anchors.centerIn: parent
+                    text: Math.min(99, social.attentionCount)
+                    color: "#ffffff"; font.pixelSize: 10; font.bold: true
+                }
+            }
         }
         // Troubleshooting: the wrench sits immediately left of Settings and is built exactly like it
         Item {
@@ -178,9 +206,10 @@ Window {
     }
 
     // ── pages: created on first visit, then kept (instant switching) ───
-    // The friends list sits to the right of the pages, always, at every supported window size.
+    // The friends list sits to the right of the pages at every supported window size. Hidden, it leaves them the whole width.
     SocialSidebar {
         id: sidebar
+        visible: !settings.friendsHidden
         z: 20
         anchors { right: parent.right; top: header.bottom; bottom: footer.top; bottomMargin: 8
                   rightMargin: win.margin }
@@ -190,7 +219,7 @@ Window {
         objectName: "pageArea"
         anchors { left: parent.left; right: parent.right; top: header.bottom; bottom: footer.top
                   leftMargin: win.margin
-                  rightMargin: win.margin + sidebar.width + win.gap
+                  rightMargin: win.margin + (sidebar.visible ? sidebar.width + win.gap : 0)
                   bottomMargin: 8 }
         Repeater {
             model: win.pages

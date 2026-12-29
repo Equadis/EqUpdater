@@ -1309,4 +1309,6 @@ STRINGS = {
     "{count} file(s) updated.": "已更新 {count} 个文件。",
     "Rename": "重命名",
     "RENAME FRIEND": "重命名好友",
+    "Show friends list": "显示好友列表",
+    "Hide friends list": "隐藏好友列表",
 }
