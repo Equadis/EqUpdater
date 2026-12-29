@@ -244,6 +244,8 @@ Item {
                 Rectangle { width: parent.width; height: 1
                             color: Style.pick(Style.theme.components["divider"].colors, "normal", "#444") }
 
+                CloudSyncSection { width: parent.width }
+
                 // ── APPEARANCE ─────────────────────────────────────────
                 SkinText { kind: "text.heading"; text: app.t("APPEARANCE") }
                 Grid {

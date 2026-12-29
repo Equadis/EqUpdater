@@ -407,6 +407,7 @@ Window {
     LazyOverlay { z: 90; source: "CustomOverlay.qml"; wanted: customSrc.isOpen }
     LazyOverlay { z: 90; source: "SetupOverlay.qml"; wanted: setup.isOpen }
     LazyOverlay { z: 91; source: "ClientUpdateOverlay.qml"; wanted: clientUpdate.isOpen }
+    LazyOverlay { z: 91; source: "CloudSyncOverlay.qml"; wanted: cloudSync.isOpen }
     LazyOverlay { z: 95; source: "LanguageOverlay.qml"; wanted: general.languagePromptOpen }
     LazyOverlay { z: 100; source: "DialogHost.qml"; wanted: dialog.open }
 

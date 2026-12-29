@@ -180,7 +180,7 @@ def build(argv=None):
         os.environ.get("EQU3_OFFLINE") == "1" or os.environ.get("EQUPDATER_OFFLINE")) else http_fetch)
     friend_book = FriendBook(social_store, realms=realm_list.ids)
     auth_provider = _account.make_provider(auth_cfg)
-    presence_provider = None
+    presence_provider = backend = None
     cred_store = credstore.open_store()
     # The temporary username login and shared test backend: only when a test backend address is configured
     # and OctoWoW's real sign-in is not (core/devsocial.py is the one module that knows about it).
@@ -345,6 +345,15 @@ def build(argv=None):
 
     splash_bridge = bridge.SplashBridge(settings, tasks, gamewatch.game_running)
 
+    from ..core.cloudsync_service import CloudSyncService
+    from .cloudsync_bridge import CloudSyncBridge, pref_setter
+    cloud_service = CloudSyncService(
+        host, tasks, settings, account_service, backend.call if accounts_url and backend else None,
+        skins=lambda: manager.skins, set_pref=pref_setter(settings_bridge, general_bridge, chat_bridge, splash_bridge, mpq_bridge),
+        change_tweaks=tweaks_bridge.change, app_version=bridge.APP_VERSION_V3, dialog_open=lambda: dialog_bridge.open)
+    cloud_bridge = CloudSyncBridge(cloud_service)
+    account_bridge.changed.connect(cloud_bridge.changed)
+
     def before_play():
         if splash_bridge.on:
             splash_bridge.sync()
@@ -365,12 +374,12 @@ def build(argv=None):
     for name, obj in (("app", app_bridge), ("skin", skin_bridge),
                       ("settings", settings_bridge), ("news", news_bridge),
                       ("tweaks", tweaks_bridge), ("launch", launch_bridge), ("clientUpdate", update_bridge), ("splash", splash_bridge),
-                      ("mods", mods_bridge), ("addons", addons_bridge), ("mpq", mpq_bridge), ("general", general_bridge), ("diag", diag_bridge), ("server", server_bridge), ("account", account_bridge), ("social", social_bridge), ("chat", chat_bridge), ("setup", setup_bridge), ("customSrc", custom_bridge),
+                      ("mods", mods_bridge), ("addons", addons_bridge), ("mpq", mpq_bridge), ("general", general_bridge), ("diag", diag_bridge), ("server", server_bridge), ("account", account_bridge), ("social", social_bridge), ("chat", chat_bridge), ("setup", setup_bridge), ("customSrc", custom_bridge), ("cloudSync", cloud_bridge),
                       ("dialog", dialog_bridge)):
         ctx.setContextProperty(name, obj)
     marks["objects_ready_ms"] = round((time.perf_counter() - _T0) * 1000)
 
-    parts = dict(uninstalling=uninstalling, discord=discord, social_store=social_store, server_cache=server_cache, account=account_bridge, account_service=account_service, social=social_bridge, social_service=social_service, chat=chat_bridge, chat_service=chat_service, presence_service=presence_service, friend_book=friend_book, realm_list=realm_list, server=server_bridge, server_feed=server_feed, setup=setup_bridge, setup_service=setup_service, custom=custom_bridge, custom_service=custom_service, diag=diag_bridge, diag_service=diag_service, general=general_bridge, general_service=general_service, mpq=mpq_bridge, mpq_service=mpq_service, addons=addons_bridge, addons_service=addons_service,
+    parts = dict(cloud_sync=cloud_bridge, cloud_service=cloud_service, uninstalling=uninstalling, discord=discord, social_store=social_store, server_cache=server_cache, account=account_bridge, account_service=account_service, social=social_bridge, social_service=social_service, chat=chat_bridge, chat_service=chat_service, presence_service=presence_service, friend_book=friend_book, realm_list=realm_list, server=server_bridge, server_feed=server_feed, setup=setup_bridge, setup_service=setup_service, custom=custom_bridge, custom_service=custom_service, diag=diag_bridge, diag_service=diag_service, general=general_bridge, general_service=general_service, mpq=mpq_bridge, mpq_service=mpq_service, addons=addons_bridge, addons_service=addons_service,
                  mods=mods_bridge, mods_service=mods_service, host=host,
                  dialog=dialog_bridge, tweaks=tweaks_bridge, settings=settings, tasks=tasks, news=news_bridge,
                  launch=launch_bridge, client_update=update_bridge, app=app_bridge, skin=skin_bridge,

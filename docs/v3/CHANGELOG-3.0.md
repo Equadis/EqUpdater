@@ -1,5 +1,19 @@
 # EqUpdater 3.0: what changed from 2.1.4
 
+## 3.1.0
+
+### New
+
+* **Hide the friends list:** the arrow in its header, or *Settings > Appearance > Show friends list*. The pages take the full width. A header button brings it back and counts unread messages and friend requests. Sign-in, chat and presence carry on.
+* **Cloud sync** (optional, *Settings > Cloud sync*): back up which addons, mods and MPQs you use, your preferences and tweaks, and restore them on another computer after reviewing a preview. Game files, paths, passwords and addon saved settings are never uploaded.
+* **Linux support report:** the support ZIP now lists likely causes of a failed launch.
+
+### Fixed
+
+* **Linux:** Wine, Proton and UMU no longer receive the AppImage's own library and Qt folders.
+* **Linux:** `WoW.exe`, `Data` and `dlls.txt` are found however they are capitalised.
+* **Linux:** restarting after a language change restarts the AppImage.
+
 ## 3.0.5
 
 * **Linux:** the AppImage starts again on current distributions (Ubuntu 24.04 and ZorinOS 18, Debian 13, Fedora, Arch, openSUSE). It used to abort on start with `undefined symbol` messages about GLib. It now uses the system's own C++ and GLib libraries, and every release is test-started on seven distributions first.

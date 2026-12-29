@@ -12,6 +12,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { installAccounts } from "./accounts.js";
 import { installBackup } from "./backup.js";
+import { installSync } from "./sync.js";
 import {
   Limiter, INBOX_BATCH, MAX_BODY, MAX_FRAME, MAX_FRIENDS, MAX_REQUESTS, MAX_STATE, MAX_TEXT, MAX_WAITING, MESSAGE_DAYS, NAME_RE,
   bucket, cleanState, estimate, json, randomToken, sha256hex, shown, timingSafeEqual,
@@ -155,6 +156,8 @@ export class SocialHub extends DurableObject {
     if (path === "/v1/admin/mail" && method === "GET") return this.adminMail(request);
     const handled = await this.routeAccounts(request, path, method, ip);
     if (handled) return handled;
+    const synced = await this.routeSync(request, path, method);
+    if (synced) return synced;
     let body = {};
     if (method === "POST" || method === "PUT") {
       try { body = await this.body(request); } catch { return json(400, { error: "bad request" }); }
@@ -518,3 +521,4 @@ export class SocialHub extends DurableObject {
 
 installAccounts(SocialHub);
 installBackup(SocialHub);
+installSync(SocialHub);
