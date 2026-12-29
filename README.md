@@ -116,6 +116,7 @@ To get past it: **Windows Security → Virus & threat protection → Protection 
 ## Carried over from earlier versions
 
 - Settings carry over: Your game folder, tweaks, mods and addons are brought across from EqUpdater 2.x, so you do not start again. The old settings are copied, never moved.
+- WoW: Forever: from 3.1.0, a switch under the title moves between the 1.12 client and Forever. Install and update Forever with OctoLauncher; EqUpdater starts it (Windows only for now) and manages addons from Git links.
 - Your setup is kept: EqUpdater works with the game you already have. If you used OctoLauncher, point EqUpdater at the same game folder and your mods and addons show up.
 - Nothing is replaced without asking: EqUpdater only updates what it manages and keeps backups of what it changes.
 - Languages: English, Deutsch, Русский, 中文 (简体), Español and Português (BR).

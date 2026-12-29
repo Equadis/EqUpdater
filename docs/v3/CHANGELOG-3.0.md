@@ -4,6 +4,7 @@
 
 ### New
 
+* **WoW: Forever support:** a *1.12 | Forever* switch under the title restarts EqUpdater into the other client. Each keeps its own game folder, addons and records; your account, friends, skin and preferences are shared. For Forever, EqUpdater starts the game (Windows only for now) and manages addons you add from a Git link. OctoLauncher still installs and updates that game.
 * **Hide the friends list:** the arrow in its header, or *Settings > Appearance > Show friends list*. The pages take the full width. A header button brings it back and counts unread messages and friend requests. Sign-in, chat and presence carry on.
 * **Cloud sync** (optional, *Settings > Cloud sync*): back up which addons, mods and MPQs you use, your preferences and tweaks, and restore them on another computer after reviewing a preview. Game files, paths, passwords and addon saved settings are never uploaded.
 * **Linux support report:** the support ZIP now lists likely causes of a failed launch.
