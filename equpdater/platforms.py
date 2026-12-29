@@ -616,12 +616,13 @@ def _processes(proc_root: str = "/proc"):
         yield pid, args, cwd
 
 
-def game_process_running(client_dir: str, proc_root: str = "/proc") -> bool:
+def game_process_running(client_dir: str, proc_root: str = "/proc",
+                         names: tuple = _GAME_NAMES) -> bool:
     """Linux: whether this client's WoW.exe (or VanillaFixes.exe) is running
     under Wine, Proton or anything else.
 
     A process counts when one of its arguments names WoW.exe or
-    VanillaFixes.exe and it is *this* client's: the path (Wine shows
+    VanillaFixes.exe (``names``) and it is *this* client's: the path (Wine shows
     Z:\\...\\WoW.exe or a Unix path) or the process's working directory is
     the client folder. wine, wineserver and the runner's other processes
     name no game executable and never count. When a game process cannot be
@@ -631,7 +632,7 @@ def game_process_running(client_dir: str, proc_root: str = "/proc") -> bool:
     for _pid, args, cwd in _processes(proc_root):
         for arg in args:
             name = arg.replace("\\", "/").rsplit("/", 1)[-1].lower()
-            if name not in _GAME_NAMES:
+            if name not in names:
                 continue
             unix = _windows_path_to_unix(arg)
             if unix is not None:

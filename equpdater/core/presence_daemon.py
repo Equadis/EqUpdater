@@ -29,7 +29,7 @@ import sys
 import time
 
 from .. import branding, platforms
-from . import discord_presence, gamewatch, settings as core_settings
+from . import clients, discord_presence, gamewatch, settings as core_settings
 from .single import SingleInstance
 
 POLL_S = 3.0                      # how often the game and the launcher are looked at: a process list, nothing else
@@ -273,6 +273,7 @@ def spawn(data_dir: str, popen=subprocess.Popen) -> bool:
     if os.path.normcase(os.path.abspath(data_dir)) != os.path.normcase(os.path.abspath(core_settings.data_dir())):
         env["EQU3_DATA_DIR"] = data_dir
     env[HANDOFF_ENV] = "1"
+    env[clients.ENV] = clients.active().id         # the game that is running now, whichever client is chosen by the time it looks
     for attempt in (0, 1):
         try:
             popen(command(), cwd=os.path.expanduser("~"), env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
@@ -302,5 +303,12 @@ def handoff(data_dir: str, settings, account, game_running=gamewatch.game_runnin
     return spawner(data_dir)
 
 
+def main() -> int:
+    """The program: the client named by the launcher that started this (its game is the one running), then ``run``."""
+    data_dir = os.environ.get("EQU3_DATA_DIR") or None
+    clients.activate(data_dir, os.environ.get(clients.ENV))
+    return run(data_dir)
+
+
 if __name__ == "__main__":
-    sys.exit(run(os.environ.get("EQU3_DATA_DIR") or None))
+    sys.exit(main())

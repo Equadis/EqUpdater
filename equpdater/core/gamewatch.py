@@ -6,7 +6,8 @@ classes on purpose: the simulation can never leak into real detection.
 
 What is detected, and how (investigated on a real client; ``docs/v3/SOCIAL_TEST_BACKEND.md``):
 
-* **The game is open**: ``WoW.exe`` in the game folder is running (Windows locks a running image).
+* **The game is open**: the client's program in the game folder is running (``core/clients.py``; for 1.12 that is
+  ``WoW.exe``, and Windows locks a running image).
 * **Connected to a realm**: that process has an established TCP connection to a *world server*: any non-local
   address that is not the login server (the ``realmlist`` host, port 3724). At the login screen only the login
   connection exists; at character selection and in the world a connection to the realm's world server exists.
@@ -27,6 +28,7 @@ import time
 from dataclasses import dataclass
 
 from .. import gamepaths
+from . import clients
 
 LAUNCHER, IN_GAME = "launcher", "in_game"
 LOGIN_PORTS = (3724,)
@@ -41,12 +43,12 @@ class Activity:
 # ── the pieces, each testable on its own ────────────────────────────────────────────────────
 
 def game_running(game_dir: str) -> bool:
-    """Is WoW.exe in this folder running? (Windows locks a running image; Linux asks the process list.)"""
-    if not game_dir or not os.path.isfile(gamepaths.game_path(game_dir, "WoW.exe")):
+    """Is the game in this folder running? What "running" is asked of depends on the client (core/clients.py)."""
+    client = clients.active()
+    if not game_dir or not os.path.isfile(gamepaths.game_path(game_dir, client.exe)):
         return False
-    from .tweaks import client_exe_locked
     try:
-        return bool(client_exe_locked(game_dir))
+        return client.ops.in_use(game_dir)
     except Exception:                                                    # noqa: BLE001 - never an error for presence
         return False
 
@@ -156,7 +158,7 @@ def game_started_at(game_dir: str):
             times = []
             for pid in filter(str.isdigit, os.listdir("/proc")):
                 try:
-                    if b"wow.exe" not in open(f"/proc/{pid}/cmdline", "rb").read().lower():
+                    if clients.active().exe.lower().encode() not in open(f"/proc/{pid}/cmdline", "rb").read().lower():
                         continue
                     stat = open(f"/proc/{pid}/stat", "rb").read()
                     times.append(boot + int(stat[stat.rindex(b")") + 2:].split()[19]) / os.sysconf("SC_CLK_TCK"))
@@ -169,7 +171,18 @@ def game_started_at(game_dir: str):
         return None
 
 
-def _windows_game_pids() -> list:
+def windows_process_in(folder: str, exe: str) -> bool:
+    """Is a program called ``exe`` running from ``folder``? One whose folder the system will not name counts as ours."""
+    try:
+        paths = [(_windows_started(pid) or ("", 0))[0] for pid in _windows_game_pids(exe)]
+    except Exception:                                                    # noqa: BLE001 - presence must never fail the launcher
+        return False
+    wanted = os.path.normcase(os.path.realpath(folder))
+    return any(not p or os.path.normcase(os.path.realpath(os.path.dirname(p))) == wanted for p in paths)
+
+
+def _windows_game_pids(exe: str = "") -> list:
+    exe = (exe or clients.active().exe).lower()
     import ctypes
     from ctypes import wintypes
     TH32CS_SNAPPROCESS = 0x2
@@ -188,7 +201,7 @@ def _windows_game_pids() -> list:
         e.dwSize = ctypes.sizeof(ENTRY)
         ok = k32.Process32FirstW(snap, ctypes.byref(e))
         while ok:
-            if e.szExeFile.lower() == "wow.exe":
+            if e.szExeFile.lower() == exe:
                 pids.append(e.th32ProcessID)
             ok = k32.Process32NextW(snap, ctypes.byref(e))
     finally:
@@ -220,12 +233,13 @@ def _windows_tcp(pids) -> list:
 def _linux_tcp() -> list:
     """Established connections of processes that look like the game (Wine/UMU/Proton): read from /proc, best effort."""
     inodes = set()
+    exe = clients.active().exe.lower().encode()
     for pid in filter(str.isdigit, os.listdir("/proc")):
         try:
             cmd = open(f"/proc/{pid}/cmdline", "rb").read().lower()
         except OSError:
             continue
-        if b"wow.exe" not in cmd:
+        if exe not in cmd:
             continue
         try:
             for fd in os.listdir(f"/proc/{pid}/fd"):
@@ -329,7 +343,7 @@ class GameWatcher:
         folder = self.game_dir()
         if not self.running(folder):
             return Activity(LAUNCHER)                                # closed: back to Online (launcher open) or Offline
-        if not self.connected(folder):
+        if not clients.active().has("realm") or not self.connected(folder):
             return Activity(IN_GAME)                                 # running, at the login screen: In-game, no realm
         return Activity(IN_GAME, self.realm(folder, self.realms()))  # connected: the realm only if it can be told
 

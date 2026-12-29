@@ -21,6 +21,8 @@ from urllib.parse import urlsplit
 from .. import (branding, gamepaths, gitlocal, i18n, lootgate, mpq, platforms,
                 diagnostics)
 from ..i18n import N_, tr
+from .. import config as _config
+from . import clients
 from ..config import (APP_DATA_DIR, BACKUP_DIR, CONFIG_FILE, ensure_dir,
                       load_config, new_addon_record, new_mod_record,
                       update_config)
@@ -184,8 +186,9 @@ class AddonsOps:
             self._render_addons()
 
         def worker():
+            listed = clients.active().has("addon_catalogue")     # else: only what the player added by its address
             try:
-                catalog = fetch_addons_catalog(force=force)
+                catalog = fetch_addons_catalog(force=force) if listed else []
             except Exception:
                 # offline — fall back to whatever the config still holds
                 catalog = (load_config().get("addons_catalog_cache", {})
@@ -207,7 +210,8 @@ class AddonsOps:
             # catalog doesn't carry (or has renamed). Overridden forks may
             # use a different default branch, so branch/ref are reset.
             by_name = {a["folder"]: a for a in available}
-            for name, override in CURATED_ADDONS.items():
+            curated = CURATED_ADDONS if listed else {}
+            for name, override in curated.items():
                 rec = by_name.get(name)
                 if rec is None:
                     available.append(
@@ -255,7 +259,7 @@ class AddonsOps:
                     if avail:
                         rec["description"] = avail["description"]
                     saved = records.get(name)
-                    override = CURATED_ADDONS.get(name)
+                    override = curated.get(name)
 
                     # What the catalogue currently recommends for this folder
                     # name. A *suggestion*, and never more than that until
@@ -467,7 +471,7 @@ class AddonsOps:
                     if not sha:
                         raise RuntimeError(N_("Could not resolve remote commit"))
                     install_addon_files(client, rec["folder"], rec["git"], sha)
-                    if rec["folder"] == "pfUI":
+                    if rec["folder"] == "pfUI" and clients.active().has("addon_catalogue"):
                         patch_pfui_default_profile(client)
                     # Provenance, written the moment the files land: we
                     # installed this, from this repository, at this commit,
@@ -851,7 +855,7 @@ class AddonsOps:
                 why + "\n\n"
                 + tr("A copy of the current folder is saved to {backups} "
                      "first.\n\nReplace it with the latest from:\n    {source}",
-                     backups=BACKUP_DIR, source=rec["git"])):
+                     backups=_config.BACKUP_DIR, source=rec["git"])):
             return
 
         dest = backup_component(
@@ -917,7 +921,7 @@ class AddonsOps:
         to. Unpacked into a scratch folder; the game folder is not touched.
         None when it could not be downloaded."""
         import tempfile
-        staging = os.path.join(APP_DATA_DIR, "staging")
+        staging = os.path.join(_config.STATE_DIR, "staging")
         ensure_dir(staging)
         scratch = tempfile.mkdtemp(prefix="identify-addon-", dir=staging)
         try:

@@ -21,6 +21,7 @@ from urllib.parse import urlsplit
 from .. import (branding, gamepaths, gitlocal, i18n, lootgate, mpq, platforms,
                 diagnostics)
 from ..i18n import N_, tr
+from .. import config as _config
 from ..config import (APP_DATA_DIR, BACKUP_DIR, CONFIG_FILE, ensure_dir,
                       load_config, new_addon_record, new_mod_record,
                       update_config)
@@ -97,7 +98,7 @@ class LaunchOps:
         store = getattr(self, "_diag_store_obj", None)
         if store is None:
             store = self._diag_store_obj = diagnostics.Store(
-                os.path.join(APP_DATA_DIR, "diagnostics"))
+                os.path.join(_config.STATE_DIR, "diagnostics"))
         return store
 
     def _diag_probe(self):
@@ -372,8 +373,8 @@ class LaunchOps:
         (core/closeafter.py), then minimise or close the window as chosen (core/launch_behaviour.py). EqUpdater's
         background presence takes over while the launcher is closed (core/presence_daemon.py). A launch that failed or
         a game that never appeared leaves the window exactly as it was."""
-        from . import closeafter, launch_behaviour as lb
-        mode = lb.current(load_config())
+        from . import closeafter, launch_behaviour as lb, shared_prefs
+        mode = shared_prefs.after_launch(getattr(self, "settings", None), load_config())
         if mode == lb.KEEP:
             return
 

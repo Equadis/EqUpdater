@@ -16,7 +16,7 @@ import html
 
 from ..gitcompare import same_repo, short as short_sha
 from ..i18n import tr
-from . import addons as A
+from . import addons as A, clients
 from .ops_host import OpsHost
 
 SECTIONS = ("MANAGED", "INSTALLED LOCALLY", "AVAILABLE")
@@ -46,13 +46,14 @@ def matches(rec: dict, flt: str) -> bool:
 def warnings_for(rec: dict, installed: bool, known: set) -> list:
     toc = rec.get("toc") or {}
     out = []
-    if toc.get("Interface") and toc["Interface"] != "11200":
+    interface = clients.active().interface
+    if interface and toc.get("Interface") and toc["Interface"] != interface:
         out.append(tr("Made for client {version}", version=toc["Interface"]))
     if installed and rec["folder"] != "pfUI":
         deps = [d.strip() for d in
                 (toc.get("Dependencies") or "").replace(";", ",").split(",")
                 if d.strip()]
-        missing = [d for d in deps if d not in known]
+        missing = [d for d in deps if d not in known and not d.startswith("Blizzard_")]      # those come with the game
         if missing:
             out.append(tr("Missing dependencies: {names}", names=", ".join(missing)))
     return out
@@ -129,10 +130,13 @@ class AddonsService:
         managed = [r for r in every if r.get("status") != "unmanaged"]
         local = [r for r in every if r.get("status") == "unmanaged"]
         available = keep(a for a in avail if a["folder"] not in addons)
-        available.sort(key=lambda a: (a["folder"] not in A.RECOMMENDED_ADDONS,
+        recommended = A.RECOMMENDED_ADDONS if clients.active().has("addon_catalogue") else {}
+        available.sort(key=lambda a: (a["folder"] not in recommended,
                                       a["folder"].lower()))
         out = []
         for title, rows in zip(SECTIONS, (managed, local, available)):
+            if title == "AVAILABLE" and not rows and not clients.active().has("addon_catalogue"):
+                continue                                                  # no list to choose from: only a failed install shows here
             is_open = open_sections.get(title, True)
             out.append({"key": "h:" + title, "kind": "header", "title": title,
                         "count": len(rows), "open": is_open})
@@ -173,7 +177,7 @@ class AddonsService:
             "section": section, "titleHtml": title_html(toc.get("Title"), folder),
             "description": A.strip_wow_colors(toc.get("Notes")
                                               or rec.get("description") or ""),
-            "recommended": folder in A.RECOMMENDED_ADDONS,
+            "recommended": folder in A.RECOMMENDED_ADDONS and clients.active().has("addon_catalogue"),
             "installed": installed,
             "canRelease": bool(installed and rec.get("status") not in
                                ("unmanaged", "available", None)),

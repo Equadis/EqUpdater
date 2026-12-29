@@ -161,7 +161,7 @@ class OpsHost(AntivirusOps, LaunchOps, SettingsOps, MpqPageOps, ModsRows, Addons
         self._client_ready = bool(client) and bool(self._launch_target(client))
         if not self._client_ready:
             self._set_btn_update()
-            self._status_error("No game found - choose the game folder in Settings", None)
+            self._status_error(self._not_ready_text(client), None)
             return
         if self._mods_have_errors():
             # A mod that failed to install or update must not stop anyone playing: PLAY stays on, the warning stays visible and
@@ -171,6 +171,10 @@ class OpsHost(AntivirusOps, LaunchOps, SettingsOps, MpqPageOps, ModsRows, Addons
         else:
             self._set_btn_play()
             self._status_var.set("Ready to play")
+
+    def _not_ready_text(self, client: str) -> str:
+        """Why PLAY is off, for the status line (there is nothing to start in this folder)."""
+        return "No game found - choose the game folder in Settings"
 
     def _status_error(self, text, action=None, page=""):
         # a line that leads somewhere ends with the arrow (the legacy window adds its own to every one)
