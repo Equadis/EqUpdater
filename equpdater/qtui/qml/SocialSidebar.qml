@@ -3,8 +3,8 @@ import QtQuick.Controls.Basic as C
 import Qt.labs.qmlmodels
 import EqUi
 
-// The friends list, on every page and in every skin (component "sidebar"). Always there:
-// no filters, no sort. Favorites, Online, Offline, then Friend Requests, each of which folds away.
+// The friends list, on every page and in every skin (component "sidebar"). The player can hide all of it
+// (Main.qml then shows a button in the header that brings it back). No filters, no sort. Favorites, Online, Offline, then Friend Requests, each of which folds away.
 // Each friend is the forum user name, a presence dot, and "Status ・ Realm" (the realm only
 // while playing). The list is local; statuses come from a presence service when one exists
 // and read "Unavailable" otherwise: never "Offline" just because a friend is not in EqUpdater.
@@ -34,10 +34,18 @@ Item {
             SkinIconButton {
                 id: addButton
                 objectName: "addFriendButton"
-                anchors { right: parent.right; verticalCenter: head.verticalCenter }
+                anchors { right: hideButton.left; verticalCenter: head.verticalCenter }
                 kind: "icon.add"
                 tip: app.t("Add Friend")
                 onClicked: social.openAdd()
+            }
+            SkinIconButton {
+                id: hideButton
+                objectName: "hideFriendsButton"
+                anchors { right: parent.right; verticalCenter: head.verticalCenter }
+                glyphKind: "hide-right"
+                tip: app.t("Hide friends list")
+                onClicked: settings.friendsHidden = true
             }
             SkinSearchField {
                 id: search

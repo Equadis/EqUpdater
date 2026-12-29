@@ -1308,4 +1308,6 @@ STRINGS = {
     "{count} file(s) updated.": "{count} archivo(s) actualizado(s).",
     "Rename": "Renombrar",
     "RENAME FRIEND": "RENOMBRAR AMIGO",
+    "Show friends list": "Mostrar lista de amigos",
+    "Hide friends list": "Ocultar lista de amigos",
 }

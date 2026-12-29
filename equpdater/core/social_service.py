@@ -1,6 +1,7 @@
 """The friends sidebar's logic, Qt-free: rows to show and the player's own status.
 
-There are no social preferences. The sidebar is always there; presence is published only
+There are no social preferences. The player may hide the sidebar (``friends_hidden``), which changes
+nothing here: the list, the requests and the messages are kept up to date all the same. Presence is published only
 for a signed-in player and only as the chosen status allows; the realm is shown while in the game;
 the character and the zone are never shown; the player goes Away after 15 minutes without using
 the computer; the refresh is one batched request about every five seconds, and only while a
@@ -159,6 +160,13 @@ class SocialService:
 
     def request_count(self) -> int:
         return 0 if self._signed_out_held() else len(self.requests["incoming"])
+
+    def attention_count(self) -> int:
+        """What the list would mark for the player: unread messages from the friends in it, and incoming requests."""
+        if self._signed_out_held():
+            return 0
+        unread = sum(self.chat.unread(f.label) for f in self.book.all()) if self.chat else 0
+        return unread + self.request_count()
 
     def friend_count(self) -> int:
         return 0 if self._signed_out_held() else len(self.book)

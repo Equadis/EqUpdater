@@ -529,6 +529,10 @@ class SocialBridge(QObject):
     def requestCount(self):
         return self.service.request_count()
 
+    @Property(int, notify=changed)
+    def attentionCount(self):
+        return self.service.attention_count()
+
     @Slot(str, result=str)
     def copyText(self, friend_id):
         f = self.service.book.get(friend_id)

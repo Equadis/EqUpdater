@@ -1308,4 +1308,6 @@ STRINGS = {
     "{count} file(s) updated.": "Обновлено файлов: {count}.",
     "Rename": "Переименовать",
     "RENAME FRIEND": "ПЕРЕИМЕНОВАТЬ ДРУГА",
+    "Show friends list": "Показать список друзей",
+    "Hide friends list": "Скрыть список друзей",
 }

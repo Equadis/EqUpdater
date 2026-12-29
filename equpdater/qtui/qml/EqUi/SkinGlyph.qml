@@ -1,7 +1,7 @@
 import QtQuick
 
 // A small line icon drawn in the text colour it is given (so it suits every skin, light or dark, with no image per skin).
-// kind: "shield-check" | "stethoscope" | "activity" | "folder" | "file-text" | "arrow-left" | "play" | "export" | "reset". Drawn on a 24 x 24 grid, scaled to `size`.
+// kind: "shield-check" | "stethoscope" | "activity" | "folder" | "file-text" | "arrow-left" | "play" | "export" | "reset" | "friends" | "hide-right". Drawn on a 24 x 24 grid, scaled to `size`.
 Canvas {
     id: root
     property string kind: "folder"
@@ -51,6 +51,15 @@ Canvas {
             c.arc(12, 12, 9, Math.PI, -2.39, true)
             c.lineTo(3, 8)
             c.moveTo(3, 3); c.lineTo(3, 8); c.lineTo(8, 8)
+        } else if (kind === "friends") {                                  // two people, the second half behind the first
+            c.arc(9, 8, 4, 0, Math.PI * 2)
+            c.moveTo(2, 20.5); c.bezierCurveTo(2, 12.8, 16, 12.8, 16, 20.5)
+            c.moveTo(16, 4.4); c.bezierCurveTo(20.4, 5.2, 20.4, 10.8, 16, 11.6)
+            c.moveTo(19, 14.6); c.bezierCurveTo(21, 15.7, 22, 17.6, 22, 20.5)
+        } else if (kind === "hide-right") {                               // an arrow pushing against the right edge
+            c.moveTo(3, 12); c.lineTo(15, 12)
+            c.moveTo(10, 6.5); c.lineTo(15.5, 12); c.lineTo(10, 17.5)
+            c.moveTo(20.5, 4.5); c.lineTo(20.5, 19.5)
         } else if (kind === "file-text") {
             c.moveTo(6, 3); c.lineTo(14, 3); c.lineTo(19, 8); c.lineTo(19, 21); c.lineTo(6, 21); c.closePath()
             c.moveTo(14, 3); c.lineTo(14, 8); c.lineTo(19, 8)
