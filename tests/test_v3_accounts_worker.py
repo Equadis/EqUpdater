@@ -580,6 +580,66 @@ class TestUnverifiedAndSocial(Base):
         self.assertEqual(r.status, 200, r.text)
 
 
+class TestCloudSyncBetweenComputers(Base):
+    """The launcher's own client code on two computers, signed in to one account of the real service."""
+
+    def setUp(self):
+        from equpdater.core import devsocial
+        from tests.test_v3_cloud_sync import Devices
+        self.lab = Devices()
+        self.addCleanup(self.lab.doCleanups)
+        self.lab.setUp()
+        self.lab.cloud.call = devsocial.Backend("http://127.0.0.1:%d" % PORT).call
+
+    def test_a_backs_up_b_restores_and_both_see_the_same_copy(self):
+        name, _, _ = self.account()
+        a = self.lab.furnished(token=self.token_for(name)["access_token"])
+        a.back_up()
+        self.assertEqual(a.sync.tone, "ok", a.sync.message)
+        b = self.lab.computer("B", token=self.token_for(name)["access_token"])
+        b.has_addon("Special")                                           # by hand: kept
+        b.has_addon("OnlyHere", "https://github.com/x/OnlyHere")
+        before = b.files()
+        items = b.preview()
+        self.assertEqual(b.files(), before)
+        self.assertEqual({k for k, i in items.items() if i.section == "addons" and i.data}, {"addons:pfui", "addons:shagudps"})
+        b.restore()
+        self.assertEqual([v for v in b.sync.results.values() if v], [])
+        self.assertEqual(b.sync.tone, "ok", b.sync.message)
+        after = b.files()
+        self.assertEqual({k: after[k] for k in before if not k.endswith("Config.wtf")}, {k: v for k, v in before.items() if not k.endswith("Config.wtf")})
+        for path in ("Interface/AddOns/pfUI/pfUI.toc", "AuctionQueryThrottle.dll", "mods/Cool.dll", "Data/patch-O.mpq"):
+            self.assertIn(path, after)
+        self.assertEqual(b.settings.get("time_format"), "12")
+
+    def test_a_copy_from_the_other_computer_is_replaced_only_when_the_player_says_so(self):
+        name, _, _ = self.account()
+        a = self.lab.furnished(token=self.token_for(name)["access_token"])
+        a.back_up()
+        b = self.lab.computer("B", token=self.token_for(name)["access_token"])
+        b.answers.no = {"Replace the cloud copy?"}
+        b.back_up()
+        self.assertIn("addons:pfui", b.preview())
+        b.sync.close()
+        b.answers.no = set()
+        b.back_up()
+        self.assertEqual(b.sync.tone, "ok", b.sync.message)
+        a.preview()
+        self.assertNotIn("addons:pfui", {i.key for i in a.sync.items})
+        a.sync.close()
+        a.sync.delete()
+        a.run()
+        a.preview()
+        self.assertIn("no cloud copy", a.sync.message)
+
+    def test_an_expired_session_and_an_unverified_account_are_told_why(self):
+        a = self.lab.computer("A", token="not-a-token")
+        self.assertIn("expired", a.back_up())
+        name, _ = self.register()
+        a = self.lab.computer("A2", token=self.token_for(name)["access_token"])
+        self.assertIn("Verify your email", a.back_up())
+
+
 class TestCloudSync(Base):
     MANIFEST = {"format": 1, "addons": [{"folder": "pfUI", "git": "https://github.com/shagu/pfUI"}]}
 
