@@ -1,7 +1,7 @@
 // Backups of the account data, and the operator's account tools.
 //
 // What is saved: accounts (name, e-mail, password HASH, picture reference), friends and favourites, pending requests, uploaded
-// pictures. What is not: sessions, sign-in codes, mail links and counters (restoring signs everybody out, which is the safe
+// pictures, cloud copies of a setup. What is not: sessions, sign-in codes, mail links and counters (restoring signs everybody out, which is the safe
 // direction; nobody loses an account). The file holds password hashes and e-mail addresses, so it goes only to a PRIVATE R2 bucket
 // (no public address, no custom domain) and is never returned by an open route.
 //
@@ -10,12 +10,12 @@
 //   GET  /v1/admin/backup            ->  what is stored: names, sizes and times, no contents (admin key)
 //   POST /v1/admin/restore {key}     ->  only while the variable ALLOW_RESTORE=1 is deployed; puts the saved rows back (admin key)
 //   POST /v1/admin/account {name}    ->  removes one account the way its owner could (admin key)
-import { json, sha256hex, timingSafeEqual } from "./logic.js";
+import { ACCOUNT_TABLES, json, sha256hex, timingSafeEqual } from "./logic.js";
 
 export const KEEP_DAYS = 30;
-const TABLES = ["accounts", "friends", "requests", "avatars"];
+const TABLES = ["accounts", "friends", "requests", "avatars", "cloud_sync"];
 const NAME = /^[a-z_]{1,32}$/;
-const PAGE_ROWS = { accounts: 1000, friends: 5000, requests: 5000, avatars: 20 };   // a page stays a few MB (a picture is at most 150 KB)
+const PAGE_ROWS = { accounts: 1000, friends: 5000, requests: 5000, avatars: 20, cloud_sync: 10 };   // a page stays a few MB (a picture is at most 150 KB, a cloud copy 240 KB)
 const PART_BYTES = 8 * 1024 * 1024;
 const BATCH_BYTES = 2 * 1024 * 1024;
 const linePrefix = (table) => `{"t":"${table}","r":`;
@@ -66,7 +66,7 @@ export function installBackup(Hub) {
     if (!a) return json(404, { error: "no such account" });
     const friends = this.q("SELECT owner FROM friends WHERE friend = ? UNION SELECT from_id FROM requests WHERE to_id = ? UNION SELECT to_id FROM requests WHERE from_id = ?", a.id, a.id, a.id).map((r) => r.owner || r.from_id || r.to_id);
     this.kickSession(a.id);
-    for (const t of ["sessions", "tokens", "codes", "avatars"]) this.q(`DELETE FROM ${t} WHERE account = ?`, a.id);
+    for (const t of ACCOUNT_TABLES) this.q(`DELETE FROM ${t} WHERE account = ?`, a.id);
     this.q("DELETE FROM friends WHERE owner = ? OR friend = ?", a.id, a.id);
     this.q("DELETE FROM requests WHERE from_id = ? OR to_id = ?", a.id, a.id);
     this.q("DELETE FROM messages WHERE from_id = ? OR to_id = ?", a.id, a.id);
@@ -185,7 +185,7 @@ async function restoreLines(env, stub, key) {
     else return json(400, { error: "the backup file is damaged" });
   }
   let whole = false;
-  try { whole = JSON.parse(header).format === 2 && TABLES.every((t) => JSON.parse(end).counts[t] === seen[t]); } catch { /* not whole */ }
+  try { whole = JSON.parse(header).format === 2 && TABLES.every((t) => (JSON.parse(end).counts[t] || 0) === seen[t]); } catch { /* not whole */ }
   if (!whole) return json(400, { error: "the backup file is incomplete" });
   const restored = Object.fromEntries(TABLES.map((t) => [t, 0]));
   let table = "", rows = [], size = 0;

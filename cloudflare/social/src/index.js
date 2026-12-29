@@ -6,7 +6,7 @@
 // thread and must not spend hundreds of milliseconds on one person's sign-in. The object receives only the hash (or, for a
 // sign-in, a statement that the password was right) over a call only this Worker can make (the `x-int` secret).
 import { SocialHub } from "./hub.js";
-import { MAX_AVATAR_BODY, MAX_BODY, json } from "./logic.js";
+import { MAX_AVATAR_BODY, MAX_BODY, MAX_SYNC_BODY, json } from "./logic.js";
 import { dummyHash, hashPassword, passwordProblem, verifyPassword } from "./passwords.js";
 import { ACCOUNT_SITE, authorizePage, resetPage } from "./pages.js";
 import { adminRoute, runBackup } from "./backup.js";
@@ -68,7 +68,7 @@ async function handle(request, env) {
     if (!METHODS.has(method)) return json(405, { error: "method not allowed" });
     const admin = await adminRoute(request, env, path, method);          // backup, restore, remove an account: admin key only
     if (admin) return admin;
-    const limit = path === "/v1/account/avatar" ? MAX_AVATAR_BODY : MAX_BODY;
+    const limit = path === "/v1/account/avatar" ? MAX_AVATAR_BODY : path === "/v1/sync" ? MAX_SYNC_BODY : MAX_BODY;
     if (Number(request.headers.get("content-length") || 0) > limit) return json(413, { error: "too large" });
     const isWs = (request.headers.get("upgrade") || "").toLowerCase() === "websocket";
     if (path === "/v1/ws" && !isWs) return json(426, { error: "a WebSocket connection is required" });
@@ -84,12 +84,29 @@ async function handle(request, env) {
       if (!success) return json(429, { error: "Too many requests. Slow down." }, { "retry-after": "30" });
     }
     const stub = env.HUB.get(env.HUB.idFromName("hub"));
+    if (path === "/v1/sync") {
+      const body = method === "PUT" ? await readUpTo(request, MAX_SYNC_BODY) : undefined;
+      if (body === null) return json(413, { error: "too large" });
+      return stub.fetch(new Request(request.url, { method, headers: request.headers, body }));
+    }
     if (!env.INTERNAL_KEY) return stub.fetch(request);                 // an old-style deployment without accounts
     const headers = new Headers(request.headers);
     headers.delete("x-pw-ok");
     headers.set("x-int", env.INTERNAL_KEY);
     return passwords(request, env, stub, headers, path, method);
   }
+}
+
+/** The request's body, or null as soon as it passes `limit` bytes (a chunked request states no length). */
+async function readUpTo(request, limit) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request.body || []) {
+    size += chunk.byteLength;
+    if (size > limit) return null;
+    chunks.push(chunk);
+  }
+  return new Blob(chunks);
 }
 
 async function cred(stub, env, query) {

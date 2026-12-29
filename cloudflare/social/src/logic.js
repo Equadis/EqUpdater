@@ -6,6 +6,9 @@ export const ACTIVITIES = ["launcher", "in_game"];
 export const REALMS = ["nzoth", "yshaarj", "cthun"];
 export const MAX_BODY = 4096;
 export const MAX_AVATAR_BODY = 160 * 1024;
+export const MAX_SYNC_BODY = 256 * 1024;
+export const MAX_SYNC_MANIFEST = 240 * 1024;             // as stored; the answer around it stays under the 256 KB EqUpdater reads
+export const ACCOUNT_TABLES = ["sessions", "tokens", "codes", "avatars", "cloud_sync"];   // deleted with the account, by their `account` column
 export const MAX_FRIENDS = 200;
 export const PRESETS = [
   "human_male", "human_female", "dwarf_male", "dwarf_female", "nightelf_male", "nightelf_female", "gnome_male", "gnome_female",
@@ -55,6 +58,18 @@ export function cleanState(msg) {
   let realm = REALMS.includes(msg.realm) && activity === "in_game" ? msg.realm : "";
   if (status === "invisible") { activity = "launcher"; realm = ""; }
   return { st: status, ac: activity, rm: realm };
+}
+
+/** A cloud copy upload, checked: {revision, body} with the manifest as the text to store, or {status, error}. */
+export function parseSyncUpload(text) {
+  let up;
+  try { up = JSON.parse(text); } catch { return { status: 400, error: "bad request" }; }
+  const object = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  if (!object(up) || !Number.isSafeInteger(up.revision) || up.revision < 0) return { status: 400, error: "bad request" };
+  if (!object(up.manifest) || !Number.isSafeInteger(up.manifest.format) || up.manifest.format < 1) return { status: 400, error: "bad request" };
+  const body = JSON.stringify(up.manifest);
+  if (new TextEncoder().encode(body).length > MAX_SYNC_MANIFEST) return { status: 413, error: "too large" };
+  return { revision: up.revision, body };
 }
 
 /** How others see a connection's attachment. Invisible and absent both read as offline, with nothing else. */

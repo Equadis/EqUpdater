@@ -5,7 +5,7 @@
 // them; the object never sees a plaintext password. Requests reach the object with `x-int` (a secret only the edge has)
 // and, after a password check, `x-pw-ok: <account id>`. A client cannot send either: the edge removes them.
 import { LIMIT_TEXT, buttonMail, mailLimit, mailStatus, sendMail } from "./mail.js";
-import { NAME_RE, PRESETS, RESERVED_NAMES, json, randomToken, sha256hex, skeleton, timingSafeEqual, validEmail } from "./logic.js";
+import { ACCOUNT_TABLES, NAME_RE, PRESETS, RESERVED_NAMES, json, randomToken, sha256hex, skeleton, timingSafeEqual, validEmail } from "./logic.js";
 import { cleanAvatar } from "./png.js";
 import * as pages from "./pages.js";
 
@@ -46,6 +46,7 @@ export function installAccounts(Hub) {
       `CREATE TABLE IF NOT EXISTS tokens (hash TEXT PRIMARY KEY, account TEXT NOT NULL, kind TEXT NOT NULL, data TEXT, expires INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0)`,
       `CREATE TABLE IF NOT EXISTS codes (hash TEXT PRIMARY KEY, account TEXT NOT NULL, challenge TEXT NOT NULL, redirect TEXT NOT NULL, expires INTEGER NOT NULL)`,
       `CREATE TABLE IF NOT EXISTS avatars (account TEXT PRIMARY KEY, bytes BLOB NOT NULL)`,
+      `CREATE TABLE IF NOT EXISTS cloud_sync (account TEXT PRIMARY KEY, revision INTEGER NOT NULL, updated INTEGER NOT NULL, body TEXT NOT NULL)`,
       `CREATE TABLE IF NOT EXISTS mail_daily (day INTEGER PRIMARY KEY, n INTEGER NOT NULL)`,
       `CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, to_addr TEXT, subject TEXT, body TEXT, created INTEGER)`,
     ]) this.sql.exec(s);
@@ -373,7 +374,7 @@ export function installAccounts(Hub) {
     if (request.headers.get("x-pw-ok") !== me.id) return json(403, { error: "The password is wrong." });
     const friends = this.q("SELECT owner FROM friends WHERE friend = ? UNION SELECT from_id FROM requests WHERE to_id = ? UNION SELECT to_id FROM requests WHERE from_id = ?", me.id, me.id, me.id).map((r) => r.owner || r.from_id || r.to_id);
     this.kickSession(me.id);
-    for (const t of ["sessions", "tokens", "codes", "avatars"]) this.q(`DELETE FROM ${t} WHERE account = ?`, me.id);
+    for (const t of ACCOUNT_TABLES) this.q(`DELETE FROM ${t} WHERE account = ?`, me.id);
     this.q("DELETE FROM friends WHERE owner = ? OR friend = ?", me.id, me.id);
     this.q("DELETE FROM requests WHERE from_id = ? OR to_id = ?", me.id, me.id);
     this.q("DELETE FROM messages WHERE from_id = ? OR to_id = ?", me.id, me.id);
