@@ -51,7 +51,9 @@ Item {
                 spacing: 8
                 SkinText {
                     width: parent.width; kind: "text.dim"; wrapMode: Text.Wrap
-                    text: app.t("EqUpdater does not download the game. Use a copy you already have, or extract the archive you downloaded from OctoWoW.")
+                    text: gameClient.has("archive")
+                          ? app.t("EqUpdater does not download the game. Use a copy you already have, or extract the archive you downloaded from OctoWoW.")
+                          : app.t("OctoLauncher installs, updates and repairs this game. Install it there first, then choose its folder here.")
                 }
                 SkinText { kind: "text.heading"; text: app.t("ON THIS COMPUTER") }
                 Repeater {
@@ -88,10 +90,12 @@ Item {
                                  text: app.t("Look again"); enabled: !setup.scanning
                                  onClicked: setup.rescan() }
                 }
-                Rectangle { width: parent.width; height: 1
+                Rectangle { visible: gameClient.has("archive"); width: parent.width; height: 1
                             color: Style.pick(Style.theme.components["divider"].colors, "normal", "#444") }
-                SkinText { kind: "text.heading"; text: app.t("EXTRACT AN ARCHIVE") }
+                SkinText { visible: gameClient.has("archive"); kind: "text.heading"; text: app.t("EXTRACT AN ARCHIVE") }
                 Row {
+                    objectName: "archiveRow"
+                    visible: gameClient.has("archive")
                     spacing: 8
                     SkinButton { kind: "button.small"; text: app.t("Choose a ZIP or TAR…"); enabled: !setup.extracting
                                  onClicked: pickArchive.open() }

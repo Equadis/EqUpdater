@@ -26,11 +26,12 @@ Window {
     // distance from the window's left and right edges.
     readonly property real gap: layout.panelGap
     readonly property real margin: layout.contentMargin
+    // The pages of the game client in use (core/clients.py); `needs` names what a client must have for its page to exist.
     readonly property var pages: [
-        { id: "news", label: "NEWS" }, { id: "tweaks", label: "TWEAKS" },
-        { id: "addons", label: "ADDONS" }, { id: "mods", label: "MODS" },
-        { id: "mpq", label: "MPQ" }
-    ]
+        { id: "news", label: "NEWS", needs: "" }, { id: "tweaks", label: "TWEAKS", needs: "tweaks" },
+        { id: "addons", label: "ADDONS", needs: "" }, { id: "mods", label: "MODS", needs: "mods" },
+        { id: "mpq", label: "MPQ", needs: "mpq" }
+    ].filter(function (p) { return p.needs === "" || gameClient.has(p.needs) })
 
     Connections {
         target: app
@@ -67,8 +68,8 @@ Window {
             Item {                                   // the title and, on its baseline, the version: they read as one heading
                 id: heading
                 anchors.verticalCenter: parent.verticalCenter
-                width: wordmark.width + (versionLabel.visible ? 6 + versionLabel.width : 0)
-                height: wordmark.height
+                width: Math.max(clientSwitch.width, wordmark.width + (versionLabel.visible ? 6 + versionLabel.width : 0))
+                height: wordmark.height + 2 + clientSwitch.height
                 Row {                                // "Eq" in the title colour, "Updater" in the brand yellow
                     id: wordmark
                     objectName: "wordmark"
@@ -91,6 +92,15 @@ Window {
                     opacity: 0.8
                     x: wordmark.width + 6
                     y: wordmark.y + wordmarkEq.y + wordmarkEq.baselineOffset - baselineOffset     // on the title's baseline
+                }
+                SkinSegments {                       // which game client EqUpdater looks after: under the title it never meets the tabs
+                    id: clientSwitch
+                    objectName: "clientSwitch"
+                    anchors { top: wordmark.bottom; topMargin: 2 }
+                    options: gameClient.choices
+                    current: gameClient.current
+                    tip: app.t("Which game EqUpdater looks after. Each has its own folder, addons and settings. EqUpdater restarts to switch.")
+                    onChosen: function (id) { gameClient.choose(id) }
                 }
             }
         }

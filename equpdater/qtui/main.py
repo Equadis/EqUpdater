@@ -33,9 +33,10 @@ from PySide6.QtQml import QQmlApplicationEngine              # noqa: E402
 
 from .. import branding, gamepaths                           # noqa: E402
 from ..i18n import tr                                       # noqa: E402
-from ..core import settings as core_settings                 # noqa: E402
+from ..core import clients, settings as core_settings        # noqa: E402
 from ..core.launch import LaunchService                      # noqa: E402
-from ..core.clientupdate_service import ClientUpdateService    # noqa: E402
+from ..core.clientupdate_service import INSTALLING, ClientUpdateService    # noqa: E402
+from .client_bridge import ClientBridge                        # noqa: E402
 from .clientupdate_bridge import ClientUpdateBridge            # noqa: E402
 from ..core.news_service import Fetcher                      # noqa: E402
 from ..core.tasks import TaskManager                         # noqa: E402
@@ -92,11 +93,10 @@ def build(argv=None):
     beyond what the QML itself declares."""
     marks = {"process_to_main_ms": round((time.perf_counter() - _T0) * 1000)}
     data = os.environ.get("EQU3_DATA_DIR")
-    if data:
-        # a test/bench data dir also gets its own copy of the shared 2.x config
-        # file that the backend modules read and write (tweaks, mods, addons)
-        from .. import config as _legacy_config
-        _legacy_config.CONFIG_FILE = os.path.join(data, "config.json")
+    # Which game client this run looks after. First of all: it decides where every record of an install is (and a test/bench
+    # data dir also gets its own copy of the shared 2.x config file).
+    clients.activate(data)
+    client = clients.active()
     settings = core_settings.open_settings(data)
     if os.environ.get("EQU3_SKIN"):
         settings.data["skin"] = os.environ["EQU3_SKIN"]
@@ -125,8 +125,8 @@ def build(argv=None):
     # EqUpdater's own text follows the saved Language tweak (set once, before
     # anything is drawn, as in 2.x); a change shows after a restart.
     try:
-        from ..config import load_config as _lc
-        i18n.set_language((_lc().get("tweaks") or {}).get("locale", "enUS"))
+        from ..core import shared_prefs
+        i18n.set_language(shared_prefs.locale(settings))
     except Exception:
         pass
     _register_bundled_fonts()
@@ -275,9 +275,10 @@ def build(argv=None):
         elif name == "restart":
             restart_app()
         elif name in ("nav_badges", "game_dir_changed"):
-            mods_service.rebuild()
+            for feature, service in (("mods", mods_service), ("mpq", mpq_service)):
+                if client.has(feature):
+                    service.rebuild()
             addons_service.rebuild()
-            mpq_service.rebuild()
             if name == "game_dir_changed":
                 launch_bridge.refresh()
         elif name == "btn":
@@ -314,7 +315,7 @@ def build(argv=None):
         import time as _t
         host._addons_status = fake_addon_status(int(os.environ["EQU3_FAKE_ADDONS"]))
         host._addons_verified_ts = _t.time() + 3600      # the TTL keeps verify from rescanning
-    if data:
+    if data and client is clients.CLASSIC:           # (any other client's are in its own folder already)
         from .. import diagnostics as _dg
         host._diag_store_obj = _dg.Store(os.path.join(data, "diagnostics"))
     general_service = GeneralService(host, settings, tasks)
@@ -348,19 +349,30 @@ def build(argv=None):
     from ..core.cloudsync_service import CloudSyncService
     from .cloudsync_bridge import CloudSyncBridge, pref_setter
     cloud_service = CloudSyncService(
-        host, tasks, settings, account_service, backend.call if accounts_url and backend else None,
+        host, tasks, settings, account_service,
+        backend.call if accounts_url and backend and client.has("cloud_sync") else None,
         skins=lambda: manager.skins, set_pref=pref_setter(settings_bridge, general_bridge, chat_bridge, splash_bridge, mpq_bridge),
         change_tweaks=tweaks_bridge.change, app_version=bridge.APP_VERSION_V3, dialog_open=lambda: dialog_bridge.open)
     cloud_bridge = CloudSyncBridge(cloud_service)
     account_bridge.changed.connect(cloud_bridge.changed)
 
     def before_play():
-        if splash_bridge.on:
+        if client.has("splash") and splash_bridge.on:
             splash_bridge.sync()
-        update_bridge.autoCheck()
+        if client.has("client_update"):
+            update_bridge.autoCheck()
     launch_bridge.before_play = before_play
-    if splash_bridge.on:
+    if client.has("splash") and splash_bridge.on:
         splash_bridge.sync()
+
+    def busy():
+        """Is EqUpdater writing to a game folder, or starting the game? (Looking at one is not a reason to wait.)"""
+        return bool(host._running or host._addons_installing or host._btn_mode == "busy" or host._update_all_running
+                    or host._mpq_busy or setup_service.extracting or splash_bridge.busy or tweaks_bridge.busy
+                    or update_service.state == INSTALLING or cloud_service.busy or custom_service.busy
+                    or any(v["busy"] for v in general_service.quick.values()))
+    client_bridge = ClientBridge(settings, data or core_settings.data_dir(), busy,
+                                 lambda title, body: dialog_bridge.ask("info", title, body), app_bridge.restartNow)
 
     gd = settings.get("game_dir") or ""
     if gd and os.path.isdir(gd):
@@ -375,11 +387,12 @@ def build(argv=None):
                       ("settings", settings_bridge), ("news", news_bridge),
                       ("tweaks", tweaks_bridge), ("launch", launch_bridge), ("clientUpdate", update_bridge), ("splash", splash_bridge),
                       ("mods", mods_bridge), ("addons", addons_bridge), ("mpq", mpq_bridge), ("general", general_bridge), ("diag", diag_bridge), ("server", server_bridge), ("account", account_bridge), ("social", social_bridge), ("chat", chat_bridge), ("setup", setup_bridge), ("customSrc", custom_bridge), ("cloudSync", cloud_bridge),
-                      ("dialog", dialog_bridge)):
+                      ("gameClient", client_bridge), ("dialog", dialog_bridge)):
         ctx.setContextProperty(name, obj)
+    marks["client"] = client.id
     marks["objects_ready_ms"] = round((time.perf_counter() - _T0) * 1000)
 
-    parts = dict(cloud_sync=cloud_bridge, cloud_service=cloud_service, uninstalling=uninstalling, discord=discord, social_store=social_store, server_cache=server_cache, account=account_bridge, account_service=account_service, social=social_bridge, social_service=social_service, chat=chat_bridge, chat_service=chat_service, presence_service=presence_service, friend_book=friend_book, realm_list=realm_list, server=server_bridge, server_feed=server_feed, setup=setup_bridge, setup_service=setup_service, custom=custom_bridge, custom_service=custom_service, diag=diag_bridge, diag_service=diag_service, general=general_bridge, general_service=general_service, mpq=mpq_bridge, mpq_service=mpq_service, addons=addons_bridge, addons_service=addons_service,
+    parts = dict(game_client=client_bridge, cloud_sync=cloud_bridge, cloud_service=cloud_service, uninstalling=uninstalling, discord=discord, social_store=social_store, server_cache=server_cache, account=account_bridge, account_service=account_service, social=social_bridge, social_service=social_service, chat=chat_bridge, chat_service=chat_service, presence_service=presence_service, friend_book=friend_book, realm_list=realm_list, server=server_bridge, server_feed=server_feed, setup=setup_bridge, setup_service=setup_service, custom=custom_bridge, custom_service=custom_service, diag=diag_bridge, diag_service=diag_service, general=general_bridge, general_service=general_service, mpq=mpq_bridge, mpq_service=mpq_service, addons=addons_bridge, addons_service=addons_service,
                  mods=mods_bridge, mods_service=mods_service, host=host,
                  dialog=dialog_bridge, tweaks=tweaks_bridge, settings=settings, tasks=tasks, news=news_bridge,
                  launch=launch_bridge, client_update=update_bridge, app=app_bridge, skin=skin_bridge,
@@ -418,7 +431,7 @@ def first_run_setup(p):
         p["general"].afterLanguage = lambda: first_run_setup(p)
         return
     gd = p["settings"].get("game_dir") or ""
-    if (not os.path.isfile(gamepaths.game_path(gd, "WoW.exe")) and not p["settings"].get("setup_seen")
+    if (not os.path.isfile(gamepaths.game_path(gd, clients.active().exe)) and not p["settings"].get("setup_seen")
             and not os.environ.get("EQU3_NO_SETUP")):
         p["setup"].open()
 
@@ -453,21 +466,34 @@ def check_for_launcher_update(p):
     p["tasks"].submit("launcher:update", update_check.newer_version, on_done=done)
 
 
+_restart = {"wanted": False}
+
+
 def restart_app():
-    """Start a fresh EqUpdater, then close this one (asked in the new language
-    by ``_offer_language_restart``; never forced)."""
+    """Close this EqUpdater and start a fresh one (asked in the new language by ``_offer_language_restart``, never forced; or
+    the player chose the other game client). ``run`` starts it once everything is saved and the lock is free: started before
+    that, the new window could give up waiting for a slow goodbye and say that EqUpdater is already running."""
+    _restart["wanted"] = True
+    QGuiApplication.instance().quit()
+
+
+def start_again() -> bool:
+    """The fresh EqUpdater. False when the system would not start it (the player is told)."""
     import subprocess
     from .. import platforms
     cmd = (platforms.self_command("") if platforms.frozen()          # an AppImage is started as the AppImage
            else [sys.executable, "-m", "equpdater.qtui"])
     try:
-        subprocess.Popen(cmd, cwd=os.path.expanduser("~"), env=platforms.child_env(),
+        home = os.path.expanduser("~") if platforms.frozen() else os.path.dirname(os.path.dirname(os.path.dirname(QML_DIR)))      # (the source: where -m finds it)
+        subprocess.Popen(cmd, cwd=home, env=platforms.child_env(),
                          **platforms.windowless_popen_kwargs())
     except OSError as exc:
         from ..core.logsink import log
         log(f"Could not restart: {exc}", "err")
-        return
-    QGuiApplication.instance().quit()
+        from ..core import single
+        single.tell_user(tr("EqUpdater could not start again. Please open it yourself."))
+        return False
+    return True
 
 
 def _qt_message(mode, context, message):
@@ -507,6 +533,9 @@ def run(argv=None) -> int:
     finally:
         crashlog.clean_exit()
         lock.release()
+        if _restart["wanted"]:
+            _restart["wanted"] = False
+            start_again()
 
 
 def _run(argv=None) -> int:
@@ -542,12 +571,15 @@ def _run(argv=None) -> int:
         first_run_setup(p)
         check_for_launcher_update(p)
         # game client updates: now, then whenever the files change (another launcher) or the manifest is due
-        from ..core import display_compat
-        p["tasks"].submit("startup:displays", display_compat.devices)     # PLAY then finds the monitor modes already read
-        p["client_update"].autoCheck()
-        watch = QTimer(app)
-        watch.timeout.connect(p["client_update"].autoCheck)
-        watch.start(30_000)
+        client = clients.active()
+        if client.has("display"):
+            from ..core import display_compat
+            p["tasks"].submit("startup:displays", display_compat.devices)     # PLAY then finds the monitor modes already read
+        if client.has("client_update"):
+            p["client_update"].autoCheck()
+            watch = QTimer(app)
+            watch.timeout.connect(p["client_update"].autoCheck)
+            watch.start(30_000)
         from ..core import update_check
         again = QTimer(app)
         again.timeout.connect(lambda: check_for_launcher_update(p))
@@ -586,6 +618,10 @@ def _hand_presence_to_the_background(p):
             return
         if p.get("discord") is not None:
             p["discord"].stop()                          # the background process opens its own once we have gone
+        if _restart["wanted"]:                           # the next window is seconds away and takes the connection over itself
+            if hasattr(p["presence_service"].provider, "ensure_link"):
+                p["presence_service"].provider.ensure_link(False)
+            return
         from ..core import presence_daemon
         data = os.environ.get("EQU3_DATA_DIR") or core_settings.data_dir()
         prov = p["presence_service"].provider

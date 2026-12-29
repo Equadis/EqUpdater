@@ -46,12 +46,12 @@ Item {
     // what each action does, read from its implementation: see docs/v3/QA_CHECKLIST.md
     // (a safety note belongs in the tool's own screen and its confirmation, not in this list)
     readonly property var actions: [
-        { id: "scan", name: "Verify game files", icon: "shield-check", what: "Check game file integrity." },
-        { id: "doctor", name: "Login Doctor", icon: "stethoscope", what: "Diagnose login issues." },
-        { id: "attempt", name: "Game Diagnostics", icon: "activity", what: "Diagnose game and launch issues." },
-        { id: "logs", name: "Open logs folder", icon: "folder", what: "View saved log files." },
-        { id: "session", name: "Show Session Log", icon: "file-text", what: "View the current launcher log." }
-    ]
+        { id: "scan", name: "Verify game files", icon: "shield-check", what: "Check game file integrity.", needs: "diagnostics" },
+        { id: "doctor", name: "Login Doctor", icon: "stethoscope", what: "Diagnose login issues.", needs: "diagnostics" },
+        { id: "attempt", name: "Game Diagnostics", icon: "activity", what: "Diagnose game and launch issues.", needs: "diagnostics" },
+        { id: "logs", name: "Open logs folder", icon: "folder", what: "View saved log files.", needs: "" },
+        { id: "session", name: "Show Session Log", icon: "file-text", what: "View the current launcher log.", needs: "" }
+    ].filter(function (a) { return a.needs === "" || gameClient.has(a.needs) })
     // The widest button of the group and the widest description, measured (hidden copies), so the window is only as big as they need.
     property real buttonW: 120
     property real descW: 200

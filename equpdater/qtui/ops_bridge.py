@@ -19,7 +19,7 @@ from ..core.mods_service import ModsService
 from ..core.diagnostics_service import DiagnosticsService, scan_details, scan_lines
 from ..core.custom_service import CustomSourceService
 from .. import gamepaths, platforms
-from ..core import install as I
+from ..core import clients, install as I
 from ..core.setup_service import SetupService
 from ..core.mpq_service import MpqService
 from ..core.settings_service import OWN_FONT, GeneralService
@@ -476,6 +476,10 @@ _QML_TEXT = (N_("Show friends list"), N_("Hide friends list"), N_("Rename"), N_(
              N_("Shows what happened on recent launches and can export a support report. It changes nothing."),
              N_("Opens the folder where EqUpdater saves error reports. Nothing is changed or sent."),
              N_("Shows what EqUpdater has done since it started. It is read-only."),
+             N_("Which game EqUpdater looks after. Each has its own folder, addons and settings. EqUpdater restarts to switch."),
+             N_("OctoLauncher installs, updates and repairs this game. EqUpdater starts it and manages its addons."),
+             N_("OctoLauncher installs, updates and repairs this game. Install it there first, then choose its folder here."),
+             N_("The language of EqUpdater. It offers to restart to show the change."),
              N_("GAME CLIENT UPDATE"), N_("Import local archive…"), N_("Import updated client folder…"), N_("Retry"), N_("Game client update"),
              N_("This is the game itself, not EqUpdater, addons or mods. EqUpdater does not download game files: choose a ZIP or a client folder you already have. Only files that need it are replaced, after they are verified."))
 
@@ -1132,8 +1136,9 @@ class SetupBridge(QObject):
 
     @Property("QVariantList", notify=changed)
     def candidates(self):
+        states = clients.active().ops.STATE_NAMES
         return [{**c, "sourceText": tr(I.SOURCE_NAMES.get(c["source"], c["source"])),
-                 "stateText": tr(I.STATE_NAMES.get(c["state"], c["state"])),
+                 "stateText": tr(states.get(c["state"], c["state"])),
                  "evidenceText": "; ".join(c["evidence"])}
                 for c in self.service.candidates]
 
@@ -1237,7 +1242,7 @@ def make_host(settings, dialogs_bridge: DialogBridge, app_bridge, dispatcher):
         else:
             dispatcher.post(lambda: h(name, kw))
 
-    host = OpsHost(settings, schedule=schedule, events=events,
+    host = clients.active().ops.host_class()(settings, schedule=schedule, events=events,
                    dialogs=QtDialogs(dialogs_bridge))
     def set_status(v):
         if QThread.currentThread() is gui:

@@ -74,7 +74,7 @@ Item {
                         objectName: "gameDirField"
                         width: parent.width - openButton.width - findButton.width - 2 * parent.spacing
                         text: general.gameDir
-                        placeholder: "C:\\Games\\OctoWoW"
+                        placeholder: gameClient.folderExample
                         onAccepted: root.folderError = general.changeGameDir(text)       // Enter applies; typing alone never does
                         SkinToolTipArea { tip: app.t("Type or paste the path to your game folder, then press Enter to use it.") }
                     }
@@ -84,13 +84,17 @@ Item {
                                      anchors.verticalCenter: parent.verticalCenter
                                      onClicked: { root.close(); setup.open() } }
                 }
-                SkinText { visible: root.folderError !== ""; kind: "text.error"; text: app.t(root.folderError) }
+                SkinText { visible: root.folderError !== ""; width: parent.width; wrapMode: Text.Wrap; kind: "text.error"; text: app.t(root.folderError) }
+                SkinText { objectName: "installedElsewhereNote"
+                           visible: !gameClient.has("client_update"); width: parent.width; kind: "text.dim"; wrapMode: Text.Wrap
+                           text: app.t("OctoLauncher installs, updates and repairs this game. EqUpdater starts it and manages its addons.") }
                 Rectangle { width: parent.width; height: 1
                             color: Style.pick(Style.theme.components["divider"].colors, "normal", "#444") }
 
                 // ── ANTIVIRUS (Windows) ─────────────────────────────────
                 Column {
-                    visible: general.isWindows
+                    objectName: "antivirusSection"
+                    visible: general.isWindows && gameClient.has("mods")
                     width: parent.width
                     spacing: 6
                     SkinText { kind: "text.heading"; text: app.t("ANTIVIRUS") }
@@ -107,7 +111,7 @@ Item {
 
                 // ── GAME LAUNCHER (Linux) ───────────────────────────────
                 Column {
-                    visible: general.hasLauncher
+                    visible: general.hasLauncher && gameClient.has("runner")
                     objectName: "launcherSection"
                     width: parent.width
                     spacing: 6
@@ -153,7 +157,7 @@ Item {
 
                 // ── GENERAL ────────────────────────────────────────────
                 SkinText { kind: "text.heading"; text: app.t("GENERAL") }
-                SkinCheckBox { text: app.t("Clear WDB on game launch")
+                SkinCheckBox { objectName: "clearWdbBox"; visible: gameClient.has("wdb"); text: app.t("Clear WDB on game launch")
                                checked: general.clearWdb; onToggled: general.clearWdb = !general.clearWdb
                                SkinToolTipArea { tip: app.t("Deletes the game's WDB cache before each launch: the item and creature data it keeps is fetched again from the server.") } }
                 Row {                                                  // one choice: what happens once the game is running
@@ -220,12 +224,14 @@ Item {
                 Rectangle { width: parent.width; height: 1
                             color: Style.pick(Style.theme.components["divider"].colors, "normal", "#444") }
 
-                SkinButton { objectName: "clientUpdateButton"; kind: "button.small"; text: app.t("Game client update")
+                SkinButton { objectName: "clientUpdateButton"; visible: gameClient.has("client_update"); kind: "button.small"; text: app.t("Game client update")
                              onClicked: { clientUpdate.open(); clientUpdate.checkAgain() } }
 
                 // ── QUICK INSTALL ──────────────────────────────────────
-                SkinText { kind: "text.heading"; text: app.t("QUICK INSTALL") }
+                SkinText { visible: gameClient.has("mods"); kind: "text.heading"; text: app.t("QUICK INSTALL") }
                 Flow {                                                  // long translations put the second button below
+                    objectName: "quickInstallRow"
+                    visible: gameClient.has("mods")
                     width: parent.width
                     spacing: 8
                     SkinButton { objectName: "installRecommendedAddonsButton"; kind: "button.small"; text: app.t("Install recommended addons")
@@ -241,10 +247,10 @@ Item {
                            visible: text !== ""; width: parent.width; kind: "text.dim"; wrapMode: Text.Wrap
                            text: general.quickModsText !== "" ? general.quickModsText + (general.quickAddonsText !== "" ? "  " + general.quickAddonsText : "")
                                                              : general.quickAddonsText }
-                Rectangle { width: parent.width; height: 1
+                Rectangle { visible: gameClient.has("mods"); width: parent.width; height: 1
                             color: Style.pick(Style.theme.components["divider"].colors, "normal", "#444") }
 
-                CloudSyncSection { width: parent.width }
+                CloudSyncSection { objectName: "cloudSyncSection"; visible: gameClient.has("cloud_sync"); width: parent.width }
 
                 // ── APPEARANCE ─────────────────────────────────────────
                 SkinText { kind: "text.heading"; text: app.t("APPEARANCE") }
@@ -314,7 +320,7 @@ Item {
                 }
                 Row {                                         // only with several monitors: which one's resolutions the game lists
                     objectName: "gameMonitorRow"
-                    visible: general.monitorChoices.length > 0
+                    visible: gameClient.has("display") && general.monitorChoices.length > 0
                     spacing: 8
                     SkinText { kind: "text.body"; text: app.t("Game monitor"); width: Math.max(100, implicitWidth); anchors.verticalCenter: parent.verticalCenter
                                SkinToolTipArea { tip: app.t("Which monitor's resolutions the game offers. EqUpdater keeps this right when Windows renumbers your monitors.") } }
@@ -362,7 +368,8 @@ Item {
                                for (var i = 0; i < ch.length; i++) if (ch[i].current) return ch[i].id
                                return "" }
                     onChosen: function (id) { tweaks.setLanguage(id) }
-                    SkinToolTipArea { tip: app.t("The language of EqUpdater and of the game. EqUpdater offers to restart to show the change.") }
+                    SkinToolTipArea { tip: gameClient.has("tweaks") ? app.t("The language of EqUpdater and of the game. EqUpdater offers to restart to show the change.")
+                                                                 : app.t("The language of EqUpdater. It offers to restart to show the change.") }
                 }
                 Item {                                          // bottom right: remove EqUpdater (installed Windows build only)
                     objectName: "uninstallRow"

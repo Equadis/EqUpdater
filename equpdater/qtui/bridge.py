@@ -388,9 +388,9 @@ class TweaksBridge(QObject):
 
     @Property("QVariantList", notify=changed)
     def languageChoices(self):
-        from ..core.tweaks import DEFAULT_LOCALE, LOCALES
-        from ..config import load_config
-        current = (load_config().get("tweaks") or {}).get("locale", DEFAULT_LOCALE)
+        from ..core import shared_prefs
+        from ..core.tweaks import LOCALES
+        current = shared_prefs.locale(self.service.settings)
         return [{"code": c, "id": c, "label": self.LANGUAGES.get(c, (label, ""))[0],
                  "flag": self.LANGUAGES.get(c, (label, ""))[1], "current": c == current}
                 for c, (_i, label) in LOCALES.items()]
@@ -407,7 +407,8 @@ class TweaksBridge(QObject):
     @Slot(str)
     def setLanguage(self, code):
         if self.service.set_language(code, self._applied):
-            self.app.setStatus(tr("Applying tweaks…"), False)
+            if self.service.busy:
+                self.app.setStatus(tr("Applying tweaks…"), False)
             self._sync()
 
     def _sync(self):

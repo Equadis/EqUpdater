@@ -124,9 +124,8 @@ class TestTheInterface(unittest.TestCase):
 
     def test_restarting_starts_the_appimage_not_the_program_on_its_mount(self):
         from equpdater.qtui import main as qmain
-        with mock.patch.object(qmain, "QGuiApplication", mock.Mock()), \
-                mock.patch.object(os.path, "isfile", lambda p: True):
-            cmd, env = self.started(qmain.restart_app)
+        with mock.patch.object(os.path, "isfile", lambda p: True):
+            cmd, env = self.started(qmain.start_again)
         self.assertEqual(cmd, ["/home/me/EqUpdater.AppImage"])
         self.assertEqual(env, CLEAN)
 
