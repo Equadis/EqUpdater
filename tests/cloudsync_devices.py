@@ -257,6 +257,12 @@ class Computer:
         self.run()
         return {i.key: i for i in self.sync.items}
 
+    def tick_all(self):
+        """Tick what the preview leaves unticked: addons that are not in EqUpdater's list."""
+        for i in self.sync.items:
+            if i.key not in self.sync.chosen:
+                self.sync.toggle(i.key)
+
     def restore(self):
         started = self.sync.restore()
         self.run()

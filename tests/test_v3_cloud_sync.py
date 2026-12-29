@@ -50,7 +50,7 @@ class TestWhatIsStored(KeepsRegistry):
                "addons": {"pfUI": {"managed": True, "git": f"https://{secret}:{secret}@github.com/shagu/pfUI.git", "sha": secret, "content_hash": secret}},
                "mods": {"dxvk": {"enabled": True, "managed": True, "installed_files": [secret], "source_url": secret, "error": secret}},
                "custom_mods": [{"kind": "github_release", "owner": "o", "repo": "r", "asset": "Pack-*.zip", "files": [secret], "name": secret}],
-               "mpq": {"patch-A.mpq": {"managed": True, "source": {"kind": "url", "url": f"https://dl.octowow.st/a.mpq?key={secret}"}}}}
+               "mpq": {"patch-A.mpq": {"managed": True, "source": {"kind": "url", "url": f"https://{secret}:{secret}@dl.octowow.st/a.mpq?key={secret}"}}}}
         cfg["mods"]["custom:github_release/o/r"] = {"enabled": True, "managed": True, "installed_files": [secret]}
         settings = {k: secret for k in ("game_dir", "game_launcher", "launch_default", "game_monitor", "display_compat", "own_status", "account_username")}
         manifest = S.build(here(config=cfg, settings={**settings, "skin": "bubbles", "font_override": "own:" + secret, "time_format": "12"},
@@ -90,6 +90,36 @@ class TestThePlan(KeepsRegistry):
         self.assertEqual((item.action, item.data), (S.INSTALL, {"folder": "pfUI", "git": PFUI, "branch": "dev", "ref": None, "custom": False}))
         self.assertTrue(one("addons", self.ADDON).data["custom"])
         self.assertTrue(one("addons", {**self.ADDON, "git": "https://github.com/evil/pfUI"}, here(listed_addons={"pfUI": PFUI})).data["custom"])
+
+    def test_an_addon_at_another_ref_or_branch_than_the_list_has_is_not_a_listed_one(self):
+        listed = here(listed_addons={"pfUI": PFUI, "Pinned": PFUI}, listed_pins={"Pinned": ("dev", "v1")})
+        sha = "de" * 20                                                    # GitHub serves a fork's commit under the listed repository
+        for entry, custom in (({}, False), ({"ref": sha}, True), ({"branch": "pull/1/head"}, True), ({"folder": "PFUI", "ref": sha}, True),
+                              ({"folder": "Pinned"}, True), ({"folder": "Pinned", "branch": "dev", "ref": "v1"}, False),
+                              ({"folder": "Pinned", "branch": "dev", "ref": sha}, True)):
+            item = one("addons", {**self.ADDON, **entry}, listed)
+            self.assertEqual((item.action, item.data["custom"], bool(item.note)), (S.INSTALL, custom, custom), entry)
+            for pin in (entry.get("branch"), entry.get("ref")):
+                self.assertIn(pin or "", item.detail)
+
+    def test_the_games_own_folders_are_protected_in_any_case(self):
+        for folder in ("blizzard_RaidUI", "BLIZZARD_X", "turtle_x", "!eqlootgate"):
+            self.assertEqual(one("addons", {**self.ADDON, "folder": folder}).action, S.SKIP, folder)
+        cfg = {"addons": {"!eqlootgate": {"managed": True, "git": PFUI}}}
+        self.assertEqual(S.build(here(config=cfg, addon_folders=["!eqlootgate", "blizzard_raidui"]), "3")["addons"], [])
+
+    def test_a_login_in_a_link_is_dropped(self):
+        item = one("addons", {**self.ADDON, "git": "https://user:pw@github.com/shagu/pfUI"})
+        self.assertEqual((item.detail, item.data["git"]), ("github.com/shagu/pfUI", PFUI))
+        pack = one("mpqs", {"file": "patch-A.mpq", "managed": True, "link": "https://user:pw@dl.octowow.st/a.mpq"})
+        self.assertEqual(pack.data["source"], {"kind": "url", "url": "https://dl.octowow.st/a.mpq"})
+
+    def test_a_custom_dll_that_is_in_the_mods_folder_is_kept(self):
+        entry = {"managed": True, "custom": {"link": "https://github.com/o/r", "file": "Cool.dll"}}
+        self.assertEqual(one("mods", entry, here(mods_folder={"other.dll"})).action, S.INSTALL)
+        item = one("mods", entry, here(mods_folder={"cool.dll"}))
+        self.assertEqual((item.action, item.data), (S.SKIP, {}))
+        self.assertIn("already", item.note)
 
     def test_what_is_here_already_is_kept(self):
         ours = {"addons": {"pfui": {"managed": True, "git": PFUI + ".git"}}}
@@ -220,6 +250,8 @@ class TestFromOneComputerToAnother(Devices):
         items = b.preview()
         self.assertEqual({k for k, i in items.items() if i.action == S.SKIP}, {"addons:handmade", "addons:packaddon", "mpqs:patch-m.mpq"})
         self.assertEqual(b.config()["addons"], {})                         # a preview changes nothing
+        self.assertEqual({k for k, i in items.items() if i.action != S.SKIP} - b.sync.chosen, {"addons:pfui", "addons:special"})
+        b.tick_all()
         self.assertTrue(b.restore())
         self.assertEqual({k: v for k, v in b.sync.results.items() if v}, {})
         self.assertEqual(b.sync.tone, "ok")
@@ -252,6 +284,7 @@ class TestFromOneComputerToAnother(Devices):
         b.write("WTF/Account/ME/SavedVariables/pfUI.lua", b"mine")
         before, records = b.files(), b.config()
         b.preview()
+        b.tick_all()
         b.restore()
         after = b.files()
         self.assertEqual({k: after.get(k) for k in before if not k.endswith(("Config.wtf", "dlls.txt"))},
@@ -271,6 +304,7 @@ class TestFromOneComputerToAnother(Devices):
         self.assertFalse(b.restore())
         self.assertEqual((b.files(), len(self.web.asked)), (before, asked))
         b.preview()
+        b.sync.toggle("addons:pfui")
         for key in list(b.sync.chosen - {"addons:pfui"}):
             b.sync.toggle(key)
         b.sync.toggle("addons:handmade")                                   # a skipped item cannot be ticked
@@ -304,11 +338,80 @@ class TestFromOneComputerToAnother(Devices):
                 del self.web.pages[url]
         b = self.computer("B")
         b.preview()
+        b.tick_all()
         b.restore()
         self.assertEqual({k for k, v in b.sync.results.items() if v}, {"addons:special", "mods:custom:cool.dll", "mpqs:patch-o.mpq"})
         self.assertEqual(b.sync.tone, "err")
         self.assertTrue(os.path.exists(b.path("AuctionQueryThrottle.dll")))
         self.assertTrue(b.config()["addons"]["pfUI"]["managed"])
+
+    def test_unlisted_addons_ask_before_anything_is_installed(self):
+        self.furnished().back_up()
+        b = self.computer("B")
+        b.preview()
+        b.tick_all()
+        b.answers.no = {"Install these addons?"}
+        before = b.files()
+        self.assertFalse(b.restore())
+        self.assertEqual((b.files(), b.sync.open), (before, True))
+        body = dict(b.answers.asked)["Install these addons?"]
+        self.assertIn("github.com/me/Special", body)
+        self.assertNotIn("ShaguDPS", body)
+
+    def test_a_commit_named_under_a_listed_repository_is_shown_and_asked_about(self):
+        git, sha = "https://github.com/shagu/ShaguDPS", "de" * 20
+        self.cloud.copies["tok"] = {"revision": 5, "updated": 5, "manifest": {"format": 1, "addons": [
+            {"folder": "ShaguDPS", "managed": True, "git": git, "ref": sha}]}}
+        b = self.computer("B")
+        item = b.preview()["addons:shagudps"]
+        self.assertIn(sha, item.detail)
+        self.assertEqual(b.sync.chosen, set())
+        self.assertNotIn("nothing to restore", b.sync.message)
+        b.tick_all()
+        b.answers.no = {"Install these addons?"}
+        self.assertFalse(b.restore())
+        self.assertIn(sha, b.answers.asked[-1][1])
+
+    def test_a_listed_addon_at_the_lists_own_pin_is_ticked(self):
+        git = "https://github.com/x/Pinned"
+        entry = {"folder": "Pinned", "managed": True, "git": git, "branch": "dev", "ref": "v1"}
+        self.cloud.copies["tok"] = {"revision": 5, "updated": 5, "manifest": {"format": 1, "addons": [entry]}}
+        b = self.computer("B")
+        config.update_config(lambda c: c["addons_catalog_cache"].update(catalog=[{"name": "Pinned", "git": git, "branch": "dev", "ref": "v1"}]))
+        b.preview()
+        self.assertEqual(b.sync.chosen, {"addons:pinned"})
+
+    def test_a_zip_that_would_replace_a_file_is_left_out(self):
+        self.cloud.copies["tok"] = {"revision": 5, "updated": 5, "manifest": {"format": 1, "mods": [
+            {"managed": True, "custom": {"link": "https://github.com/o/Pack", "file": "Pack.zip"}}]}}
+        self.web.release("o", "Pack", {"Pack.zip": zip_of({"Interface/AddOns/Mine/Mine.lua": "cloud", "Interface/AddOns/Mine/New.lua": "n"})})
+        b = self.computer("B")
+        b.write("Interface/AddOns/Mine/Mine.lua", b"MINE")
+        before = b.files()
+        b.preview()
+        b.restore()
+        self.assertEqual(b.files(), before)
+        self.assertIn("Interface/AddOns/Mine/Mine.lua", b.sync.results["mods:custom:github_release/o/pack"])
+        self.assertEqual((b.config().get("custom_mods"), b.config()["mods"], b.answers.asked), (None, {}, []))
+
+    def test_a_dll_that_appears_after_the_preview_is_kept_and_not_recorded(self):
+        self.furnished().back_up()
+        b = self.computer("B")
+        b.preview()
+        b.write("mods/Cool.dll", b"MINE")
+        b.restore()
+        self.assertEqual(b.read("mods/Cool.dll"), b"MINE")
+        self.assertIn("mods/Cool.dll", b.sync.results["mods:custom:cool.dll"])
+        self.assertNotIn("Cool.dll", json.dumps(b.config().get("custom_mods")))
+
+    def test_custom_load_screen_art_is_named_among_the_mods_it_asks_about(self):
+        self.cloud.copies["tok"] = {"revision": 5, "updated": 5, "manifest": {"format": 1, "prefs": {"custom_splash": True}}}
+        b = self.computer("B")
+        b.preview()
+        b.answers.no = {"Install these mods?"}
+        self.assertFalse(b.restore())
+        self.assertIn("EqLoadingScreens.dll", dict(b.answers.asked)["Install these mods?"])
+        self.assertFalse(b.settings.get("custom_splash"))
 
     def test_the_settings_are_copied_before_they_change(self):
         self.furnished().back_up()
@@ -363,6 +466,35 @@ class TestTheCloudCopy(Devices):
         a.answers.no = {"Replace the cloud copy?"}
         a.back_up()
         self.assertEqual(self.cloud.copies["tok"]["manifest"]["addons"], [])
+
+    def test_a_backup_that_drops_managed_items_of_its_own_copy_asks_first(self):
+        a = self.furnished()
+        a.back_up()
+        a.answers.no = {"Replace the cloud copy?"}
+        a.has_addon("Another", "https://github.com/x/Another")
+        a.back_up()                                                        # only more than before: no question
+        self.assertEqual(a.answers.asked, [])
+        full = self.cloud.copies["tok"]
+        shutil.rmtree(a.path("Interface/AddOns/Special"))
+        a.back_up()
+        self.assertIn(": 1.", a.answers.asked[-1][1])
+        with open(a.config_file, "w", encoding="utf-8") as f:
+            f.write("{broken")
+        a.back_up()
+        self.assertIn(": 8.", a.answers.asked[-1][1])                      # 4 addons, 3 mods, 1 MPQ
+        self.assertEqual((len(a.answers.asked), self.cloud.copies["tok"]), (2, full))
+        self.assertIn("Nothing was changed", a.sync.message)
+        a.answers.no = set()
+        a.back_up()
+        self.assertEqual([e for e in self.cloud.copies["tok"]["manifest"]["addons"] if e["managed"]], [])
+
+    def test_an_own_copy_that_cannot_be_read_is_not_replaced_unasked(self):
+        a = self.computer("A")
+        a.back_up()
+        self.cloud.copies["tok"]["manifest"]["format"] = 2
+        a.answers.no = {"Replace the cloud copy?"}
+        a.back_up()
+        self.assertEqual(self.cloud.copies["tok"]["manifest"]["format"], 2)
 
     def test_a_change_between_reading_and_writing_is_a_conflict(self):
         a = self.computer("A")

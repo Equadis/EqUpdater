@@ -603,6 +603,7 @@ class TestCloudSyncBetweenComputers(Base):
         items = b.preview()
         self.assertEqual(b.files(), before)
         self.assertEqual({k for k, i in items.items() if i.section == "addons" and i.data}, {"addons:pfui", "addons:shagudps"})
+        b.tick_all()
         b.restore()
         self.assertEqual([v for v in b.sync.results.values() if v], [])
         self.assertEqual(b.sync.tone, "ok", b.sync.message)

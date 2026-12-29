@@ -5,6 +5,7 @@ import shutil
 import tempfile
 
 from tests.cloudsync_devices import CloudServer
+from tests.test_loadingscreens import season
 from tests.test_v3_qt import Base, fake_pe, pump, walk
 
 MANIFEST = {"format": 1, "addons": [{"folder": "pfUI", "managed": True, "git": "https://github.com/shagu/pfUI"}, {"folder": "HandMade", "managed": False}],
@@ -76,12 +77,12 @@ class TestCloudSyncWindow(Base):
         self.idle()
         self.assertTrue(self.lst("cloudSyncOverlay").isVisible())
         rows = {i["key"]: i for i in p["cloud_sync"].lm._items}
-        self.assertTrue(rows["addons:pfui"]["can"] and rows["addons:pfui"]["chosen"])
+        self.assertTrue(rows["mods:dxvk"]["can"] and rows["mods:dxvk"]["chosen"])
+        self.assertTrue(rows["addons:pfui"]["can"] and not rows["addons:pfui"]["chosen"])     # not the repository in EqUpdater's list
         self.assertFalse(rows["addons:handmade"]["can"] or rows["prefs:badskin"]["can"])
         shown = {i.objectName() for i in walk(self.win.contentItem()) if i.objectName().startswith("cloudItem:") and i.isVisible()}
         self.assertIn("cloudItem:addons:pfui", shown)
         self.assertNotIn("cloudItem:addons:handmade", shown)
-        self.lst("cloudItem:addons:pfui").toggled.emit()
         self.lst("cloudItem:mods:dxvk").toggled.emit()
         self.click("cloudConfirmButton")
         self.idle()
@@ -96,6 +97,28 @@ class TestCloudSyncWindow(Base):
         self.click("cloudCloseButton")
         self.assertFalse(p["cloud_sync"].isOpen)
         self.assertEqual(self.qml_errors(), [])
+
+    def test_load_screen_art_is_restored_only_when_it_is_set_up(self):
+        from equpdater.core import loadingscreens
+        p = self.start()
+        game = p["settings"].get("game_dir")
+        os.makedirs(os.path.join(game, "Data"))
+        with open(os.path.join(game, "dlls.txt"), "wb") as f:
+            f.write(b"VfPatcher.dll\r\n")
+        self.cloud.copies["tok"] = {"revision": 7, "updated": 1, "manifest": {"format": 1, "prefs": {"custom_splash": True}}}
+
+        def offline(_name):
+            raise OSError("offline")
+        for fetch, works in ((offline, False), (season(), True)):
+            p["settings"].set("custom_splash", False)
+            self.engine.rootContext().contextProperty("splash").fetch = fetch
+            p["cloud_service"].preview()
+            self.idle()
+            p["cloud_service"].restore()
+            self.idle()
+            self.assertEqual(p["cloud_service"].results["prefs:custom_splash"] == "", works)
+            self.assertEqual(bool(loadingscreens.installed(game)), works)
+            p["cloud_service"].close()
 
     def test_every_preference_can_be_set(self):
         from equpdater import config
