@@ -20,6 +20,10 @@
 Tested here: the layout and file contents of the AppDir, the desktop entry, `AppRun`, the library selection logic on sample `ldd` output, the prune rules on Linux-shaped trees (`tests/test_v3_appimage.py`, 16 tests). **Not tested:** that the libraries `ldd` finds on a real build are the right set, that the image starts on any distribution.
 **Packaged launch test:** `.github/workflows/appimage.yml` starts the built AppImage (X11 and Wayland, first frame drawn, clean exit) on Ubuntu 22.04 and 24.04, Debian 12 and 13, Fedora, Arch and openSUSE Tumbleweed, with their own GNOME libraries, in containers with software rendering. `release.yml` attaches the AppImage only after it passes. Not covered: real GPUs and a real desktop session (ZorinOS itself included).
 
+**What other programs receive (3.1.0):** `platforms.child_env` passes on no path into the package, whatever variable it is in. AppRun, PyInstaller's bootloader and its PySide6 hook set `LD_LIBRARY_PATH`, `QT_PLUGIN_PATH` and `QML2_IMPORT_PATH`; the first is restored to AppRun's value, not the player's, which is how `usr/lib` reached Wine. The packaged `--self-test` fails if a path into the package gets through or a system library is loaded from it, and the launch test runs it on every distribution. Checked on Windows with the real AppRun and hook; the packaged check has not run yet.
+
+**Support ZIP:** `linux.json` (`equpdater/linuxdiag.py`) and EqUpdater's last two crash reports.
+
 
 ## Not tested (needs a Linux machine, ideally several)
 1. Building the AppImage at all, and the size and contents of the result.

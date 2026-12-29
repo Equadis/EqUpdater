@@ -193,7 +193,7 @@ def _host_check(kind: str, where: str, host: str, group: str) -> Check:
 def client_checks(client_dir: str, version: str, running: bool) -> list:
     """WoW.exe is there and is the expected 1.18.1 (7272) client.
     ``version`` is app.get_client_version's "1.18.1 (7272)" or ""."""
-    exe = os.path.join(client_dir, "WoW.exe")
+    exe = gamepaths.game_path(client_dir, "WoW.exe")
     if not os.path.isfile(exe):
         return [Check(FAIL, N_("WoW.exe not found in the game folder"), {})]
     out = [Check(PASS, N_("WoW.exe found"), {})]

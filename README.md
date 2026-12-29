@@ -141,6 +141,24 @@ To get past it: **Windows Security → Virus & threat protection → Protection 
 - Report a bug: [open an issue](https://github.com/Equadis/EqUpdater/issues).
 - [Known issues](docs/v3/KNOWN_ISSUES.md) · [What changed in v3.0](docs/v3/CHANGELOG-3.0.md)
 
+### Linux
+
+**EqUpdater does not start**
+
+- `undefined symbol` messages, or it stops at once: use 3.0.5 or later. Older AppImages carried their own GLib and C++ libraries, which clash with newer distributions.
+- `Permission denied`: `chmod +x EqUpdater-Linux-x86_64.AppImage`.
+- A message about FUSE: start it with `--appimage-extract-and-run`.
+- An empty window, or a graphics driver error: start it with `EQU3_RENDERER=software` in front. This changes only EqUpdater's window, not the game.
+- Anything else: start it from a terminal and include what it prints in your report.
+
+**The game does not start**
+
+- PLAY uses `wine` if it is installed, otherwise `umu-run`. To use something else, open **Settings > Game launcher**. For Proton through UMU, set *Launch command* to `umu-run {exe}` and add `PROTONPATH=GE-Proton` under *Environment variables*.
+- Up to 3.0.5, Wine and Proton were also given EqUpdater's own library and Qt folders, and so were browsers and file managers opened from it. Fixed in 3.1.0. On 3.0.5, *Launch command* `env -u LD_LIBRARY_PATH -u QT_PLUGIN_PATH -u QML2_IMPORT_PATH wine {exe}` does the same for the game.
+- Up to 3.0.5, EqUpdater did not find `WoW.exe`, `Data` or `dlls.txt` spelled with other capitals. Fixed in 3.1.0. Before that, rename them to exactly those names.
+
+**Reporting a Linux problem:** press PLAY once, then export the support ZIP from the Troubleshooter. From 3.1.0 its `linux.json` lists the likely causes first, with your distribution, the libraries in use, the runner and the game folder's filesystem. Your user name, folder paths and passwords are removed.
+
 ---
 
 ## For developers

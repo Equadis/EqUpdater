@@ -26,6 +26,8 @@ import sys
 import time
 from dataclasses import dataclass
 
+from .. import gamepaths
+
 LAUNCHER, IN_GAME = "launcher", "in_game"
 LOGIN_PORTS = (3724,)
 
@@ -40,7 +42,7 @@ class Activity:
 
 def game_running(game_dir: str) -> bool:
     """Is WoW.exe in this folder running? (Windows locks a running image; Linux asks the process list.)"""
-    if not game_dir or not os.path.isfile(os.path.join(game_dir, "WoW.exe")):
+    if not game_dir or not os.path.isfile(gamepaths.game_path(game_dir, "WoW.exe")):
         return False
     from .tweaks import client_exe_locked
     try:

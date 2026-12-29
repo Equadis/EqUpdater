@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 
+from .. import gamepaths
 from ..i18n import N_
 from . import tweaks as T
 
@@ -56,7 +57,7 @@ class TweaksService:
 
     def has_game(self) -> bool:
         d = self.game_dir()
-        return bool(d) and os.path.exists(os.path.join(d, "WoW.exe"))
+        return bool(d) and os.path.exists(gamepaths.game_path(d, "WoW.exe"))
 
     def dirty(self) -> bool:
         return self.values != self.saved

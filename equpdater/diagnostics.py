@@ -152,6 +152,7 @@ class Redactor:
         (re.compile(r"(?<![\w.-])(/home/)[^/\s\"']+"), r"\1<user>"),
         (re.compile(r"(?<![\w.-])(/Users/)[^/\s\"']+"), r"\1<user>"),
         (re.compile(r"(?<![\w.-])(/var/home/)[^/\s\"']+"), r"\1<user>"),
+        (re.compile(r"(?<![\w.-])(/(?:run/)?media/)[^/\s\"']+"), r"\1<user>"),
         (re.compile(r"(?i)\bz:[\\/]+home[\\/]+[^\\/\r\n]+"), r"Z:\\home\\<user>"),
         # The client's own record of who was logged in.
         (re.compile(r"(?im)^(\s*(?:user|computer|username|hostname)\s*:).*$"),
@@ -982,7 +983,7 @@ def launch_components(client_dir: str, target: str, hash_limit=64 * 1024 * 1024)
     names = dict((r[0].lower(), r[1]) for r in rows)
     entries = []
     try:
-        with open(os.path.join(client_dir, "dlls.txt"), errors="replace") as f:
+        with open(gamepaths.game_path(client_dir, "dlls.txt"), errors="replace") as f:
             for line in f:
                 entry = line.strip().replace("\\", "/")
                 if entry and not entry.startswith(("#", ";")):
@@ -995,7 +996,7 @@ def launch_components(client_dir: str, target: str, hash_limit=64 * 1024 * 1024)
     listed = {e.lower() for e in entries}
     out = []
     for rel, expected in rows:
-        path = os.path.join(client_dir, *rel.split("/"))
+        path = gamepaths.game_path(client_dir, *rel.split("/"))
         row = {"file": rel, "expected_by_route": bool(expected),
                "listed_in_dlls_txt": rel.lower() in listed, "present": False}
         if not os.path.exists(path):
@@ -1858,7 +1859,7 @@ def display_report(client_dir: str) -> dict:
         except OSError:
             out["dxvk_conf"] = None
         try:
-            text = open(os.path.join(client_dir, "WTF", "Config.wtf"), encoding="utf-8", errors="replace").read()
+            text = open(gamepaths.game_path(client_dir, "WTF", "Config.wtf"), encoding="utf-8", errors="replace").read()
             out["config_wtf"] = {m.group(1): m.group(2) for m in re.finditer(
                 r'^\s*SET\s+(gxResolution|gxWindow|gxMaximize|gxRefresh|gxVSync|gxColorBits|uiScale|useUiScale)\s+"([^"]*)"', text, re.M | re.I)}
         except OSError:
@@ -1868,7 +1869,7 @@ def display_report(client_dir: str) -> dict:
         except OSError:
             out["vmmfix_preferred_monitor"] = None
         try:
-            out["dlls_txt"] = [l.strip() for l in open(os.path.join(client_dir, "dlls.txt"), encoding="utf-8", errors="replace") if l.strip()][:40]
+            out["dlls_txt"] = [l.strip() for l in open(gamepaths.game_path(client_dir, "dlls.txt"), encoding="utf-8", errors="replace") if l.strip()][:40]
         except OSError:
             out["dlls_txt"] = None
     return out
@@ -1916,6 +1917,22 @@ def discord_report(client_dir: str = "") -> str:
     return "\n".join(lines) + "\n"
 
 
+def linux_report(client_dir: str, output: str) -> dict:
+    """What usually stops EqUpdater or the game on Linux (linuxdiag.py); the caller redacts names and folders."""
+    try:
+        from . import linuxdiag
+        from .config import load_config
+        return linuxdiag.report(client_dir, load_config().get("game_launcher"), output)
+    except Exception as e:                                                # noqa: BLE001 - a report must never fail the export
+        return {"error": type(e).__name__}
+
+
+def _own_crash_reports() -> list:
+    """The names of EqUpdater's own last two crash reports: on Linux, a start that a library or driver stopped."""
+    from .core import crashlog
+    return crashlog.list_reports(crashlog.logs_dir())[-2:]
+
+
 def plan_bundle(data: dict, scan: dict | None, store: Store,
                 session_lines=None) -> tuple:
     """(what will be included, what will not and why): the preview. No file is
@@ -1953,6 +1970,9 @@ def plan_bundle(data: dict, scan: dict | None, store: Store,
     include.append(("discord.txt", "Discord status: the setting, its state and why, the end of its log (no account, no token)"))
     include.append(("file-operations.json", "Recent failed file operations (cause, error numbers) and Defender exclusion state"))
     include.append(("display-modes.json", "Monitors and the resolutions each lists, the Direct3D 9 layer, display settings (read only)"))
+    if platforms.LINUX:
+        include.append(("linux.json", "Linux: likely causes, distribution, library and plugin settings, game runner, game folder"))
+        include += [(f"equpdater-crashes/{name}", "EqUpdater's own crash report, filtered") for name in _own_crash_reports()]
     omitted.append(("Errors/*.dmp", "memory dumps are never included"))
     omitted.append(("WTF, SavedVariables, chat logs, game files", "never included"))
     return include, omitted
@@ -2040,6 +2060,18 @@ def export_bundle(dest: str, data: dict, scan: dict | None, store: Store,
             add(zf, "discord.txt", red.text(discord_report(client)))
             add(zf, "file-operations.json", red.text(json.dumps(file_operations_report(client), indent=2)))
             add(zf, "display-modes.json", red.text(json.dumps(display_report(client), indent=2)))
+            if platforms.LINUX:
+                try:
+                    printed = read_tail(output)
+                except OSError:
+                    printed = ""
+                add(zf, "linux.json", json.dumps(red.data(linux_report(client, printed)), indent=1, ensure_ascii=False))
+                from .core import crashlog
+                for name in _own_crash_reports():
+                    try:
+                        add(zf, f"equpdater-crashes/{name}", red.text(read_tail(os.path.join(crashlog.logs_dir(), name), 256 * 1024)))
+                    except OSError as e:
+                        omitted.append((name, f"unreadable: {e}"))
             add(zf, "omitted.txt", red.text("\n".join(
                 f"{name}: {why}" for name, why in omitted) + "\n"))
         os.replace(tmp, dest)

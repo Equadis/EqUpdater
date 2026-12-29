@@ -1088,7 +1088,7 @@ def _read_lines(path: str) -> list:
 
 
 def _dlls_txt_path(client_dir: str) -> str:
-    return os.path.join(client_dir, "dlls.txt")
+    return gamepaths.game_path(client_dir, "dlls.txt")
 
 
 # VanillaFixes injects the DLLs listed in dlls.txt from top to bottom, and

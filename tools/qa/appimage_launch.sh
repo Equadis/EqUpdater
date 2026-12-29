@@ -5,7 +5,7 @@
 #     appimage_launch.sh /path/to/EqUpdater.AppImage
 #
 # Fails when the program aborts, draws no frame, or a system module cannot load into the bundled libraries
-# ("undefined symbol"). Run by .github/workflows/appimage.yml; needs root, installs packages.
+# ("undefined symbol"), or when the environment for the game would name the package. Run by .github/workflows/appimage.yml; needs root, installs packages.
 set -u
 
 APPIMAGE=$(readlink -f "$1")
@@ -74,6 +74,13 @@ if [ -S "$XDG_RUNTIME_DIR/wl-test" ]; then
     launch desktop-default DISPLAY=:99 WAYLAND_DISPLAY=wl-test XDG_SESSION_TYPE=wayland
 else
     echo "== FAIL: no headless Wayland compositor"; cat weston.log; failed=1
+fi
+
+# The AppImage file itself (its runtime, AppRun, the bootloader): what it would hand Wine names nothing of its own.
+if APPIMAGE_EXTRACT_AND_RUN=1 QT_QPA_PLATFORM=offscreen timeout 90 "$APPIMAGE" --self-test="$work/selftest.json" >selftest.log 2>&1; then
+    echo "== self-test: ok"
+else
+    echo "== self-test: FAILED"; cat selftest.log selftest.json 2>/dev/null; failed=1
 fi
 
 kill "$xvfb" "$weston" 2>/dev/null
