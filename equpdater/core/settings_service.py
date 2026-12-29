@@ -18,7 +18,7 @@ import threading
 from .. import branding, gamepaths, i18n, platforms
 from ..config import load_config, update_config
 from ..i18n import tr
-from . import logsink
+from . import clients, logsink, shared_prefs
 from .av_ops import LauncherSettings
 from .ops_host import OpsHost
 
@@ -84,12 +84,11 @@ class GeneralService:
     # -- after the game has started ------------------------------------------
     def after_launch(self) -> str:
         """keep | minimize | close (core/launch_behaviour.py): one choice, migrated from the two old switches."""
-        from . import launch_behaviour
-        return launch_behaviour.current(load_config())
+        return shared_prefs.after_launch(self.settings)
 
     def set_after_launch(self, value: str) -> None:
-        from . import launch_behaviour
-        self.host._cfg = update_config(lambda c: launch_behaviour.store(c, value))
+        shared_prefs.set_after_launch(self.settings, value)
+        self.host._cfg = load_config()
 
     # -- QUICK INSTALL: one-off actions, never a standing setting ---------------
     def quick_state(self, kind: str) -> dict:
@@ -193,6 +192,14 @@ class GeneralService:
             return "That is a file, not a folder."
         if not os.path.isdir(path):
             return "That folder does not exist."
+        client = clients.active()
+        game = client.ops.game_folder(path)
+        if not game:
+            return tr("That folder does not hold {game}.", game=client.label)
+        theirs = clients.owner_of(game)
+        if theirs:
+            return tr("That folder belongs to the {game} game. Each game needs a folder of its own.", game=theirs.label)
+        path = game
         if os.path.normcase(path) == os.path.normcase(os.path.normpath(self.game_dir() or "?")):
             return ""                                     # the same folder: no reset of its records
         self.host._game_folder_changed(path)          # lifted: wipes folder-scoped state
@@ -275,8 +282,8 @@ class GeneralService:
         return fontstore.download(self.data_dir(), font_id, opener)
 
     def language_choices(self) -> list:
-        from .tweaks import DEFAULT_LOCALE, LOCALES, load_tweaks_config
-        current = load_tweaks_config().get("locale", DEFAULT_LOCALE)
+        from .tweaks import LOCALES
+        current = shared_prefs.locale(self.settings)
         return [{"code": c, "label": label, "current": c == current}
                 for c, (_i, label) in LOCALES.items()]
 
@@ -292,19 +299,27 @@ class GeneralService:
     def choose_language(self, code: str) -> bool:
         """The first-run choice is the Language tweak (EqUpdater's text now, the
         game's at the next patch). Returns True when EqUpdater restarts to show it."""
-        from .tweaks import DEFAULT_LOCALE, LOCALES, load_tweaks_config, save_tweaks_config
+        from .tweaks import LOCALES
         self.settings.set("language_asked", True)
         update_config(lambda c: c.pop("ask_language", None))
         if code not in LOCALES:
             return False
-        tweaks = load_tweaks_config()
-        if tweaks.get("locale", DEFAULT_LOCALE) != code:
-            tweaks["locale"] = code
-            save_tweaks_config(tweaks)
+        self._store_language(code)
         if i18n.ui_language(code) != i18n.language():
             self.host._restart()
             return True
         return False
+
+    def _store_language(self, code: str) -> None:
+        if not shared_prefs.owns_records():
+            self.settings.set(shared_prefs.LOCALE, code)
+            return
+        from .tweaks import DEFAULT_LOCALE, load_tweaks_config, save_tweaks_config
+        shared_prefs.settled(self.settings, shared_prefs.LOCALE)
+        tweaks = load_tweaks_config()
+        if tweaks.get("locale", DEFAULT_LOCALE) != code:
+            tweaks["locale"] = code
+            save_tweaks_config(tweaks)
 
     def language_label(self) -> str:
         from .tweaks import LOCALES

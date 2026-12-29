@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 
 from .. import branding
-from . import store as _store
+from . import clients, store as _store
 
 DEFAULTS = {
     "skin": "bubbles",
@@ -28,6 +28,9 @@ DEFAULTS = {
     "game_monitor": "",             # "" = the main display; else the monitor's persistent key (core/display_compat.py)
     "game_monitor_adopted": False,  # an existing hand-set choice was looked at once
     "imported_from_2x": False,
+    clients.SETTING: clients.CLASSIC.id,     # which game client EqUpdater looks after (core/clients.py)
+    "ui_locale": "",                # the language and the after-PLAY choice made while another client than 1.12 was in use;
+    "after_game_start": "",         # "" = as the 1.12 records have it (core/shared_prefs.py)
     "custom_splash": False,        # show the season's loading screens (core/loadingscreens.py)
     "cloud_sync": False,           # Settings > Cloud sync is switched on; nothing is sent until a button is pressed
     "cloud_sync_revision": 0,      # the cloud copy this computer made last
@@ -71,13 +74,26 @@ class SettingsStore(_store.JsonStore):
     ``out_dir`` from the 2.x config, so that is where the game folder lives.
     ``settings.json`` keeps a copy only as the fallback for a profile that
     has no config yet. Reading and writing ``game_dir`` here goes to the
-    shared record, so 2.x and 3.0 can never disagree about it."""
+    shared record, so 2.x and 3.0 can never disagree about it.
+
+    That is the 1.12 client. For any other client, every setting that describes an install (``PER_CLIENT``) is read and
+    written in that client's own config and nowhere else: this file's values for them are 1.12's."""
 
     #: settings key -> the 2.x config key that owns it (shared records)
     SHARED = {"game_dir": "out_dir", "launch_default": "launch_default",
               "game_launcher": "game_launcher"}
+    PER_CLIENT = {**SHARED, **{k: k for k in ("setup_seen", "custom_splash", "display_compat", "game_monitor",
+                                              "game_monitor_adopted", "cloud_sync", "cloud_sync_revision")}}
+
+    def _elsewhere(self, key) -> bool:
+        """Is this setting kept in the active client's own config?"""
+        return key in self.PER_CLIENT and clients.active() is not clients.CLASSIC
 
     def get(self, key, default=None):
+        if self._elsewhere(key):
+            from .. import config as _cfg
+            val = _cfg.load_config().get(self.PER_CLIENT[key], self.defaults.get(key, default))
+            return os.path.normpath(val) if key == "game_dir" and val else val
         if key in self.SHARED:
             from .. import config as _cfg
             val = _cfg.load_config().get(self.SHARED[key])
@@ -86,6 +102,10 @@ class SettingsStore(_store.JsonStore):
         return super().get(key, default)
 
     def set(self, key, value):
+        if self._elsewhere(key):
+            from .. import config as _cfg
+            _cfg.update_config(lambda c: c.__setitem__(self.PER_CLIENT[key], value))
+            return
         if key in self.SHARED and value:
             from .. import config as _cfg
             _cfg.update_config(lambda c: c.__setitem__(self.SHARED[key], value))
@@ -131,7 +151,7 @@ def open_settings(directory: str | None = None, legacy: dict | None = None):
         if legacy is None:
             try:
                 from .. import config as _cfg
-                legacy = _cfg.load_config()             # read-only
+                legacy = _cfg.load_config(clients.config_file(clients.CLASSIC))             # read-only
             except Exception:
                 legacy = {}
         import_legacy(s, legacy)

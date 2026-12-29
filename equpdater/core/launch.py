@@ -44,9 +44,9 @@ class LaunchService:
         return (self.settings.get("game_dir") or "").strip()
 
     def options(self) -> list:
-        from .. import platforms
+        from . import clients
         d = self.game_dir()
-        return platforms.launch_options(d) if d and os.path.isdir(d) else []
+        return clients.active().ops.launch_options(d) if d and os.path.isdir(d) else []
 
     def target(self, options=None) -> str | None:
         from .. import platforms

@@ -26,6 +26,7 @@ from urllib.parse import urlsplit
 from .. import (branding, gamepaths, gitlocal, i18n, lootgate, mpq,
                 platforms)
 from ..i18n import N_, tr
+from .. import config as _config
 from ..config import (APP_DATA_DIR, BACKUP_DIR, CONFIG_FILE, ensure_dir,
                       load_config, new_addon_record, new_mod_record,
                       update_config)
@@ -1622,7 +1623,7 @@ def backup_component(path: str, label: str) -> str | None:
     if not path or not os.path.exists(path):
         return None
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    dest_dir = os.path.join(BACKUP_DIR, label, stamp)
+    dest_dir = os.path.join(_config.BACKUP_DIR, label, stamp)
     try:
         ensure_dir(dest_dir)
         dest = os.path.join(dest_dir, os.path.basename(path.rstrip("/\\")))

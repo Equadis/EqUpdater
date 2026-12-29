@@ -36,6 +36,10 @@ _LOCK = threading.RLock()
 APP_DATA_DIR = branding.app_data_dir()
 CONFIG_FILE = os.path.join(APP_DATA_DIR, "config.json")
 BACKUP_DIR = os.path.join(APP_DATA_DIR, "backups")
+#: Scratch and log files that belong to the client in use. These three (not APP_DATA_DIR) follow the client the player chose:
+#: core/clients.py points them somewhere else for any client but 1.12, so read them here when they are needed, never by name
+#: at import.
+STATE_DIR = APP_DATA_DIR
 
 
 def ensure_dir(path: str) -> None:

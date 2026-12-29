@@ -13,7 +13,7 @@ import os
 
 from .. import gamepaths
 from ..i18n import N_
-from . import tweaks as T
+from . import shared_prefs, tweaks as T
 
 
 def clean_value(tid: str, raw):
@@ -115,7 +115,14 @@ class TweaksService:
     def set_language(self, code: str, on_done=None):
         """The Language setting (Settings page): the stored game language, applied exactly as
         the Language tweak was: saved, then WoW.exe patched and Config.wtf updated. Other edits
-        waiting unsaved on the Tweaks page are neither applied nor lost."""
+        waiting unsaved on the Tweaks page are neither applied nor lost.
+
+        While another client is in use it is EqUpdater's own language only: no game file is touched."""
+        if code in T.LOCALES and not shared_prefs.owns_records():
+            self.settings.set(shared_prefs.LOCALE, code)
+            if on_done:
+                on_done()
+            return True
         return code in T.LOCALES and self.change({"locale": code}, "language", on_done)
 
     def change(self, changes: dict, why: str, on_done=None):
@@ -123,6 +130,9 @@ class TweaksService:
         if self.busy:
             return False
         pending = {k: v for k, v in self.values.items() if v != self.saved.get(k)}
+
+        if "locale" in changes:
+            shared_prefs.settled(self.settings, shared_prefs.LOCALE)
 
         def finished():
             self.values.update({k: v for k, v in pending.items() if k not in changes})

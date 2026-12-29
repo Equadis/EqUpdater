@@ -56,8 +56,8 @@ class SettingsOps:
         """EqUpdater's text is drawn once, so a new Language shows in
         EqUpdater after a restart. Offered, never forced, and asked in the
         language just chosen -- the one the player can read."""
-        wanted = i18n.ui_language(
-            load_tweaks_config().get("locale", DEFAULT_LOCALE))
+        from . import shared_prefs
+        wanted = i18n.ui_language(shared_prefs.locale(getattr(self, "settings", None)))
         current = i18n.language()
         if wanted == current:
             return
