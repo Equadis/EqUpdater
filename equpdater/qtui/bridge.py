@@ -507,7 +507,7 @@ class SplashBridge(QObject):
             self._busy, self._message = False, tr("Could not set up the splash art. Check your connection and try again.")
             self.changed.emit()
 
-        self.tasks.submit("splash:sync", work, on_done=done, on_error=failed)
+        self.tasks.submit(loadingscreens.TASK, work, on_done=done, on_error=failed)
 
 
 # ── skins ────────────────────────────────────────────────────────────────────

@@ -21,8 +21,8 @@ An addon or MPQ that EqUpdater does not manage is stored by name only. The previ
 `PREFS` and `TWEAKS` in `cloudsync.py` are allowlists. A new setting stays on its computer until somebody adds it there.
 
 These are never stored: game files, the game folder and other paths, the launch command and environment, the game monitor and
-resolution, Field of View, sign-in tokens, the OctoWoW account name, character names, `WTF` and SavedVariables. URLs are rebuilt
-from host, owner and repository, so a password or a query in a link is dropped.
+resolution, Field of View, sign-in tokens, the OctoWoW account name, character names, `WTF` and SavedVariables. A login or a query
+in a link is dropped, both when the copy is made and when it is read.
 
 ## What a restore does
 
@@ -31,9 +31,20 @@ from host, owner and repository, so a password or a query in a link is dropped.
 3. EqUpdater copies `config.json`, `settings.json` and `Config.wtf` to `backups/cloud-restore/<time>` in its data folder. If a copy fails, the restore stops.
 4. Each item is installed through the same code as a press on its own row.
 
+An addon counts as listed only when its repository, branch and ref are all the ones in EqUpdater's list. The branch and ref matter
+because GitHub serves the commits of every fork under the address of the original repository. The preview shows them next to the
+repository. An unlisted addon starts unticked, and one confirmation names every unlisted addon that the player ticked.
+
 A restore adds what is missing and changes ticked settings. It does not remove, replace or adopt an addon, mod or MPQ that is
-already on the computer. Mods from EqUpdater's list need one confirmation. Each custom mod shows its own warning, as it does when
-the player adds it by hand.
+already on the computer. Mods from EqUpdater's list need one confirmation. It also names `EqLoadingScreens.dll` when the restore
+turns on custom load screen art, because that setting installs it. Each custom mod shows its own warning, as it does when the player
+adds it by hand.
+
+A custom DLL is skipped when `mods` already has a file with its name. A custom ZIP is read before the player is asked. If any of its
+files is already in the game folder, the mod is left out, no record of it is kept, and the preview names the files. Adding the same ZIP
+by hand still replaces files.
+
+Custom load screen art counts as restored when the art is set up, not when the setting is on.
 
 The manifest is untrusted input. Folder names, links, branches, file names and values pass the same checks as typed ones. An
 entry that fails is skipped, and the preview says so.
@@ -58,7 +69,9 @@ Limits:
 * One copy for each account. A new upload replaces the old one.
 * 30 writes and 120 reads an hour for each account.
 
-EqUpdater asks before it replaces a copy that this computer did not make.
+EqUpdater asks before it replaces a copy that this computer did not make, or that it cannot read. It also asks before a backup drops
+managed addons, mods or MPQs that the copy has, and says how many. That covers a new game folder and a `config.json` that could not be
+read, because both look like an empty setup.
 
 ## Deletion
 

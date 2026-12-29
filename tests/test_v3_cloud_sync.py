@@ -86,7 +86,7 @@ class TestThePlan(KeepsRegistry):
     ADDON = {"folder": "pfUI", "managed": True, "git": PFUI}
 
     def test_a_missing_addon_is_installed_from_its_own_source(self):
-        item = one("addons", {**self.ADDON, "branch": "dev"}, here(listed_addons={"pfUI": PFUI}))
+        item = one("addons", {**self.ADDON, "branch": "dev"}, here(listed_addons={"pfUI": PFUI}, listed_pins={"pfUI": ("dev", None)}))
         self.assertEqual((item.action, item.data), (S.INSTALL, {"folder": "pfUI", "git": PFUI, "branch": "dev", "ref": None, "custom": False}))
         self.assertTrue(one("addons", self.ADDON).data["custom"])
         self.assertTrue(one("addons", {**self.ADDON, "git": "https://github.com/evil/pfUI"}, here(listed_addons={"pfUI": PFUI})).data["custom"])

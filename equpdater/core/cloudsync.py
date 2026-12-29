@@ -11,6 +11,7 @@ from __future__ import annotations
 import fnmatch
 import re
 from dataclasses import dataclass, field
+from urllib.parse import urlsplit, urlunsplit
 
 from .. import gitcompare, lootgate, mpq
 from ..i18n import N_, tr
@@ -65,6 +66,8 @@ class Here:
     mods_found: set = field(default_factory=set)           # ids of the listed mods with files here
     skins: set = field(default_factory=set)
     listed_addons: dict = field(default_factory=dict)      # folder -> repository, from EqUpdater's own list
+    listed_pins: dict = field(default_factory=dict)        # folder -> (branch, ref) that list names; not there: neither
+    mods_folder: set = field(default_factory=set)          # file names in mods/, lower case
 
 
 @dataclass
@@ -94,12 +97,18 @@ def _repo_link(src: dict) -> str:
     return f"https://{M._custom_mod_host(src)}/{src['owner']}/{src['repo']}"
 
 
+def _plain(url: str) -> str:
+    """``url`` without a login, a query or a fragment."""
+    parts = urlsplit(url)
+    return urlunsplit((parts.scheme, parts.netloc.rpartition("@")[2], parts.path, "", ""))
+
+
 def _mpq_source(record: dict, file: str) -> dict:
     src = mpq.source_of(record, file) or {}
     if src.get("kind") == "catalogue":
         return {"listed": src.get("file")}
     if src.get("kind") == "url":
-        return {"link": src["url"].split("?")[0].split("#")[0]}
+        return {"link": _plain(src["url"])}
     if src.get("owner") and src.get("repo"):
         return {"link": _repo_link(src), **({"asset": src["asset"]} if src.get("asset") else {})}
     return {}
@@ -142,6 +151,14 @@ def build(here: Here, app_version: str) -> dict:
             "tweaks": {k: here.tweaks[k] for k in TWEAKS if k in here.tweaks}}
 
 
+def dropped(cloud: dict, new: dict) -> int:
+    """How many addons, mods and MPQs ``cloud`` could restore that ``new`` could not."""
+    def managed(manifest):
+        return {(section, str(e.get(key)).lower()) for section, key in (("addons", "folder"), ("mods", "id"), ("mpqs", "file"))
+                for e in manifest[section] if e.get("managed")}
+    return len(managed(cloud) - managed(new))
+
+
 # ── a downloaded manifest ─────────────────────────────────────────────────────────────────────────
 
 def read(raw) -> dict:
@@ -166,7 +183,8 @@ _REF = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/+-]{0,199}")
 
 
 def _game_folder(folder: str) -> bool:
-    return folder == lootgate.FOLDER or folder.startswith(("Blizzard_", "Turtle_"))
+    low = folder.lower()                                   # Windows sees one folder in every case
+    return low == lootgate.FOLDER.lower() or low.startswith(("blizzard_", "turtle_"))
 
 
 def _file_name(text) -> bool:
@@ -212,13 +230,16 @@ def _addon(n: int, e: dict, here: Here) -> Item:
         if problem or not (_ref_ok(branch) and _ref_ok(ref)):
             item.note = tr(problem) if problem else tr("This entry is not valid.")
             return item
-        item.detail = _bare(url)
+        url = gitcompare.repo_ref(url).url                 # rebuilt from its parts: no login, no port
+        item.detail = " · ".join([_bare(url), *(pin for pin in (branch, ref) if pin)])
         if present:
             item.note = (tr("Already installed.") if gitcompare.same_repo(record.get("git"), url)
                          else tr("Installed here from another source, so it is kept."))
             return item
-        listed = next((g for f, g in here.listed_addons.items() if f.lower() == folder.lower()), None)
-        custom = not (listed and gitcompare.same_repo(listed, url))
+        # The branch and ref count too: GitHub serves the commits of every fork under the address of the listed repository.
+        listed = next((f for f in here.listed_addons if f.lower() == folder.lower()), None)
+        custom = not (listed and gitcompare.same_repo(here.listed_addons[listed], url)
+                      and (branch, ref) == here.listed_pins.get(listed, (None, None)))
         item.action = INSTALL
         item.note = tr("Not in EqUpdater's list.") if custom else ""
         item.data = {"folder": folder, "git": url, "branch": branch, "ref": ref, "custom": custom}
@@ -266,6 +287,8 @@ def _custom_mod(n: int, e: dict, here: Here) -> Item:
         item.note = tr("Already installed.")
     elif problem:
         item.note = tr(problem)
+    elif dll and file.lower() in here.mods_folder:
+        item.note = tr("There is already a file with this name here, so it is kept.")
     elif not e.get("managed"):
         item.note = tr("EqUpdater did not install it on the other computer, so its source is unknown.")
     else:
@@ -296,7 +319,7 @@ def _mpq(n: int, e: dict, here: Here) -> Item:
         item.name, source = f"{entry['name']} ({file})", mpq.catalogue_source(entry["file"])
     else:
         try:
-            source = mpq.parse_source(e["link"] if isinstance(e.get("link"), str) else "")
+            source = mpq.parse_source(_plain(e["link"]) if isinstance(e.get("link"), str) else "")
         except ValueError as exc:
             item.note = str(exc)
             return item

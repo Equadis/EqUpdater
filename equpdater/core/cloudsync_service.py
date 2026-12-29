@@ -16,6 +16,7 @@ from .. import branding, config, gamepaths, gitcompare
 from ..i18n import tr
 from . import account as A
 from . import cloudsync as S
+from . import loadingscreens
 from . import mods as M
 from .addons import CURATED_ADDONS, addon_is_managed, addons_path
 from .custom_service import CustomSourceService
@@ -49,14 +50,20 @@ def look(host, settings, skins) -> S.Here:
     cfg = config.load_config()
     game = host._game_path.get().strip()
     folder = addons_path(game)
-    catalogue = (cfg.get("addons_catalog_cache") or {}).get("catalog") or []
+    listed, pins = {}, {}
+    for a in (cfg.get("addons_catalog_cache") or {}).get("catalog") or []:
+        name, git = a.get("name"), gitcompare.canonical_repo_url(a.get("git") or "")
+        if name and gitcompare.same_repo(CURATED_ADDONS.get(name, git), git):      # another repository's branches are not this one's
+            listed[name], pins[name] = git, (a.get("branch") or None, a.get("ref") or None)
+    mods_folder = gamepaths.game_path(game, M.CUSTOM_MOD_DIR)
     return S.Here(
         config=cfg, settings=_own_settings(settings), tweaks=load_tweaks_config(),
         addon_folders=sorted(n for n in os.listdir(folder) if os.path.isdir(os.path.join(folder, n))) if os.path.isdir(folder) else [],
         mpq_files=host._scan_mpq_patches(),
         mods_found={m["id"] for m in M.MODS_REGISTRY if not m.get("custom") and M.mod_files_on_disk(m, game)},
         skins=set(skins()),
-        listed_addons={**{a["name"]: gitcompare.canonical_repo_url(a.get("git") or "") for a in catalogue if a.get("name")}, **CURATED_ADDONS})
+        listed_addons={**listed, **CURATED_ADDONS}, listed_pins=pins,
+        mods_folder={n.lower() for n in os.listdir(mods_folder)} if os.path.isdir(mods_folder) else set())
 
 
 class CloudSyncService:
@@ -157,12 +164,23 @@ class CloudSyncService:
         def then(res):
             manifest, cloud = res
             revision = cloud.get("revision") or 0
-            if revision and revision != self.settings.get("cloud_sync_revision") and not self.host.dialogs.ask_yes_no(
-                    tr("Replace the cloud copy?"),
-                    tr("The cloud copy is from {when} and was not made on this computer, or was changed since. Backing up "
-                       "replaces all of it with the setup of this computer.\n\nReplace it?", when=when(cloud.get("updated")))):
-                self._say(tr("Nothing was changed."))
-                return
+            if revision:
+                foreign = revision != self.settings.get("cloud_sync_revision")
+                try:
+                    lost = S.dropped(S.read(cloud.get("manifest")), manifest)
+                except ValueError:                           # what it holds is unknown
+                    foreign, lost = True, 0
+                why = []
+                if lost:
+                    why.append(tr("The cloud copy has addons, mods or MPQs that this backup does not have, and they would be lost: {count}.", count=lost))
+                if foreign:
+                    why.append(tr("The cloud copy is from {when} and was not made on this computer, or was changed since. Backing up "
+                                  "replaces all of it with the setup of this computer.\n\nReplace it?", when=when(cloud.get("updated"))))
+                elif lost:
+                    why.append(tr("Replace it?"))
+                if why and not self.host.dialogs.ask_yes_no(tr("Replace the cloud copy?"), "\n\n".join(why)):
+                    self._say(tr("Nothing was changed."))
+                    return
             self._start("backup", tr("Backing up…"), lambda: self._ask("PUT", {"revision": revision, "manifest": manifest}),
                         lambda answer: self._backed_up(manifest, *answer))
         return self._start("backup", tr("Backing up…"), work, then)
@@ -209,9 +227,10 @@ class CloudSyncService:
 
         def then(res):
             cloud, self.items = res
-            self.chosen = {i.key for i in self.items if i.action != S.SKIP}
+            can = {i.key for i in self.items if i.action != S.SKIP}
+            self.chosen = {i.key for i in self.items if i.key in can and not i.data.get("custom")}       # an unlisted addon waits for a tick
             self.results, self.finished, self.open = {}, False, True
-            self._say(tr("Cloud copy from {when}.", when=when(cloud.get("updated"))) if self.chosen
+            self._say(tr("Cloud copy from {when}.", when=when(cloud.get("updated"))) if can
                       else tr("Cloud copy from {when}. There is nothing to restore here.", when=when(cloud.get("updated"))))
         return self._start("look", tr("Reading the cloud copy…"), work, then)
 
@@ -237,11 +256,19 @@ class CloudSyncService:
         if not self._idle():
             self._say(tr("Another installation is running. Wait for it to finish."), "err")
             return False
-        listed = [i.name for i in todo if i.section == "mods" and "link" not in i.data]
-        if listed and not self.host.dialogs.ask_yes_no(
+        unlisted = [f"{i.name} ({i.detail})" for i in todo if i.data.get("custom")]
+        if unlisted and not self.host.dialogs.ask_yes_no(
+                tr("Install these addons?"),
+                tr("{addons}\n\nThese are not in EqUpdater's list, or not the version it lists. {app} does not check what they do. "
+                   "Only install addons you trust.\n\nInstall them?", addons="\n".join(unlisted), app=branding.APP_NAME)):
+            return False
+        mods = [f"{i.name} ({i.detail})" if i.detail else i.name for i in todo if i.section == "mods" and "link" not in i.data]
+        if any(i.data.get("key") == "custom_splash" and i.data["value"] for i in todo):
+            mods.append(tr("EqLoadingScreens.dll (part of {app}, for custom load screen art)", app=branding.APP_NAME))
+        if mods and not self.host.dialogs.ask_yes_no(
                 tr("Install these mods?"),
-                tr("{mods}\n\nA mod runs code inside the game, with the same access to this computer as the game itself. "
-                   "{app} downloads each one from its own release page.\n\nInstall them?", mods="\n".join(listed), app=branding.APP_NAME)):
+                tr("{mods}\n\nA mod runs code inside the game, with the same access to this computer as the game itself."
+                   "\n\nInstall them?", mods="\n".join(mods))):
             return False
         if not self._keep_copies():
             self._say(tr("Your current settings could not be copied to a safe place, so nothing was changed."), "err")
@@ -361,6 +388,12 @@ class CloudSyncService:
             if time.time() > end:
                 return tr("It could not be set.")
             time.sleep(self.poll_s)
+        if key == "custom_splash" and value:              # the setting is only the wish: the art is downloaded and set up after it
+            end = time.time() + STEP_LIMIT_S
+            while self.tasks.running(loadingscreens.TASK) and time.time() < end:
+                time.sleep(self.poll_s)
+            if not loadingscreens.in_place(self.host._game_path.get().strip()):
+                return tr("Could not set up the splash art. Check your connection and try again.")
         return ""
 
     def _listed_mod(self, item) -> str:
@@ -380,6 +413,12 @@ class CloudSyncService:
         if not ready:
             return svc.status[0]
         warning, chosen = ready[0]
+        game = self.host._game_path.get().strip()
+        here = [f for f in chosen["files"] or [f"{M.CUSTOM_MOD_DIR}/{chosen['name']}"]
+                if os.path.lexists(gamepaths.game_path(game, *f.split("/")))]
+        if here:
+            more = [tr("and {count} more", count=len(here) - 3)] if len(here) > 3 else []
+            return tr("It would replace files that are already here, so it was not installed: {files}", files=", ".join(here[:3] + more))
         self._wait()
         if not self.host.dialogs.ask_yes_no(tr("Install {name}?", name=name), warning):
             return tr("Left out.")

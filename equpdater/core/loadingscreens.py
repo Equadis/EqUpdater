@@ -36,6 +36,10 @@ _COLOUR = re.compile(r"^[0-9A-Fa-f]{6}$")
 _CONFIG = "[general]\nenabled=1\nultrawide_fill=gradient\nlog=0\n\n[variants]\n"
 
 
+#: The task that sets it up: the key a view starts it under.
+TASK = "splash:sync"
+
+
 class SplashError(Exception):
     pass
 
@@ -67,6 +71,12 @@ def installed(game: str) -> dict:
     except (ValueError, KeyError, TypeError):
         pass
     return {}
+
+
+def in_place(game: str) -> bool:
+    """Whether the art is set up: the archive, the mod that shows it, and the list ``apply`` writes last."""
+    have = installed(game)
+    return bool(have) and os.path.isfile(os.path.join(game, _DLL)) and _read(_path(game, "runtime_assets.txt")).split() == have["stems"]
 
 
 def _web(name: str) -> bytes:
