@@ -394,6 +394,15 @@ class TweaksBridge(QObject):
                  "flag": self.LANGUAGES.get(c, (label, ""))[1], "current": c == current}
                 for c, (_i, label) in LOCALES.items()]
 
+    def change(self, changes, done) -> bool:
+        """Apply ``changes`` over the stored tweaks (a cloud restore); ``done(why not, or "")`` runs before any restart is offered."""
+        def finished():
+            done(self.message if self.service.message_error else "")
+            self._applied()
+        started = self.service.change(changes, "restore", finished)
+        self._sync()
+        return started
+
     @Slot(str)
     def setLanguage(self, code):
         if self.service.set_language(code, self._applied):

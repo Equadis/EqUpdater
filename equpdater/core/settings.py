@@ -29,6 +29,8 @@ DEFAULTS = {
     "game_monitor_adopted": False,  # an existing hand-set choice was looked at once
     "imported_from_2x": False,
     "custom_splash": False,        # show the season's loading screens (core/loadingscreens.py)
+    "cloud_sync": False,           # Settings > Cloud sync is switched on; nothing is sent until a button is pressed
+    "cloud_sync_revision": 0,      # the cloud copy this computer made last
     "friends_collapsed": [],       # friends-list sections the player has folded away
 }
 
