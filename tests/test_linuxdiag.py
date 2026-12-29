@@ -90,10 +90,10 @@ class TestLinuxReport(unittest.TestCase):
             with open(os.path.join(logs, f"crash-2026010{n}-120000-native.txt"), "w") as f:
                 f.write(f"crash {n} in /home/alice/x token=SECRET1\n")
         env = packaged_env(LD_PRELOAD="/home/alice/hook.so", QT_PLUGIN_PATH="/run/media/alice/qt",
-                           API_KEY="SECRET2", WINEPREFIX="/home/alice/pfx")
+                           API_KEY="SECRET2", WINEPREFIX="/home/alice/pfx", EQU3_DATA_DIR=self.dir)
         store = diagnostics.Store(os.path.join(self.dir, "store"))
         dest = os.path.join(self.dir, "out.zip")
-        with Packaged() as platforms, mock.patch.dict(os.environ, env, clear=True), \
+        with Packaged() as platforms, mock.patch.dict(os.environ, env), \
                 mock.patch.object(diagnostics, "platforms", platforms), \
                 mock.patch.object(linuxdiag, "platforms", platforms), \
                 mock.patch.object(crashlog, "logs_dir", lambda: logs):
