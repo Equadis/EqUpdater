@@ -108,6 +108,11 @@ def _self_test(out_path: str, gui: bool) -> int:
             problems.append(f"the window shows {report['version_label']!r}, not v{APP_VERSION_V3}")
         report["pages_opened"] = True
         report["skins_switched"] = sorted(p["manager"].skins)
+    if sys.platform.startswith("linux"):         # what PLAY would hand Wine, and whose libraries are loaded here
+        from equpdater import linuxdiag
+        libraries = linuxdiag.loaded_libraries()
+        report["system_libraries"] = [p for p in libraries if os.path.basename(p) in linuxdiag.SYSTEM_LIBRARIES]
+        problems += linuxdiag.package_findings(dict(os.environ), libraries)
     report["problems"] = problems
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=1)
