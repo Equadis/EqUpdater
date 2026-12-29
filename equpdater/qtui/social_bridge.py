@@ -10,12 +10,12 @@ thread: sign-in, session restore and presence polls run through the task manager
 from __future__ import annotations
 
 from PySide6.QtCore import Property, QObject, QTimer, QUrl, Signal, Slot
-from PySide6.QtGui import QDesktopServices
 
 from ..core import account as A
 from ..core import presence as P
 from ..core.social_service import SocialService
 from ..i18n import tr
+from . import desktop
 from .models import KeyedListModel
 
 _ROLES = ["key", "kind", "group", "title", "count", "id", "name", "favourite", "state", "stale", "dot", "statusLine", "statusName", "status", "suffix", "realm", "direction", "avatarUrl", "unread", "muted", "collapsed", "renamed"]
@@ -24,7 +24,7 @@ _ROLES = ["key", "kind", "group", "title", "count", "id", "name", "favourite", "
 def _open_url(url: str) -> bool:
     from ..core.news_service import safe_url
     if safe_url(url):
-        QDesktopServices.openUrl(QUrl(url))
+        desktop.open_url(QUrl(url))
         return True
     return False
 

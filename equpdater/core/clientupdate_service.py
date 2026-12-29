@@ -13,6 +13,7 @@ import shutil
 import threading
 import time
 
+from .. import gamepaths
 from ..i18n import tr
 from . import atomic, clientupdate as cu, manifest as manifest_mod, oplock
 from . import tweaks as T
@@ -121,7 +122,7 @@ class ClientUpdateService:
     def check(self, refresh: bool = False):
         """Compare the client with the manifest. Returns at once if a check or installation is already running."""
         folder = (self.game_dir() or "").strip()
-        if not folder or not os.path.isfile(os.path.join(folder, cu.GAME_EXE)):
+        if not folder or not os.path.isfile(gamepaths.game_path(folder, cu.GAME_EXE)):
             self.report, self._stamp = None, None
             self._set(UNKNOWN, "")
             return None
@@ -296,7 +297,7 @@ class ClientUpdateService:
         if cu.GAME_EXE not in staged.files:
             return []
         try:
-            with open(os.path.join(folder, cu.GAME_EXE), "rb") as f:
+            with open(gamepaths.game_path(folder, cu.GAME_EXE), "rb") as f:
                 atomic.write_bytes(self._base_path(), f.read())
             skipped = T.patch_exe(folder) or []
         except Exception as exc:                      # noqa: BLE001 - the update itself is in place
@@ -304,7 +305,7 @@ class ClientUpdateService:
             return [tr("Your tweaks could not be reapplied: {error}", error=exc)]
         from .. import autodismount
         cfg = T.load_tweaks_config()
-        if cfg.get("autoDismount") and autodismount.exe_state(os.path.join(folder, cu.GAME_EXE)) is not True:
+        if cfg.get("autoDismount") and autodismount.exe_state(gamepaths.game_path(folder, cu.GAME_EXE)) is not True:
             skipped.append("autoDismount")
         return [tr("These tweaks do not fit the new game version and were left out: {names}",
                    names=", ".join(skipped))] if skipped else []

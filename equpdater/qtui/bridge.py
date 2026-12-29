@@ -21,9 +21,10 @@ import time
 
 from PySide6.QtCore import (QAbstractListModel, QByteArray, QModelIndex, QObject,
                             QTimer, QUrl, Property, Qt, Signal, Slot)
-from PySide6.QtGui import QDesktopServices, QFontDatabase
+from PySide6.QtGui import QFontDatabase
 
 from .. import branding
+from . import desktop
 from ..core import settings as core_settings
 from ..core import skin as core_skin
 from ..core import loadingscreens
@@ -180,7 +181,7 @@ class NewsSectionBridge(QObject):
     @Slot(str)
     def openUrl(self, url):
         if safe_url(url):
-            QDesktopServices.openUrl(QUrl(url))
+            desktop.open_url(QUrl(url))
 
 
 
@@ -672,7 +673,7 @@ class SettingsBridge(QObject):
     @Slot()
     def openSkinsFolder(self):
         os.makedirs(self.manager.user_dir, exist_ok=True)
-        QDesktopServices.openUrl(QUrl.fromLocalFile(self.manager.user_dir))
+        desktop.open_url(QUrl.fromLocalFile(self.manager.user_dir))
 
 
 # ── shell ────────────────────────────────────────────────────────────────────
@@ -1074,7 +1075,7 @@ class AppBridge(QObject):
     @Slot(str)
     def openUrl(self, url):
         if safe_url(url):
-            QDesktopServices.openUrl(QUrl(url))
+            desktop.open_url(QUrl(url))
 
     @Slot(str, result=bool)
     def openFolder(self, path):

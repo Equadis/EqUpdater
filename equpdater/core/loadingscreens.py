@@ -20,6 +20,7 @@ import re
 import shutil
 import zipfile
 
+from .. import gamepaths
 from . import atomic, fillart, mpqwrite, net
 
 BASE_URL = "https://raw.githubusercontent.com/Equadis/EqUpdater/main/splash/"
@@ -61,7 +62,7 @@ def installed(game: str) -> dict:
     """What this module last installed: {} when nothing, or when its archive has gone."""
     try:
         info = json.loads(_read(_path(game, "splash", "installed.json")))
-        if os.path.isfile(os.path.join(game, "Data", info["archive"])) and info["stems"]:
+        if os.path.isfile(gamepaths.game_path(game, "Data", info["archive"])) and info["stems"]:
             return info
     except (ValueError, KeyError, TypeError):
         pass
@@ -88,7 +89,7 @@ def _season(fetch) -> dict:
 
 def _free_archive(game: str, ours: str) -> str:
     """Our archive's name: the one we used before, else the first patch letter nobody has."""
-    data = os.path.join(game, "Data")
+    data = gamepaths.game_path(game, "Data")
     if ours:
         return ours
     taken = {n.lower() for n in os.listdir(data)}
@@ -118,7 +119,7 @@ def update(game: str, fetch=_web) -> str:
             files[_TEXTURES + v["name"] + ".blp"] = texture      # for a config that asks for the flat fill
     files.update(fillart.textures(_TEXTURES))
     archive = _free_archive(game, have.get("archive", ""))
-    atomic.write_bytes(os.path.join(game, "Data", archive), mpqwrite.build(files))
+    atomic.write_bytes(gamepaths.game_path(game, "Data", archive), mpqwrite.build(files))
     atomic.write_bytes(_path(game, "splash", "pack.zip"), pack)
     atomic.write_text(_path(game, "splash", "installed.json"), json.dumps(
         {"season": info["season"], "sha256": info["sha256"], "archive": archive, "stems": [v["name"] for v in info["variants"]],
@@ -157,7 +158,7 @@ def _ensure_mod(game: str) -> None:
             shutil.copyfile(_BUNDLED, dll)
         except PermissionError:
             pass                                           # the game holds it: the next run replaces it
-    listing = os.path.join(game, "dlls.txt")
+    listing = gamepaths.game_path(game, "dlls.txt")
     try:
         with open(listing, "rb") as f:
             data = f.read()

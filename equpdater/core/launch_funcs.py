@@ -34,7 +34,7 @@ def enforce_autodismount(client_dir: str) -> list:
     Off is left alone here: Apply on the Tweaks page removes it. Never prevents a launch."""
     if not load_tweaks_config().get("autoDismount"):
         return []
-    exe = os.path.join(client_dir, "WoW.exe")
+    exe = gamepaths.game_path(client_dir, "WoW.exe")
     try:
         with open(exe, "rb") as f:
             data = bytearray(f.read())
@@ -56,7 +56,7 @@ def enforce_autodismount(client_dir: str) -> list:
 
 def get_client_version(out_dir: str) -> str:
     """Read version + build from fixed offsets in the client's WoW.exe."""
-    exe_path = os.path.join(out_dir, "WoW.exe")
+    exe_path = gamepaths.game_path(out_dir, "WoW.exe")
     if not os.path.exists(exe_path):
         return ""
     try:
@@ -127,7 +127,7 @@ def enforce_autoloot(client_dir: str) -> list:
     Returns what it did, for the log. Never prevents a launch."""
     notes = []
     wanted = load_tweaks_config().get("alwaysAutoLoot")
-    exe = os.path.join(client_dir, "WoW.exe")
+    exe = gamepaths.game_path(client_dir, "WoW.exe")
     state = lootgate.exe_state(exe)
     target = state if wanted is None else bool(wanted)
     if state is not None and (state != target

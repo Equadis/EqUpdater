@@ -31,7 +31,7 @@ from PySide6.QtCore import QTimer, QUrl                      # noqa: E402
 from PySide6.QtGui import QGuiApplication, QIcon             # noqa: E402
 from PySide6.QtQml import QQmlApplicationEngine              # noqa: E402
 
-from .. import branding                                      # noqa: E402
+from .. import branding, gamepaths                           # noqa: E402
 from ..i18n import tr                                       # noqa: E402
 from ..core import settings as core_settings                 # noqa: E402
 from ..core.launch import LaunchService                      # noqa: E402
@@ -409,7 +409,7 @@ def first_run_setup(p):
         p["general"].afterLanguage = lambda: first_run_setup(p)
         return
     gd = p["settings"].get("game_dir") or ""
-    if (not os.path.isfile(os.path.join(gd, "WoW.exe")) and not p["settings"].get("setup_seen")
+    if (not os.path.isfile(gamepaths.game_path(gd, "WoW.exe")) and not p["settings"].get("setup_seen")
             and not os.environ.get("EQU3_NO_SETUP")):
         p["setup"].open()
 
@@ -448,11 +448,12 @@ def restart_app():
     """Start a fresh EqUpdater, then close this one (asked in the new language
     by ``_offer_language_restart``; never forced)."""
     import subprocess
-    cmd = ([sys.executable] if getattr(sys, "frozen", False)
+    from .. import platforms
+    cmd = (platforms.self_command("") if platforms.frozen()          # an AppImage is started as the AppImage
            else [sys.executable, "-m", "equpdater.qtui"])
     try:
-        from .. import platforms
-        subprocess.Popen(cmd, cwd=os.path.expanduser("~"), **platforms.windowless_popen_kwargs())
+        subprocess.Popen(cmd, cwd=os.path.expanduser("~"), env=platforms.child_env(),
+                         **platforms.windowless_popen_kwargs())
     except OSError as exc:
         from ..core.logsink import log
         log(f"Could not restart: {exc}", "err")

@@ -982,7 +982,7 @@ def launch_components(client_dir: str, target: str, hash_limit=64 * 1024 * 1024)
     names = dict((r[0].lower(), r[1]) for r in rows)
     entries = []
     try:
-        with open(os.path.join(client_dir, "dlls.txt"), errors="replace") as f:
+        with open(gamepaths.game_path(client_dir, "dlls.txt"), errors="replace") as f:
             for line in f:
                 entry = line.strip().replace("\\", "/")
                 if entry and not entry.startswith(("#", ";")):
@@ -995,7 +995,7 @@ def launch_components(client_dir: str, target: str, hash_limit=64 * 1024 * 1024)
     listed = {e.lower() for e in entries}
     out = []
     for rel, expected in rows:
-        path = os.path.join(client_dir, *rel.split("/"))
+        path = gamepaths.game_path(client_dir, *rel.split("/"))
         row = {"file": rel, "expected_by_route": bool(expected),
                "listed_in_dlls_txt": rel.lower() in listed, "present": False}
         if not os.path.exists(path):
@@ -1858,7 +1858,7 @@ def display_report(client_dir: str) -> dict:
         except OSError:
             out["dxvk_conf"] = None
         try:
-            text = open(os.path.join(client_dir, "WTF", "Config.wtf"), encoding="utf-8", errors="replace").read()
+            text = open(gamepaths.game_path(client_dir, "WTF", "Config.wtf"), encoding="utf-8", errors="replace").read()
             out["config_wtf"] = {m.group(1): m.group(2) for m in re.finditer(
                 r'^\s*SET\s+(gxResolution|gxWindow|gxMaximize|gxRefresh|gxVSync|gxColorBits|uiScale|useUiScale)\s+"([^"]*)"', text, re.M | re.I)}
         except OSError:
@@ -1868,7 +1868,7 @@ def display_report(client_dir: str) -> dict:
         except OSError:
             out["vmmfix_preferred_monitor"] = None
         try:
-            out["dlls_txt"] = [l.strip() for l in open(os.path.join(client_dir, "dlls.txt"), encoding="utf-8", errors="replace") if l.strip()][:40]
+            out["dlls_txt"] = [l.strip() for l in open(gamepaths.game_path(client_dir, "dlls.txt"), encoding="utf-8", errors="replace") if l.strip()][:40]
         except OSError:
             out["dlls_txt"] = None
     return out

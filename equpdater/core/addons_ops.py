@@ -141,7 +141,7 @@ class AddonsOps:
             return  # already initialized for this folder
 
         out = self._game_path.get().strip()
-        if not out or not os.path.exists(os.path.join(out, "WoW.exe")):
+        if not out or not os.path.exists(gamepaths.game_path(out, "WoW.exe")):
             return  # game isn't actually installed here yet
 
         self._default_addons_install_started = True

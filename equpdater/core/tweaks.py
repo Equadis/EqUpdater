@@ -84,7 +84,7 @@ def locale_patches(locale: str):
 def refresh_pristine_wow(client_dir: str):
     """Cache the freshly-synced (unpatched) WoW.exe as the pristine base, so a
     later re-patch always starts from clean bytes."""
-    exe = os.path.join(client_dir, "WoW.exe")
+    exe = gamepaths.game_path(client_dir, "WoW.exe")
     try:
         with open(exe, "rb") as f:
             f.seek(_LOCALE_ASSERT_OFFSET)
@@ -102,7 +102,7 @@ def read_pristine_wow(client_dir: str) -> bytes:
     if os.path.exists(PRISTINE_WOW_PATH):
         with open(PRISTINE_WOW_PATH, "rb") as f:
             return f.read()
-    with open(os.path.join(client_dir, "WoW.exe"), "rb") as f:
+    with open(gamepaths.game_path(client_dir, "WoW.exe"), "rb") as f:
         return f.read()
 
 
@@ -128,7 +128,7 @@ def client_exe_locked(out_dir: str) -> bool:
     answer to the same question, and the message below says both rather
     than asserting the one it cannot know.
     """
-    exe = os.path.join(out_dir, "WoW.exe")
+    exe = gamepaths.game_path(out_dir, "WoW.exe")
     if not os.path.exists(exe):
         return False
     return platforms.client_in_use(out_dir)
@@ -534,7 +534,7 @@ def load_tweaks_config() -> dict:
     # one or the other, and the checkbox says which rather than a default
     # that a later Apply would then write over the player's choice.
     if "alwaysAutoLoot" not in stored and cfg.get("out_dir"):
-        state = lootgate.exe_state(os.path.join(cfg["out_dir"], "WoW.exe"))
+        state = lootgate.exe_state(gamepaths.game_path(cfg["out_dir"], "WoW.exe"))
         if state is not None:
             values["alwaysAutoLoot"] = state
     return values
@@ -670,7 +670,7 @@ def patch_exe(out_dir: str, tweaks: dict | None = None, log_fn=None):
     base, a failed write or a full disk can no longer leave a truncated game
     executable (2.x opened WoW.exe with "wb" first)."""
     say = log_fn or (lambda m, tag="": log(m, tag))
-    exe = os.path.join(out_dir, "WoW.exe")
+    exe = gamepaths.game_path(out_dir, "WoW.exe")
     if not os.path.exists(exe):
         raise RuntimeError(f"WoW.exe not found in {out_dir}")
 
@@ -766,7 +766,7 @@ def memory_patch_status(client_dir: str) -> tuple:
         failed = str(load_config().get("laa_error") or "")
     except Exception:                                    # noqa: BLE001 - a status line must never raise
         pass
-    st = laa.state(os.path.join(client_dir, "WoW.exe"), _clean_base_head(), failed)
+    st = laa.state(gamepaths.game_path(client_dir, "WoW.exe"), _clean_base_head(), failed)
     text = laa.LABELS[st]
     if st == laa.NOT_APPLIED and not load_tweaks_config().get("largeAddress", True):
         text += " (switched off in Tweaks)"
@@ -778,7 +778,7 @@ def memory_patch_status(client_dir: str) -> tuple:
 def enforce_memory_patch(client_dir: str) -> list:
     """Just before the game starts: make WoW.exe's header say what the 4GB Memory Patch setting says (core/laa.py).
     Reapplies after an update or repair replaced the file. Never prevents a launch; returns the notes for the log."""
-    exe = os.path.join(client_dir, "WoW.exe")
+    exe = gamepaths.game_path(client_dir, "WoW.exe")
     note = laa.enforce(exe, bool(load_tweaks_config().get("largeAddress", True)), _clean_base_head(),
                        lambda: client_exe_locked(client_dir))
     try:

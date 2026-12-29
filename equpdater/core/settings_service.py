@@ -15,7 +15,7 @@ from __future__ import annotations
 import os
 import threading
 
-from .. import branding, i18n, platforms
+from .. import branding, gamepaths, i18n, platforms
 from ..config import load_config, update_config
 from ..i18n import tr
 from . import logsink
@@ -109,7 +109,7 @@ class GeneralService:
         if any(v["busy"] for v in self.quick.values()) or self.host._running or self.host._addons_busy:
             return tr("Another installation is running. Wait for it to finish.")
         out = self.game_dir()
-        if not out or not os.path.exists(os.path.join(out, "WoW.exe")):
+        if not out or not os.path.exists(gamepaths.game_path(out, "WoW.exe")):
             msg = tr("Choose the game folder first.")
             self._quick_set(kind, False, msg)
             return msg

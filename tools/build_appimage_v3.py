@@ -66,6 +66,7 @@ BUNDLE_ALLOW = ("libxcb-cursor.so*", "libxcb-icccm.so*", "libxcb-image.so*", "li
 APPRUN = """#!/bin/sh
 # EqUpdater 3 beta's AppImage entry: run the bundled program from inside the mount.
 HERE="${APPDIR:-$(dirname "$(readlink -f "$0")")}"
+export APPDIR="$HERE"
 export LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 exec "$HERE/usr/bin/EqUpdater3" "$@"
 """

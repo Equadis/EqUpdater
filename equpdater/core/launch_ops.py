@@ -206,8 +206,8 @@ class LaunchOps:
         # what starts.
         exe_lbl = self._launch_target(client_dir) or platforms.GAME_EXE
         exe     = os.path.join(client_dir, exe_lbl)
-        vf_installed = os.path.exists(os.path.join(client_dir,
-                                                   platforms.LOADER_EXE))
+        vf_installed = os.path.exists(gamepaths.game_path(client_dir,
+                                                          platforms.LOADER_EXE))
         try:                                           # which monitor's resolutions the game will offer (several monitors)
             from . import display_compat
             for note in display_compat.ensure(client_dir, getattr(self, "settings", None), loader=(exe_lbl == platforms.LOADER_EXE)):

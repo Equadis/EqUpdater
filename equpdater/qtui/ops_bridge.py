@@ -11,7 +11,6 @@ from __future__ import annotations
 import os
 import threading
 
-from PySide6.QtGui import QDesktopServices
 from PySide6.QtCore import (QCoreApplication, QEventLoop, QObject, QThread, QTimer, QUrl,
                             Property, Signal, Slot)
 
@@ -19,13 +18,14 @@ from ..core.addons_service import AddonsService
 from ..core.mods_service import ModsService
 from ..core.diagnostics_service import DiagnosticsService, scan_details, scan_lines
 from ..core.custom_service import CustomSourceService
-from .. import platforms
+from .. import gamepaths, platforms
 from ..core import install as I
 from ..core.setup_service import SetupService
 from ..core.mpq_service import MpqService
 from ..core.settings_service import OWN_FONT, GeneralService
 from ..core.ops_host import OpsHost
 from ..i18n import N_, tr
+from . import desktop
 from .models import KeyedListModel
 
 
@@ -403,7 +403,7 @@ class MpqBridge(QObject):
 
     @Slot(str)
     def openFolder(self, file):
-        self.app.openFolder(os.path.join(self.host._game_path.get(), "Data"))
+        self.app.openFolder(gamepaths.game_path(self.host._game_path.get(), "Data"))
 
     @Slot(str)
     def openLink(self, file):
@@ -734,7 +734,7 @@ class GeneralBridge(QObject):
         from ..core import fontstore
         folder = fontstore.fonts_dir(self.service.data_dir())
         os.makedirs(folder, exist_ok=True)
-        QDesktopServices.openUrl(QUrl.fromLocalFile(folder))
+        desktop.open_url(QUrl.fromLocalFile(folder))
 
     @Property(str, notify=fontsChanged)
     def fontBusy(self):
