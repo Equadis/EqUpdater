@@ -422,16 +422,14 @@ class TestGameDiagnosticsLayout(Diag):
         pump(100)
         self.assertEqual(det.property("contentY"), 80)
 
-    def test_the_actions_are_one_row_launch_with_a_play_icon_then_two_plain_icons(self):
+    def test_the_actions_are_one_row_each_with_its_icon_and_its_name(self):
         p = self.start()
         self.open_diag(p, n=3)
         exp, again, launch = (find(self.win, n) for n in ("exportZip", "recheckButton", "launchDiagButton"))
         self.assertEqual(launch.property("glyph"), "play")                        # the right-pointing triangle
         self.assertEqual(launch.property("text"), "Launch with diagnostics")
-        self.assertEqual(exp.property("glyphKind"), "export")
-        self.assertEqual(exp.property("tip"), "Export support ZIP")               # no text, no box: the tooltip names it
-        self.assertEqual(again.property("tip"), "Check again")
-        self.assertIsNone(exp.property("text"))
+        self.assertEqual((exp.property("glyph"), exp.property("text")), ("export", "Export support ZIP"))
+        self.assertEqual((again.property("glyph"), again.property("text")), ("refresh", "Check again"))
         self.assertTrue(exp.property("enabled"))
         rows = [rect(i) for i in (launch, again, exp)]
         self.assertEqual({round(r[1]) for r in rows}, {round(rows[0][1])})        # one row, one height

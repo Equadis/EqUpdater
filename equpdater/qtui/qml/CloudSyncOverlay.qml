@@ -11,64 +11,65 @@ Item {
     onVisibleChanged: if (visible) forceActiveFocus()
     Keys.onEscapePressed: cloudSync.close()
 
-    Rectangle {
-        anchors.fill: parent
-        color: Style.pick(Style.theme.components["scrim"].colors, "normal", "#99000000")
-        HoverHandler { cursorShape: Qt.ArrowCursor }
-        TapHandler { }
-    }
+    SkinScrim { }
     SkinPanel {
         kind: "dialog"
-        width: Math.min(700, parent.width - 30)
-        height: Math.min(600, parent.height - 30)
+        width: Math.min(740, parent.width - 40)
+        // as tall as the list needs, never taller than the launcher (then the list scrolls)
+        height: Math.min(padTop + padBottom + head.height + about.implicitHeight + foot.height + 42 + list.contentHeight, parent.height - 40)
         anchors.centerIn: parent
         TapHandler { }
 
-        Item {
+        SkinWindowHead {
             id: head
             anchors { left: parent.left; right: parent.right; top: parent.top }
-            height: 30
-            SkinText { kind: "panel.header"; text: app.t("RESTORE FROM CLOUD"); anchors.verticalCenter: parent.verticalCenter }
-            SkinCloseButton { anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                              visible: !cloudSync.restoring; onClicked: cloudSync.close() }
+            glyph: "cloud"
+            title: app.t("RESTORE FROM CLOUD")
+            closable: !cloudSync.restoring
+            onCloseRequested: cloudSync.close()
         }
         SkinText {
             id: about
-            anchors { left: parent.left; right: parent.right; top: head.bottom; topMargin: 6 }
-            kind: "text.dim"
+            anchors { left: parent.left; right: parent.right; top: head.bottom; topMargin: 12 }
+            kind: "text.body"
             wrapMode: Text.Wrap
             text: app.t("Only what is ticked is restored. Nothing here is removed or replaced, and a copy of your settings is kept.")
         }
         ListView {
             id: list
             objectName: "cloudSyncList"
-            anchors { left: parent.left; right: parent.right; top: about.bottom; bottom: foot.top; topMargin: 8; bottomMargin: 8 }
+            anchors { left: parent.left; right: parent.right; top: about.bottom; bottom: foot.top; topMargin: 12; bottomMargin: 16 }
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+            cacheBuffer: 4000                                    // so the height of the whole list is known, not guessed from the first rows
             model: cloudSync.model
             C.ScrollBar.vertical: SkinScrollBar {}
             delegate: Item {
                 id: row
                 width: list.width - 14
-                height: model.kind === "header" ? 32 : col.implicitHeight + 10
-                SkinText { visible: model.kind === "header"; kind: "text.heading"; text: model.title; y: 10 }
+                height: model.kind === "header" ? 40 : col.implicitHeight + 14
+                SkinHeading { visible: model.kind === "header"; glyph: "box"; text: model.title; width: parent.width; y: 10 }
                 SkinCheckBox {
                     objectName: "cloudItem:" + model.key
                     visible: model.kind === "item" && model.can
                     enabled: !cloudSync.restoring && !cloudSync.finished
-                    y: 5
+                    y: 4
                     checked: model.chosen
                     Accessible.name: model.name
                     onToggled: cloudSync.toggle(model.key)
                 }
+                // after the restore: how it went, in place of the tick
+                SkinGlyph { id: mark; visible: model.kind === "item" && (model.state === "ok" || model.state === "err"); x: 32; y: 6; size: 18
+                            kind: model.state === "ok" ? "check-circle" : "error"
+                            color: Style.pick(Style.theme.components[model.state === "ok" ? "text.ok" : "text.error"].textColors, "normal", "#fff") }
                 Column {
                     id: col
                     visible: model.kind === "item"
-                    x: 26; y: 5
+                    x: mark.visible ? 58 : 34; y: 6
                     width: parent.width - x
-                    spacing: 1
-                    SkinText { width: parent.width; elide: Text.ElideRight; kind: model.can ? "text.body" : "text.dim"
-                               text: (model.state === "ok" ? "✓  " : model.state === "err" ? "✗  " : "") + model.name }
+                    spacing: 2
+                    SkinText { width: parent.width; elide: Text.ElideRight; kind: model.can ? "text.body" : "text.dim"; font.bold: model.can
+                               text: model.name }
                     SkinText { visible: text !== ""; width: parent.width; elide: Text.ElideMiddle; kind: "text.dim"; text: model.detail }
                     SkinText { visible: text !== ""; width: parent.width; wrapMode: Text.Wrap; text: model.note
                                kind: model.state === "err" ? "text.error" : "text.dim" }
@@ -78,23 +79,23 @@ Item {
         Item {
             id: foot
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-            height: Math.max(30, status.implicitHeight)
-            SkinText {
+            height: Math.max(buttons.height, status.visible ? status.implicitHeight : 0)
+            SkinStatus {
                 id: status
                 objectName: "cloudSyncStatus"
                 anchors { left: parent.left; right: buttons.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
-                wrapMode: Text.Wrap
-                kind: cloudSync.tone === "err" ? "text.error" : cloudSync.tone === "ok" ? "text.ok" : "text.dim"
+                tone: cloudSync.tone
                 text: cloudSync.message
             }
             Row {
                 id: buttons
-                spacing: 8
+                spacing: 10
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                SkinButton { objectName: "cloudCloseButton"; kind: "button.small"
+                SkinButton { objectName: "cloudCloseButton"; glyph: cloudSync.finished ? "check" : "close"
+                             kind: cloudSync.finished ? "button.primary" : "button"
                              text: cloudSync.finished ? app.t("Close") : app.t("Cancel")
                              enabled: !cloudSync.restoring; onClicked: cloudSync.close() }
-                SkinButton { objectName: "cloudConfirmButton"; kind: "button.small"; text: app.t("Restore")
+                SkinButton { objectName: "cloudConfirmButton"; kind: "button.primary"; glyph: "download"; text: app.t("Restore")
                              visible: !cloudSync.finished; enabled: cloudSync.canRestore; onClicked: cloudSync.restore() }
             }
         }
