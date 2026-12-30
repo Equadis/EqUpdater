@@ -15,7 +15,7 @@ Row {
         id: main
         kind: "button.play"
         glyph: "play"
-        iconSize: 18
+        iconSize: 14
         flatRight: true
         enabled: root.enabled
         onClicked: root.clicked()

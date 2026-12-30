@@ -148,7 +148,7 @@ class TestOfficialSkins(unittest.TestCase):
         for sid, s in self.skins.items():
             c = s.theme["components"]
             self.assertGreaterEqual(c["button"]["minHeight"], 40, sid)
-            self.assertGreaterEqual(c["button.play"]["minHeight"], 50, sid)
+            self.assertGreaterEqual(c["button.play"]["minHeight"], 42, sid)
             for cid, size in (("text.body", 15), ("text.dim", 13), ("button", 15), ("text.heading", 17)):
                 self.assertGreaterEqual(c[cid]["font"]["size"], size, f"{sid}: {cid}")
 

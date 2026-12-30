@@ -58,7 +58,8 @@ Window {
         objectName: "headerArea"
         anchors { left: parent.left; right: parent.right; top: parent.top }
         height: win.layout.headerHeight
-        // Two rows on the right (account and buttons, then the tabs) with a gap above them; the EqUpdater lettering is as tall as both.
+        // Two rows on the right (account and buttons, then the tabs) with a gap above them; the EqUpdater lettering sits centred
+        // beside them, at 80% of their height.
         readonly property real topGap: 16
         readonly property real rowGap: 12
         readonly property real blockHeight: nav.y + nav.height - topGap
@@ -72,7 +73,7 @@ Window {
         readonly property real controlsW: accountChip.implicitWidth + 12 + (friendsButton.visible ? 32 + 4 : 0) + 32 + 4 + 32
         readonly property real titleRoom: width - Math.max(win.layout.navRight + nav.plainWidth, win.margin + controlsW)
                                           - (win.margin + win.layout.logoSize + logoRow.spacing) - 12
-        readonly property int titleSize: Math.max(24, Math.min(Math.round(blockHeight * 100 / Math.max(1, titleInk.tightBoundingRect.height)),
+        readonly property int titleSize: Math.max(24, Math.min(Math.round(0.8 * blockHeight * 100 / Math.max(1, titleInk.tightBoundingRect.height)),
                                                                Math.floor(titleRoom * 100 / Math.max(1, titleInk.advanceWidth))))
         FontMetrics { id: titleBox; font.family: header.titleFont.family; font.weight: header.titleFont.bold ? Font.DemiBold : Font.Normal
                       font.pixelSize: header.titleSize }
@@ -87,8 +88,8 @@ Window {
                        y: Math.round((header.blockHeight - height) / 2) }
             Item {                                   // the title and, on its baseline, the version: they read as one heading
                 id: heading
-                width: Math.max(clientSwitch.width, wordmark.width + (versionLabel.visible ? 6 + versionLabel.width : 0))
-                height: clientSwitch.y + clientSwitch.height
+                width: wordmark.width + (versionLabel.visible ? 6 + versionLabel.width : 0)
+                height: header.blockHeight
                 Row {                                // "Eq" in the title colour, "Updater" in the brand yellow
                     id: wordmark
                     objectName: "wordmark"
@@ -111,15 +112,6 @@ Window {
                     opacity: 0.8
                     x: wordmark.width + 6
                     y: wordmark.y + wordmarkEq.y + wordmarkEq.baselineOffset - baselineOffset     // on the title's baseline
-                }
-                SkinSegments {                       // which game client EqUpdater looks after: under the title it never meets the tabs
-                    id: clientSwitch
-                    objectName: "clientSwitch"
-                    y: header.blockHeight + 4
-                    options: gameClient.choices
-                    current: gameClient.selected
-                    tip: app.t("Which game EqUpdater looks after. Each has its own folder, addons and settings. EqUpdater restarts to switch.")
-                    onChosen: function (id) { gameClient.choose(id) }
                 }
             }
         }
@@ -149,7 +141,7 @@ Window {
             readonly property real room: x + width - (logoRow.x + win.layout.logoSize + logoRow.spacing + wordmark.width + 10)
             // the tabs have their icons when those fit beside the title and its version
             readonly property real plainWidth: { var w = 0; for (var i = 0; i < tabs.count; i++) if (tabs.itemAt(i)) w += tabs.itemAt(i).plainWidth + spacing; return w }
-            readonly property real iconRoom: header.width - logoRow.x - win.layout.logoSize - logoRow.spacing - Math.max(clientSwitch.width, wordmark.width + 14 + versionLabel.implicitWidth)
+            readonly property real iconRoom: header.width - logoRow.x - win.layout.logoSize - logoRow.spacing - (wordmark.width + 14 + versionLabel.implicitWidth)
                                              - win.layout.navRight - 16
             readonly property bool icons: plainWidth + 24 * tabs.count <= iconRoom
             transformOrigin: Item.Right
@@ -322,6 +314,7 @@ Window {
                 }
             }
             Row {
+                id: playRow
                 spacing: 14
                 SkinSplitButton {
                     id: play
@@ -356,6 +349,15 @@ Window {
                     text: clientUpdate.notice
                     onClicked: clientUpdate.open()
                 }
+            }
+            SkinSegments {                       // which game client EqUpdater looks after: under PLAY
+                id: clientSwitch
+                objectName: "clientSwitch"
+                x: Math.round(play.height / 2)       // starts where PLAY's rounded end turns into its flat edge
+                options: gameClient.choices
+                current: gameClient.selected
+                tip: app.t("Which game EqUpdater looks after. Each has its own folder, addons and settings. EqUpdater restarts to switch.")
+                onChosen: function (id) { gameClient.choose(id) }
             }
         }
         Row {

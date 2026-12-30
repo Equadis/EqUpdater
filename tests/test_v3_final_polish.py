@@ -24,7 +24,7 @@ def read(*parts):
 
 @unittest.skipUnless(HAVE_QT, "needs PySide6")
 class TestHeaderAndFooter(TT.T):
-    def test_the_controls_sit_on_their_own_row_below_the_windows_top_and_the_title_spans_both_rows(self):
+    def test_the_controls_sit_on_their_own_row_below_the_windows_top_and_the_title_sits_centred_beside_both_rows(self):
         p = self.start()
         from PySide6.QtCore import QPointF
         from PySide6.QtGui import QFontMetricsF
@@ -38,8 +38,9 @@ class TestHeaderAndFooter(TT.T):
                 self.assertLess(rect(o)[3], rect(nav)[1], o.objectName())                # above the tabs, at any width
             ink = QFontMetricsF(title.property("font")).tightBoundingRect("EqUpdater")
             top = title.mapToScene(QPointF(0, title.property("baselineOffset"))).y() + ink.y()
-            self.assertAlmostEqual(top, rect(gear)[1], delta=2)
-            self.assertAlmostEqual(top + ink.height(), rect(nav)[3], delta=2)
+            span = rect(nav)[3] - rect(gear)[1]
+            self.assertAlmostEqual(ink.height(), 0.8 * span, delta=2)
+            self.assertAlmostEqual(top + ink.height() / 2, rect(gear)[1] + span / 2, delta=2)
             side = find(self.win, "socialSidebar") or find(self.win, "friendsPane")
             if side is not None:
                 self.assertAlmostEqual(rect(gear)[2], rect(side)[2], delta=2)

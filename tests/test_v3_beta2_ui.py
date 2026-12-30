@@ -182,7 +182,7 @@ class TestSkinList(UI):
         self.assertIsNotNone(play)
         main = next(i for i in walk(play) if i.property("kind") == "button.play")
         self.assertEqual((main.property("tex"), main.property("glyph")), ("", "play"))
-        self.assertGreaterEqual(main.height(), 50)
+        self.assertAlmostEqual(main.height(), 42, delta=1)
         self.assertEqual(self.qml_errors(), [])
 
 

@@ -227,23 +227,20 @@ class TestTheSwitch(Window):
 
 
 class TestTheSwitchFits(Window):
-    def test_it_stays_in_the_header_and_clear_of_the_tabs_in_every_skin(self):
+    def test_it_sits_under_play_from_where_the_pills_flat_edge_starts_in_every_skin(self):
         self.open_with("classic", language="ruRU")
         for skin in sorted(self.p["manager"].skins):
             self.p["settings_bridge"].setSkin(skin)
             for width in (860, 1000, 1280):
                 self.win.setProperty("width", width)
                 pump(120)
-                box = {n: self.rect(n) for n in ("clientSwitch", "navRow", "headerArea", "wordmark", "pageArea")}
+                box = {n: self.rect(n) for n in ("clientSwitch", "playButton", "footerArea")}
                 where = f"{skin} at {width}"
-                sw = box["clientSwitch"]
+                sw, play, foot = box["clientSwitch"], box["playButton"], box["footerArea"]
                 self.assertGreater(sw[2] - sw[0], 80, where)
-                self.assertGreaterEqual(sw[1], box["wordmark"][3] - 1, where)
-                self.assertGreaterEqual(sw[1], box["headerArea"][1], where)
-                self.assertLessEqual(sw[3], box["headerArea"][3], where)
-                self.assertLessEqual(sw[3], box["pageArea"][1] + 0.5, where)
-                self.assertFalse(sw[0] < box["navRow"][2] and box["navRow"][0] < sw[2]
-                                 and sw[1] < box["navRow"][3] and box["navRow"][1] < sw[3], where)
+                self.assertAlmostEqual(sw[0], play[0] + (play[3] - play[1]) / 2, delta=1, msg=where)
+                self.assertGreaterEqual(sw[1], play[3], where)                      # under PLAY
+                self.assertLessEqual(sw[3], foot[3], where)
 
     def rect(self, name):
         it = self.lst(name)

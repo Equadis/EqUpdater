@@ -6,13 +6,13 @@
 
 * **Themes** now share one layout, the same buttons and the same font. They differ in colours and pictures only.
 * **Game client update** no longer reports your tweaked `WoW.exe` as out of date.
-* **Header:** there is a gap above the account and settings buttons, and the EqUpdater title is as tall as those and the tabs together.
+* **Header:** there is a gap above the account and settings buttons, and a much larger EqUpdater title sits beside those and the tabs.
 * **Changelog scrollbar** no longer grows, shrinks and jumps while you scroll.
 * **Animations**: posts and the friends list slide open and shut, and lists move smoothly when a group is folded or a row is added or removed.
 * **Auto Dismount** also gets you off your mount when you attack.
 * **Arial Rounded:** *Arial Rounded MT Bold* is in Settings > Font on a PC that has it.
 * **Use Custom Load Screen Art:** the Christmas pictures are gone. The continent screens now rotate the two classic pictures, and Scarlet Monastery, Scholomance, Shadowfang Keep, Gilneas City, Karazhan Crypt, Emerald Dream and the Blade's Edge arena get a different picture, with coloured sides.
-* **WoW: Forever support:** a *1.12 | Forever* switch under the title restarts EqUpdater into the other client. Each keeps its own game folder, addons and records; your account, friends, skin and preferences are shared. For Forever, EqUpdater starts the game (Windows only for now) and manages its addons. OctoLauncher still installs and updates that game.
+* **WoW: Forever support:** a *1.12 | Forever* switch under PLAY restarts EqUpdater into the other client. Each keeps its own game folder, addons and records; your account, friends, skin and preferences are shared. For Forever, EqUpdater starts the game (Windows only for now) and manages its addons. OctoLauncher still installs and updates that game.
 * **Addons for Forever:** the Addons page lists 22 addons whose packages support that client, among them Questie, Deadly Boss Mods, BigWigs, RestedXP Guides and Bartender4. EqUpdater installs, updates and removes them from their GitHub releases, and you can still add others from a Git link. An addon folder you put there yourself is replaced only after you say yes, and a copy is kept. 1.12's addons and mods cannot work in Forever.
 * **Hide the friends list:** the arrow in its header, or *Settings > Appearance > Show friends list*. The pages take the full width. A header button brings it back and counts unread messages and friend requests. Sign-in, chat and presence carry on.
 * **Cloud sync** (optional, *Settings > Cloud sync*): back up which addons, mods and MPQs you use, your preferences and tweaks, and restore them on another computer after reviewing a preview. Game files, paths, passwords and addon saved settings are never uploaded.
