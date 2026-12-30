@@ -24,30 +24,30 @@
   },
   "fonts": {
     "body": {
-      "family": "Arial",
+      "family": "default",
       "size": 15
     },
     "dim": {
-      "family": "Arial",
+      "family": "default",
       "size": 13
     },
     "heading": {
-      "family": "Arial",
+      "family": "default",
       "size": 17,
       "bold": true
     },
     "title": {
-      "family": "Arial",
+      "family": "default",
       "size": 30,
       "bold": true
     },
     "button": {
-      "family": "Arial",
+      "family": "default",
       "size": 15,
       "bold": true
     },
     "nav": {
-      "family": "Arial",
+      "family": "default",
       "size": 14,
       "bold": true
     }

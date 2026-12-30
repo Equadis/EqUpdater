@@ -29,6 +29,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 
 from equpdater import branding  # noqa: E402
+from equpdater.core.skin import BUNDLED_FONT_PREFIXES  # noqa: E402
 from equpdater.qtui.bridge import APP_VERSION_V3  # noqa: E402
 
 NAME = "EqUpdater3"
@@ -63,9 +64,10 @@ def run(cmd: list) -> None:
         raise SystemExit("build failed")
 
 
-#: The only fonts packaged: OpenDyslexic (SIL Open Font Licence) with its licence text, and the README. Friz Quadrata and
+#: The only fonts packaged (core/skin.py names them): OpenDyslexic (SIL Open Font Licence) with its licence text, and the README.
+#: Friz Quadrata and
 #: Object Sans are not redistributed: Settings > Font downloads them into the player's fonts folder (core/fontstore.py).
-BUNDLED_FONTS = ("opendyslexic", "readme")
+BUNDLED_FONTS = BUNDLED_FONT_PREFIXES + ("readme",)
 
 
 def stage_fonts(dest: str) -> list:

@@ -35,6 +35,7 @@ from .. import branding, gamepaths                           # noqa: E402
 from ..i18n import tr                                       # noqa: E402
 from ..core import clients, settings as core_settings        # noqa: E402
 from ..core.launch import LaunchService                      # noqa: E402
+from ..core.skin import BUNDLED_FONT_PREFIXES                # noqa: E402
 from ..core.clientupdate_service import INSTALLING, ClientUpdateService    # noqa: E402
 from .client_bridge import ClientBridge                        # noqa: E402
 from .clientupdate_bridge import ClientUpdateBridge            # noqa: E402
@@ -64,8 +65,22 @@ class OfflineFetcher:
     first_post = feed = lambda self, *a, **k: (_ for _ in ()).throw(OSError("offline"))
 
 
-#: the only font files read from the install's fonts folder (and the only ones packaged: tools/build_v3.py)
-BUNDLED_FONT_PREFIXES = ("opendyslexic",)
+def _settle_default_font():
+    """What a skin's "default" font is here (core/skin.py). Where the system has none of them (some Linux installs) the Open Sans
+    that ships in the Blizzard skin is used. The faces that lack Cyrillic or Chinese letters take them from the default and from
+    the system's Chinese font, not from whatever Qt finds first."""
+    from PySide6.QtGui import QFont, QFontDatabase
+    from ..core import skin
+    have = QFontDatabase.families()
+    if not set(have) & set(skin.DEFAULT_FONTS):
+        folder = os.path.join(branding.resource_dir(), "skins", "battle-net", "fonts")
+        for n in ("OpenSans-Regular.ttf", "OpenSans-Bold.ttf"):
+            QFontDatabase.addApplicationFont(os.path.join(folder, n))
+        have = QFontDatabase.families()
+    family = skin.choose_default_font(have)
+    chinese = [f for f in skin.CHINESE_FONTS if f in have]
+    for f in (family, "Open Sans", "Arial", "Friz Quadrata", "Object Sans", "OpenDyslexic"):
+        QFont.insertSubstitutions(f, [x for x in (family, *chinese) if x != f])
 
 
 def _register_bundled_fonts():
@@ -119,6 +134,8 @@ def build(argv=None):
     dispatcher = bridge.Dispatcher()
     tasks = TaskManager(4, deliver=dispatcher.post)
 
+    _register_bundled_fonts()
+    _settle_default_font()
     manager = bridge.SkinManager(os.path.join(branding.resource_dir(), "skins"),
                                  core_settings.skins_dir() if not data
                                  else os.path.join(data, "skins"), settings)
@@ -129,7 +146,6 @@ def build(argv=None):
         i18n.set_language(shared_prefs.locale(settings))
     except Exception:
         pass
-    _register_bundled_fonts()
     skin_bridge = bridge.SkinBridge(manager)
     skin_bridge.font_override = lambda: settings.get("font_override") or ""
     app_bridge = bridge.AppBridge(settings)

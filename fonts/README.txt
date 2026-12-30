@@ -12,7 +12,12 @@ Bundled in the installer
 Bundled inside the Blizzard skin (not in this folder): skins/battle-net/fonts/OpenSans-Regular.ttf and -Bold.ttf
       Open Sans (Google Fonts, SIL Open Font License 1.1 -- skins/battle-net/fonts/OpenSans-OFL.txt, kept beside them),
       static Regular and Bold cut from the variable font. It is that skin's own default font (theme.json fonts and
-      fontFiles); Settings -> Font -> Skin default uses it there. No other skin uses it.
+      fontFiles); Settings -> Font -> Skin default uses it there. Other skins use it only where the system has no
+      default font of its own.
+
+The default font: the first of DEFAULT_FONTS (equpdater/core/skin.py) the computer has, so Segoe UI on Windows; where the
+system has none of them, the Open Sans above. To bundle another one, put its files and licence here and add the start of
+their names to BUNDLED_FONT_PREFIXES in the same file.
 
 Not bundled: Arial (the system's)
   Arial is Microsoft's and part of every Windows and macOS install, so EqUpdater uses the installed copy. On a system

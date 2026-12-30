@@ -38,6 +38,28 @@ from pathlib import Path
 #: refused with a clear message; lower ones are read as far as they go.
 SKIN_API = 1
 
+#: A skin whose font family is "default" is drawn in the first of these the player's computer has (all of them have Latin
+#: and Cyrillic; Chinese comes from CHINESE_FONTS). Inter is not shipped: to ship it, put its files and licence in fonts/ and
+#: add "inter" to BUNDLED_FONT_PREFIXES below.
+DEFAULT_FONTS = ("Inter", "Segoe UI", "Open Sans", "Noto Sans", "DejaVu Sans")
+CHINESE_FONTS = ("Microsoft YaHei UI", "Noto Sans CJK SC", "Noto Sans SC")
+#: the font files in fonts/ that ship with EqUpdater and are read from there (tools/build_v3.py packages the same ones)
+BUNDLED_FONT_PREFIXES = ("opendyslexic",)
+_default_font = "Segoe UI"
+
+
+def choose_default_font(installed) -> str:
+    """Settle what "default" means on this computer, before the first skin is read."""
+    global _default_font
+    have = set(installed)
+    _default_font = next((f for f in DEFAULT_FONTS if f in have), _default_font)
+    return _default_font
+
+
+def _family(name) -> str:
+    return _default_font if name in (None, "", "default") else str(name)
+
+
 MAX_JSON = 256 * 1024
 MAX_IMAGE = 12 * 1024 * 1024
 MAX_FONT = 6 * 1024 * 1024
@@ -92,12 +114,12 @@ BUILTIN_THEME = {
         "primaryPressed": "#275c30", "primaryText": "#ffffff",
     },
     "fonts": {
-        "body": {"family": "Segoe UI", "size": 15},
-        "dim": {"family": "Segoe UI", "size": 13},
-        "heading": {"family": "Segoe UI", "size": 17, "bold": True},
-        "title": {"family": "Segoe UI", "size": 24, "bold": True},
-        "button": {"family": "Segoe UI", "size": 15, "bold": True},
-        "nav": {"family": "Segoe UI", "size": 14, "bold": True},
+        "body": {"family": "default", "size": 15},
+        "dim": {"family": "default", "size": 13},
+        "heading": {"family": "default", "size": 17, "bold": True},
+        "title": {"family": "default", "size": 24, "bold": True},
+        "button": {"family": "default", "size": 15, "bold": True},
+        "nav": {"family": "default", "size": 14, "bold": True},
     },
     "metrics": {"radius": 16, "spacing": 8, "panelPadding": 14,
                 "borderWidth": 1, "scrollbarWidth": 8, "animationMs": 120},
@@ -109,7 +131,7 @@ BUILTIN_THEME = {
         "dialog": {"colors": {"normal": "$dialog"}, "radius": 22, "padding": [24, 18, 24, 22]},
         "card": {"colors": {"normal": "$buttonDisabled"}, "borderColors": {"normal": "$panelBorder"},
                  "borderWidth": 1, "radius": 16, "padding": [16, 14, 16, 14]},
-        "panel.header": {"textColors": {"normal": "$accent"}, "font": "heading"},
+        "panel.header": {"textColors": {"normal": "$text"}, "font": "heading"},
         "divider": {"colors": {"normal": "$panelBorder"}},
         "scrim": {"colors": {"normal": "$scrim"}},
         "button": {"colors": {"normal": "$buttonFace", "hover": "$buttonHover",
@@ -178,7 +200,7 @@ BUILTIN_THEME = {
                                  "disabled": "$danger", "hover": "$accent"}},
         "text.body": {"textColors": {"normal": "$text"}, "font": "body"},
         "text.dim": {"textColors": {"normal": "$textDim"}, "font": "dim"},
-        "text.heading": {"textColors": {"normal": "$accent"}, "font": "heading"},
+        "text.heading": {"textColors": {"normal": "$text"}, "font": "heading"},
         "text.title": {"textColors": {"normal": "$text"}, "font": "title"},
         "text.link": {"textColors": {"normal": "$accent",
                                      "hover": "$accentLight"}},
@@ -372,7 +394,7 @@ def _resolve(theme: dict, root: Path, problems: list):
     fonts, font_files = {}, []
     for name, spec in (theme.get("fonts") or {}).items():
         if isinstance(spec, dict):
-            fonts[name] = {"family": str(spec.get("family", "Segoe UI")),
+            fonts[name] = {"family": _family(spec.get("family")),
                            "size": max(6, min(72, int(spec.get("size", 13)))),
                            "bold": bool(spec.get("bold", False)),
                            "italic": bool(spec.get("italic", False))}
