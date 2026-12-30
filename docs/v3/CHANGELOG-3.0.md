@@ -9,6 +9,8 @@
 * **Header:** there is a gap above the account and settings buttons, and a much larger EqUpdater title sits beside those and the tabs.
 * **WoW: Forever has a Tweaks page**: frame rate limits, ground clutter, glow, death effect, camera distance and background
   sound. It changes only the game's own settings file, and Reset puts your settings back.
+* **Load screens:** fixed the green static beside the game's own loading screens on wide monitors, and a new season now
+  installs after you close the game if it was running.
 * **Read more / Show less** now unfold and fold where you can see it; hold **Ctrl** while scrolling to go five times as far.
 * **Changelog scrollbar** no longer grows, shrinks and jumps while you scroll.
 * **Animations**: posts and the friends list slide open and shut, and lists move smoothly when a group is folded or a row is added or removed.

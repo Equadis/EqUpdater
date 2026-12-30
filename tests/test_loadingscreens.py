@@ -175,20 +175,42 @@ class TestLoadingScreens(unittest.TestCase):
             self.assertIsNone(self.location_list())
 
     def test_a_fill_runs_from_the_edge_colour_to_a_darker_far_edge(self):
+        from PIL import Image
         data = fillart.texture("804020", "204080")
-        self.assertEqual(data[:4], b"BLP2")
-        width, height = struct.unpack_from("<II", data, 12)
-        offset = struct.unpack_from("<I", data, 20)[0]
-        row = data[offset:offset + width]
-        palette = data[148:148 + 1024]
+        self.assertEqual(struct.unpack_from("<4sIBBBB", data), (b"BLP2", 1, 2, 0, 0, 1))   # DXT1, as the game's screens
+        image = Image.open(io.BytesIO(data)).convert("RGB")
+        width = fillart.WIDTH
+        self.assertEqual(image.size, (width, fillart.HEIGHT))
 
-        def rgb(x):
-            b, g, r, _ = palette[row[x] * 4:row[x] * 4 + 4]
-            return r, g, b
-        self.assertEqual((width, height), (fillart.WIDTH, fillart.HEIGHT))
-        self.assertEqual(rgb(int(width * 0.3125) - 1), (0x80, 0x40, 0x20))      # beside the picture, on the left
-        self.assertEqual(rgb(int(width * 0.6875)), (0x20, 0x40, 0x80))          # and on the right
-        self.assertEqual(rgb(0), (round(0x80 * 0.45), round(0x40 * 0.45), round(0x20 * 0.45)))
+        def near(x, colour):
+            got = image.getpixel((x, fillart.HEIGHT // 2))
+            self.assertTrue(all(abs(a - b) <= 6 for a, b in zip(got, colour)), (x, got, colour))
+        near(int(width * 0.3125) - 1, (0x80, 0x40, 0x20))           # beside the picture, on the left
+        near(int(width * 0.6875), (0x20, 0x40, 0x80))               # and on the right
+        near(0, (round(0x80 * 0.45), round(0x40 * 0.45), round(0x20 * 0.45)))
+
+    def test_a_new_season_is_installed_once_the_game_has_closed(self):
+        try:
+            from equpdater.qtui import bridge
+        except ImportError:
+            self.skipTest("no Qt")
+        L.update(self.game, season())
+        running, due = [True], []
+
+        class Now:
+            def submit(self, _name, work, on_done=None, on_error=None):
+                work()
+                on_done(None)
+        art = bridge.SplashBridge({"game_dir": self.game, "custom_splash": True}, Now(), lambda folder: running[0],
+                                  fetch=season(("splash1",), "spring"))
+        with mock.patch.object(bridge.QTimer, "singleShot", lambda ms, call: due.append(call)):
+            art.sync()
+            self.assertEqual(L.installed(self.game)["season"], "winter")
+            self.assertEqual(len(due), 1)
+            running[0] = False
+            due.pop()()
+        self.assertEqual(L.installed(self.game)["season"], "spring")
+        self.assertEqual(due, [])
 
     def test_off_on_a_game_that_never_had_it_writes_nothing(self):
         L.apply(self.game, False)

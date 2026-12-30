@@ -467,6 +467,13 @@ class SplashBridge(QObject):
         self.s, self.tasks, self.running = settings, tasks, game_running
         self.fetch = fetch
         self._busy, self._message = False, ""
+        self._retry_due = False
+
+    retry_ms = 30_000
+
+    def _retry(self):
+        self._retry_due = False
+        self.sync()
 
     @Property(bool, notify=changed)
     def on(self):
@@ -496,18 +503,27 @@ class SplashBridge(QObject):
         self._busy, self._message = True, ""
         self.changed.emit()
 
+        waiting = []
+
         def work():
+            from ..core.logsink import log
             have = loadingscreens.installed(game)
-            if on and not (have and self.running(game)):          # never replace an archive the game holds open
+            if on and have and self.running(game):                # never replace an archive the game holds open
+                waiting.append(True)
+            elif on:
                 try:
                     loadingscreens.update(game, **({"fetch": self.fetch} if self.fetch else {}))
-                except Exception:
+                except Exception as e:
                     if not have:
                         raise                                     # offline with art already there is fine
+                    log(f"Custom splash art not updated: {e!r}")
             loadingscreens.apply(game, on)
 
         def done(_result):
             self._busy = False
+            if waiting and not self._retry_due:                   # a new season waits for the game to close
+                self._retry_due = True
+                QTimer.singleShot(self.retry_ms, self._retry)
             self.changed.emit()
 
         def failed(exc):
