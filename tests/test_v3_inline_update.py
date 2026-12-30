@@ -42,6 +42,7 @@ class TestInlineComponent(Components):
                 widths[primary] = comp.property("width")
             self.assertEqual(len(set(widths.values())), 1, (sid, widths))                    # one size for every action
             both = self.make("EqUi/SkinInlineActions.qml", primary="update", replaceVisible=True)
+            pump(until=lambda: both.property("width") > widths["update"], limit=3000)
             self.assertGreater(both.property("width"), widths["update"])
             self.assertEqual(rect(self.named(both, "actionReplace"))[0] - rect(self.named(both, "actionPrimary"))[2], 2, sid)
 
