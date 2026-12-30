@@ -15,11 +15,12 @@ import { installBackup } from "./backup.js";
 import { installSync } from "./sync.js";
 import {
   Limiter, INBOX_BATCH, MAX_BODY, MAX_FRAME, MAX_FRIENDS, MAX_REQUESTS, MAX_STATE, MAX_TEXT, MAX_WAITING, MESSAGE_DAYS, NAME_RE,
-  bucket, cleanState, estimate, json, randomToken, sha256hex, shown, timingSafeEqual,
+  bucket, cleanState, estimate, json, randomToken, sha256hex, shown, skeleton, timingSafeEqual,
 } from "./logic.js";
 
 const DAY = 86400000;
 const KEEP_DAYS = 35;
+const REPAIRED = 1;                     // raise this when a one-time repair is added to repair()
 
 export class SocialHub extends DurableObject {
   constructor(ctx, env) {
@@ -69,12 +70,22 @@ export class SocialHub extends DurableObject {
       `CREATE TABLE IF NOT EXISTS daily (day INTEGER PRIMARY KEY, http INTEGER, errors INTEGER, ws_connects INTEGER,
          ws_in INTEGER, ws_out INTEGER, alarms INTEGER, rows_read INTEGER, rows_written INTEGER, peak_conn INTEGER, peak_game INTEGER)`,
     ]) this.sql.exec(s);
+    this.sql.exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v INTEGER NOT NULL)");
     this.accountsMigrate();
+    this.repair();
+  }
+
+  /** Fixes for rows written by earlier versions. They read whole tables and the object starts again after every pause in traffic
+   *  (up to thousands of times a day), so they run once, and again only after a restore (which can put old rows back). */
+  repair() {
+    if ((this.sql.exec("SELECT v FROM meta WHERE k = 'repaired'").toArray()[0] || {}).v === REPAIRED) return;
+    this.accountsRepair();
     // Protocol v4: a friendship is mutual. A one-way row from an earlier test version is not one: it becomes a pending
     // request from its owner, which the other side may accept.
     this.sql.exec(`INSERT OR IGNORE INTO requests (from_id, to_id, created) SELECT owner, friend, ? FROM friends f
                    WHERE NOT EXISTS (SELECT 1 FROM friends g WHERE g.owner = f.friend AND g.friend = f.owner)`, Date.now());
     this.sql.exec(`DELETE FROM friends WHERE NOT EXISTS (SELECT 1 FROM friends g WHERE g.owner = friends.friend AND g.friend = friends.owner)`);
+    this.sql.exec("INSERT OR REPLACE INTO meta (k, v) VALUES ('repaired', ?)", REPAIRED);
   }
 
   /** Run SQL, count the rows it touched (the unit of storage billing), return the rows. */
@@ -197,8 +208,8 @@ export class SocialHub extends DurableObject {
     const key = name.toLowerCase();                                       // names are unique ignoring case
     if (this.q("SELECT 1 FROM accounts WHERE key = ?", key).length) return json(409, { error: "That username is taken." });
     const token = randomToken(32);                                        // the one secret: kept by the launcher, stored here only as a hash
-    this.q("INSERT INTO accounts (id, name, key, session_hash, recovery_hash, created, last_day) VALUES (?,?,?,?,'',?,?)", crypto.randomUUID(), name, key,
-      await sha256hex(token), Date.now(), this.today());
+    this.q("INSERT INTO accounts (id, name, key, session_hash, recovery_hash, created, last_day, pid, skel) VALUES (?,?,?,?,'',?,?,?,?)", crypto.randomUUID(), name, key,
+      await sha256hex(token), Date.now(), this.today(), randomToken(9), skeleton(name));
     return json(200, { username: name, token });
   }
 

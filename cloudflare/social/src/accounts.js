@@ -50,6 +50,10 @@ export function installAccounts(Hub) {
       `CREATE TABLE IF NOT EXISTS mail_daily (day INTEGER PRIMARY KEY, n INTEGER NOT NULL)`,
       `CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, to_addr TEXT, subject TEXT, body TEXT, created INTEGER)`,
     ]) this.sql.exec(s);
+  };
+
+  /** Accounts from before these two columns existed. */
+  P.accountsRepair = function () {
     for (const r of this.sql.exec("SELECT id, name FROM accounts WHERE skel IS NULL OR pid IS NULL").toArray()) {
       this.sql.exec("UPDATE accounts SET skel = ?, pid = COALESCE(pid, ?) WHERE id = ?", skeleton(r.name), randomToken(9), r.id);
     }
