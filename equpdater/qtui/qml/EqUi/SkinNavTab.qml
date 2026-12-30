@@ -6,10 +6,13 @@ Item {
     property string text: ""
     property bool selected: false
     property int badge: 0
+    property string glyph: ""
+    property bool showGlyph: false
+    readonly property real plainWidth: label.implicitWidth + spec.padding[0] + spec.padding[2]
     readonly property var spec: Style.theme.components["nav.tab"]
     readonly property string vstate: Style.stateOf(enabled, false, selected, hover.hovered)
     signal clicked()
-    implicitWidth: label.implicitWidth + spec.padding[0] + spec.padding[2]
+    implicitWidth: plainWidth + (showGlyph ? 24 : 0)
     implicitHeight: label.implicitHeight + spec.padding[1] + spec.padding[3]
     activeFocusOnTab: true
     Accessible.role: Accessible.PageTab
@@ -24,9 +27,18 @@ Item {
         border.left: root.spec.slice[0]; border.top: root.spec.slice[1]
         border.right: root.spec.slice[2]; border.bottom: root.spec.slice[3]
     }
+    Rectangle {                         // the tab you are on is a filled pill
+        anchors.fill: parent
+        visible: Style.pick(root.spec.textures, root.vstate, "") === ""
+        radius: Style.round(root.spec.radius, width, height)
+        color: Style.pick(root.spec.colors, root.vstate, "transparent")
+    }
+    SkinGlyph { id: mark; visible: root.showGlyph; kind: root.glyph; size: 18; color: label.color
+                x: root.spec.padding[0]; anchors.verticalCenter: parent.verticalCenter }
     Text {
         id: label
-        anchors.centerIn: parent
+        x: root.spec.padding[0] + (root.showGlyph ? 24 : 0)
+        anchors.verticalCenter: parent.verticalCenter
         text: root.text
         color: Style.pick(root.spec.textColors, root.vstate, "#fff")
         font.family: root.spec.font.family
@@ -34,18 +46,10 @@ Item {
         font.bold: !!root.spec.font.bold
         font.letterSpacing: 0.5
     }
-    Rectangle {                         // the active indicator
-        visible: root.selected
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        width: label.width
-        height: 2
-        color: Style.pick(root.spec.textColors, "selected", "#fff")
-    }
     Rectangle {                         // count badge (updates available)
         visible: root.badge > 0
         x: label.x + label.width - 4
-        y: label.y - 6
+        y: label.y - 9
         width: Math.max(16, bt.implicitWidth + 8)
         height: 16
         radius: 8

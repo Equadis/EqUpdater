@@ -7,6 +7,7 @@ Item {
     id: root
     property string text: ""
     property string placeholder: ""
+    property string glyph: ""              // a line icon at the left (a magnifier for a search)
     property int maximumLength: 32767
     property bool keepPlaceholder: false   // show the placeholder while focused too, until something is typed
     function clearText() { field.text = ""; root.text = "" }
@@ -28,12 +29,14 @@ Item {
         color: Style.pick(root.spec.colors, root.vstate, "#222")
         border.color: Style.pick(root.spec.borderColors, root.vstate, "#555")
         border.width: root.spec.borderWidth
-        radius: root.spec.radius
+        radius: Style.round(root.spec.radius, width, height)
     }
+    SkinGlyph { id: mark; visible: root.glyph !== ""; kind: root.glyph; size: 18; x: root.spec.padding[0] - 2; anchors.verticalCenter: parent.verticalCenter
+                color: Style.pick(Style.theme.components["text.dim"].textColors, "normal", "#888") }
     TextInput {
         id: field
         anchors { left: parent.left; right: clear.left; verticalCenter: parent.verticalCenter
-                  leftMargin: root.spec.padding[0]; rightMargin: 4 }
+                  leftMargin: root.spec.padding[0] + (mark.visible ? 24 : 0); rightMargin: 4 }
         text: root.text
         selectByMouse: true
         maximumLength: root.maximumLength
@@ -53,8 +56,8 @@ Item {
     SkinIconButton {
         id: clear
         visible: field.text !== ""
-        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-        kind: "icon.remove"; size: 12
+        anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
+        glyphKind: "close"; size: 14
         tip: qsTr("Clear")
         onClicked: { field.text = ""; root.edited("") }
     }

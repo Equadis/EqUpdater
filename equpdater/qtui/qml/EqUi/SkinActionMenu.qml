@@ -3,7 +3,7 @@ import QtQuick.Controls.Basic as C
 import EqUi
 
 // A skinned popup of plain actions (the account menu, the status menu, a friend's context menu).
-// entries: [{id, label, checked?, enabled?, separator?, heading?, tone?, dot?}]  (dot: a colour, drawn before the label)
+// entries: [{id, label, glyph?, checked?, enabled?, separator?, heading?, tone?, dot?}]  (dot: a colour, drawn before the label)
 //
 // Opened from a button it behaves as the one shared drop-down (like SkinSelect):
 //   toggleFrom(button): the button opens it, the same button closes it, a press anywhere else, Escape or a
@@ -90,7 +90,7 @@ C.Popup {
             model: root.entries
             delegate: Item {
                 width: Math.max(190, implicitWidth)
-                implicitWidth: label.implicitWidth + 36 + (modelData.dot ? 18 : 0) + (modelData.checked !== undefined ? 22 : 0)
+                implicitWidth: label.implicitWidth + 36 + (modelData.dot ? 18 : 0) + (modelData.glyph ? 28 : 0) + (modelData.checked !== undefined ? 22 : 0)
                 implicitHeight: modelData.separator ? 7 : Style.theme.components["menu.item"].minHeight
                 readonly property bool actionable: !modelData.separator && !modelData.heading && modelData.enabled !== false
                 Rectangle {
@@ -103,6 +103,7 @@ C.Popup {
                     anchors.fill: parent
                     visible: parent.actionable
                     color: Style.pick(Style.theme.components["menu.item"].colors, ma.containsMouse ? "hover" : "normal", "transparent")
+                    radius: Style.theme.components["menu.item"].radius
                 }
                 Rectangle {
                     visible: !!modelData.dot
@@ -110,10 +111,12 @@ C.Popup {
                     anchors.verticalCenter: parent.verticalCenter
                     color: modelData.dot || "transparent"
                 }
+                SkinGlyph { visible: !!modelData.glyph; kind: modelData.glyph || "folder"; size: 18; x: 12; color: label.color
+                            anchors.verticalCenter: parent.verticalCenter }
                 SkinText {
                     id: label
                     visible: !modelData.separator
-                    x: modelData.dot ? 30 : 12
+                    x: modelData.dot ? 30 : modelData.glyph ? 40 : 12
                     anchors.verticalCenter: parent.verticalCenter
                     kind: modelData.heading ? "text.dim" : modelData.tone === "danger" ? "text.error"
                           : modelData.enabled === false ? "text.dim" : "text.body"

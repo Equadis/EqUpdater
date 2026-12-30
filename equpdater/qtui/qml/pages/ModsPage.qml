@@ -11,37 +11,19 @@ SkinPanel {
     objectName: "modsPanel"
     Component.onCompleted: mods.open()
 
-    Item {
+    SkinPageHead {
         id: head
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: 34
-        SkinText { kind: "panel.header"; text: app.t("MODS"); anchors.verticalCenter: parent.verticalCenter }
-        SkinIconButton {
-            objectName: "addCustomMod"
-            kind: "icon.add"
-            anchors { right: refreshBox.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
-            tip: app.t("Add custom git mod")
-            onClicked: customSrc.open("mod")
-        }
-        Item {
-            id: refreshBox
-            width: 28; height: 28
-            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-            SkinIconButton { anchors.centerIn: parent; kind: "icon.refresh"
-                             tip: app.t("Check again"); onClicked: mods.refresh() }
-        }
-    }
-    Rectangle {
-        id: rule
-        anchors { left: parent.left; right: parent.right; top: head.bottom; topMargin: 6 }
-        height: 1
-        color: Style.pick(Style.theme.components["divider"].colors, "normal", "#444")
+        glyph: "bolt"
+        title: app.t("MODS")
+        actions: [{ name: "addCustomMod", glyph: "plus", label: app.t("Add custom git mod"), run: function () { customSrc.open("mod") } },
+                  { name: "recheckMods", glyph: "refresh", label: app.t("Check again"), run: function () { mods.refresh() } }]
     }
 
     ListView {
         id: list
         objectName: "modsList"
-        anchors { left: parent.left; right: parent.right; top: rule.bottom; bottom: parent.bottom; topMargin: 4 }
+        anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: parent.bottom; topMargin: 4 }
         clip: true
         model: mods.model
         boundsBehavior: Flickable.StopAtBounds
@@ -54,55 +36,55 @@ SkinPanel {
             role: "kind"
             DelegateChoice {
                 roleValue: "header"
-                delegate: Item {
+                delegate: SkinSectionHead {
                     width: ListView.view.width - 16
-                    height: 40
-                    Row {
-                        anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                        spacing: 8
-                        SkinText { kind: "text.heading"; text: model.open ? "▾" : "▸" }
-                        SkinText { kind: "text.heading"; text: app.t(model.title) }
-                        SkinText { kind: "text.dim"; text: model.count }
-                    }
+                    title: app.t(model.title)
+                    open: model.open
+                    count: model.count
+                    onToggled: mods.toggleSection(model.title)
                     SkinButton {
                         visible: model.manageAll > 0
-                        kind: "button.link"
+                        kind: "button.small"
+                        glyph: "check"
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                         text: app.t("Manage all ({count})").replace("{count}", model.manageAll)
                         onClicked: mods.manageAll()
                     }
-                    TapHandler { onTapped: mods.toggleSection(model.title) }
-                    HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    Accessible.role: Accessible.Button
-                    Accessible.name: model.title
                 }
             }
             DelegateChoice {
                 delegate: Item {
                     id: row
+                    readonly property real nameWidth: narrow ? nameBox.width : Math.max(230, Math.min(330, width * 0.5))
+                    readonly property bool narrow: width < 660           // up to about 1100 px of window: the description goes under the name
                     width: ListView.view.width - 16
-                    height: Math.max(54, layout.implicitHeight + 14) + (model.problem !== "" ? problemText.implicitHeight + 6 : 0)
+                    height: Math.max(row.narrow ? 42 : 54, layout.implicitHeight + 14) + (narrow ? under.implicitHeight + 2 : 0) + (model.problem !== "" ? problemText.implicitHeight + 6 : 0)
                     RowLayout {
                         id: layout
                         anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: 7 }
                         spacing: 10
                         Row {
-                            Layout.preferredWidth: 230
+                            id: nameBox
+                            Layout.preferredWidth: row.narrow ? 250 : row.nameWidth
+                            Layout.fillWidth: row.narrow
+                            Layout.preferredHeight: 28
                             Layout.alignment: Qt.AlignTop
                             spacing: 4
-                            SkinText { kind: "text.heading"; text: model.essential ? "★" : " "
-                                       width: 14; font.pixelSize: 12 }
+                            Item { width: 16; height: 28
+                                   SkinGlyph { visible: model.essential; kind: "star"; size: 14; anchors.verticalCenter: parent.verticalCenter
+                                               color: Style.pick(Style.theme.components["text.heading"].textColors, "normal", "#fa0") } }
                             SkinItemName {
+                                anchors.verticalCenter: parent.verticalCenter
                                 id: modName
                                 kind: model.hasError ? "text.error" : "text.body"
                                 text: model.name
                                 modified: model.modified
-                                maxWidth: 230 - 18 - ver.implicitWidth - inl.width
+                                maxWidth: row.nameWidth - 20 - 8 - ver.implicitWidth - inl.width
                                 nameColor: model.hasError ? Style.pick(Style.theme.components["text.error"].textColors, "normal", "#f66")
                                        : model.installedGreen ? Style.pick(Style.theme.components["text.ok"].textColors, "normal", "#6c6")
                                        : Style.pick(Style.theme.components["text.body"].textColors, "normal", "#fff")
                             }
-                            SkinText { id: ver; kind: "text.dim"; text: " " + model.version }
+                            SkinText { id: ver; anchors.verticalCenter: parent.verticalCenter; kind: "text.dim"; text: " " + model.version }
                             SkinInlineActions {                            // the update icon sits right after the name and version
                                 id: inl
                                 primary: model.primary
@@ -116,8 +98,10 @@ SkinPanel {
                         SkinText {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignTop
+                            Layout.topMargin: Math.max(0, (28 - font.pixelSize * 1.25) / 2)      // its first line is level with the name
                             kind: model.enabled ? "text.body" : "text.dim"
                             wrapMode: Text.Wrap
+                            visible: !row.narrow
                             text: model.description
                         }
                         RowLayout {
@@ -145,10 +129,18 @@ SkinPanel {
                         }
                     }
                     SkinText {
+                        id: under
+                        visible: row.narrow
+                        anchors { left: parent.left; leftMargin: 20; right: parent.right; top: layout.bottom }
+                        kind: model.enabled ? "text.body" : "text.dim"
+                        wrapMode: Text.Wrap
+                        text: row.narrow ? model.description : ""
+                    }
+                    SkinText {
                         id: problemText
                         visible: model.problem !== ""
                         anchors { left: parent.left; leftMargin: 16; right: parent.right
-                                  top: layout.bottom; topMargin: 2 }
+                                  top: row.narrow ? under.bottom : layout.bottom; topMargin: 2 }
                         kind: model.problemSeverity === "error" ? "text.error" : "text.link"
                         wrapMode: Text.Wrap
                         text: model.problem

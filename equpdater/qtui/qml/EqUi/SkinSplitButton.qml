@@ -14,6 +14,9 @@ Row {
     SkinButton {
         id: main
         kind: "button.play"
+        glyph: "play"
+        iconSize: 18
+        flatRight: true
         enabled: root.enabled
         onClicked: root.clicked()
     }
@@ -21,7 +24,8 @@ Row {
         id: arrow
         objectName: "playArrow"
         kind: "splitbutton.arrow"
-        iconKind: "icon.arrow-down"
+        glyph: "chevron-down"
+        flatLeft: true
         selected: root.menuOpen
         enabled: root.enabled
         height: main.height

@@ -12,66 +12,55 @@ Item {
     onVisibleChanged: if (visible) forceActiveFocus()
     Keys.onEscapePressed: clientUpdate.close()
 
-    Rectangle {
-        anchors.fill: parent
-        color: Style.pick(Style.theme.components["scrim"].colors, "normal", "#99000000")
-        HoverHandler { cursorShape: Qt.ArrowCursor }
-        TapHandler { onTapped: clientUpdate.close() }
-    }
-    SkinPanel {
-        kind: "dialog"
-        width: Math.min(620, parent.width - 30)
-        height: Math.min(470, parent.height - 30)
-        anchors.centerIn: parent
-        TapHandler { }
+    SkinScrim { box: panel; onDismissed: clientUpdate.close() }
+    SkinWindow {
+        id: panel
+        maxWidth: 680
+        glyph: "download"
+        title: app.t("GAME CLIENT UPDATE")
+        onCloseRequested: clientUpdate.close()
 
-        Item {
-            id: head
-            anchors { left: parent.left; right: parent.right; top: parent.top }
-            height: 30
-            SkinText { kind: "panel.header"; text: app.t("GAME CLIENT UPDATE"); anchors.verticalCenter: parent.verticalCenter }
-            SkinCloseButton { anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                              onClicked: clientUpdate.close() }
+        SkinText {
+            width: parent.width; kind: "text.body"; wrapMode: Text.Wrap
+            text: app.t("This is the game itself, not EqUpdater, addons or mods. EqUpdater does not download game files: choose a ZIP or a client folder you already have. Only files that need it are replaced, after they are verified.")
         }
-        Flickable {
-            anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: parent.bottom; topMargin: 8 }
-            clip: true
-            contentWidth: width
-            contentHeight: col.implicitHeight
-            boundsBehavior: Flickable.StopAtBounds
-            C.ScrollBar.vertical: SkinScrollBar {}
+        SkinStatus { objectName: "clientUpdateMessage"; width: parent.width; strong: true
+                     tone: clientUpdate.state === "error" ? "err" : "body"; text: clientUpdate.message }
+        SkinProgressBar { visible: clientUpdate.working; width: parent.width; percent: true; value: clientUpdate.progress }
+        SkinPanel {
+            kind: "card"
+            visible: clientUpdate.files.length > 0
+            width: parent.width
+            height: names.implicitHeight + padTop + padBottom
             Column {
-                id: col
-                width: parent.width - 14
-                spacing: 10
-                SkinText {
-                    width: parent.width; kind: "text.dim"; wrapMode: Text.Wrap
-                    text: app.t("This is the game itself, not EqUpdater, addons or mods. EqUpdater does not download game files: choose a ZIP or a client folder you already have. Only files that need it are replaced, after they are verified.")
-                }
-                SkinText { objectName: "clientUpdateMessage"; width: parent.width; wrapMode: Text.Wrap
-                           kind: clientUpdate.state === "error" ? "text.error" : "text.body"; text: clientUpdate.message }
-                SkinProgressBar { visible: clientUpdate.working; width: parent.width; value: clientUpdate.progress }
+                id: names
+                width: parent.width
+                spacing: 6
                 Repeater {
                     model: clientUpdate.files
-                    SkinText { width: col.width; kind: "text.dim"; elide: Text.ElideMiddle; text: modelData }
-                }
-                Flow {
-                    width: parent.width
-                    spacing: 8
-                    SkinButton { kind: "button.small"; text: app.t("Import local archive…"); enabled: !clientUpdate.working
-                                 onClicked: pickArchive.open() }
-                    SkinButton { kind: "button.small"; text: app.t("Import updated client folder…"); enabled: !clientUpdate.working
-                                 onClicked: pickFolder.open() }
-                    SkinButton { kind: "button.small"; iconKind: "icon.refresh"; iconSize: 14; text: app.t("Check again")
-                                 enabled: !clientUpdate.working; onClicked: clientUpdate.checkAgain() }
-                    SkinButton { kind: "button.small"; text: app.t("Retry"); visible: clientUpdate.state === "error"
-                                 onClicked: clientUpdate.retry() }
-                    SkinButton { kind: "button.small"; text: app.t("Cancel"); visible: clientUpdate.working
-                                 onClicked: clientUpdate.cancel() }
+                    Item {
+                        width: names.width; height: fileName.implicitHeight
+                        SkinGlyph { id: fileMark; kind: "file-text"; size: 16; color: fileName.color; anchors.verticalCenter: parent.verticalCenter }
+                        SkinText { id: fileName; x: fileMark.width + 8; width: parent.width - x; kind: "text.body"; elide: Text.ElideMiddle; text: modelData }
+                    }
                 }
             }
         }
-        FileDialog { id: pickArchive; nameFilters: ["ZIP (*.zip)"]; onAccepted: clientUpdate.importFrom(selectedFile) }
-        FolderDialog { id: pickFolder; onAccepted: clientUpdate.importFrom(selectedFolder) }
+        Flow {
+            width: parent.width
+            spacing: 10
+            SkinButton { kind: "button.primary"; glyph: "archive"; text: app.t("Import local archive…"); enabled: !clientUpdate.working
+                         onClicked: pickArchive.open() }
+            SkinButton { glyph: "folder"; text: app.t("Import updated client folder…"); enabled: !clientUpdate.working
+                         onClicked: pickFolder.open() }
+            SkinButton { glyph: "refresh"; text: app.t("Check again")
+                         enabled: !clientUpdate.working; onClicked: clientUpdate.checkAgain() }
+            SkinButton { glyph: "reset"; text: app.t("Retry"); visible: clientUpdate.state === "error"
+                         onClicked: clientUpdate.retry() }
+            SkinButton { glyph: "close"; text: app.t("Cancel"); visible: clientUpdate.working
+                         onClicked: clientUpdate.cancel() }
+        }
     }
+    FileDialog { id: pickArchive; nameFilters: ["ZIP (*.zip)"]; onAccepted: clientUpdate.importFrom(selectedFile) }
+    FolderDialog { id: pickFolder; onAccepted: clientUpdate.importFrom(selectedFolder) }
 }

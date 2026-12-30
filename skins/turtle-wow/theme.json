@@ -1,11 +1,11 @@
 {
   "palette": {
     "bg": "#0b0a07",
-    "panel": "#e00f0d08",
-    "dialog": "#f2100e09",
-    "panelBorder": "#4b5526",
+    "panel": "#ee14160c",
+    "dialog": "#ff1b1f10",
+    "panelBorder": "#5a6730",
     "text": "#e9e0c4",
-    "textDim": "#a89f80",
+    "textDim": "#c2b994",
     "accent": "#e8c14a",
     "accentLight": "#f6dc8a",
     "link": "#f0cf6a",
@@ -17,22 +17,23 @@
     "buttonHover": "#5d6e30",
     "buttonPressed": "#353f1b",
     "buttonDisabled": "#2d2f26",
-    "primary": "#4f9a2e",
-    "primaryHover": "#62b53a",
-    "primaryPressed": "#2f6a17"
+    "primary": "#e8c14a",
+    "primaryHover": "#f6dc8a",
+    "primaryPressed": "#c9a333",
+    "primaryText": "#1f1800"
   },
   "fonts": {
     "body": {
       "family": "Friz Quadrata",
-      "size": 12
+      "size": 15
     },
     "dim": {
       "family": "Friz Quadrata",
-      "size": 11
+      "size": 13
     },
     "heading": {
       "family": "Friz Quadrata",
-      "size": 14,
+      "size": 17,
       "bold": true
     },
     "title": {
@@ -42,7 +43,7 @@
     },
     "button": {
       "family": "Friz Quadrata",
-      "size": 12,
+      "size": 15,
       "bold": true
     },
     "nav": {
@@ -52,7 +53,6 @@
     }
   },
   "metrics": {
-    "radius": 4,
     "spacing": 6,
     "panelPadding": 10,
     "scrollbarWidth": 7,
@@ -66,129 +66,29 @@
     "fadeBottom": 90
   },
   "components": {
-    "panel": {
-      "textures": {
-        "normal": "panels/frame.png"
-      },
-      "slice": [
-        16,
-        16,
-        16,
-        16
-      ],
-      "padding": [
-        18,
-        14,
-        16,
-        12
-      ]
-    },
     "dialog": {
-      "textures": {
-        "normal": "panels/frame.png"
-      },
-      "slice": [
-        16,
-        16,
-        16,
-        16
-      ],
-      "padding": [
-        20,
-        16,
-        18,
-        14
-      ]
-    },
-    "sidebar": {
-      "textures": {
-        "normal": "panels/frame.png"
-      },
-      "slice": [
-        16,
-        16,
-        16,
-        16
-      ],
-      "padding": [
-        14,
-        12,
-        12,
-        10
-      ]
+      "borderColors": {
+        "normal": "#8a9c45"
+      }
     },
     "button": {
-      "textures": {
-        "normal": "buttons/normal-normal.png",
-        "hover": "buttons/normal-hover.png",
-        "pressed": "buttons/normal-pressed.png",
-        "disabled": "buttons/normal-disabled.png",
-        "selected": "buttons/normal-hover.png"
+      "borderColors": {
+        "normal": "#8a9c45",
+        "hover": "#e8c14a",
+        "disabled": "#43462f"
       },
-      "slice": [
-        10,
-        10,
-        10,
-        10
-      ],
       "textColors": {
-        "normal": "#e8c14a",
-        "hover": "#fff3c4",
-        "pressed": "#d4ae3c",
-        "disabled": "#85806a",
-        "selected": "#fff3c4"
-      },
-      "minHeight": 26,
-      "padding": [
-        12,
-        3,
-        12,
-        3
-      ]
-    },
-    "button.small": {
-      "minHeight": 22,
-      "padding": [
-        9,
-        2,
-        9,
-        2
-      ]
-    },
-    "button.play": {
-      "textures": {
-        "normal": "buttons/play-normal.png",
-        "hover": "buttons/play-hover.png",
-        "pressed": "buttons/play-pressed.png",
-        "disabled": "buttons/play-disabled.png",
-        "selected": "buttons/play-hover.png"
-      },
-      "slice": [
-        10,
-        10,
-        10,
-        10
-      ],
-      "textColors": {
-        "normal": "#fff6cf",
-        "hover": "#fff3c4",
-        "pressed": "#d4ae3c",
-        "disabled": "#85806a",
-        "selected": "#fff3c4"
-      },
-      "minHeight": 40,
-      "padding": [
-        34,
-        6,
-        34,
-        6
-      ]
+        "normal": "#fff3c4",
+        "hover": "#ffffff",
+        "pressed": "#e8c14a",
+        "disabled": "#9a9579",
+        "selected": "#ffffff"
+      }
     },
     "nav.tab": {
       "textColors": {
-        "normal": "#cdbf8c",
-        "hover": "#fff3c4",
-        "selected": "#e8c14a"
+        "normal": "#e0d3a0",
+        "hover": "#fff3c4"
       }
     },
     "input": {
@@ -202,15 +102,7 @@
         "normal": "#5a6730",
         "hover": "#8a9c45",
         "selected": "#e8c14a"
-      },
-      "radius": 3,
-      "minHeight": 24,
-      "padding": [
-        8,
-        3,
-        8,
-        3
-      ]
+      }
     },
     "checkbox": {
       "colors": {
@@ -234,8 +126,7 @@
       "colors": {
         "normal": "#00000000",
         "hover": "#664a5826"
-      },
-      "minHeight": 24
+      }
     },
     "tooltip": {
       "colors": {
@@ -255,8 +146,7 @@
       },
       "borderColors": {
         "normal": "#5a6730"
-      },
-      "radius": 3
+      }
     },
     "scrollbar": {
       "colors": {
@@ -358,7 +248,7 @@
     }
   },
   "layout": {
-    "headerHeight": 80,
+    "headerHeight": 86,
     "logoSize": 40,
     "navSpacing": 22,
     "contentMargin": 28,

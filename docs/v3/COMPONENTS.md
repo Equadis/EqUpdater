@@ -9,7 +9,9 @@ A component takes the optional keys below (`theme.json → components → <id>`)
 | `textures` | `{state: "path"}` | image per state: `normal hover pressed disabled selected`. A missing state reuses `normal` |
 | `slice` | `[l, t, r, b]` | nine-slice margins in **source pixels**; the corners and edges keep their look, the middle stretches. Drawn 1:1, so author the texture at its display size (about 2× for HiDPI) |
 | `colors` / `borderColors` / `textColors` | `{state: colour}` | used when there is no texture; `textColors` always applies |
-| `borderWidth` `radius` `opacity` | number | colour-drawn components |
+| `bottomColors` | `{state: colour}` | panels only: `colors` at the top fades into this at the bottom |
+| `fontScale` | number | the component's font size times this (PLAY uses 1.25) |
+| `borderWidth` `radius` `opacity` | number | colour-drawn components. A radius is never more than half the height, so `999` is a pill (what buttons, fields and bars have when the skin does not say) |
 | `padding` | `[l, t, r, b]` | inside the component |
 | `minHeight` | px | |
 | `font` | name in `fonts` | e.g. `"heading"` |
@@ -25,6 +27,7 @@ Colours are `#RRGGBB` or `#AARRGGBB` (alpha first, as Qt writes it); `$name` ref
 | `window` | the window behind everything | main window | colour only |
 | `panel` | the framed area of each page (extends nothing) | News, Tweaks, Mods, Addons, MPQ | nine-slice |
 | `dialog` | Settings, Diagnostics, Setup, custom mod/addon, questions (extends `panel`) | overlays | nine-slice |
+| `card` | a group inside a window: a found game folder, a Settings section | overlays | nine-slice |
 | `sidebar` | the social sidebar (extends `panel`) | friends list | nine-slice |
 | `panel.header` | the title line of a panel (extends `panel`) | panel titles | text colour/font |
 | `divider` | thin rule between rows and sections | everywhere | colour |
@@ -61,7 +64,7 @@ Colours are `#RRGGBB` or `#AARRGGBB` (alpha first, as Qt writes it); `$name` ref
 
 ## Palette names the app uses
 
-`bg panel dialog panelBorder text textDim accent accentLight link danger ok new scrim buttonFace buttonHover buttonPressed buttonDisabled primary primaryHover primaryPressed`. Each has a default. Any other name you add is yours, referenced with `$`.
+`bg panel dialog panelBorder text textDim accent accentLight link danger ok new scrim buttonFace buttonHover buttonPressed buttonDisabled primary primaryHover primaryPressed primaryText`. Each has a default. Any other name you add is yours, referenced with `$`.
 
 ## Fonts
 
@@ -73,4 +76,4 @@ Names: `body dim heading title button nav`, each `{family, size, bold?}`. Add fi
 
 ## Background
 
-`background`: `color`, `static` (always give one: it is shown while the animation loads and when it is off), `animation` (animated WebP recommended, GIF or MP4/WebM), `darken` (0 to 1, dims the picture behind the panels), `fadeTop` `fadeBottom` (px). Streamed from the file, paused while minimised.
+`background`: `color`, `static` (always give one: it is shown while the animation loads and when it is off), `animation` (animated WebP recommended, GIF or MP4/WebM), `darken` (0 to 1, dims the picture behind the panels), `fadeTop` `fadeBottom` (px), `bubbles` (a colour: rising bubbles are drawn in it behind the content of every window; leave it out for none. They stop with the "Animated background" setting). Streamed from the file, paused while minimised.

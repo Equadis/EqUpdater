@@ -86,7 +86,7 @@ class TestPagesPlaceTheIcon(Components):
             self.assertLess(rect(btn)[2], rect(folder)[0], (sid, tab))
             # directly after the name/version group: the gap to the nearest text on its left is small
             texts = [t for t in walk(root) if t.isVisible() and t.property("text")
-                     and abs(rect(t)[1] - y) < 25 and rect(t)[2] <= rect(btn)[0] + 0.5 and rect(t)[0] > rect(btn)[0] - 300]
+                     and abs(rect(t)[1] - y) < 25 and rect(t)[2] <= rect(btn)[0] + 0.5 and rect(t)[0] > rect(btn)[0] - 500]
             self.assertTrue(texts, (sid, tab))
             near = max(rect(t)[2] for t in texts)
             self.assertLessEqual(rect(btn)[0] - near, 14, (sid, tab, "the icon floats away from the name"))

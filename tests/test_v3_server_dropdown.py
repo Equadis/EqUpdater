@@ -133,7 +133,8 @@ class TestServerDropdown(TestServerChip):
         pop = self.win.findChild(QObject, "serverPopover")
         box = self.frame(pop)
         problems = []
-        texts = [t for t in walk(pop) if isinstance(t.property("text"), str) and t.property("text") and t.isVisible()]
+        texts = [t for t in walk(pop) if isinstance(t.property("text"), str) and t.property("text") and t.isVisible()
+                 and t.property("font") is not None]                       # drawn text, not a component that passes text on
         for t in texts:
             r = self.frame(t)
             if r[0] < box[0] - 0.5 or r[2] > box[2] + 0.5 or r[1] < box[1] - 0.5 or r[3] > box[3] + 0.5:

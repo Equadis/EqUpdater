@@ -28,9 +28,9 @@ Window {
     readonly property real margin: layout.contentMargin
     // The pages of the game client in use (core/clients.py); `needs` names what a client must have for its page to exist.
     readonly property var pages: [
-        { id: "news", label: "NEWS", needs: "" }, { id: "tweaks", label: "TWEAKS", needs: "tweaks" },
-        { id: "addons", label: "ADDONS", needs: "" }, { id: "mods", label: "MODS", needs: "mods" },
-        { id: "mpq", label: "MPQ", needs: "mpq" }
+        { id: "news", label: "NEWS", glyph: "megaphone", needs: "" }, { id: "tweaks", label: "TWEAKS", glyph: "sliders", needs: "tweaks" },
+        { id: "addons", label: "ADDONS", glyph: "puzzle", needs: "" }, { id: "mods", label: "MODS", glyph: "bolt", needs: "mods" },
+        { id: "mpq", label: "MPQ", glyph: "image", needs: "mpq" }
     ].filter(function (p) { return p.needs === "" || gameClient.has(p.needs) })
 
     Connections {
@@ -106,7 +106,7 @@ Window {
         }
         // The control group (account chip, the friends button while the list is hidden, troubleshooter, settings) ends where the
         // Friends pane and the footer icons end. When the window is wide enough it shares the tabs' row; otherwise it stays on the row above them (nothing ever overlaps the tabs).
-        readonly property real controlsW: accountChip.implicitWidth + 12 + (friendsButton.visible ? 28 + 4 : 0) + 28 + 4 + 28
+        readonly property real controlsW: accountChip.implicitWidth + 12 + (friendsButton.visible ? 32 + 4 : 0) + 32 + 4 + 32
         // (closer to the title while the friends button is there, so hiding the list at the default size does not move the tabs down)
         readonly property bool roomy: win.width >= logoRow.x + logoRow.width + (win.layout.navLeftMargin || (friendsButton.visible ? 24 : 40)) + nav.width + 20 + controlsW + win.margin
         Row {
@@ -120,11 +120,19 @@ Window {
             spacing: win.gap                       // the same gap as between the News panels
             // long translations in a small window: the tabs shrink towards their right edge rather than cover the title
             readonly property real room: x + width - (logoRow.x + win.layout.logoSize + logoRow.spacing + wordmark.width + 10)
+            // the tabs have their icons when those fit beside the title and its version
+            readonly property real plainWidth: { var w = 0; for (var i = 0; i < tabs.count; i++) if (tabs.itemAt(i)) w += tabs.itemAt(i).plainWidth + spacing; return w }
+            readonly property real iconRoom: header.width - logoRow.x - win.layout.logoSize - logoRow.spacing - Math.max(clientSwitch.width, wordmark.width + 14 + versionLabel.implicitWidth)
+                                             - (alignLeft ? win.layout.navLeftMargin || 40 : win.layout.navRight + 16)
+            readonly property bool icons: plainWidth + 24 * tabs.count <= iconRoom
             transformOrigin: Item.Right
             scale: !alignLeft && width > 0 ? Math.min(1, room / width) : 1
             Repeater {
+                id: tabs
                 model: win.pages
                 SkinNavTab {
+                    glyph: modelData.glyph
+                    showGlyph: nav.icons
                     text: app.t(modelData.label)
                     selected: !chat.open && app.tab === modelData.id          // no tab is lit while a conversation is open
                     badge: modelData.id === "mods" ? app.modUpdates
@@ -143,17 +151,17 @@ Window {
             id: friendsButton
             objectName: "showFriendsButton"
             visible: settings.friendsHidden
-            width: 28; height: 28
+            width: 32; height: 32
             anchors { right: wrench.left; rightMargin: 4 }
             y: gear.y
             glyphKind: "friends"
-            size: 18
+            size: 20
             tip: app.t("Show friends list")
             onClicked: settings.friendsHidden = false
             Rectangle {
                 objectName: "friendsAttentionBadge"
                 visible: social.attentionCount > 0
-                anchors { right: parent.right; rightMargin: -3; top: parent.top; topMargin: -3 }
+                anchors { right: parent.right; rightMargin: -3; top: parent.top; topMargin: -2 }
                 width: Math.max(16, attentionText.implicitWidth + 8); height: 16; radius: 8
                 color: "#ed4245"                             // the unread mark's own red (SocialSidebar.qml)
                 Text {
@@ -169,7 +177,7 @@ Window {
         Item {
             id: wrench
             objectName: "troubleshootingWrench"
-            width: 28; height: 28
+            width: 32; height: 32
             anchors { right: gear.left; rightMargin: 4 }
             y: gear.y
             activeFocusOnTab: true
@@ -182,16 +190,16 @@ Window {
                 visible: wrench.activeFocus && win.troubleByKey
                 color: "transparent"
                 border.color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff")
-                radius: 3
+                radius: width / 2
             }
+            Rectangle { anchors.fill: parent; radius: width / 2; visible: wh.hovered; opacity: 0.18
+                        color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff") }
             readonly property bool skinned: Style.theme.components["icon.wrench"].icon !== ""
-            SkinIcon { visible: wrench.skinned; kind: "icon.wrench"; size: 18; anchors.centerIn: parent
-                       opacity: wh.hovered ? 1 : 0.7 }
+            SkinIcon { visible: wrench.skinned; kind: "icon.wrench"; size: 20; anchors.centerIn: parent }
             Image {                                          // a skin made before the wrench existed
                 visible: !wrench.skinned
                 source: "EqUi/wrench-default.png"
-                width: 18; height: 18; anchors.centerIn: parent; smooth: true; mipmap: true
-                opacity: wh.hovered ? 1 : 0.7
+                width: 20; height: 20; anchors.centerIn: parent; smooth: true; mipmap: true
             }
             HoverHandler { id: wh; cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: { win.troubleByKey = false; win.openTroubleshooting() } }
@@ -200,15 +208,16 @@ Window {
         Item {
             id: gear
             objectName: "settingsGear"
-            width: 28; height: 28
+            width: 32; height: 32
             anchors { right: parent.right; rightMargin: win.margin }       // the same right edge as the friends pane and the footer icons
-            y: header.roomy ? Math.round(nav.y + (nav.height - height) / 2) : 4      // on the tabs' row when there is room, else the row above
+            y: header.roomy ? Math.round(nav.y + (nav.height - height) / 2) : 2      // on the tabs' row when there is room, else the row above
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
             Accessible.name: app.t("Settings")
             Keys.onSpacePressed: win.openSettings()
-            SkinIcon { kind: "icon.settings"; size: 18; anchors.centerIn: parent
-                       opacity: gh.hovered ? 1 : 0.7 }
+            Rectangle { anchors.fill: parent; radius: width / 2; visible: gh.hovered; opacity: 0.18
+                        color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff") }
+            SkinIcon { kind: "icon.settings"; size: 20; anchors.centerIn: parent }
             HoverHandler { id: gh; cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: win.openSettings() }
             SkinToolTipArea { tip: app.t("Settings") }
@@ -292,7 +301,7 @@ Window {
                 SkinProgressBar {
                     objectName: "batchProgress"
                     visible: app.busy
-                    width: 160
+                    width: 200
                     anchors.verticalCenter: parent.verticalCenter
                     indeterminate: !app.progressActive
                     value: app.progressValue
@@ -304,20 +313,14 @@ Window {
                     kind: "text.dim"
                     text: app.progressText
                 }
-                SkinText {
+                SkinButton {
                     objectName: "clientUpdateNotice"
                     visible: clientUpdate.notice !== ""
                     anchors.verticalCenter: parent.verticalCenter
-                    kind: "text.link"
-                    font.underline: true
+                    kind: "button.small"
+                    glyph: "download"
                     text: clientUpdate.notice
-                    activeFocusOnTab: true
-                    Accessible.role: Accessible.Link
-                    Accessible.name: text
-                    Keys.onSpacePressed: clientUpdate.open()
-                    Keys.onReturnPressed: clientUpdate.open()
-                    HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: clientUpdate.open() }
+                    onClicked: clientUpdate.open()
                 }
             }
         }
@@ -331,7 +334,7 @@ Window {
             Item {
                 id: updateAllSlot
                 objectName: "updateAllSlot"
-                width: 28; height: 28
+                width: 32; height: 32
                 visible: (app.updateAllCount > 0 && !app.busy) || app.updateAllRunning
                 anchors.verticalCenter: parent.verticalCenter
                 SkinIconButton {
@@ -339,6 +342,8 @@ Window {
                     visible: !app.updateAllRunning
                     anchors.centerIn: parent
                     kind: "icon.update"
+                    filled: true
+                    size: 20
                     tip: (app.updateAllCount === 1 ? app.t("Update all addons and mods (1 update available)")
                           : app.t("Update all addons and mods ({count} updates available)").replace("{count}", app.updateAllCount))
                          + (app.updateAllFailed ? "\n" + app.t("The last update did not finish. See the log.") : "")
@@ -348,7 +353,7 @@ Window {
                     id: updateAllSpinner
                     objectName: "updateAllSpinner"
                     visible: app.updateAllRunning
-                    kind: "icon.refresh"; size: 16                  // the same icon the rows use for "check again"
+                    kind: "icon.refresh"; size: 20                  // the same icon the rows use for "check again"
                     anchors.centerIn: parent
                     NumberAnimation on rotation { running: app.updateAllRunning; from: 0; to: 360
                                                   duration: 1000; loops: Animation.Infinite }       // continuous, and the angle is readable
@@ -356,20 +361,14 @@ Window {
                     SkinToolTipArea { tip: app.t("Updating…") }
                 }
             }
-            SkinText {
+            SkinButton {
                 objectName: "launcherUpdate"
                 visible: app.updateVersion !== ""
                 anchors.verticalCenter: parent.verticalCenter
-                kind: "text.link"
-                font.underline: true
+                kind: "button.small"
+                glyph: "download"
                 text: app.t("Update available: v{version}").replace("{version}", app.updateVersion)
-                activeFocusOnTab: true
-                Accessible.role: Accessible.Link
-                Accessible.name: text
-                Keys.onSpacePressed: app.downloadUpdate()
-                Keys.onReturnPressed: app.downloadUpdate()
-                HoverHandler { cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: app.downloadUpdate() }
+                onClicked: app.downloadUpdate()
             }
             ServerChip { id: footerChip; anchors.verticalCenter: parent.verticalCenter }
             Repeater {
@@ -383,7 +382,7 @@ Window {
                     Accessible.name: modelData.tip
                     Keys.onSpacePressed: app.openUrl(modelData.url)
                     SkinIcon { kind: modelData.k; size: 29; anchors.centerIn: parent
-                               opacity: lh.hovered ? 1 : 0.8 }
+                               opacity: lh.hovered ? 1 : 0.9 }
                     SkinToolTipArea { tip: app.t(modelData.label) }
                     HoverHandler { id: lh; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: app.openUrl(modelData.url) }

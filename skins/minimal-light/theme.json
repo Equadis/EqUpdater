@@ -3,9 +3,9 @@
     "bg": "#eef0f3",
     "panel": "#ffffff",
     "dialog": "#ffffff",
-    "panelBorder": "#cfd3da",
+    "panelBorder": "#c3c9d3",
     "text": "#1f2329",
-    "textDim": "#5d6572",
+    "textDim": "#525a66",
     "accent": "#2563c9",
     "accentLight": "#4a85e6",
     "link": "#1f5bbf",
@@ -13,26 +13,27 @@
     "ok": "#238a4a",
     "new": "#c93c3c",
     "scrim": "#66000000",
-    "buttonFace": "#e3e6eb",
-    "buttonHover": "#d6dae1",
+    "buttonFace": "#e3e8f0",
+    "buttonHover": "#d2dbe9",
     "buttonPressed": "#c9ced6",
-    "buttonDisabled": "#eceef1",
+    "buttonDisabled": "#f1f3f6",
     "primary": "#2563c9",
     "primaryHover": "#3874de",
-    "primaryPressed": "#1d52a8"
+    "primaryPressed": "#1d52a8",
+    "primaryText": "#ffffff"
   },
   "fonts": {
     "body": {
       "family": "Segoe UI",
-      "size": 13
+      "size": 15
     },
     "dim": {
       "family": "Segoe UI",
-      "size": 12
+      "size": 13
     },
     "heading": {
       "family": "Segoe UI",
-      "size": 15,
+      "size": 17,
       "bold": true
     },
     "title": {
@@ -42,7 +43,7 @@
     },
     "button": {
       "family": "Segoe UI",
-      "size": 13,
+      "size": 15,
       "bold": true
     },
     "nav": {
@@ -91,13 +92,6 @@
     "icon.update": {
       "icon": "icons/swap.png"
     },
-    "button.play": {
-      "textColors": {
-        "normal": "#ffffff",
-        "hover": "#ffffff",
-        "disabled": "#8a919c"
-      }
-    },
     "icon.folder": {
       "icon": "icons/folder.png"
     },
@@ -127,6 +121,41 @@
     },
     "icon.add": {
       "icon": "icons/add.png"
+    },
+    "input": {
+      "colors": {
+        "normal": "#f4f6f9",
+        "hover": "#f4f6f9",
+        "pressed": "#f4f6f9",
+        "disabled": "$buttonDisabled",
+        "selected": "#f4f6f9"
+      }
+    },
+    "checkbox": {
+      "colors": {
+        "normal": "#ffffff",
+        "selected": "$accent"
+      },
+      "borderColors": {
+        "normal": "#8d96a5"
+      }
+    },
+    "scrollbar": {
+      "colors": {
+        "selected": "#aeb6c3"
+      }
+    },
+    "button": {
+      "borderColors": {
+        "normal": "#b9c2d0",
+        "hover": "$accent",
+        "disabled": "#dde1e7"
+      },
+      "textColors": {
+        "normal": "$text",
+        "hover": "$text",
+        "disabled": "#8a919c"
+      }
     }
   }
 }

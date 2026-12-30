@@ -59,7 +59,7 @@ class TestSettingsLabels(T):
         texts = [i.property("text") for i in walk(self.overlay) if isinstance(i.property("text"), str)]
         self.assertNotIn("Browse", texts)
         glass = next(i for i in walk(self.overlay) if i.objectName() == "findGameButton")
-        self.assertEqual(glass.property("kind"), "icon.search")
+        self.assertEqual((glass.property("glyph"), glass.property("text")), ("search", "Find game"))
         self.click(glass, scroll=False)                       # still opens "find your game"
         self.assertTrue(p["setup"].property("isOpen"))
         self.assertFalse(self.visible("settingsOverlay"))
@@ -105,7 +105,7 @@ class TestCloseButtons(T):
             self.assertEqual(len(xs), 1, name)
             x = xs[0]
             sizes.add((x.width(), x.height()))
-            panel = next(i for i in walk(ov) if i.metaObject().className().startswith("SkinPanel") or
+            panel = next(i for i in walk(ov) if i.metaObject().className().startswith(("SkinPanel", "SkinWindow_")) or
                          (i.objectName() == "" and i.width() > 300 and i.height() > 200 and i is not ov
                           and rect(i)[0] > 0))
             r, pr = rect(x), rect(panel)
@@ -114,7 +114,7 @@ class TestCloseButtons(T):
             self.assertLess(r[1] - pr[1], 40, name)                                # and at its top
             texts = [i.property("text") for i in walk(ov) if i.isVisible() and isinstance(i.property("text"), str)]
             self.assertNotIn("Close", texts, name)
-        self.assertEqual(sizes, {(28.0, 28.0)})                                    # one size everywhere
+        self.assertEqual(sizes, {(36.0, 36.0)})                                    # one size everywhere
 
     def test_the_x_closes_each_window_and_escape_does_too(self):
         p = self.start()
@@ -142,7 +142,7 @@ class TestCloseButtons(T):
                 self.assertNotIn('app.t("Cancel")', src, qml)
             elif qml == "AddFriendOverlay.qml":                        # Add Friend: Username, one button, and the standard X
                 self.assertNotIn('app.t("Cancel")', src, qml)
-                self.assertIn("SkinCloseButton", src, qml)
+                self.assertIn('closeName: "addFriendClose"', src, qml)
             elif qml != "DialogHost.qml":
                 self.assertIn('app.t("Cancel")', src, qml)
             if qml != "AddFriendOverlay.qml":
@@ -209,7 +209,7 @@ class TestWrench(T):
             pump(250)
             w = find(self.win, "troubleshootingWrench")
             self.assertTrue(w.property("skinned"), sid)
-            self.assertTrue(any(isinstance(i.property("source"), QUrl) and i.isVisible() and i.width() == 18 and i.property("source").toString().endswith("wrench.png")
+            self.assertTrue(any(isinstance(i.property("source"), QUrl) and i.isVisible() and i.width() == 20 and i.property("source").toString().endswith("wrench.png")
                                 for i in walk(w)), sid)
             self.click_at(w)
             self.assertTrue(self.visible("troubleshootingOverlay"), sid)
@@ -280,9 +280,9 @@ class TestTroubleshootingPanel(T):
                 self.assertEqual(len(widths), 1, widths)                                     # one button width
                 pitch = {round(b[1] - a[1]) for a, b in zip(rows, rows[1:])}
                 self.assertEqual(len(pitch), 1)
-                self.assertLessEqual(pitch.pop(), 42)                                        # tight rows
+                self.assertLessEqual(pitch.pop(), 52)                                        # tight rows
                 box = rect(find(self.win, "troubleshootingBox"))
-                self.assertLessEqual(box[3] - box[1], 340, "the overview must not be a tall, empty window")
+                self.assertLessEqual(box[3] - box[1], 360, "the overview must not be a tall, empty window")
                 for a in ACTIONS:
                     desc = find(self.win, "troubleDesc_" + a)
                     self.assertLessEqual(desc.property("lineCount"), 1, a)
@@ -486,7 +486,7 @@ class TestModal(T):
 
 
 class TestRefreshButtons(T):
-    def test_both_are_icon_only_as_tall_as_their_neighbours_and_work_by_keyboard(self):
+    def test_both_are_labelled_with_the_arrow_as_tall_as_their_neighbours_and_work_by_keyboard(self):
         p = self.start()
         p["diag_service"]._fetch = lambda url, timeout: 200
         ran = []
@@ -500,12 +500,8 @@ class TestRefreshButtons(T):
             pump(300)
             del ran[:]
             button = find(self.win, name)
-            self.assertIsNone(button.property("text"))                    # an icon with no box and no label
-            self.assertEqual(button.property("kind"), "icon.refresh")
-            self.assertEqual((button.width(), button.height()), (32, 32))
+            self.assertEqual((button.property("glyph"), button.property("text")), ("refresh", label))
             self.assertEqual(button.height(), find(self.win, neighbour).height())
-            tips = [i.property("tip") for i in walk(button) if i.property("tip") is not None]
-            self.assertEqual(tips, [label])
             button.setProperty("enabled", True)
             button.forceActiveFocus()
             self.key(Qt.Key_Space)

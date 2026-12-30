@@ -29,13 +29,13 @@ Item {
         color: Style.pick(root.spec.colors, root.vstate, "#222")
         border.color: Style.pick(root.spec.borderColors, root.vstate, "#555")
         border.width: root.spec.borderWidth
-        radius: root.spec.radius
+        radius: Style.round(root.spec.radius, width, height)
     }
     SkinButton {
         id: minus
         kind: "button.small"; text: "−"
-        width: 26; height: parent.height - 4
-        x: 2; y: 2
+        width: height; height: parent.height - 6
+        x: 3; y: 3
         enabled: root.enabled && root.value > root.from
         onClicked: root.commit(String(root.value - root.step))
         Accessible.name: qsTr("Decrease")
@@ -43,8 +43,8 @@ Item {
     SkinButton {
         id: plus
         kind: "button.small"; text: "+"
-        width: 26; height: parent.height - 4
-        x: parent.width - width - 2; y: 2
+        width: height; height: parent.height - 6
+        x: parent.width - width - 3; y: 3
         enabled: root.enabled && root.value < root.to
         onClicked: root.commit(String(root.value + root.step))
         Accessible.name: qsTr("Increase")

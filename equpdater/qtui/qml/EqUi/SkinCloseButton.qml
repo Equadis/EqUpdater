@@ -7,8 +7,9 @@ import EqUi
 SkinIconButton {
     objectName: "closeButton"
     kind: "icon.close"
-    size: 14
+    glyphKind: "close"
+    size: 20
     tip: app.t("Close")
-    width: 28
-    height: 28
+    width: 36
+    height: 36
 }
