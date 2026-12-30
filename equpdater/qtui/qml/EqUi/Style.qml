@@ -10,6 +10,9 @@ QtObject {
     // switching), so everything reads this instead.
     readonly property var theme: skin.theme
 
+    // A window or button is never rounder than a half circle at each end.
+    function round(radius, width, height) { return Math.min(radius, width / 2, height / 2) }
+
     // The drop-down that is open, if any: opening another closes it (see SkinSelect).
     property var openSelect: null
     property var selects: []          // every SkinSelect that exists, so a press on one can open it while another is open
@@ -24,6 +27,8 @@ QtObject {
     function has(map, state) {
         return !!(map && map[state] !== undefined && map[state] !== "")
     }
+    // Dark or white, whichever can be read on this colour.
+    function on(c) { return 0.299 * c.r + 0.587 * c.g + 0.114 * c.b > 0.5 ? "#1a1a1a" : "#ffffff" }
     // The visual state of a control, one rule for every component.
     function stateOf(enabled, pressed, selected, hovered) {
         if (!enabled) return "disabled"

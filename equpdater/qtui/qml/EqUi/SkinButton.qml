@@ -10,7 +10,10 @@ Item {
     property bool selected: false
     property string iconKind: ""
     property string glyph: ""              // a line icon drawn in the label colour (SkinGlyph), for buttons whose skin has no picture for it
-    property int iconSize: 14
+    property int iconSize: 16
+    property bool busy: false              // keeps a refresh arrow turning while the work it started is still going
+    property bool flatLeft: false          // one half of a split button: that side is straight, not round
+    property bool flatRight: false
     property string fontFamily: ""         // a label drawn in one fixed face (the font selector's previews)
     readonly property var spec: Style.theme.components[kind]
     readonly property bool hovered: hover.hovered
@@ -29,12 +32,17 @@ Item {
     readonly property string tex: Style.pick(spec.textures, vstate, "")
 
     Rectangle {
+        readonly property real r: Style.round(root.spec.radius, width, height)
         anchors.fill: parent
         visible: root.tex === ""
         color: Style.pick(root.spec.colors, root.vstate, "transparent")
         border.color: Style.pick(root.spec.borderColors, root.vstate, "transparent")
         border.width: root.spec.borderWidth
-        radius: root.spec.radius
+        radius: r
+        topLeftRadius: root.flatLeft ? 0 : r
+        bottomLeftRadius: topLeftRadius
+        topRightRadius: root.flatRight ? 0 : r
+        bottomRightRadius: topRightRadius
         opacity: root.spec.opacity
     }
     BorderImage {
@@ -49,18 +57,19 @@ Item {
     }
     Rectangle {      // focus ring: only while keyboard-focused
         anchors.fill: parent
-        anchors.margins: -2
+        anchors.margins: -4
         visible: root.activeFocus && root.focusReason === Qt.TabFocusReason
         color: "transparent"
         border.color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff")
-        border.width: 1
-        radius: root.spec.radius
+        border.width: 2
+        radius: Style.round(root.spec.radius, width, height)
     }
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: 6
+        spacing: 8
         SkinGlyph {
+            id: mark
             visible: root.glyph !== ""
             kind: root.glyph === "" ? "folder" : root.glyph
             size: root.iconSize + 2
@@ -86,5 +95,9 @@ Item {
         }
     }
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor; enabled: root.enabled }
-    TapHandler { id: tap; enabled: root.enabled; onTapped: root.clicked() }
+    TapHandler { id: tap; enabled: root.enabled; onTapped: { root.clicked(); if (root.glyph === "refresh") spin.start() } }
+    // a refresh arrow answers a click with one full turn, so the click is seen to do something
+    NumberAnimation { id: spin; objectName: "iconSpin"; target: mark; property: "rotation"; from: 0; to: 360; duration: 700; easing.type: Easing.InOutQuad
+                      onFinished: { mark.rotation = 0; if (root.busy) start() } }
+    onBusyChanged: if (busy && glyph === "refresh" && !spin.running) spin.start()
 }

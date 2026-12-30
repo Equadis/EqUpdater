@@ -349,4 +349,6 @@ def build_battlenet():
 if __name__ == "__main__":
     build_turtle()
     build_battlenet()
+    import restyle
+    restyle.main(("turtle-wow", "battle-net"))
     print("skins written to", SK)

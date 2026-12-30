@@ -59,6 +59,7 @@ C.Popup {
                     anchors.fill: parent
                     color: Style.pick(Style.theme.components["menu.item"].colors,
                                       ma.containsMouse ? "hover" : "normal", "transparent")
+                    radius: Style.theme.components["menu.item"].radius
                 }
                 SkinCheckBox {
                     id: cb

@@ -1,11 +1,11 @@
 # Official skins: assets and how they are made
 
-EqUpdater ships six skins. `python tools/skins/build_poc_assets.py` (Bubbles, Minimal Dark) and `python tools/skins/build_official_skins.py` (Minimal Light, Classic) rebuild every image and `theme.json` of the skins they own, so the art can be swapped and the skins regenerated. Players never run them: a skin is only files. Screenshots: `bench-results/shots/skin-*.png`.
+EqUpdater ships six skins. `python tools/skins/build_poc_assets.py` (Bubbles, Minimal Dark) and `python tools/skins/build_official_skins.py` (Minimal Light, Classic) rebuild every image and `theme.json` of the skins they own, so the art can be swapped and the skins regenerated. Both finish with `tools/skins/restyle.py`, which gives every official skin the shared look (pill buttons and bars, rounded windows, one bright main button, larger type) in its own colours and removes the button and frame pictures the older look used; run it alone after changing a colour there. Players never run them: a skin is only files. Screenshots: `bench-results/shots/skin-*.png`.
 
 | Skin | Look | Animated | Textures | Disk |
 |---|---|---|---|---|
-| **Bubbles** (default) | deep blue ocean, gold accent, green PLAY | ocean, 622 frames | buttons (9-slice) | about 4 MB |
-| **Classic (2004)** | ornate bronze frame, steel buttons, gold Friz Quadrata type, the 2004 login scene | login scene, 288 frames | frame, 8 buttons, stone backdrop | about 5.6 MB |
+| **Bubbles** (default) | deep blue ocean, bright yellow, bubbles behind its windows | ocean, 622 frames | none | about 4 MB |
+| **Classic (2004)** | bronze edges, steel buttons, gold Friz Quadrata type, the 2004 login scene | login scene, 288 frames | none | about 5.6 MB |
 | **Minimal (Dark)** | near-black blue, blue accent | none | none | 40 KB |
 | **Minimal (Light)** | white and light grey, blue accent | none | none | 40 KB |
 

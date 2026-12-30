@@ -221,4 +221,6 @@ def build_classic():
 if __name__ == "__main__":
     build_minimal_light()
     build_classic()
+    import restyle
+    restyle.main(("minimal-light", "classic-2004"))
     print("skins written to", SK)

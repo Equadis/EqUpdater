@@ -1,5 +1,4 @@
-"""Bubbles: soft 1-pixel corners everywhere (the buttons' pictures already had that), and the "EqUpdater" wordmark in two colours."""
-import json
+"""Bubbles: round shapes, the bright yellow, bubbles behind the windows, and the "EqUpdater" wordmark in two colours."""
 import os
 import unittest
 
@@ -11,19 +10,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 class TestBubblesTheme(unittest.TestCase):
-    def test_the_skin_asks_for_a_small_radius_not_a_sharp_corner(self):
-        d = json.load(open(os.path.join(ROOT, "skins", "bubbles", "theme.json"), encoding="utf-8"))
-        self.assertGreater(d["metrics"]["radius"], 0)
-        self.assertLessEqual(d["metrics"]["radius"], 2)                          # a dimple, not a bubble
-        self.assertEqual(d["components"]["panel"]["radius"], d["metrics"]["radius"])
-
-    def test_the_button_pictures_keep_their_transparent_corner_pixel(self):
-        from PIL import Image
-        folder = os.path.join(ROOT, "skins", "bubbles", "buttons")
-        for name in os.listdir(folder):
-            im = Image.open(os.path.join(folder, name)).convert("RGBA")
-            for xy in ((0, 0), (im.width - 1, 0), (0, im.height - 1), (im.width - 1, im.height - 1)):
-                self.assertEqual(im.getpixel(xy)[3], 0, name)
+    def test_the_skin_has_round_shapes_and_bubbles_behind_its_windows(self):
+        from equpdater.core import skin as S
+        t = S.discover(os.path.join(ROOT, "skins"))["bubbles"].theme
+        self.assertGreaterEqual(t["components"]["button"]["radius"], 100)                # a pill whatever its height
+        self.assertGreaterEqual(t["components"]["panel"]["radius"], 12)
+        self.assertTrue(t["background"]["bubbles"])
+        self.assertEqual(t["components"]["button.primary"]["colors"]["normal"], "#ffd23f")      # the installer's yellow
 
 
 @unittest.skipUnless(HAVE_QT, "PySide6 not installed")
@@ -40,14 +33,12 @@ class TestWordmark(UI):
             for k in ("win", "engine", "p", "app"):
                 self.__dict__.pop(k, None)
 
-    def test_a_panel_corner_in_bubbles_is_softer_than_its_edge(self):
+    def test_a_panel_is_drawn_with_round_corners(self):
         self.start(skin="bubbles")
         pump(300)
-        img = self.win.grabWindow()
-        panel = next(i for i in walk(self.win.property("contentItem")) if i.metaObject().className() == "QQuickRectangle"
-                     and abs(i.property("radius") - 1.5) < 0.01 and i.width() > 200 and i.height() > 200)
-        self.assertGreater(panel.property("radius"), 0)
-        self.assertLess(panel.property("radius"), 2)
+        panels = [i for i in walk(self.win.property("contentItem")) if i.metaObject().className().startswith("QQuickRectangle")
+                  and i.width() > 200 and i.height() > 200 and i.property("radius") >= 12]
+        self.assertTrue(panels)
 
 
 if __name__ == "__main__":

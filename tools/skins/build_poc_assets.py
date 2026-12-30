@@ -258,4 +258,6 @@ def build_minimal_dark():
 if __name__ == "__main__":
     build_bubbles()
     build_minimal_dark()
+    import restyle
+    restyle.main(("bubbles", "minimal-dark"))
     print("skins written to", SK)

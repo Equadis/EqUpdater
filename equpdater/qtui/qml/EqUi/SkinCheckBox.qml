@@ -9,7 +9,7 @@ Item {
     readonly property string vstate: Style.stateOf(enabled, false, false, hover.hovered)
     signal toggled()
     implicitWidth: row.implicitWidth
-    implicitHeight: Math.max(18, label.implicitHeight)
+    implicitHeight: Math.max(24, label.implicitHeight)
     activeFocusOnTab: true
     Accessible.role: Accessible.CheckBox
     Accessible.name: text
@@ -17,10 +17,10 @@ Item {
     Keys.onSpacePressed: toggled()
     Row {
         id: row
-        spacing: 8
+        spacing: 10
         anchors.verticalCenter: parent.verticalCenter
         Item {
-            width: 16; height: 16
+            width: 22; height: 22
             anchors.verticalCenter: parent.verticalCenter
             BorderImage {
                 anchors.fill: parent
@@ -32,16 +32,12 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 visible: !Style.has(root.spec.textures, "normal")
-                color: Style.pick(root.spec.colors, "normal", "transparent")
-                border.color: Style.pick(root.spec.borderColors, "normal", "#888")
+                readonly property color mark: Style.pick(root.spec.colors, "selected", "#fff")
+                color: root.checked ? mark : Style.pick(root.spec.colors, "normal", "transparent")
+                border.color: root.checked ? mark : Style.pick(root.spec.borderColors, hover.hovered ? "hover" : "normal", "#888")
                 border.width: 1
-                radius: 2
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: 8; height: 8; radius: 1
-                    visible: root.checked
-                    color: Style.pick(root.spec.colors, "selected", "#fff")
-                }
+                radius: Style.round(root.spec.radius, width, height)
+                SkinGlyph { anchors.centerIn: parent; visible: root.checked; kind: "check"; size: 16; color: Style.on(parent.mark) }
             }
         }
         Text {

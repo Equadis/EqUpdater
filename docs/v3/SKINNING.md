@@ -30,13 +30,13 @@ my-skin/
   "metrics":   { "scrollbarWidth": 6, "animationMs": 120 },
   "background":{ "color": "$bg", "static": "backgrounds/still.png",
                  "animation": "backgrounds/loop.webp", "darken": 0.92,
-                 "fadeTop": 120, "fadeBottom": 200 },
+                 "fadeTop": 120, "fadeBottom": 200, "bubbles": "#9fd4ff" },
   "components":{ "button": { … see below … } }
 }
 ```
 * Colours: `#RRGGBB` or `#AARRGGBB` (alpha first, as Qt writes it). `$name` refers to the palette. 
 * Sizes are logical pixels (HiDPI is automatic).
-* Palette names the app itself uses (`bg panel dialog panelBorder text textDim accent accentLight link danger ok new scrim buttonFace buttonHover buttonPressed buttonDisabled primary primaryHover primaryPressed`) already have defaults; add your own names freely and refer to them with `$`.
+* Palette names the app itself uses (`bg panel dialog panelBorder text textDim accent accentLight link danger ok new scrim buttonFace buttonHover buttonPressed buttonDisabled primary primaryHover primaryPressed primaryText`) already have defaults; add your own names freely and refer to them with `$`.
 
 ### A component
 Every visual element is a **component id** (below). Each takes the same optional keys:
@@ -46,7 +46,9 @@ Every visual element is a **component id** (below). Each takes the same optional
 | `textures` | `{state: "path.png"}` for `normal hover pressed disabled selected`. A missing state reuses `normal`. |
 | `slice` | `[left, top, right, bottom]` nine-slice margins in *source pixels*: corners/edges keep their look, the middle stretches. |
 | `colors` / `borderColors` / `textColors` | `{state: colour}`. Used when there is no texture (colours only is a complete skin) — and `textColors` always. |
-| `borderWidth`, `radius`, `opacity` | for colour-drawn components |
+| `bottomColors` | `{state: colour}`: the colour at the bottom of a shaded component; leave a state out for a flat one |
+| `borderWidth`, `radius`, `opacity` | for colour-drawn components. A `radius` larger than half the height (999) makes a pill |
+| `fontScale` | text size of a button relative to its font (the PLAY button uses 1.25) |
 | `padding` | `[left, top, right, bottom]` inside the component |
 | `minHeight` | px |
 | `font` | name from `fonts`, e.g. `"heading"` |
@@ -56,7 +58,7 @@ Every visual element is a **component id** (below). Each takes the same optional
 Inheritance defaults: `panel.header→panel`, `button.primary→button`, `button.play→button.primary`, `button.small→button`, `button.link→button` (no texture), `menu.item→button` (no texture), `splitbutton.arrow→button.play`. A child's keys override the parent's. A skin that sets only a palette is complete.
 
 ### Component ids (stable; additions only within a `skin_api`)
-`window panel panel.header divider scrim button button.primary button.play button.small button.link splitbutton.arrow nav.tab checkbox menu menu.item progress scrollbar badge tooltip statusdot text.body text.dim text.heading text.title text.link text.error text.new text.ok icon.refresh icon.settings icon.arrow-down icon.discord icon.support icon.logo icon.external icon.update`
+`window panel card panel.header divider scrim button button.primary button.play button.small button.link splitbutton.arrow nav.tab checkbox menu menu.item progress scrollbar badge tooltip statusdot text.body text.dim text.heading text.title text.link text.error text.new text.ok icon.refresh icon.settings icon.arrow-down icon.discord icon.support icon.logo icon.external icon.update`
 
 States, scaling and sizes — images
 * PNG, WebP, JPEG for images; **PNG/WebP with alpha** for anything not rectangular. Max 12 MB each.
@@ -64,6 +66,7 @@ States, scaling and sizes — images
 * Icons: square, 64×64 recommended.
 * Fonts: `.ttf`/`.otf` ≤ 6 MB via `fontFiles`, then use the family name in `fonts`. Check the font licence.
 * Background animation: animated **WebP** (recommended; 622-frame ocean = 2.7 MB at q85, 40 dB PSNR vs the old 22.6 MB GIF), GIF, or MP4/WebM video. ≤ 40 MB. It is streamed from the file (not decoded into memory) and pauses when the window is minimised (or unfocused, if the player chooses). Always provide `background.static` as the fallback shown when animation is off. Loop it seamlessly (first frame ≈ last frame).
+* `background.bubbles` (a colour, optional): bubbles rise behind the content of an open window. They stop with the "Animated background" setting, when the launcher is minimised or paused, and when the window closes.
 
 ## Safety
 Files are only read if: path is relative and stays inside the skin folder (no `..`, absolute paths, drive letters, links to elsewhere); extension is allowed; size under the limit; images carry the right file header. Anything else is skipped and reported. A skin cannot run code, read the game folder, or reach the network.

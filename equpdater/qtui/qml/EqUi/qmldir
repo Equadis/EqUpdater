@@ -1,5 +1,6 @@
 module EqUi
 singleton Style 1.0 Style.qml
+singleton Glyphs 1.0 Glyphs.qml
 SkinText 1.0 SkinText.qml
 SkinIcon 1.0 SkinIcon.qml
 SkinGlyph 1.0 SkinGlyph.qml
@@ -28,3 +29,13 @@ SkinCloseButton 1.0 SkinCloseButton.qml
 SkinFocusTrap 1.0 SkinFocusTrap.qml
 SkinItemName 1.0 SkinItemName.qml
 SkinBackButton 1.0 SkinBackButton.qml
+SkinBubbles 1.0 SkinBubbles.qml
+SkinScrim 1.0 SkinScrim.qml
+SkinWindow 1.0 SkinWindow.qml
+SkinWindowHead 1.0 SkinWindowHead.qml
+SkinHeading 1.0 SkinHeading.qml
+SkinStatus 1.0 SkinStatus.qml
+SkinDivider 1.0 SkinDivider.qml
+SkinPageHead 1.0 SkinPageHead.qml
+SkinSectionHead 1.0 SkinSectionHead.qml
+SkinSection 1.0 SkinSection.qml

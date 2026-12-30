@@ -57,7 +57,7 @@ STATES = ("normal", "hover", "pressed", "disabled", "selected")
 #: The stable component ids. Documented in docs/v3/SKINNING.md. A skin may
 #: define any subset; every id always resolves (to the built-in theme at worst).
 COMPONENTS = (
-    "window", "panel", "dialog", "sidebar", "panel.header", "divider", "scrim",
+    "window", "panel", "dialog", "sidebar", "card", "panel.header", "divider", "scrim",
     "button", "button.primary", "button.play", "button.small", "button.link",
     "splitbutton.arrow",
     "nav.tab", "checkbox", "input", "menu", "menu.item", "progress", "scrollbar",
@@ -77,6 +77,9 @@ PARENT = {"panel.header": "panel", "dialog": "panel", "sidebar": "panel", "butto
           "button.link": "button", "menu.item": "button",
           "splitbutton.arrow": "button.play"}
 
+#: A radius that is always more than half the height: flat top and bottom, half circles at the ends.
+PILL = 999
+
 BUILTIN_THEME = {
     "palette": {
         "bg": "#14161a", "panel": "#1d2025", "dialog": "#1d2025", "panelBorder": "#33373e",
@@ -86,24 +89,26 @@ BUILTIN_THEME = {
         "buttonFace": "#2a2e35", "buttonHover": "#343942",
         "buttonPressed": "#23262c", "buttonDisabled": "#202328",
         "primary": "#2f6f3a", "primaryHover": "#3a8647",
-        "primaryPressed": "#275c30",
+        "primaryPressed": "#275c30", "primaryText": "#ffffff",
     },
     "fonts": {
-        "body": {"family": "Segoe UI", "size": 13},
-        "dim": {"family": "Segoe UI", "size": 12},
-        "heading": {"family": "Segoe UI", "size": 15, "bold": True},
-        "title": {"family": "Segoe UI", "size": 22, "bold": True},
-        "button": {"family": "Segoe UI", "size": 13, "bold": True},
+        "body": {"family": "Segoe UI", "size": 15},
+        "dim": {"family": "Segoe UI", "size": 13},
+        "heading": {"family": "Segoe UI", "size": 17, "bold": True},
+        "title": {"family": "Segoe UI", "size": 24, "bold": True},
+        "button": {"family": "Segoe UI", "size": 15, "bold": True},
         "nav": {"family": "Segoe UI", "size": 14, "bold": True},
     },
-    "metrics": {"radius": 3, "spacing": 8, "panelPadding": 14,
+    "metrics": {"radius": 16, "spacing": 8, "panelPadding": 14,
                 "borderWidth": 1, "scrollbarWidth": 8, "animationMs": 120},
     "components": {
         "window": {"colors": {"normal": "$bg"}},
         "panel": {"colors": {"normal": "$panel"}, "borderColors":
-                  {"normal": "$panelBorder"}, "borderWidth": 1, "radius": 3,
-                  "padding": [14, 12, 14, 12]},
-        "dialog": {"colors": {"normal": "$dialog"}},
+                  {"normal": "$panelBorder"}, "borderWidth": 1, "radius": 16,
+                  "padding": [18, 14, 14, 12]},
+        "dialog": {"colors": {"normal": "$dialog"}, "radius": 22, "padding": [24, 18, 24, 22]},
+        "card": {"colors": {"normal": "$buttonDisabled"}, "borderColors": {"normal": "$panelBorder"},
+                 "borderWidth": 1, "radius": 16, "padding": [16, 14, 16, 14]},
         "panel.header": {"textColors": {"normal": "$accent"}, "font": "heading"},
         "divider": {"colors": {"normal": "$panelBorder"}},
         "scrim": {"colors": {"normal": "$scrim"}},
@@ -115,31 +120,34 @@ BUILTIN_THEME = {
                                     "hover": "$accent"},
                    "textColors": {"normal": "$text", "hover": "$accentLight",
                                   "disabled": "$textDim"},
-                   "borderWidth": 1, "radius": 3, "padding": [14, 6, 14, 6],
-                   "minHeight": 30, "font": "button"},
+                   "borderWidth": 1, "radius": PILL, "padding": [20, 8, 20, 8],
+                   "minHeight": 40, "font": "button"},
         "button.primary": {"colors": {"normal": "$primary",
                                       "hover": "$primaryHover",
-                                      "pressed": "$primaryPressed",
+                                      "pressed": "$primaryPressed", "selected": "$primaryHover",
                                       "disabled": "$buttonDisabled"},
-                           "textColors": {"normal": "#ffffff",
-                                          "hover": "#ffffff",
+                           "borderColors": {"normal": "$primaryHover", "hover": "#ffffff", "disabled": "$panelBorder"},
+                           "textColors": {"normal": "$primaryText",
+                                          "hover": "$primaryText",
+                                          "pressed": "$primaryText",
                                           "disabled": "$textDim"}},
-        "button.play": {"minHeight": 44, "padding": [28, 8, 28, 8]},
-        "button.small": {"minHeight": 24, "padding": [10, 3, 10, 3]},
+        "button.play": {"minHeight": 52, "padding": [30, 8, 30, 8], "fontScale": 1.25},
+        "button.small": {"minHeight": 36, "padding": [16, 6, 16, 6]},
         "button.link": {"textures": None,
                         "colors": {"normal": "#00000000", "hover": "#00000000",
                                    "pressed": "#00000000"},
-                        "borderWidth": 0, "padding": [0, 4, 0, 4], "minHeight": 0,
+                        "borderWidth": 0, "radius": 6, "padding": [0, 4, 0, 4], "minHeight": 0,
                         "textColors": {"normal": "$accent",
                                        "hover": "$accentLight"}},
-        "splitbutton.arrow": {"padding": [8, 8, 8, 8]},
+        "splitbutton.arrow": {"padding": [12, 8, 14, 8]},
         "nav.tab": {"colors": {"normal": "#00000000", "hover": "#00000000",
-                               "selected": "#00000000"},
-                    "borderWidth": 0,
+                               "selected": "$primary"},
+                    "borderWidth": 0, "radius": PILL,
                     "textColors": {"normal": "$text", "hover": "$accentLight",
-                                   "selected": "$accent"},
-                    "font": "nav", "padding": [4, 4, 4, 4]},
-        "checkbox": {"colors": {"normal": "$buttonFace", "selected": "$accent"},
+                                   "selected": "$primaryText"},
+                    "font": "nav", "padding": [12, 7, 12, 7]},
+        "checkbox": {"radius": 6, "borderWidth": 1,
+                     "colors": {"normal": "$buttonFace", "selected": "$accent"},
                      "borderColors": {"normal": "$panelBorder"},
                      "textColors": {"normal": "$text", "hover": "$accentLight"}},
         "input": {"colors": {"normal": "$buttonPressed", "hover": "$buttonPressed",
@@ -147,17 +155,17 @@ BUILTIN_THEME = {
                   "borderColors": {"normal": "$panelBorder", "hover": "$accent",
                                    "selected": "$accent"},
                   "textColors": {"normal": "$text", "disabled": "$textDim"},
-                  "borderWidth": 1, "radius": 3, "padding": [8, 4, 8, 4],
-                  "minHeight": 28, "font": "body"},
+                  "borderWidth": 1, "radius": PILL, "padding": [16, 6, 12, 6],
+                  "minHeight": 38, "font": "body"},
         "menu": {"colors": {"normal": "$dialog"},
                  "borderColors": {"normal": "$panelBorder"}, "borderWidth": 1,
-                 "padding": [4, 4, 4, 4]},
+                 "radius": 14, "padding": [6, 6, 6, 6]},
         "menu.item": {"textures": None,
                       "colors": {"normal": "#00000000", "hover": "$buttonHover"},
-                      "borderWidth": 0, "minHeight": 28,
+                      "borderWidth": 0, "minHeight": 34, "radius": 9,
                       "padding": [10, 4, 10, 4]},
         "progress": {"colors": {"normal": "$buttonFace", "selected": "$accent"},
-                     "borderColors": {"normal": "$panelBorder"}, "radius": 3},
+                     "borderColors": {"normal": "$panelBorder"}, "radius": PILL},
         "scrollbar": {"colors": {"normal": "#00000000", "hover": "$accent",
                                  "pressed": "$accentLight",
                                  "selected": "$panelBorder"}, "radius": 4},
@@ -398,7 +406,7 @@ def _resolve(theme: dict, root: Path, problems: list):
 def _finish_component(cid, spec, palette, fonts, root, problems, memo) -> dict:
     where = f"components.{cid}"
     out = {"id": cid}
-    for key in ("colors", "borderColors", "textColors"):
+    for key in ("colors", "bottomColors", "borderColors", "textColors"):
         out[key] = {s: _color(spec.get(key, {}).get(s), palette, problems,
                               f"{where}.{key}.{s}",
                               "" if key != "textColors" else "")
@@ -429,6 +437,9 @@ def _finish_component(cid, spec, palette, fonts, root, problems, memo) -> dict:
     out["font"] = dict(fonts.get(font, fonts.get("body", {}))) \
         if isinstance(font, str) else (font if isinstance(font, dict) else
                                        dict(fonts.get("body", {})))
+    scale = spec.get("fontScale", 1.0)
+    if isinstance(scale, (int, float)) and 0.5 <= scale <= 3 and out["font"].get("size"):
+        out["font"]["size"] = round(out["font"]["size"] * scale)
     icon = spec.get("icon")
     if icon:
         f = _sf(memo, root, icon, IMAGE_EXT, MAX_IMAGE, problems, f"{where}.icon")
@@ -446,6 +457,7 @@ def _resolve_background(bg: dict, palette, root, problems) -> dict:
                            palette.get("bg", "#000000")),
            "overlay": _color(bg.get("overlay"), palette, problems,
                              "background.overlay", "#00000000"),
+           "bubbles": _color(bg.get("bubbles"), palette, problems, "background.bubbles", ""),
            "fadeTop": int(bg.get("fadeTop", 0) or 0),
            "fadeBottom": int(bg.get("fadeBottom", 0) or 0)}
     s = safe_file(root, bg.get("static"), IMAGE_EXT, MAX_IMAGE, problems,

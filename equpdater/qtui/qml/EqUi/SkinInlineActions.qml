@@ -26,6 +26,7 @@ Row {
     SkinIconButton {
         objectName: "actionPrimary"
         visible: root.primary !== ""
+        filled: true
         kind: root.primaryKinds[root.primary] || "icon.download"
         tip: (root.primaryNames[root.primary] || "") + (root.primaryDetail !== "" ? "\n" + root.primaryDetail : "")
         onClicked: root.primaryClicked()

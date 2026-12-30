@@ -11,7 +11,7 @@ Rectangle {
     readonly property var spec: Style.theme.components["button.small"]
     // the skin's accent, and the text colour that can be read on it (the badge's own is dark in every skin, also on a dark blue)
     readonly property color marked: Style.pick(Style.theme.components["badge"].colors, "normal", "#fa0")
-    readonly property color markedText: 0.299 * marked.r + 0.587 * marked.g + 0.114 * marked.b > 0.5 ? "#1a1a1a" : "#ffffff"
+    readonly property color markedText: Style.on(marked)
     signal chosen(string id)
 
     implicitWidth: row.implicitWidth + 4

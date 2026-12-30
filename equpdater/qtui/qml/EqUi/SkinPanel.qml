@@ -21,8 +21,19 @@ Item {
         color: Style.pick(root.spec.colors, "normal", "transparent")
         border.color: Style.pick(root.spec.borderColors, "normal", "transparent")
         border.width: root.spec.borderWidth
-        radius: root.spec.radius
+        radius: Style.round(root.spec.radius, width, height)
         opacity: root.spec.opacity
+        readonly property bool shaded: Style.has(root.spec.bottomColors, "normal")
+        readonly property Gradient shade: Gradient {
+            GradientStop { position: 0; color: Style.pick(root.spec.colors, "normal", "transparent") }
+            GradientStop { position: 1; color: Style.pick(root.spec.bottomColors, "normal", "transparent") }
+        }
+        gradient: shaded ? shade : null
+    }
+    Loader {                                        // a window in a skin with bubbles (kind "dialog" is what windows use)
+        anchors { fill: parent; margins: 3 }
+        active: root.kind === "dialog" && !root.textured && (Style.theme.background.bubbles || "") !== ""
+        sourceComponent: SkinBubbles { color: Style.theme.background.bubbles }
     }
     BorderImage {
         anchors.fill: parent
