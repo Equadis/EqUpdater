@@ -7,6 +7,7 @@
 * **Themes** now share one layout, the same buttons and the same font. They differ in colours and pictures only.
 * **Game client update** no longer reports your tweaked `WoW.exe` as out of date.
 * **Header:** there is a gap above the account and settings buttons, and a much larger EqUpdater title sits beside those and the tabs.
+* **Read more / Show less** now unfold and fold where you can see it; hold **Ctrl** while scrolling to go five times as far.
 * **Changelog scrollbar** no longer grows, shrinks and jumps while you scroll.
 * **Animations**: posts and the friends list slide open and shut, and lists move smoothly when a group is folded or a row is added or removed.
 * **Auto Dismount** also gets you off your mount when you attack.

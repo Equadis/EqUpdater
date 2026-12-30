@@ -6,6 +6,7 @@ import EqUi
 Rectangle {
     id: root
     property Item box: null
+    readonly property bool blocksScroll: true              // Ctrl + wheel moves nothing behind it (qtui/fastscroll.py)
     signal dismissed()
     anchors.fill: parent
     color: Style.pick(Style.theme.components["scrim"].colors, "normal", "#99000000")

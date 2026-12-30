@@ -52,6 +52,7 @@ SkinPanel {
         contentHeight: column.height
         boundsBehavior: Flickable.StopAtBounds
         C.ScrollBar.vertical: SkinScrollBar {}
+        NumberAnimation { id: backUp; target: list; property: "contentY"; duration: Style.reveal; easing.type: Easing.OutCubic }
 
         Column {
           id: column
@@ -148,7 +149,9 @@ SkinPanel {
                     width: parent.width - 8
                     property real shown: model.expanded ? 1 : 0
                     Behavior on shown { NumberAnimation { duration: Style.reveal; easing.type: Easing.OutCubic } }
-                    height: bodyLoader.height * shown
+                    // only a screenful is animated: sliding a whole long post would put all of it on screen in the first frame
+                    readonly property real span: Math.min(bodyLoader.height, list.height)
+                    height: shown < 1 ? span * shown : bodyLoader.height
                     clip: shown < 1
                     visible: shown > 0
                     Loader {
@@ -157,7 +160,7 @@ SkinPanel {
                         active: model.expanded || parent.shown > 0
                         sourceComponent: bodyComp
                         height: item ? item.implicitHeight : 0
-                        y: parent.height - height
+                        y: parent.shown < 1 ? parent.height - parent.span : 0
                         opacity: parent.shown
                     }
                 }
@@ -178,11 +181,15 @@ SkinPanel {
                             spacing: 6
                             bottomPadding: 12
                             Item {
+                                id: textBox
                                 width: parent.width
                                 property real whole: model.full ? 1 : 0                      // Read more / Show less
                                 Behavior on whole { NumberAnimation { duration: Style.reveal; easing.type: Easing.OutCubic } }
-                                height: bodyBox.canClamp ? bodyBox.limit + (edit.contentHeight - bodyBox.limit) * whole
-                                                         : Math.max(edit.contentHeight, 18)
+                                // as above, what moves is at most a screenful; the rest is below the view either way
+                                readonly property real extra: edit.contentHeight - bodyBox.limit
+                                readonly property real span: Math.min(extra, list.height)
+                                height: !bodyBox.canClamp ? Math.max(edit.contentHeight, 18)
+                                        : whole < 1 ? bodyBox.limit + span * whole : edit.contentHeight
                                 clip: bodyBox.canClamp && whole < 1
                                 TextEdit {
                                     id: edit
@@ -220,7 +227,16 @@ SkinPanel {
                                 kind: "button.link"
                                 glyph: model.full ? "arrow-up" : "chevron-down"
                                 text: model.full ? app.t("Show less") : app.t("Read more")
-                                onClicked: root.section.toggleFull(model.id)
+                                onClicked: {
+                                    var closing = model.full, top = d.y, gone = textBox.extra - textBox.span
+                                    root.section.toggleFull(model.id)
+                                    // "Show less" at the end of a long post: go back up to its title while the text folds away
+                                    if (closing && list.contentY > top) {
+                                        list.contentY = Math.max(top, list.contentY - gone)
+                                        backUp.to = top
+                                        backUp.restart()
+                                    }
+                                }
                             }
                         }
                     }

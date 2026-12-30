@@ -38,6 +38,7 @@ from ..core.launch import LaunchService                      # noqa: E402
 from ..core.skin import BUNDLED_FONT_PREFIXES                # noqa: E402
 from ..core.clientupdate_service import INSTALLING, ClientUpdateService    # noqa: E402
 from .client_bridge import ClientBridge                        # noqa: E402
+from .fastscroll import FastScroll                             # noqa: E402
 from .clientupdate_bridge import ClientUpdateBridge            # noqa: E402
 from ..core.news_service import Fetcher                      # noqa: E402
 from ..core.tasks import TaskManager                         # noqa: E402
@@ -260,6 +261,7 @@ def build(argv=None):
     app_bridge.window_hooks.append(chat_bridge.window_state)
     app_bridge.window_hooks.append(social_bridge.window_state)
     app.installEventFilter(social_bridge)             # any input is activity, for the 15-minute Away rule
+    app.installEventFilter(FastScroll(app))           # Ctrl + wheel: five times as far
     from ..core import discord_presence
     from ..core.logsink import log as _session_log
     discord = discord_presence.create(data or core_settings.data_dir(), settings, realm_list.all,
