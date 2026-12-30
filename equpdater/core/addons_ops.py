@@ -185,15 +185,7 @@ class AddonsOps:
         else:
             self._render_addons()
 
-        def worker():
-            listed = clients.active().has("addon_catalogue")     # else: only what the player added by its address
-            try:
-                catalog = fetch_addons_catalog(force=force) if listed else []
-            except Exception:
-                # offline — fall back to whatever the config still holds
-                catalog = (load_config().get("addons_catalog_cache", {})
-                           .get("catalog") or [])
-
+        def scan(catalog, listed, remote_checks):
             # The catalogue writes some OctoWoW Git sources under another
             # name for the same forge; read them as the canonical URL so
             # they validate, and are saved, as octowow.st/git.
@@ -379,6 +371,27 @@ class AddonsOps:
                            "error": None}
                     available.append(rec)
                 rec["error"] = info["error"]
+            return addons, available
+
+        def worker():
+            listed = clients.active().has("addon_catalogue")     # else: only what the player added by its address
+            if not had_content:
+                # Nothing on screen yet: show the folders as they are on disk, from what is already known, before asking the
+                # catalogue and every addon's source.
+                cached = (load_config().get("addons_catalog_cache", {}).get("catalog") or []) if listed else []
+                first_addons, first_available = scan(cached, listed, False)
+
+                def show():
+                    self._addons_status = {"state": "verifying", "addons": first_addons, "available": first_available}
+                    self._render_addons()
+                self.after(0, show)
+            try:
+                catalog = fetch_addons_catalog(force=force) if listed else []
+            except Exception:
+                # offline — fall back to whatever the config still holds
+                catalog = (load_config().get("addons_catalog_cache", {})
+                           .get("catalog") or [])
+            addons, available = scan(catalog, listed, remote_checks)
 
             def done():
                 changed = (addons != self._addons_status["addons"]

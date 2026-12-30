@@ -10,11 +10,11 @@ from ..core.fontstore import DOWNLOADS
 from ..i18n import N_, tr
 from .models import KeyedListModel
 
-_QML_TEXT = (N_("CLOUD SYNC"), N_("Use cloud sync"), N_("Back up this computer"), N_("Restore…"), N_("Delete cloud copy"),
+_QML_TEXT = (N_("CLOUD SYNC"), N_("Use cloud sync"), N_("Upload to cloud"), N_("Download to this PC"), N_("Delete from cloud"),
              N_("Saves which addons, mods and MPQs you use and where they come from, your preferences and your tweaks to your OctoBot account. "
                 "Never game files, folders, passwords, character names or the saved settings of addons. Nothing is sent until you press a button."),
-             N_("RESTORE FROM CLOUD"), N_("Restore"),
-             N_("Only what is ticked is restored. Nothing here is removed or replaced, and a copy of your settings is kept."))
+             N_("DOWNLOAD TO THIS PC"), N_("Download"),
+             N_("Only ticked items are added. Nothing on this PC is removed or replaced, and your settings are backed up first."))
 _TITLES = {"addons": N_("Addons"), "mods": N_("Mods"), "mpqs": N_("MPQ"), "prefs": N_("Preferences"), "tweaks": N_("Tweaks")}
 _ROLES = ["key", "kind", "title", "name", "detail", "note", "can", "chosen", "state"]
 

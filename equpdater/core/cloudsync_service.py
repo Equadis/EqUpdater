@@ -140,7 +140,7 @@ class CloudSyncService:
             401: tr("Your sign-in has expired. Please sign in again."),
             403: tr("Verify your email address first. We sent you a link."),
             404: tr("Cloud sync is not available yet. The account service does not offer it."),
-            413: tr("This setup is too large to back up."),
+            413: tr("This setup is too large to upload."),
             429: tr("Too many requests. Try again later."),
         }.get(status) or tr("The account service has a problem ({status}). Try again later.", status=status))
 
@@ -159,7 +159,7 @@ class CloudSyncService:
         def work():
             manifest = S.build(look(self.host, self.settings, self.skins), self.app_version)
             if len(json.dumps(manifest).encode()) > S.MAX_BYTES:
-                raise SyncError(tr("This setup is too large to back up."))
+                raise SyncError(tr("This setup is too large to upload."))
             return manifest, self._ask("GET")[1]
 
         def then(res):
@@ -173,18 +173,18 @@ class CloudSyncService:
                     foreign, lost = True, 0
                 why = []
                 if lost:
-                    why.append(tr("The cloud copy has addons, mods or MPQs that this backup does not have, and they would be lost: {count}.", count=lost))
+                    why.append(tr("The cloud has addons, mods or MPQs this PC does not. Uploading removes them from the cloud: {count}.", count=lost))
                 if foreign:
-                    why.append(tr("The cloud copy is from {when} and was not made on this computer, or was changed since. Backing up "
-                                  "replaces all of it with the setup of this computer.\n\nReplace it?", when=when(cloud.get("updated"))))
+                    why.append(tr("The cloud copy from {when} did not come from this PC, or has changed since. Uploading "
+                                  "replaces all of it with this PC's setup.\n\nReplace it?", when=when(cloud.get("updated"))))
                 elif lost:
                     why.append(tr("Replace it?"))
                 if why and not self.host.dialogs.ask_yes_no(tr("Replace the cloud copy?"), "\n\n".join(why)):
                     self._say(tr("Nothing was changed."))
                     return
-            self._start("backup", tr("Backing up…"), lambda: self._ask("PUT", {"revision": revision, "manifest": manifest}),
+            self._start("backup", tr("Uploading…"), lambda: self._ask("PUT", {"revision": revision, "manifest": manifest}),
                         lambda answer: self._backed_up(manifest, *answer))
-        return self._start("backup", tr("Backing up…"), work, then)
+        return self._start("backup", tr("Uploading…"), work, then)
 
     def _backed_up(self, manifest, status, answer):
         if status == 409:
@@ -193,10 +193,10 @@ class CloudSyncService:
         self.settings.set("cloud_sync_revision", answer.get("revision"))
         kept = {k: [e for e in manifest[k] if e["managed"]] for k in ("addons", "mods", "mpqs")}
         left = sum(len(manifest[k]) - len(kept[k]) for k in kept)
-        text = tr("Backed up: {addons} addons, {mods} mods, {packs} MPQs and your preferences.",
+        text = tr("Uploaded: {addons} addons, {mods} mods, {packs} MPQs and your preferences.",
                   addons=len(kept["addons"]), mods=len(kept["mods"]), packs=len(kept["mpqs"]))
         if left:
-            text += " " + tr("{count} items EqUpdater does not manage cannot be restored.", count=left)
+            text += " " + tr("{count} items EqUpdater does not manage cannot be downloaded.", count=left)
         self._say(text, "ok")
 
     # -- delete ------------------------------------------------------------------
@@ -219,7 +219,7 @@ class CloudSyncService:
         def work():
             cloud = self._ask("GET")[1]
             if not cloud.get("revision"):
-                raise SyncError(tr("There is no cloud copy yet. Back up the other computer first."))
+                raise SyncError(tr("Nothing in the cloud yet. Upload from your other PC first."))
             try:
                 manifest = S.read(cloud.get("manifest"))
             except ValueError as e:
@@ -232,7 +232,7 @@ class CloudSyncService:
             self.chosen = {i.key for i in self.items if i.key in can and not i.data.get("custom")}       # an unlisted addon waits for a tick
             self.results, self.finished, self.open = {}, False, True
             self._say(tr("Cloud copy from {when}.", when=when(cloud.get("updated"))) if can
-                      else tr("Cloud copy from {when}. There is nothing to restore here.", when=when(cloud.get("updated"))))
+                      else tr("Cloud copy from {when}. Nothing new to download.", when=when(cloud.get("updated"))))
         return self._start("look", tr("Reading the cloud copy…"), work, then)
 
     def toggle(self, key: str):
@@ -275,7 +275,7 @@ class CloudSyncService:
             self._say(tr("Your current settings could not be copied to a safe place, so nothing was changed."), "err")
             return False
         self.busy = "restore"
-        self._say(tr("Restoring…"))
+        self._say(tr("Downloading…"))
         threading.Thread(target=self._work, args=(todo,), name="cloud-restore", daemon=True).start()
         return True
 
@@ -362,7 +362,7 @@ class CloudSyncService:
             self.results.setdefault(key, tr("Not installed. See the session log."))
         failed = sum(1 for p in self.results.values() if p)
         self.busy, self.finished = "", True
-        done = tr("Restored {done} of {total}.", done=len(self.results) - failed, total=len(self.results))
+        done = tr("Downloaded {done} of {total}.", done=len(self.results) - failed, total=len(self.results))
         self._say(done + " " + tr("Your earlier settings are in the backups folder."), "err" if failed else "ok")
 
     # -- one item: "" when it is in place, else why not --------------------------------------

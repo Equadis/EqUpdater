@@ -7,8 +7,8 @@ import "pages"
 Window {
     id: win
     visible: true
-    width: 1000
-    height: 700
+    width: 1060
+    height: 750
     minimumWidth: 860
     minimumHeight: 600
     title: "EqUpdater"
@@ -295,6 +295,7 @@ Window {
             spacing: 8
             SkinText {
                 objectName: "statusLine"
+                x: Math.max(0, (play.width - width) / 2)          // centred over PLAY
                 kind: app.statusIsError ? "text.error" : "text.body"
                 font.weight: Font.DemiBold
                 font.underline: app.statusPage !== ""              // a warning with somewhere to go reads as a link

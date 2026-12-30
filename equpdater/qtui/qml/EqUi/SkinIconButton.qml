@@ -10,6 +10,7 @@ Item {
     property string tip: ""
     property string glyphKind: ""
     property int size: 16
+    property bool danger: false               // removes something: drawn red
     property bool dimmed: false               // a switch that is off: the same line icon, in grey
     // The one thing to do in its row: the icon on a bright disc, like a main button. The skin's picture is drawn in the skin's own
     // colour, which would not show on the disc, so the line icon of the same meaning is drawn instead.
@@ -41,6 +42,7 @@ Item {
         size: root.size
         color: root.filled ? Style.pick(Style.theme.components["button.primary"].textColors, "normal", "#000")
                            : root.dimmed ? "#7f8894"
+                           : root.danger ? Style.danger
                            : Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff")
         anchors.centerIn: parent
         rotation: glyph.rotation

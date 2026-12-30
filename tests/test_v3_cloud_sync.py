@@ -542,7 +542,7 @@ class TestTheCloudCopy(Devices):
     def test_an_empty_cloud_and_a_newer_one_say_so(self):
         a = self.computer("A")
         a.preview()
-        self.assertIn("no cloud copy", a.sync.message)
+        self.assertIn("Nothing in the cloud", a.sync.message)
         self.cloud.copies["tok"] = {"revision": 5, "updated": 5, "manifest": {"format": 2}}
         a.preview()
         self.assertIn("newer version", a.sync.message)

@@ -245,12 +245,6 @@ SkinOverlay {
                 checked: settings.pauseWhenUnfocused
                 onToggled: settings.pauseWhenUnfocused = !settings.pauseWhenUnfocused
             }
-            SkinSwitchRow {
-                objectName: "showFriendsBox"
-                text: app.t("Show friends list")
-                checked: !settings.friendsHidden
-                onToggled: settings.friendsHidden = !settings.friendsHidden
-            }
             SkinRow {                                                   // only with several monitors: which one's resolutions the game lists
                 objectName: "gameMonitorRow"
                 visible: gameClient.has("display") && general.monitorChoices.length > 0
@@ -313,6 +307,7 @@ SkinOverlay {
                 id: uninstallButton
                 objectName: "uninstallButton"
                 glyph: "trash"
+                danger: true
                 anchors.right: parent.right
                 text: app.t("Uninstall EqUpdater")
                 onClicked: general.uninstall()

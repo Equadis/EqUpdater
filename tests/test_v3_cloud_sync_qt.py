@@ -64,7 +64,7 @@ class TestCloudSyncWindow(Base):
         self.assertEqual(self.cloud.calls, [])
         self.click("cloudBackUpButton")
         self.idle()
-        self.assertIn("Backed up", self.lst("cloudSyncMessage").property("text"))
+        self.assertIn("Uploaded", self.lst("cloudSyncMessage").property("text"))
         self.assertEqual(self.cloud.copies["tok"]["manifest"]["prefs"]["time_format"], "24")
         self.assertEqual(self.qml_errors(), [])
 

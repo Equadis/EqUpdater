@@ -84,6 +84,7 @@ SkinPanel {
                         primary: model.primary
                         primaryDetail: model.actionTip
                         replaceVisible: model.offersReplace
+                        awake: over.hovered
                         onPrimaryClicked: model.primary === "install" ? mods.install(model.id)
                                                                        : mods.clickAction(model.id, model.actionMode)
                         onReplace: mods.forceReplace(model.id)

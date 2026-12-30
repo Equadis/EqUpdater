@@ -83,21 +83,6 @@ class TestHidingTheFriendsList(Social):
         # the pointer rests on header buttons here: a tip shown below its control (the gear's too) logs a harmless binding loop
         self.assertEqual([e for e in self.qml_errors() if "SkinTip: Binding loop" not in e], [])
 
-    def test_the_settings_box_does_the_same_and_follows_the_other_controls(self):
-        self.start()
-        QMetaObject.invokeMethod(self.win, "openSettings")
-        pump(250)
-        box = find(self.win, "showFriendsBox")
-        self.assertTrue(box.property("checked"))
-        QMetaObject.invokeMethod(box, "toggled")
-        pump(150)
-        self.assertFalse(box.property("checked"))
-        self.assertList(shown=False)
-        QMetaObject.invokeMethod(find(self.win, "friendsToggle"), "clicked")
-        pump(150)
-        self.assertTrue(box.property("checked"))
-        self.assertList(shown=True)
-
     def test_it_stays_hidden_after_a_restart(self):
         data = tempfile.mkdtemp(prefix="equ-hide-")
         self.addCleanup(shutil.rmtree, data, True)

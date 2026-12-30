@@ -73,7 +73,10 @@ SkinPanel {
                     SkinRow {
                         first: model.first
                         label: app.t(model.label) + (model.changed ? "  •" : "")
-                        info: model.tip !== "" ? app.t(model.tip) : ""
+                        // "What it does. [min–max]": the range is read beside the name, the words behind the i
+                        readonly property var parts: /^(.*?)\s*(?:\[([^\]]*)\])?\s*$/.exec(model.tip !== "" ? app.t(model.tip) : "")
+                        info: parts ? parts[1] : ""
+                        hint: parts && parts[2] ? parts[2] : ""
                         note: model.id === "fieldOfView" ? app.t("Suggested for this display:") + " " + tweaks.fovHint : ""
                         SkinNumberField {
                             width: 150

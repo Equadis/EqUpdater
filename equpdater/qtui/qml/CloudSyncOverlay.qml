@@ -23,7 +23,7 @@ SkinOverlay {
             id: head
             anchors { left: parent.left; right: parent.right; top: parent.top }
             glyph: "cloud"
-            title: app.t("Restore from cloud")
+            title: app.t("Download to this PC")
             closable: !cloudSync.restoring
             onCloseRequested: cloudSync.close()
         }
@@ -32,7 +32,7 @@ SkinOverlay {
             anchors { left: parent.left; right: parent.right; top: head.bottom; topMargin: 12 }
             kind: "text.body"
             wrapMode: Text.Wrap
-            text: app.t("Only what is ticked is restored. Nothing here is removed or replaced, and a copy of your settings is kept.")
+            text: app.t("Only ticked items are added. Nothing on this PC is removed or replaced, and your settings are backed up first.")
         }
         ListView {
             id: list
@@ -94,7 +94,7 @@ SkinOverlay {
                              kind: cloudSync.finished ? "button.primary" : "button"
                              text: cloudSync.finished ? app.t("Close") : app.t("Cancel")
                              enabled: !cloudSync.restoring; onClicked: cloudSync.close() }
-                SkinButton { objectName: "cloudConfirmButton"; kind: "button.primary"; glyph: "download"; text: app.t("Restore")
+                SkinButton { objectName: "cloudConfirmButton"; kind: "button.primary"; glyph: "download"; text: app.t("Download")
                              visible: !cloudSync.finished; enabled: cloudSync.canRestore; onClicked: cloudSync.restore() }
             }
         }

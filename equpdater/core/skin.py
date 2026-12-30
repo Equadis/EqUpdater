@@ -209,8 +209,8 @@ BUILTIN_THEME = {
         "text.ok": {"textColors": {"normal": "$ok"}},
     },
     "background": {"darken": 1.0, "fillMode": "cover"},
-    "layout": {"headerHeight": 96, "logoSize": 46, "navSpacing": 28,
-               "contentMargin": 48, "panelGap": 14, "footerHeight": 96,
+    "layout": {"headerHeight": 108, "logoSize": 46, "navSpacing": 28,
+               "contentMargin": 64, "panelGap": 14, "footerHeight": 112,
                "navRight": 48},
 }
 

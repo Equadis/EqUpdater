@@ -4,6 +4,7 @@ import QtQuick
 // Pure helpers for reading a resolved component spec. No colours, paths or
 // sizes live in QML: everything comes from the skin (see core/skin.py).
 QtObject {
+    readonly property color danger: "#e5484d"          // the same red in every skin: it means "removes"
     // The resolved theme, converted to a JS object ONCE per skin change.
     // Reading `skin.theme` in every component would rebuild the whole nested
     // map from Python on each access (measured: dominated start-up and skin

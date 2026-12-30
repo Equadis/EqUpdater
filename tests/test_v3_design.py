@@ -58,9 +58,9 @@ class TestExplanations(UI):
         self.start()
         self.win.setProperty("height", 600)
         self.open_settings()
-        find(self.win, "showFriendsBox").forceActiveFocus(Qt.TabFocusReason)
+        find(self.win, "pauseAnimationBox").forceActiveFocus(Qt.TabFocusReason)
         pump(200)
-        row, view = rect(find(self.win, "showFriendsBox")), rect(self.flick)
+        row, view = rect(find(self.win, "pauseAnimationBox")), rect(self.flick)
         self.assertGreaterEqual(row[1], view[1])
         self.assertLessEqual(row[3], view[3])
 
@@ -80,7 +80,7 @@ class TestExplanations(UI):
         self.assertIn("Only add packs from people you trust.", shown("mpqAddDialog"))
         p["mpq"].closeAdd()
         self.open_settings()
-        self.assertIn("Nothing is sent until you press a button.", shown("settingsOverlay"))
+        self.assertIn("Upload: this PC to the cloud. Download: the cloud to this PC.", shown("settingsOverlay"))
 
     def test_a_control_that_does_not_fit_beside_its_name_goes_under_it(self):
         self.start()

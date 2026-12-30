@@ -8,8 +8,8 @@ SkinSection {
     SkinSwitchRow {
         objectName: "cloudSyncToggle"
         text: app.t("Use cloud sync")
-        info: app.t("Saves which addons, mods and MPQs you use and where they come from, your preferences and your tweaks to your OctoBot account. Never game files, folders, passwords, character names or the saved settings of addons.")
-        note: app.t("Nothing is sent until you press a button.")
+        info: app.t("Copies your addon, mod and MPQ lists, preferences and tweaks to your OctoBot account. Never game files, folders, passwords, character names or addon settings.")
+        note: app.t("Upload: this PC to the cloud. Download: the cloud to this PC.")
         checked: cloudSync.enabled
         onToggled: cloudSync.enabled = !cloudSync.enabled
     }
@@ -21,11 +21,11 @@ SkinSection {
             Flow {
                 width: parent.width
                 spacing: 10
-                SkinButton { objectName: "cloudBackUpButton"; glyph: "upload"; text: app.t("Back up this computer")
+                SkinButton { objectName: "cloudBackUpButton"; glyph: "upload"; text: app.t("Upload to cloud")
                              enabled: cloudSync.ready; onClicked: cloudSync.backUp() }
-                SkinButton { objectName: "cloudRestoreButton"; glyph: "download"; text: app.t("Restore…")
+                SkinButton { objectName: "cloudRestoreButton"; glyph: "download"; text: app.t("Download to this PC")
                              enabled: cloudSync.ready; onClicked: cloudSync.preview() }
-                SkinButton { objectName: "cloudDeleteButton"; glyph: "trash"; text: app.t("Delete cloud copy")
+                SkinButton { objectName: "cloudDeleteButton"; glyph: "trash"; text: app.t("Delete from cloud")
                              enabled: cloudSync.ready; onClicked: cloudSync.deleteCopy() }
             }
             SkinStatus { objectName: "cloudSyncMessage"; width: parent.width; tone: cloudSync.tone; text: cloudSync.message }

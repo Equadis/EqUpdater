@@ -8,6 +8,7 @@ Item {
     property string kind: "button"
     property string text: ""
     property bool selected: false
+    property bool danger: false            // removes something: a red button
     property bool iconOnly: false          // just the icon, round; the words are its tooltip
     property string iconKind: ""
     property string glyph: ""              // a line icon drawn in the label colour (SkinGlyph), for buttons whose skin has no picture for it
@@ -30,13 +31,14 @@ Item {
     Keys.onSpacePressed: if (enabled) clicked()
     Keys.onReturnPressed: if (enabled) clicked()
 
-    readonly property string tex: Style.pick(spec.textures, vstate, "")
+    readonly property string tex: danger ? "" : Style.pick(spec.textures, vstate, "")
+    readonly property color ink: danger ? "#ffffff" : Style.pick(spec.textColors, vstate, "#fff")
 
     Rectangle {
         readonly property real r: Style.round(root.spec.radius, width, height)
         anchors.fill: parent
         visible: root.tex === ""
-        color: Style.pick(root.spec.colors, root.vstate, "transparent")
+        color: root.danger ? (root.hovered ? Qt.lighter(Style.danger, 1.12) : Style.danger) : Style.pick(root.spec.colors, root.vstate, "transparent")
         border.color: Style.pick(root.spec.borderColors, root.vstate, "transparent")
         border.width: root.spec.borderWidth
         radius: r
@@ -74,7 +76,7 @@ Item {
             visible: root.glyph !== ""
             kind: root.glyph === "" ? "folder" : root.glyph
             size: root.iconSize + 2
-            color: Style.pick(root.spec.textColors, root.vstate, "#fff")
+            color: root.ink
             anchors.verticalCenter: parent.verticalCenter
         }
         SkinIcon {
@@ -86,7 +88,7 @@ Item {
         Text {
             visible: root.text !== "" && !root.iconOnly
             text: root.text
-            color: Style.pick(root.spec.textColors, root.vstate, "#fff")
+            color: root.ink
             font.family: root.fontFamily !== "" ? root.fontFamily : root.spec.font.family
             font.pixelSize: root.spec.font.size
             font.weight: root.spec.font.bold ? Font.DemiBold : Font.Normal
