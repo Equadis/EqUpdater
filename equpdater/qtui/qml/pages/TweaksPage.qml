@@ -9,22 +9,16 @@ SkinPanel {
     property bool confirmReset: false
     Component.onCompleted: tweaks.open()
 
-    Item {
+    SkinPageHead {
         id: head
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: 34
-        SkinText { kind: "panel.header"; text: app.t("TWEAKS"); anchors.verticalCenter: parent.verticalCenter }
-    }
-    Rectangle {
-        id: rule
-        anchors { left: parent.left; right: parent.right; top: head.bottom; topMargin: 6 }
-        height: 1
-        color: Style.pick(Style.theme.components["divider"].colors, "normal", "#444")
+        glyph: "sliders"
+        title: app.t("TWEAKS")
     }
 
     ListView {
         id: list
-        anchors { left: parent.left; right: parent.right; top: rule.bottom; bottom: actions.top
+        anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: actions.top
                   topMargin: 6; bottomMargin: 12 }
         clip: true
         model: tweaks.model
@@ -34,12 +28,12 @@ SkinPanel {
         delegate: Item {
             id: d
             width: ListView.view.width - 16
-            height: model.kind === "section" ? 38 : Math.max(40, rowCol.implicitHeight + 12)
-            SkinText {
+            height: model.kind === "section" ? 46 : Math.max(48, rowCol.implicitHeight + 12)
+            SkinHeading {
                 visible: model.kind === "section"
-                kind: "text.heading"
+                glyph: ({ GENERAL: "settings", CAMERA: "camera", GRAPHICS: "image", SOUND: "sound" })[model.label] || "sliders"
                 text: app.t(model.label)
-                anchors { left: parent.left; bottom: parent.bottom; bottomMargin: 4 }
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 6 }
             }
             Item {
                 visible: model.kind !== "section"
@@ -73,7 +67,7 @@ SkinPanel {
                 Item {
                     id: control
                     width: 150
-                    height: 30
+                    height: 38
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     SkinNumberField {
                         visible: model.kind === "number"
@@ -120,39 +114,35 @@ SkinPanel {
         id: actions
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         spacing: 10
-        SkinText {
-            visible: tweaks.message !== ""
-            kind: tweaks.messageIsError ? "text.error" : "text.ok"
-            text: tweaks.message
-            width: parent.width
-            elide: Text.ElideRight
-        }
+        SkinStatus { width: parent.width; tone: tweaks.messageIsError ? "err" : "ok"; text: tweaks.message }
         Item {                                          // Apply at the left, Reset (an icon) at the right
             width: parent.width
             height: applyButton.implicitHeight
             visible: !root.confirmReset
             Row {
                 spacing: 12
-                anchors.verticalCenter: parent.verticalCenter
+                anchors { left: parent.left; right: resetButton.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
                 SkinButton {
                     id: applyButton
                     kind: "button.primary"
+                    glyph: "check"
                     text: tweaks.busy ? app.t("Patching…") : app.t("Apply")
                     enabled: tweaks.dirty && !tweaks.busy
                     onClicked: tweaks.apply()
                 }
-                SkinText {
+                SkinStatus {
                     visible: !tweaks.hasGame
-                    kind: "text.dim"
+                    tone: "warn"
+                    width: parent.width - x
                     anchors.verticalCenter: parent.verticalCenter
                     text: app.t("WoW.exe not found – run Update first.")
                 }
             }
-            SkinIconButton {
+            SkinButton {
+                id: resetButton
                 objectName: "tweaksReset"
-                glyphKind: "reset"
-                size: 20
-                tip: app.t("Reset to defaults")
+                glyph: "reset"
+                text: app.t("Reset to defaults")
                 enabled: !tweaks.busy
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 onClicked: root.confirmReset = true
@@ -172,9 +162,9 @@ SkinPanel {
             }
             Row {
                 spacing: 10
-                SkinButton { kind: "button.primary"; text: app.t("Reset tweaks?")
+                SkinButton { kind: "button.primary"; glyph: "reset"; text: app.t("Reset tweaks?")
                              onClicked: { root.confirmReset = false; tweaks.resetToDefaults() } }
-                SkinButton { text: app.t("Cancel"); onClicked: root.confirmReset = false }
+                SkinButton { glyph: "close"; text: app.t("Cancel"); onClicked: root.confirmReset = false }
             }
         }
     }

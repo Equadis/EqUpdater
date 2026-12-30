@@ -83,6 +83,10 @@ class UI(Base):
         self.overlay = find(self.win, "settingsOverlay")
         self.flick = next(i for i in walk(self.overlay) if i.metaObject().className() == "QQuickFlickable")
 
+    def headings(self):
+        """The section headings of Settings, top to bottom."""
+        return [i.property("text") for i in walk(self.overlay) if i.metaObject().className().startswith("SkinHeading")]
+
     def click(self, item, scroll=True):
         if scroll:
             y = item.mapToItem(self.flick.property("contentItem"), QPointF(0, 0)).y()
@@ -166,16 +170,14 @@ class TestSkinList(UI):
         m = SkinManager(official, tempfile.mkdtemp(prefix="equ-us-"), S())
         self.assertEqual((m.current.id, store["skin"]), ("minimal-dark", "minimal-dark"))
 
-    def test_the_classic_play_button_renders_with_the_shared_texture(self):
-        p = self.start(skin="classic-2004")
-        comp = p["skin"].theme["components"]
-        self.assertEqual(comp["button.play"]["textures"]["normal"], comp["button"]["textures"]["normal"])
+    def test_play_is_a_drawn_pill_with_its_icon(self):
+        self.start(skin="classic-2004")
         pump(200)
         play = find(self.win, "playButton")
         self.assertIsNotNone(play)
         main = next(i for i in walk(play) if i.property("kind") == "button.play")
-        self.assertIn("buttons/normal-", main.property("tex"))                 # the shared Classic texture, in every state
-        self.assertNotIn("play-", main.property("tex"))
+        self.assertEqual((main.property("tex"), main.property("glyph")), ("", "play"))
+        self.assertGreaterEqual(main.height(), 50)
         self.assertEqual(self.qml_errors(), [])
 
 
@@ -184,7 +186,7 @@ class TestAppearanceAndLanguage(UI):
         p = self.start()
         self.open_settings()
         texts = [str(i.property("text")) for i in walk(self.overlay) if i.property("text")]
-        self.assertEqual(texts.count("APPEARANCE"), 1)
+        self.assertEqual(self.headings().count("APPEARANCE"), 1)
         skin_sel, font_sel = find(self.win, "skinSelect"), find(self.win, "fontSelect")
         skin_lab = item_with_text(self.overlay, "Skin")
         font_lab = item_with_text(self.overlay, "Font")
@@ -249,7 +251,7 @@ class TestAppearanceAndLanguage(UI):
         self.assertNotIn("Language", texts)
         self.open_settings()
         self.assertEqual(len([i for i in walk(self.overlay) if i.objectName() == "languageSelect"]), 1)
-        self.assertEqual(len([i for i in walk(self.overlay) if i.property("text") == "LANGUAGE"]), 1)
+        self.assertEqual(self.headings().count("LANGUAGE"), 1)
 
     def test_the_stored_language_value_is_unchanged_by_the_move(self):
         from equpdater.core import tweaks as T

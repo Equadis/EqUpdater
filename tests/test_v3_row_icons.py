@@ -156,7 +156,7 @@ class TestModifiedAsterisk(Components):
         self.assertTrue(self.named(item2, "modifiedMark").isVisible())
         star = self.named(item, "modifiedMark")
         label = self.label(item, long_name)
-        self.assertLessEqual(item.property("width"), 226)
+        self.assertLessEqual(item.property("width"), 440)                                     # the row less its icons
         self.assertLess(label.property("width"), item.property("naturalWidth"))              # the name is truncated
         self.assertTrue(label.property("truncated"))                                          # ... and really drawn with an ellipsis
         self.assertTrue(star.isVisible())
@@ -296,7 +296,7 @@ class TestAddonsPageEndToEnd(Components):
         self.assertTrue(names)
         name = names[0]
         item = name.parentItem()
-        self.assertLessEqual(item.property("width"), 226)
+        self.assertLessEqual(item.property("width"), 440)                                     # the row less its icons
         self.assertLess(name.property("width"), item.property("naturalWidth"))                # cut with an ellipsis ...
         self.assertTrue(name.property("truncated"))
         self.assertLessEqual(rect(name)[2], rect(item)[2])                                    # ... inside its own box, off the description

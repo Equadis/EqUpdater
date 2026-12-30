@@ -15,35 +15,17 @@ SkinPanel {
     readonly property int previewLines: 14
 
     // header ---------------------------------------------------------
-    Item {
+    SkinPageHead {
         id: head
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: 34
-        SkinText {
-            kind: "panel.header"
-            text: app.t(root.section.title).toUpperCase()
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - 34; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9     // a long title shrinks
-        }
-        SkinIconButton {
-            id: refresh
-            width: 28; height: 28
-            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-            kind: "icon.refresh"
-            tip: app.t("Refresh")
-            busy: root.section.loading && root.visible
-            onClicked: root.section.refresh()
-        }
+        glyph: root.section.id === "changelog" ? "file-text" : "megaphone"
+        title: app.t(root.section.title).toUpperCase()
+        actions: [{ glyph: "refresh", label: app.t("Refresh"), busy: root.section.loading && root.visible, run: function () { root.section.refresh() } }]
     }
-    Rectangle {
-        id: rule
-        anchors { left: parent.left; right: parent.right; top: head.bottom; topMargin: 6 }
-        height: 1
-        color: Style.pick(Style.theme.components["divider"].colors, "normal", "#444")
-    }
+
     SkinText {
         id: banner
-        anchors { left: parent.left; right: parent.right; top: rule.bottom; topMargin: 8 }
+        anchors { left: parent.left; right: parent.right; top: head.bottom; topMargin: 8 }
         visible: text !== ""
         kind: root.section.error !== "" ? "text.error" : "text.dim"
         wrapMode: Text.Wrap
@@ -59,7 +41,7 @@ SkinPanel {
         objectName: root.section.id + "List"
         anchors {
             left: parent.left; right: parent.right; bottom: parent.bottom
-            top: banner.visible ? banner.bottom : rule.bottom
+            top: banner.visible ? banner.bottom : head.bottom
             topMargin: 4
         }
         clip: true
@@ -193,13 +175,15 @@ SkinPanel {
                             SkinButton {
                                 visible: bodyBox.canClamp
                                 kind: "button.link"
+                                glyph: model.full ? "arrow-up" : "chevron-down"
                                 text: model.full ? app.t("Show less") : app.t("Read more")
                                 onClicked: root.section.toggleFull(model.id)
                             }
                             SkinButton {
                                 visible: model.url !== ""
                                 kind: "button.link"
-                                text: app.t("Open in Browser") + " ↗"
+                                glyph: "globe"
+                                text: app.t("Open in Browser")
                                 onClicked: root.section.openUrl(model.url)
                             }
                         }
@@ -215,11 +199,12 @@ SkinPanel {
 
         footer: Item {
             width: list.width
-            height: visible ? 52 : 0
+            height: visible ? 60 : 0
             visible: root.section.hasMore || root.section.loading
             SkinButton {
                 anchors.centerIn: parent
                 visible: !root.section.loading
+                glyph: "chevron-down"
                 text: root.section.id === "changelog" ? app.t("Show more") : app.t("Load more")
                 onClicked: root.section.loadMore()
             }

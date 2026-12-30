@@ -7,19 +7,24 @@ import EqUi
 Item {
     id: rowRoot
     width: ListView.view ? ListView.view.width - 16 : 600
+    readonly property bool narrow: width < 600           // up to about 1070 px of window: the description goes under the name
 
-        height: Math.max(48, layout.implicitHeight + 12) + (model.problem !== "" ? problemText.implicitHeight + 6 : 0)
+        height: Math.max(narrow ? 40 : 48, layout.implicitHeight + 12) + (under.visible ? under.implicitHeight + 2 : 0) + (model.problem !== "" ? problemText.implicitHeight + 6 : 0)
         RowLayout {
             id: layout
             anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: 6 }
             spacing: 10
             Row {
+                id: nameBox
                 Layout.preferredWidth: 250
+                Layout.fillWidth: rowRoot.narrow
+                Layout.preferredHeight: 28
                 Layout.alignment: Qt.AlignTop
                 spacing: 4
-                SkinText { kind: "text.heading"; text: model.recommended ? "★" : " "
-                           width: 14; font.pixelSize: 12 }
-                SkinItemName { rich: true; text: model.titleHtml; modified: model.modified; maxWidth: 226 - inl.width }
+                Item { width: 16; height: 28
+                       SkinGlyph { visible: model.recommended; kind: "star"; size: 14; anchors.verticalCenter: parent.verticalCenter
+                                   color: Style.pick(Style.theme.components["text.heading"].textColors, "normal", "#fa0") } }
+                SkinItemName { anchors.verticalCenter: parent.verticalCenter; rich: true; text: model.titleHtml; modified: model.modified; maxWidth: (rowRoot.narrow ? nameBox.width : 250) - 26 - inl.width }
                 SkinInlineActions {                                      // the update icon sits right after the name
                     id: inl
                     primary: model.primary
@@ -33,10 +38,12 @@ Item {
             SkinText {
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignTop
+                Layout.topMargin: Math.max(0, (28 - font.pixelSize * 1.25) / 2)          // its first line is level with the name
                 kind: "text.dim"
                 wrapMode: Text.Wrap
                 maximumLineCount: 3
                 elide: Text.ElideRight
+                visible: !rowRoot.narrow
                 text: model.description
             }
             RowLayout {
@@ -65,10 +72,20 @@ Item {
             }
         }
         SkinText {
+            id: under
+            visible: rowRoot.narrow && text !== ""
+            anchors { left: parent.left; leftMargin: 20; right: parent.right; top: layout.bottom }
+            kind: "text.dim"
+            wrapMode: Text.Wrap
+            maximumLineCount: 3
+            elide: Text.ElideRight
+            text: rowRoot.narrow ? model.description : ""
+        }
+        SkinText {
             id: problemText
             visible: model.problem !== ""
             anchors { left: parent.left; leftMargin: 16; right: parent.right
-                      top: layout.bottom; topMargin: 2 }
+                      top: under.visible ? under.bottom : layout.bottom; topMargin: 2 }
             kind: model.problemSeverity === "error" ? "text.error" : "text.link"
             wrapMode: Text.Wrap
             text: model.problem

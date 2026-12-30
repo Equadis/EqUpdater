@@ -99,14 +99,14 @@ Item {
                 id: col
                 width: parent.width
                 spacing: 6
-                SkinText { objectName: "serverSummary"; width: parent.width; kind: "text.heading"; wrapMode: Text.Wrap; text: server.summary }
+                SkinHeading { labelName: "serverSummary"; width: parent.width; glyph: "globe"; text: server.summary }
                 Repeater {
                     model: server.lines
                     Row {
                         width: col.width
-                        SkinText { objectName: "serverLabel"; width: parent.width * 0.55; kind: modelData.tone === "dim" ? "text.dim" : "text.body"
-                                   elide: Text.ElideRight; text: modelData.label }
-                        SkinText { objectName: "serverValue"; width: parent.width * 0.45; kind: modelData.tone === "dim" ? "text.dim" : "text.body"
+                        SkinText { objectName: "serverLabel"; width: parent.width * (modelData.value ? 0.55 : 1); kind: modelData.tone === "dim" ? "text.dim" : "text.body"
+                                   wrapMode: Text.Wrap; text: modelData.label }
+                        SkinText { objectName: "serverValue"; visible: text !== ""; width: parent.width * 0.45; kind: modelData.tone === "dim" ? "text.dim" : "text.body"
                                    elide: Text.ElideRight; horizontalAlignment: Text.AlignRight; text: modelData.value }
                     }
                 }

@@ -9,29 +9,22 @@ import EqUi
 SkinPanel {
     id: root
     objectName: "mpqPanel"
+    readonly property Item shell: Window.contentItem ? Window.contentItem : root        // its windows cover the launcher, as every window does
     Component.onCompleted: mpq.open()
 
-    Item {
+    SkinPageHead {
         id: head
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: 34
-        SkinText { kind: "panel.header"; text: app.t("MPQ"); anchors.verticalCenter: parent.verticalCenter }
-        SkinIconButton { objectName: "addCustomMpq"; anchors { right: refresh.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
-                         kind: "icon.add"; tip: app.t("Add custom MPQ"); onClicked: mpq.openAdd() }
-        SkinIconButton { id: refresh; anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                         kind: "icon.refresh"; tip: app.t("Check again"); onClicked: mpq.recheck() }
-    }
-    Rectangle {
-        id: rule
-        anchors { left: parent.left; right: parent.right; top: head.bottom; topMargin: 6 }
-        height: 1
-        color: Style.pick(Style.theme.components["divider"].colors, "normal", "#444")
+        glyph: "image"
+        title: app.t("MPQ")
+        actions: [{ name: "addCustomMpq", glyph: "plus", label: app.t("Add custom MPQ"), run: function () { mpq.openAdd() } },
+                  { name: "recheckMpq", glyph: "refresh", label: app.t("Check again"), run: function () { mpq.recheck() } }]
     }
 
     ListView {
         id: list
         objectName: "mpqList"
-        anchors { left: parent.left; right: parent.right; top: rule.bottom; bottom: foot.top
+        anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: foot.top
                   topMargin: 4; bottomMargin: 4 }
         clip: true
         model: mpq.model
@@ -43,20 +36,12 @@ SkinPanel {
             role: "kind"
             DelegateChoice {
                 roleValue: "header"
-                delegate: Item {
+                delegate: SkinSectionHead {
                     width: ListView.view.width - 16
-                    height: 40
-                    Row {
-                        anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                        spacing: 8
-                        SkinText { kind: "text.heading"; text: model.open ? "▾" : "▸" }
-                        SkinText { kind: "text.heading"; text: app.t(model.title) }
-                        SkinText { kind: "text.dim"; text: model.count }
-                    }
-                    TapHandler { onTapped: mpq.toggleSection(model.title) }
-                    HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    Accessible.role: Accessible.Button
-                    Accessible.name: model.title
+                    title: app.t(model.title)
+                    open: model.open
+                    count: model.count
+                    onToggled: mpq.toggleSection(model.title)
                 }
             }
             DelegateChoice {
@@ -111,8 +96,8 @@ SkinPanel {
                         Row {
                             visible: model.sourceText !== ""
                             spacing: 6
-                            SkinText { kind: "text.dim"; text: model.sourceText }
-                            SkinButton { visible: model.canLink && model.busy === ""; kind: "button.link"
+                            SkinText { kind: "text.dim"; text: model.sourceText; anchors.verticalCenter: parent.verticalCenter }
+                            SkinButton { visible: model.canLink && model.busy === ""; kind: "button.link"; glyph: "link"; iconSize: 12; anchors.verticalCenter: parent.verticalCenter
                                          text: app.t("Link source"); onClicked: mpq.openLink(model.file)
                                          SkinToolTipArea { tip: model.linkTip } }
                         }
@@ -127,7 +112,7 @@ SkinPanel {
     Item {
         id: foot
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: 36
+        height: 44
         Rectangle { anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
                     height: 1; color: Style.pick(Style.theme.components["divider"].colors, "normal", "#444") }
         SkinCheckBox {
@@ -142,44 +127,35 @@ SkinPanel {
     // A texture pack of the player's own choosing: a link, and the name to save it under.
     Item {
         objectName: "mpqAddDialog"
+        parent: root.shell
+        z: 90
         anchors.fill: parent
         visible: mpq.addOpen
         onVisibleChanged: if (visible) { addUrl.text = ""; addName.text = "" }
-        Rectangle { anchors.fill: parent
-                    color: Style.pick(Style.theme.components["scrim"].colors, "normal", "#99000000")
-                    HoverHandler { cursorShape: Qt.ArrowCursor }          // not the hand of whatever lies under the dim layer
-                    TapHandler { onTapped: mpq.closeAdd() } }
-        SkinPanel {
-            kind: "dialog"
-            width: Math.min(560, parent.width - 40)
-            height: acol.implicitHeight + 40
-            anchors.centerIn: parent
-            TapHandler { }
-            Column {
-                id: acol
-                width: parent.width
-                spacing: 10
-                SkinText { kind: "panel.header"; text: app.t("ADD CUSTOM MPQ") }
-                SkinText { kind: "text.body"; text: app.t("Link") }
-                SkinSearchField { id: addUrl; objectName: "mpqAddUrl"; width: parent.width; placeholder: "https://github.com/…" }
-                SkinText { kind: "text.body"; text: app.t("Save as (optional)") }
-                SkinSearchField { id: addName; objectName: "mpqAddName"; width: parent.width; placeholder: "patch-X.mpq" }
-                SkinText { kind: "text.dim"; width: parent.width; wrapMode: Text.Wrap
-                           text: app.t("A GitHub, Codeberg or OctoWoW Git repository or release download, or a dl.octowow.st link. The game only loads files named patch-A.mpq to patch-Z.mpq. Only add packs from people you trust.") }
-                SkinText { kind: "text.error"; objectName: "mpqAddError"; visible: mpq.addError !== ""; width: parent.width
-                           wrapMode: Text.Wrap; text: mpq.addError }
-                Row {
-                    spacing: 10
-                    anchors.right: parent.right
-                    SkinText { anchors.verticalCenter: parent.verticalCenter; visible: mpq.addBusy; kind: "text.dim"; text: app.t("Downloading…") }
-                    SkinButton { text: app.t("Cancel"); onClicked: mpq.closeAdd() }
-                    SkinButton {
-                        objectName: "mpqAddButton"
-                        kind: "button.primary"; text: app.t("Add"); enabled: !mpq.addBusy
-                        onClicked: mpq.add(addUrl.text, addName.text)
-                    }
-                }
-            }
+        SkinScrim { box: addBox; onDismissed: mpq.closeAdd() }
+        SkinWindow {
+            id: addBox
+            maxWidth: 560
+            glyph: "plus"
+            title: app.t("ADD CUSTOM MPQ")
+            spacing: 8
+            onCloseRequested: mpq.closeAdd()
+            SkinText { kind: "text.body"; font.bold: true; text: app.t("Link") }
+            SkinSearchField { id: addUrl; objectName: "mpqAddUrl"; width: parent.width; placeholder: "https://github.com/…" }
+            SkinText { kind: "text.body"; font.bold: true; text: app.t("Save as (optional)") }
+            SkinSearchField { id: addName; objectName: "mpqAddName"; width: parent.width; placeholder: "patch-X.mpq" }
+            SkinText { kind: "text.dim"; width: parent.width; wrapMode: Text.Wrap
+                       text: app.t("A GitHub, Codeberg or OctoWoW Git repository or release download, or a dl.octowow.st link. The game only loads files named patch-A.mpq to patch-Z.mpq. Only add packs from people you trust.") }
+            SkinStatus { tone: "err"; objectName: "mpqAddError"; width: parent.width; text: mpq.addError }
+            SkinStatus { visible: mpq.addBusy; width: parent.width; text: app.t("Downloading…") }
+            footer: [
+                SkinButton {
+                    objectName: "mpqAddButton"
+                    kind: "button.primary"; glyph: "plus"; text: app.t("Add"); enabled: !mpq.addBusy
+                    onClicked: mpq.add(addUrl.text, addName.text)
+                },
+                SkinButton { glyph: "close"; text: app.t("Cancel"); onClicked: mpq.closeAdd() }
+            ]
         }
     }
 
@@ -187,58 +163,48 @@ SkinPanel {
     Item {
         id: linkDlg
         objectName: "mpqLinkDialog"
+        parent: root.shell
+        z: 90
         anchors.fill: parent
         visible: mpq.linkFor !== ""
         property string choice: ""
         property string err: ""
         onVisibleChanged: if (visible) { err = ""; urlField.text = ""; choice = "url" }
-        Rectangle { anchors.fill: parent
-                    color: Style.pick(Style.theme.components["scrim"].colors, "normal", "#99000000")
-                    HoverHandler { cursorShape: Qt.ArrowCursor }          // not the hand of whatever lies under the dim layer
-                    TapHandler { onTapped: mpq.closeLink() } }
-        SkinPanel {
-            kind: "dialog"
-            width: Math.min(560, parent.width - 40)
-            height: lcol.implicitHeight + 40
-            anchors.centerIn: parent
-            TapHandler { }
-            Column {
-                id: lcol
-                width: parent.width
-                spacing: 10
-                SkinText { kind: "panel.header"; text: app.t("LINK TEXTURE PACK SOURCE") }
-                SkinText { kind: "text.body"; width: parent.width; wrapMode: Text.Wrap
-                           text: app.t("Where does {file} come from?").replace("{file}", mpq.linkFor) }
-                Repeater {
-                    model: mpq.catalogue
-                    SkinCheckBox {
-                        text: modelData.name + " (" + modelData.file + ")"
-                        checked: linkDlg.choice === "cat:" + modelData.file
-                        onToggled: linkDlg.choice = "cat:" + modelData.file
-                    }
-                }
-                SkinCheckBox { text: app.t("Somewhere else:"); checked: linkDlg.choice === "url"
-                               onToggled: linkDlg.choice = "url" }
-                SkinSearchField {
-                    id: urlField
-                    width: parent.width
-                    placeholder: "https://github.com/…"
-                    onEdited: linkDlg.choice = "url"
-                }
-                SkinText { kind: "text.dim"; width: parent.width; wrapMode: Text.Wrap
-                           text: app.t("A GitHub, Codeberg or OctoWoW Git repository or release download, or a dl.octowow.st link. Linking changes no files.") }
-                SkinText { kind: "text.error"; visible: linkDlg.err !== ""; width: parent.width
-                           wrapMode: Text.Wrap; text: linkDlg.err }
-                Row {
-                    spacing: 10
-                    anchors.right: parent.right
-                    SkinButton { text: app.t("Cancel"); onClicked: mpq.closeLink() }
-                    SkinButton {
-                        kind: "button.primary"; text: app.t("Link")
-                        onClicked: linkDlg.err = mpq.link(linkDlg.choice, urlField.text)
-                    }
+        SkinScrim { box: linkBox; onDismissed: mpq.closeLink() }
+        SkinWindow {
+            id: linkBox
+            maxWidth: 560
+            glyph: "link"
+            title: app.t("LINK TEXTURE PACK SOURCE")
+            onCloseRequested: mpq.closeLink()
+            SkinText { kind: "text.body"; width: parent.width; wrapMode: Text.Wrap
+                       text: app.t("Where does {file} come from?").replace("{file}", mpq.linkFor) }
+            Repeater {
+                model: mpq.catalogue
+                SkinCheckBox {
+                    text: modelData.name + " (" + modelData.file + ")"
+                    checked: linkDlg.choice === "cat:" + modelData.file
+                    onToggled: linkDlg.choice = "cat:" + modelData.file
                 }
             }
+            SkinCheckBox { text: app.t("Somewhere else:"); checked: linkDlg.choice === "url"
+                           onToggled: linkDlg.choice = "url" }
+            SkinSearchField {
+                id: urlField
+                width: parent.width
+                placeholder: "https://github.com/…"
+                onEdited: linkDlg.choice = "url"
+            }
+            SkinText { kind: "text.dim"; width: parent.width; wrapMode: Text.Wrap
+                       text: app.t("A GitHub, Codeberg or OctoWoW Git repository or release download, or a dl.octowow.st link. Linking changes no files.") }
+            SkinStatus { tone: "err"; width: parent.width; text: linkDlg.err }
+            footer: [
+                SkinButton {
+                    kind: "button.primary"; glyph: "link"; text: app.t("Link")
+                    onClicked: linkDlg.err = mpq.link(linkDlg.choice, urlField.text)
+                },
+                SkinButton { glyph: "close"; text: app.t("Cancel"); onClicked: mpq.closeLink() }
+            ]
         }
     }
 }

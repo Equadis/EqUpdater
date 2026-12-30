@@ -149,7 +149,7 @@ class TestBackAndTroubleshooting(TT.T):
             box = find(self.win, "troubleshootingBox")
             widths = {find(self.win, "trouble_" + a).width() for a in TT.ACTIONS}
             self.assertEqual(len(widths), 1, (sid, widths))                          # one group: one width
-            self.assertLess(box.width(), 620, sid)                                    # far below the old 900
+            self.assertLess(box.width(), 720, sid)                                    # far below the tools' 920
             right = max(rect(find(self.win, "troubleDesc_" + a))[2] for a in TT.ACTIONS)
             self.assertLessEqual(right, rect(box)[2] + 1, sid)                       # the descriptions fit inside
             QMetaObject.invokeMethod(self.win, "closeTroubleshooting") if False else self.key(Qt.Key_Escape)
@@ -178,7 +178,7 @@ class TestAssets(unittest.TestCase):
             self.assertGreater(sum(1 for px in im.getdata() if px[3] > 128), 300, sid)      # a drawn arrow, not blank
         setup = read("equpdater", "qtui", "qml", "SetupOverlay.qml")
         self.assertNotIn("⟳", setup)                                                  # "Look again" uses the same icon
-        self.assertIn('iconKind: "icon.refresh"', setup)
+        self.assertIn('glyph: "refresh"', setup)
 
     def test_skin_clutter_is_gone(self):
         s = read("equpdater", "qtui", "qml", "SettingsOverlay.qml")

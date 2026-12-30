@@ -28,7 +28,7 @@ Item {
             Item {
                 id: head
                 anchors { left: parent.left; right: parent.right; top: parent.top }
-                height: 30
+                height: 38
                 Rectangle { id: headDot; width: 10; height: 10; radius: 5; color: root.dotColour; anchors.verticalCenter: parent.verticalCenter }
                 SkinText {
                     id: headName
@@ -134,9 +134,8 @@ Item {
             Column {
                 id: notes
                 anchors { left: parent.left; right: parent.right; bottom: inputRow.top; bottomMargin: 6 }
-                SkinText { objectName: "chatNote"; width: parent.width; wrapMode: Text.Wrap
-                           visible: text !== ""
-                           kind: chat.error !== "" ? "text.error" : "text.dim"
+                SkinStatus { objectName: "chatNote"; width: parent.width
+                           tone: chat.error !== "" ? "err" : "dim"
                            text: chat.error !== "" ? chat.error
                                  : !chat.available ? app.t("Messages are not available right now.")
                                  : chat.offline ? app.t("{name} is offline and will get your message later.").replace("{name}", root.peer) : "" }
@@ -158,9 +157,9 @@ Item {
                     objectName: "chatSend"
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     kind: "button.primary"
-                    iconKind: "icon.send"
+                    glyph: "send"
                     iconSize: 18
-                    width: 44
+                    text: app.t("Send")
                     Accessible.name: app.t("Send")
                     enabled: chat.available && line.text.trim() !== ""
                     function send() { if (enabled && chat.send(line.text)) line.clearText(); root.focusLine() }
