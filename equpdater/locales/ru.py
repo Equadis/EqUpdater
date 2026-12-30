@@ -1400,4 +1400,9 @@ STRINGS = {
     "The connector did not answer.": "Коннектор не ответил.",
     "The connector stopped with exit code {code}.": "Коннектор завершился с кодом {code}.",
     "The game is already running.": "Игра уже запущена.",
+    "Switch to {client}?": "Переключиться на {client}?",
+    "Switch to {client}": "Переключиться на {client}",
+    "EqUpdater restarts for {client}. Your {current} folder, addons and settings stay as they are.": "EqUpdater перезапустится для {client}. Папка, аддоны и настройки {current} останутся как есть.",
+    "Switching to {client}…": "Переключение на {client}…",
+    "EqUpdater is restarting…": "EqUpdater перезапускается…",
 }

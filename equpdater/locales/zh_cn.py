@@ -1401,4 +1401,9 @@ STRINGS = {
     "The connector did not answer.": "连接器没有响应。",
     "The connector stopped with exit code {code}.": "连接器已停止，退出代码 {code}。",
     "The game is already running.": "游戏已在运行。",
+    "Switch to {client}?": "切换到 {client}？",
+    "Switch to {client}": "切换到 {client}",
+    "EqUpdater restarts for {client}. Your {current} folder, addons and settings stay as they are.": "EqUpdater 将为 {client} 重新启动。你的 {current} 文件夹、插件和设置保持不变。",
+    "Switching to {client}…": "正在切换到 {client}…",
+    "EqUpdater is restarting…": "EqUpdater 正在重新启动…",
 }

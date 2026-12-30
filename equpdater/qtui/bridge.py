@@ -1070,6 +1070,44 @@ class AppBridge(QObject):
             return False
         return self._active or not self.s.get("pause_when_unfocused")
 
+    @Property(bool, notify=animationChanged)
+    def motion(self):
+        """Do menus, windows and switches slide and fade? Off with the player's "Animated background" switch, when the system asks
+        for less movement, and while nobody can see it. Then everything changes at once."""
+        return bool(self.s.get("animated_background")) and not self._minimized and not self.calm
+
+    calm = False                          # the system's "reduce motion"
+
+    def follow_system_motion(self, app):
+        hints = self._hints = app.styleHints()                  # (kept: the accessibility object belongs to it)
+        wishes = self._wishes = hints.accessibility()
+
+        def read(*_):
+            self.calm = wishes.motionPreference() == Qt.MotionPreference.ReducedMotion
+            self.animationChanged.emit()
+        wishes.motionPreferenceChanged.connect(read)
+        read()
+
+    # -- the cover: one plain surface over the whole window while this EqUpdater ends and the next one starts ------------------
+    coverChanged = Signal()
+    _covered, _cover_text = False, ""
+
+    @Property(bool, notify=coverChanged)
+    def covered(self):
+        return self._covered
+
+    @Property(str, notify=coverChanged)
+    def coverText(self):
+        return self._cover_text
+
+    def cover(self, text):
+        self._covered, self._cover_text = True, text
+        self.coverChanged.emit()
+
+    def uncover(self):
+        self._covered = False                                   # (the words stay while it fades)
+        self.coverChanged.emit()
+
     # -- slots ----------------------------------------------------------
     @Slot(bool, bool)
     def setWindowState(self, minimized, active):

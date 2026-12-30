@@ -133,6 +133,7 @@ def build(argv=None):
     skin_bridge = bridge.SkinBridge(manager)
     skin_bridge.font_override = lambda: settings.get("font_override") or ""
     app_bridge = bridge.AppBridge(settings)
+    app_bridge.follow_system_motion(app)
     settings_bridge = bridge.SettingsBridge(settings, manager, skin_bridge,
                                             app_bridge)
 
@@ -273,7 +274,7 @@ def build(argv=None):
             app_bridge.setMpqUpdates(kw["count"])
             mpq_bridge.badgeChanged.emit()
         elif name == "restart":
-            restart_app()
+            restart_app(app_bridge, tr("EqUpdater is restarting…"))
         elif name in ("nav_badges", "game_dir_changed"):
             for feature, service in (("mods", mods_service), ("mpq", mpq_service)):
                 if client.has(feature):
@@ -372,7 +373,9 @@ def build(argv=None):
                     or update_service.state == INSTALLING or cloud_service.busy or custom_service.busy
                     or any(v["busy"] for v in general_service.quick.values()))
     client_bridge = ClientBridge(settings, data or core_settings.data_dir(), busy,
-                                 lambda title, body: dialog_bridge.ask("info", title, body), app_bridge.restartNow)
+                                 lambda title, body: dialog_bridge.ask("info", title, body),
+                                 lambda title, body, action: dialog_bridge.ask("ok_cancel", title, body, action),
+                                 lambda text: restart_app(app_bridge, text))
 
     gd = settings.get("game_dir") or ""
     if gd and os.path.isdir(gd):
@@ -466,34 +469,101 @@ def check_for_launcher_update(p):
     p["tasks"].submit("launcher:update", update_check.newer_version, on_done=done)
 
 
-_restart = {"wanted": False}
+_restart = {"wanted": False, "text": "", "old": None}
+COVER_MS = 220                      # the cover is in place before anything ends (Style.move, and a frame to draw it)
+HANDOVER_S = 8                      # the longest our covered window waits for the next one
 
 
-def restart_app():
+def restart_app(shell, text):
     """Close this EqUpdater and start a fresh one (asked in the new language by ``_offer_language_restart``, never forced; or
-    the player chose the other game client). ``run`` starts it once everything is saved and the lock is free: started before
-    that, the new window could give up waiting for a slow goodbye and say that EqUpdater is already running."""
-    _restart["wanted"] = True
-    QGuiApplication.instance().quit()
+    the player chose the other game client), under a plain cover that says ``text``. ``run`` starts it once everything is saved and
+    the lock is free: started before that, the new window could give up waiting for a slow goodbye and say that EqUpdater is
+    already running."""
+    _restart.update(wanted=True, text=text)
+    shell.cover(text)
+    # exit, not quit: quit closes the window, and ours stays up (covered) until the next one is there
+    QTimer.singleShot(COVER_MS if shell.motion else 0, lambda: QGuiApplication.exit(0))
 
 
-def start_again() -> bool:
-    """The fresh EqUpdater. False when the system would not start it (the player is told)."""
+def start_again(note=""):
+    """The fresh EqUpdater, as a process. False when the system would not start it (the player is told). ``note``: see hand_over."""
     import subprocess
     from .. import platforms
     cmd = (platforms.self_command("") if platforms.frozen()          # an AppImage is started as the AppImage
            else [sys.executable, "-m", "equpdater.qtui"])
+    how = platforms.windowless_popen_kwargs()
+    how.pop("startupinfo", None)                 # it says "start hidden", which Windows would apply to the new EqUpdater's own window
+    env = platforms.child_env()
+    if note:
+        env["EQU3_HANDOVER"] = note
     try:
         home = os.path.expanduser("~") if platforms.frozen() else os.path.dirname(os.path.dirname(os.path.dirname(QML_DIR)))      # (the source: where -m finds it)
-        subprocess.Popen(cmd, cwd=home, env=platforms.child_env(),
-                         **platforms.windowless_popen_kwargs())
+        return subprocess.Popen(cmd, cwd=home, env=env, **how)
     except OSError as exc:
         from ..core.logsink import log
         log(f"Could not restart: {exc}", "err")
         from ..core import single
         single.tell_user(tr("EqUpdater could not start again. Please open it yourself."))
         return False
-    return True
+
+
+def hand_over(data):
+    """Start the fresh EqUpdater (everything is saved and the lock is free) and leave our covered window where it is until the new
+    one is on screen, so the player never looks at a gap. A note says where the window is; the new EqUpdater deletes it with its
+    first frame. We handle no events meanwhile: a timer of ours could write to files that are no longer ours."""
+    old, _restart["old"] = _restart["old"], None
+    note = os.path.join(data, "handover.json")
+    try:
+        with open(note, "w", encoding="utf-8") as f:
+            json.dump(_place(old[-1]) if old else {}, f)
+    except OSError:
+        note = ""
+    new = start_again(note)
+    end = time.monotonic() + HANDOVER_S
+    while new and note and os.path.exists(note) and new.poll() is None and time.monotonic() < end:
+        time.sleep(0.02)
+    if note:
+        try:
+            os.remove(note)
+        except OSError:
+            pass
+
+
+def _place(win) -> dict:
+    from PySide6.QtGui import QWindow
+    return {"x": win.x(), "y": win.y(), "width": win.width(), "height": win.height(),
+            "maximized": win.visibility() == QWindow.Visibility.Maximized, "text": _restart["text"]}
+
+
+def arrive(engine, shell):
+    """The other end of hand_over: open where the last window was, under the same cover. Returns what to do with the first frame."""
+    note = os.environ.pop("EQU3_HANDOVER", "")
+    if not note:
+        return lambda: None
+    try:
+        with open(note, encoding="utf-8") as f:
+            was = json.load(f)
+        x, y, w, h = (int(was[k]) for k in ("x", "y", "width", "height"))
+    except (OSError, ValueError, KeyError, TypeError):
+        was = None
+    if was:
+        from PySide6.QtCore import QPoint
+        from PySide6.QtGui import QWindow
+        props = {"width": w, "height": h}
+        if any(s.availableGeometry().contains(QPoint(x + w // 2, y + 20)) for s in QGuiApplication.screens()):
+            props.update(x=x, y=y)                       # (the screen it was on may be gone)
+        if was.get("maximized"):
+            props = {"visibility": QWindow.Visibility.Maximized.value}
+        engine.setInitialProperties(props)
+        shell.cover(str(was.get("text") or ""))
+
+    def shown():
+        try:
+            os.remove(note)
+        except OSError:
+            pass
+        shell.uncover()
+    return shown
 
 
 def _qt_message(mode, context, message):
@@ -535,7 +605,7 @@ def run(argv=None) -> int:
         lock.release()
         if _restart["wanted"]:
             _restart["wanted"] = False
-            start_again()
+            hand_over(data)
 
 
 def _run(argv=None) -> int:
@@ -543,6 +613,7 @@ def _run(argv=None) -> int:
     qInstallMessageHandler(_qt_message)
     app, engine, p = build(argv)
     marks = p["marks"]
+    arrived = arrive(engine, p["app"])
     engine.load(QUrl.fromLocalFile(os.path.join(QML_DIR, "Main.qml")))
     if not engine.rootObjects():
         print("EqUpdater: the interface could not be loaded", file=sys.stderr)
@@ -562,6 +633,7 @@ def _run(argv=None) -> int:
         # slow work starts only now, after the first frame.
         marks["interactive_ms"] = round((time.perf_counter() - _T0) * 1000)
         marks["epoch_interactive"] = time.time()    # for cross-process timing
+        arrived()
         p["news"].start()
         start_optional_services(p)
         p["launch"].refresh()
@@ -605,6 +677,8 @@ def _run(argv=None) -> int:
         p[key].flush()
     p["tasks"].shutdown()
     _hand_presence_to_the_background(p)
+    if _restart["wanted"]:
+        _restart["old"] = (p, engine, app, win)          # (kept alive, so the window stays on screen: hand_over)
     return code
 
 

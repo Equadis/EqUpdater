@@ -98,7 +98,7 @@ Window {
                     objectName: "clientSwitch"
                     anchors { top: wordmark.bottom; topMargin: 2 }
                     options: gameClient.choices
-                    current: gameClient.current
+                    current: gameClient.selected
                     tip: app.t("Which game EqUpdater looks after. Each has its own folder, addons and settings. EqUpdater restarts to switch.")
                     onChosen: function (id) { gameClient.choose(id) }
                 }
@@ -423,6 +423,31 @@ Window {
     LazyOverlay { z: 92; source: "AddFriendOverlay.qml"; wanted: social.addOpen }
     LazyOverlay { z: 92; source: "RenameFriendOverlay.qml"; wanted: social.renameOpen }
     LazyOverlay { z: 93; source: "LoginOverlay.qml"; wanted: account.loginOpen }
+
+    // One plain surface over everything while this EqUpdater ends and the next one starts (main.py: restart_app, hand_over).
+    Rectangle {
+        id: cover
+        objectName: "cover"
+        anchors.fill: parent
+        z: 1000
+        color: win.color
+        opacity: app.covered ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: Style.move; easing.type: Easing.OutCubic } }
+        MouseArea { anchors.fill: parent; enabled: app.covered; hoverEnabled: true; acceptedButtons: Qt.AllButtons
+                    onWheel: function (w) { w.accepted = true } }
+        SkinText { objectName: "coverText"; kind: "text.dim"; anchors.centerIn: parent; text: app.coverText
+                   width: Math.min(implicitWidth, parent.width - 80); horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap }
+        Connections {
+            target: app
+            function onCoverChanged() {
+                if (!app.covered) return
+                if (Style.openSelect) Style.openSelect.close()          // a list lies above the window's own items
+                cover.forceActiveFocus()
+            }
+        }
+        Keys.onPressed: function (e) { e.accepted = true }
+    }
 
     function openSettings() {
         settingsL.seen = true

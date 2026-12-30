@@ -40,6 +40,7 @@ class DialogBridge(QObject):
         self._open = False
         self._title = self._body = ""
         self._kind = "yes_no"
+        self._action = ""
         self._loop = None
         self._result = False
         self.auto = None            # tests: a callable(kind, title, body) -> bool
@@ -60,7 +61,12 @@ class DialogBridge(QObject):
     def kind(self):
         return self._kind
 
-    def ask(self, kind: str, title: str, body: str):
+    @Property(str, notify=changed)
+    def action(self):
+        """The words on the button that does it ("" = OK or Yes)."""
+        return self._action
+
+    def ask(self, kind: str, title: str, body: str, action: str = ""):
         """Ask on the GUI thread (a worker thread posts the question there
         and waits for the answer), blocking the caller until it is answered."""
         if QThread.currentThread() is not self._gui and self.dispatcher is not None:
@@ -68,18 +74,18 @@ class DialogBridge(QObject):
 
             def run():
                 try:
-                    box.append(self._ask_here(kind, title, body))
+                    box.append(self._ask_here(kind, title, body, action))
                 finally:
                     done.set()
             self.dispatcher.post(run)
             done.wait()
             return box[0] if box else False
-        return self._ask_here(kind, title, body)
+        return self._ask_here(kind, title, body, action)
 
-    def _ask_here(self, kind: str, title: str, body: str):
+    def _ask_here(self, kind: str, title: str, body: str, action: str = ""):
         if self.auto is not None:
             return self.auto(kind, title, body)
-        self._kind, self._title, self._body, self._open = kind, title, body, True
+        self._kind, self._title, self._body, self._action, self._open = kind, title, body, action, True
         self.changed.emit()
         loop = self._loop = QEventLoop()
         loop.exec()
