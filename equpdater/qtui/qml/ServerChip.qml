@@ -21,10 +21,10 @@ Item {
     // The same drop-down behaviour as the Font and Skin selectors: this button opens it and closes it, a press anywhere
     // else or Escape closes it, opening another drop-down closes this one, and it stays inside the window.
     function toggle() {
-        if (pop.opened) { pop.close(); return }
+        if (pop.showing) { pop.close(); return }
         if (Style.openSelect && Style.openSelect !== pop) Style.openSelect.close()
         server.refresh()
-        pop.open()                           // (placed in onOpened and whenever the content changes size: its real size is only known once it is open)
+        pop.open()                           // (placed as it opens and whenever the content changes size: its real size is only known once it is open)
     }
     function place() {
         var ov = C.Overlay.overlay
@@ -63,11 +63,11 @@ Item {
                    font.pixelSize: Math.round(Style.theme.fonts.dim.size * 1.2)
                    objectName: "serverChipText" }
     }
-    SkinToolTipArea { tip: pop.opened ? "" : app.t("Server Population") }
+    SkinToolTipArea { tip: pop.showing ? "" : app.t("Server Population") }
     HoverHandler { cursorShape: Qt.PointingHandCursor }
     TapHandler { onTapped: root.toggle() }
 
-    C.Popup {
+    SkinPopup {
         id: pop
         parent: root                         // a press on the chip is not "outside": the click that follows toggles it
         modal: false
@@ -76,17 +76,18 @@ Item {
         closePolicy: C.Popup.CloseOnEscape | C.Popup.CloseOnPressOutsideParent
         background: Item {}
         width: 320
-        onOpened: { Style.openSelect = pop; root.place(); Qt.callLater(root.place) }
+        onShowingChanged: if (showing) { Style.openSelect = pop; Qt.callLater(root.place) }
+        onOpened: root.place()
         onClosed: if (Style.openSelect === pop) Style.openSelect = null
         // The size depends on what the panel holds: data arriving while it is open, or the first layout of the wrapped heading, must resize it.
         Connections {
             target: panel
-            enabled: pop.opened
+            enabled: pop.showing
             function onImplicitHeightChanged() { Qt.callLater(root.place) }
         }
         Connections {
             target: C.Overlay.overlay
-            enabled: pop.opened
+            enabled: pop.showing
             function onHeightChanged() { Qt.callLater(root.place) }
             function onWidthChanged() { Qt.callLater(root.place) }
         }

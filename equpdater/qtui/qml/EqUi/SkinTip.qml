@@ -17,10 +17,11 @@ C.ToolTip {
     parent: target
     visible: true
     delay: 450
-    leftPadding: 9
-    rightPadding: 9
-    topPadding: 5 + (above ? 0 : arrowH)
-    bottomPadding: 5 + (above ? arrowH : 0)
+    enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Style.quick; easing.type: Easing.OutCubic } }
+    leftPadding: 11
+    rightPadding: 11
+    topPadding: 7 + (above ? 0 : arrowH)
+    bottomPadding: 7 + (above ? arrowH : 0)
     width: Math.min(300, Math.ceil(Math.max(metrics.advanceWidth, metrics.boundingRect.width)) + leftPadding + rightPadding + 2)
 
     TextMetrics {
@@ -77,7 +78,7 @@ C.ToolTip {
         onPaint: {
             var c = getContext("2d")
             c.reset()
-            var w = width, h = height, ah = tt.arrowH, aw = tt.arrowW, r = 3, o = 0.5
+            var w = width, h = height, ah = tt.arrowH, aw = tt.arrowW, r = 8, o = 0.5
             var top = tt.above ? 0 : ah, bot = tt.above ? h - ah : h
             var px = Math.max(aw / 2 + r, Math.min(tt.pointerX, w - aw / 2 - r))
             c.beginPath()

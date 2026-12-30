@@ -26,7 +26,8 @@ Row {
     SkinIconButton {
         objectName: "actionPrimary"
         visible: root.primary !== ""
-        filled: true
+        filled: root.primary === "update"           // the one thing worth doing now; the rest is there when wanted
+        tinted: !filled
         kind: root.primaryKinds[root.primary] || "icon.download"
         tip: (root.primaryNames[root.primary] || "") + (root.primaryDetail !== "" ? "\n" + root.primaryDetail : "")
         onClicked: root.primaryClicked()

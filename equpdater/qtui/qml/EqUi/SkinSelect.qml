@@ -22,10 +22,10 @@ Item {
         for (var i = 0; i < options.length; i++) if (options[i].id === current) return options[i]
         return options.length ? options[0] : ({ label: "" })
     }
-    readonly property bool opened: pop.opened
+    readonly property bool opened: pop.showing
     readonly property bool openUp: pop.y < 0
     function toggle() {
-        if (pop.opened) root.close()
+        if (opened) root.close()
         else root.open()
     }
     function open() {
@@ -51,12 +51,12 @@ Item {
     }
     Connections {
         target: C.Overlay.overlay
-        enabled: pop.opened
+        enabled: root.opened
         function onHeightChanged() { Qt.callLater(root.place) }      // after the window has laid itself out again
         function onWidthChanged() { Qt.callLater(root.place) }
     }
     // While open, keep the placement right when the button moves (a resize, a scrolled page).
-    Timer { interval: 100; repeat: true; running: pop.opened; onTriggered: root.place() }
+    Timer { interval: 100; repeat: true; running: root.opened; onTriggered: root.place() }
     Component.onCompleted: Style.selects = Style.selects.concat([root])
     Component.onDestruction: Style.selects = Style.selects.filter(function (s) { return s !== root })
     // The widest label, measured in the button's own font (a hidden Text per option).
@@ -122,7 +122,7 @@ Item {
                    anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } }
     }
 
-    C.Popup {
+    SkinPopup {
         id: pop
         parent: button
         y: button.height + 2
@@ -180,7 +180,7 @@ Item {
                                           Style.pick(Style.theme.components["text.body"].textColors, "normal", "#fff"))
                         font.family: modelData.family ? modelData.family : Style.theme.fonts.body.family
                         font.pixelSize: Style.theme.fonts.body.size
-                        font.bold: !root.fitContent && modelData.id === root.current
+                        font.weight: !root.fitContent && modelData.id === root.current ? Font.DemiBold : Font.Normal
                         renderType: Text.QtRendering
                     }
                 }

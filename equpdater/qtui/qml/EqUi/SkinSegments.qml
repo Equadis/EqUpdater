@@ -61,7 +61,7 @@ Rectangle {
                     Behavior on color { ColorAnimation { duration: Style.move } }
                     font.family: root.spec.font.family
                     font.pixelSize: 11
-                    font.bold: true
+                    font.weight: Font.DemiBold
                     renderType: Text.QtRendering
                 }
                 HoverHandler { id: hover; cursorShape: part.on ? Qt.ArrowCursor : Qt.PointingHandCursor }

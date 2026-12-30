@@ -3,11 +3,10 @@ import QtQuick.Controls.Basic as C
 import EqUi
 
 // Send a friend request by username. X or Escape closes it; Enter sends.
-Item {
+SkinOverlay {
     id: root
     objectName: "addFriendOverlay"
-    visible: social.addOpen
-    focus: visible
+    shown: social.addOpen
     Keys.onEscapePressed: social.closeAdd()
     property string error: ""
     property string sent: ""
@@ -20,14 +19,14 @@ Item {
             else root.error = err
         }
     }
-    onVisibleChanged: if (visible) { nameField.text = ""; error = ""; sent = ""; busy = false; nameField.forceActiveFocus() }
+    onOpened: { nameField.text = ""; error = ""; sent = ""; busy = false; nameField.forceActiveFocus() }
 
     SkinScrim { box: card; onDismissed: social.closeAdd() }
     SkinWindow {
         id: card
         maxWidth: 440
         glyph: "user-plus"
-        title: app.t("ADD FRIEND")
+        title: app.t("Add friend")
         closeName: "addFriendClose"
         onCloseRequested: social.closeAdd()
         SkinSearchField {

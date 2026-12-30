@@ -3,12 +3,10 @@ import QtQuick.Controls.Basic as C
 import EqUi
 
 // What restoring the cloud copy would do on this computer. Nothing changes until Restore is pressed.
-Item {
+SkinOverlay {
     id: root
     objectName: "cloudSyncOverlay"
-    visible: cloudSync.isOpen
-    focus: visible
-    onVisibleChanged: if (visible) forceActiveFocus()
+    shown: cloudSync.isOpen
     Keys.onEscapePressed: cloudSync.close()
 
     SkinScrim { }
@@ -18,13 +16,14 @@ Item {
         // as tall as the list needs, never taller than the launcher (then the list scrolls)
         height: Math.min(padTop + padBottom + head.height + about.implicitHeight + foot.height + 42 + list.contentHeight, parent.height - 40)
         anchors.centerIn: parent
+        scale: root.rise
         TapHandler { }
 
         SkinWindowHead {
             id: head
             anchors { left: parent.left; right: parent.right; top: parent.top }
             glyph: "cloud"
-            title: app.t("RESTORE FROM CLOUD")
+            title: app.t("Restore from cloud")
             closable: !cloudSync.restoring
             onCloseRequested: cloudSync.close()
         }
@@ -68,7 +67,7 @@ Item {
                     x: mark.visible ? 58 : 34; y: 6
                     width: parent.width - x
                     spacing: 2
-                    SkinText { width: parent.width; elide: Text.ElideRight; kind: model.can ? "text.body" : "text.dim"; font.bold: model.can
+                    SkinText { width: parent.width; elide: Text.ElideRight; kind: model.can ? "text.body" : "text.dim"; font.weight: model.can ? Font.DemiBold : Font.Normal
                                text: model.name }
                     SkinText { visible: text !== ""; width: parent.width; elide: Text.ElideMiddle; kind: "text.dim"; text: model.detail }
                     SkinText { visible: text !== ""; width: parent.width; wrapMode: Text.Wrap; text: model.note

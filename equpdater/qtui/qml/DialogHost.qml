@@ -3,22 +3,17 @@ import EqUi
 
 // The one modal question the Python side may ask at a time (dialog.ask blocks
 // its caller in a nested event loop until answer() is called).
-Item {
+SkinOverlay {
     id: root
     objectName: "dialogHost"
-    visible: dialog.open
-    focus: dialog.open
+    shown: dialog.open
     Keys.onEscapePressed: dialog.answer(false)
     Keys.onReturnPressed: function (e) { if (dialog.action !== "" && !e.isAutoRepeat) dialog.answer(true) }
     // The question takes the keyboard (so Space cannot press the button behind it again) and gives it back.
     property Item previousFocus: null
-    function takeFocus() { previousFocus = Window.activeFocusItem; forceActiveFocus() }
-    onVisibleChanged: {
-        if (visible) takeFocus()
-        else if (previousFocus && previousFocus.visible) previousFocus.forceActiveFocus()
-    }
-    Component.onCompleted: if (visible) takeFocus()
-    SkinFocusTrap { scope: root; active: root.visible }
+    onAboutToOpen: previousFocus = Window.activeFocusItem
+    onClosed: if (previousFocus && previousFocus.visible) previousFocus.forceActiveFocus()
+    SkinFocusTrap { scope: root; active: root.shown }
     SkinScrim { }                                        // modal: it swallows clicks and closes on none
     SkinWindow {
         maxWidth: 560

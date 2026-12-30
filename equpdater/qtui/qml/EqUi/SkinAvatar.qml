@@ -15,7 +15,7 @@ Item {
     Rectangle {                                       // the disc behind the letter
         anchors.fill: parent; radius: width / 2
         color: Style.pick(Style.theme.components["button"].colors, "normal", "#333")
-        SkinText { anchors.centerIn: parent; visible: !root.ready; text: root.letter; font.bold: true }
+        SkinText { anchors.centerIn: parent; visible: !root.ready; text: root.letter; font.weight: Font.DemiBold }
     }
     Canvas {
         id: cv

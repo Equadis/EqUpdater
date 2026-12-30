@@ -24,7 +24,7 @@ Item {
     Rectangle { anchors.fill: parent; radius: width / 2; visible: hover.hovered; color: Style.pick(Style.theme.components["text.body"].textColors, "normal", "#fff"); opacity: 0.14 }
     Rectangle {
         anchors.fill: parent
-        visible: root.activeFocus && root.focusReason === Qt.TabFocusReason
+        visible: root.activeFocus          // a click does not give focus: only the keyboard does
         color: "transparent"
         border.color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff")
         radius: width / 2

@@ -45,8 +45,9 @@ class TestFontOrder(T):
         self.open_settings()
         opts = self.options("fontSelect")
         # no separate "Skin default" word: the skin's own font is shown by name, and left out when another entry already is that font
-        self.assertEqual([o["id"] for o in opts], ["arial", "friz", "objectsans", "opendyslexic"])
-        self.assertEqual([o["label"] for o in opts], ["Arial", "Friz Quadrata (download)",
+        self.assertEqual([o["id"] for o in opts], ["", "arial", "friz", "objectsans", "opendyslexic"])
+        from equpdater.core import skin
+        self.assertEqual([o["label"] for o in opts], [skin.choose_default_font(()), "Arial", "Friz Quadrata (download)",
                                                       "Object Sans (download)", "OpenDyslexic"])
         self.assertEqual([c["id"] for c in as_list(p["general"].property("fontChoices"))],
                          ["", "arial", "friz", "objectsans", "opendyslexic"])
@@ -79,7 +80,7 @@ class TestCloseButtons(T):
         """Open each overlay in turn and yield its name."""
         self.open_settings()
         yield "settingsOverlay"
-        self.overlay.setProperty("visible", False)
+        self.overlay.setProperty("shown", False)
         self.open_trouble()
         yield "troubleshootingOverlay"
         p["diag"].openView("attempt")                          # a tool inside the same window: still one X

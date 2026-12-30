@@ -19,8 +19,8 @@ SkinPanel {
         id: head
         anchors { left: parent.left; right: parent.right; top: parent.top }
         glyph: root.section.id === "changelog" ? "file-text" : "megaphone"
-        title: app.t(root.section.title).toUpperCase()
-        actions: [{ glyph: "refresh", label: app.t("Refresh"), busy: root.section.loading && root.visible, run: function () { root.section.refresh() } }]
+        title: app.t(root.section.title)
+        actions: [{ glyph: "refresh", label: app.t("Refresh"), quiet: true, busy: root.section.loading && root.visible, run: function () { root.section.refresh() } }]
     }
 
     SkinText {
@@ -70,13 +70,13 @@ SkinPanel {
                 // title row (click to expand/collapse)
                 Item {
                     width: parent.width
-                    implicitHeight: titleCol.implicitHeight + 14
+                    implicitHeight: titleCol.implicitHeight + 22
                     height: implicitHeight
                     Column {
                         id: titleCol
-                        y: 10
-                        width: parent.width
-                        spacing: 3
+                        x: 4; y: 11
+                        width: parent.width - 34
+                        spacing: 4
                         Flow {
                             width: parent.width
                             spacing: 8
@@ -87,12 +87,11 @@ SkinPanel {
                                 wrapMode: Text.Wrap
                                 vstate: tp.hovered ? "hover" : "normal"
                             }
-                            SkinText {
-                                kind: "text.new"
+                            Rectangle {
                                 visible: model.isNew
-                                text: app.t("NEW!")
-                                font.bold: true
-                                font.italic: true
+                                width: newText.implicitWidth + 14; height: 19; radius: height / 2
+                                color: Style.accent
+                                SkinText { id: newText; anchors.centerIn: parent; text: app.t("NEW!"); font.weight: Font.DemiBold; font.pixelSize: 11; color: Style.on(Style.accent) }
                             }
                         }
                         SkinText {
@@ -100,9 +99,13 @@ SkinPanel {
                             width: parent.width
                             elide: Text.ElideRight
                             text: (model.author !== "" ? app.t("by") + " " + model.author + " · " : "")
-                                  + model.dateText + "  " + (model.expanded ? "▴" : "▾")
+                                  + model.dateText
                         }
                     }
+                    SkinGlyph { kind: "chevron-right"; size: 16; anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
+                                color: Style.pick(Style.theme.components[tp.hovered ? "text.link" : "text.dim"].textColors, "normal", "#aaa")
+                                rotation: model.expanded ? 90 : 0
+                                Behavior on rotation { NumberAnimation { duration: Style.move; easing.type: Easing.OutCubic } } }
                     HoverHandler { id: tp; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: root.section.toggle(model.id) }
                     Accessible.role: Accessible.Button
@@ -116,7 +119,8 @@ SkinPanel {
                 // costs no text layout (and a long post none until it is read)
                 Loader {
                     id: bodyLoader
-                    width: parent.width
+                    x: 4
+                    width: parent.width - 8
                     active: model.expanded
                     visible: active
                     sourceComponent: bodyComp
@@ -137,6 +141,7 @@ SkinPanel {
                             id: bodyCol
                             width: parent.width
                             spacing: 6
+                            bottomPadding: 12
                             Item {
                                 width: parent.width
                                 height: bodyBox.clamped ? bodyBox.limit : Math.max(edit.contentHeight, 18)
@@ -190,10 +195,7 @@ SkinPanel {
                     }
                 }
 
-                Rectangle {
-                    width: parent.width; height: 1
-                    color: Style.pick(Style.theme.components["divider"].colors, "normal", "#444")
-                }
+                SkinDivider { x: 4; width: parent.width - 4; opacity: 0.55 }
             }
         }
 
@@ -212,7 +214,7 @@ SkinPanel {
                 anchors.centerIn: parent
                 visible: root.section.loading
                 kind: "text.dim"
-                text: app.t(root.section.id === "changelog" ? "Loading changelog…" : "Loading announcements…")
+                text: root.section.id === "changelog" ? app.t("Loading changelog…") : app.t("Loading announcements…")
             }
         }
     }
@@ -221,8 +223,7 @@ SkinPanel {
         anchors.centerIn: list
         visible: list.count === 0
         kind: root.section.error !== "" ? "text.error" : "text.dim"
-        text: root.section.loading ? app.t(root.section.id === "changelog"
-                                           ? "Loading changelog…" : "Loading announcements…")
+        text: root.section.loading ? (root.section.id === "changelog" ? app.t("Loading changelog…") : app.t("Loading announcements…"))
                                    : ""
     }
 }

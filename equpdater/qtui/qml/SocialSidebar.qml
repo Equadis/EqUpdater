@@ -27,10 +27,10 @@ Item {
                 anchors { left: parent.left; right: addButton.left; rightMargin: 4; top: parent.top }
                 height: 42
                 SkinGlyph { id: headMark; kind: "friends"; size: 24; anchors.verticalCenter: parent.verticalCenter
-                            color: Style.pick(Style.theme.components["panel.header"].textColors, "normal", "#fa0") }
+                            color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fa0") }
                 Column {
                     anchors { left: headMark.right; leftMargin: 10; right: parent.right; verticalCenter: parent.verticalCenter }
-                    SkinText { kind: "panel.header"; text: app.t("FRIENDS"); width: parent.width; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9 }
+                    SkinText { kind: "panel.header"; text: app.t("Friends"); width: parent.width; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9 }
                     SkinText { objectName: "onlineCount"; kind: "text.dim"; text: social.onlineText; width: parent.width; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8 }
                 }
             }
@@ -40,7 +40,7 @@ Item {
                 anchors { right: parent.right; verticalCenter: head.verticalCenter }
                 glyphKind: "user-plus"
                 size: 20
-                tip: app.t("Add Friend")
+                tip: app.t("Add friend")
                 onClicked: social.openAdd()
             }
             SkinSearchField {
@@ -106,7 +106,7 @@ Item {
                                 id: reqText
                                 anchors { left: rAvatar.right; leftMargin: 10; right: rButtons.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
                                 spacing: 1
-                                SkinText { objectName: "requestName"; width: parent.width; text: model.name; font.bold: true; elide: Text.ElideRight }
+                                SkinText { objectName: "requestName"; width: parent.width; text: model.name; font.weight: Font.DemiBold; elide: Text.ElideRight }
                                 SkinText { objectName: "requestStatus"; width: parent.width; kind: "text.dim"; text: model.statusLine; wrapMode: Text.Wrap }
                             }
                             Row {
@@ -167,7 +167,7 @@ Item {
                                         objectName: "friendName"
                                         width: Math.min(implicitWidth, parent.width - (renamedMark.visible ? renamedMark.width + parent.spacing : 0))
                                         text: model.name
-                                        font.bold: true
+                                        font.weight: Font.DemiBold
                                         elide: Text.ElideRight
                                     }
                                     SkinText { id: renamedMark; objectName: "renamedMark"; visible: model.renamed === true
@@ -202,7 +202,7 @@ Item {
                                     objectName: "unreadText"
                                     anchors.centerIn: parent
                                     text: Math.min(99, model.unread || 0)
-                                    color: "#ffffff"; font.pixelSize: 11; font.bold: true
+                                    color: "#ffffff"; font.pixelSize: 11; font.weight: Font.DemiBold
                                 }
                             }
                             HoverHandler { id: hh; cursorShape: Qt.PointingHandCursor }

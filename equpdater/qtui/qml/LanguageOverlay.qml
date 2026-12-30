@@ -3,16 +3,15 @@ import EqUi
 
 // First launch: one button per language, each in its own words (the player may
 // read only one of them). The choice is the Language tweak.
-Item {
+SkinOverlay {
     id: root
     objectName: "languageOverlay"
-    visible: general.languagePromptOpen
-    focus: visible
+    shown: general.languagePromptOpen
     Keys.onEscapePressed: general.chooseLanguage("")
 
     SkinScrim { }
     SkinWindow {
-        maxWidth: 480
+        maxWidth: 560
         closable: false
         glyph: "globe"
         title: "Language · Sprache · Язык · 语言 · Idioma"

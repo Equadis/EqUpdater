@@ -8,6 +8,7 @@ Item {
     property int badge: 0
     property string glyph: ""
     property bool showGlyph: false
+    property SkinThumb thumb: null                  // draws the pill of the tab you are on (it slides between them)
     readonly property real plainWidth: label.implicitWidth + spec.padding[0] + spec.padding[2]
     readonly property var spec: Style.theme.components["nav.tab"]
     readonly property string vstate: Style.stateOf(enabled, false, selected, hover.hovered)
@@ -29,7 +30,7 @@ Item {
     }
     Rectangle {                         // the tab you are on is a filled pill
         anchors.fill: parent
-        visible: Style.pick(root.spec.textures, root.vstate, "") === ""
+        visible: Style.pick(root.spec.textures, root.vstate, "") === "" && !(root.selected && root.thumb)
         radius: Style.round(root.spec.radius, width, height)
         color: Style.pick(root.spec.colors, root.vstate, "transparent")
     }
@@ -41,10 +42,10 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         text: root.text
         color: Style.pick(root.spec.textColors, root.vstate, "#fff")
+        Behavior on color { ColorAnimation { duration: Style.quick } }
         font.family: root.spec.font.family
         font.pixelSize: root.spec.font.size
-        font.bold: !!root.spec.font.bold
-        font.letterSpacing: 0.5
+        font.weight: root.spec.font.bold ? Font.DemiBold : Font.Normal
     }
     Rectangle {                         // count badge (updates available)
         visible: root.badge > 0
@@ -59,7 +60,7 @@ Item {
             anchors.centerIn: parent
             text: root.badge
             font.pixelSize: 10
-            font.bold: true
+            font.weight: Font.DemiBold
             color: Style.pick(Style.theme.components["badge"].textColors, "normal", "#000")
         }
     }

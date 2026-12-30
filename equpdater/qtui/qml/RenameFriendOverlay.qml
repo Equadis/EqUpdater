@@ -3,22 +3,19 @@ import QtQuick.Controls.Basic as C
 import EqUi
 
 // Your own name for a friend. Empty goes back to theirs. X or Escape closes it; Enter applies.
-Item {
+SkinOverlay {
     id: root
     objectName: "renameFriendOverlay"
-    visible: social.renameOpen
-    focus: visible
+    shown: social.renameOpen
     Keys.onEscapePressed: social.closeRename()
-    function start() { Qt.callLater(function () { nameField.editText(social.renameCurrent) }) }   // after it is visible
-    Component.onCompleted: if (visible) start()
-    onVisibleChanged: if (visible) start()
+    onOpened: nameField.editText(social.renameCurrent)
 
     SkinScrim { box: card; onDismissed: social.closeRename() }
     SkinWindow {
         id: card
         maxWidth: 420
         glyph: "pencil"
-        title: app.t("RENAME FRIEND")
+        title: app.t("Rename friend")
         closeName: "renameClose"
         onCloseRequested: social.closeRename()
         SkinSearchField {

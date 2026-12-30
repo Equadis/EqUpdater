@@ -16,9 +16,9 @@ SkinPanel {
         id: head
         anchors { left: parent.left; right: parent.right; top: parent.top }
         glyph: "puzzle"
-        title: app.t("ADDONS")
+        title: app.t("Addons")
         actions: [{ name: "addCustomAddon", glyph: "plus", label: app.t("Add custom git addon"), run: function () { customSrc.open("addon") } },
-                  { name: "recheckAddons", glyph: "refresh", label: app.t("Check again"), run: function () { addons.recheck() } }]
+                  { name: "recheckAddons", glyph: "refresh", label: app.t("Check again"), quiet: true, run: function () { addons.recheck() } }]
         fieldWidth: 180
         SkinSearchField {
             objectName: "addonSearch"
@@ -48,7 +48,7 @@ SkinPanel {
                 roleValue: "header"
                 delegate: SkinSectionHead {
                     width: ListView.view.width - 16
-                    title: app.t(model.title)
+                    title: model.title
                     open: model.open
                     count: model.count
                     onToggled: addons.toggleSection(model.title)

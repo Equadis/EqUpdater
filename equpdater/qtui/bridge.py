@@ -308,7 +308,7 @@ class LaunchBridge(QObject):
 # ── tweaks ───────────────────────────────────────────────────────────────────
 
 _TW_ROLES = ["id", "label", "kind", "tip", "value", "min", "max", "step",
-             "default", "changed", "choices"]
+             "default", "changed", "choices", "first", "last"]
 
 
 class TweaksModel(QAbstractListModel):
@@ -326,7 +326,11 @@ class TweaksModel(QAbstractListModel):
     def data(self, index, role):
         if not index.isValid():
             return None
-        return self._rows[index.row()].get(_TW_ROLES[role - Qt.ItemDataRole.UserRole - 1])
+        i, name = index.row(), _TW_ROLES[role - Qt.ItemDataRole.UserRole - 1]
+        if name in ("first", "last"):                       # of its group: the page draws each group as one card
+            j = i - 1 if name == "first" else i + 1
+            return not 0 <= j < len(self._rows) or self._rows[j]["kind"] == "section"
+        return self._rows[i].get(name)
 
     def reload(self):
         new = self.service.rows()

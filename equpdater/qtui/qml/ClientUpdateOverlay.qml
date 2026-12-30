@@ -4,12 +4,10 @@ import QtQuick.Controls.Basic as C
 import EqUi
 
 // Official client updates, installed from files the player already has. EqUpdater downloads no game files.
-Item {
+SkinOverlay {
     id: root
     objectName: "clientUpdateOverlay"
-    visible: clientUpdate.isOpen
-    focus: visible
-    onVisibleChanged: if (visible) forceActiveFocus()
+    shown: clientUpdate.isOpen
     Keys.onEscapePressed: clientUpdate.close()
 
     SkinScrim { box: panel; onDismissed: clientUpdate.close() }
@@ -17,12 +15,13 @@ Item {
         id: panel
         maxWidth: 680
         glyph: "download"
-        title: app.t("GAME CLIENT UPDATE")
+        title: app.t("Game client update")
         onCloseRequested: clientUpdate.close()
 
-        SkinText {
-            width: parent.width; kind: "text.body"; wrapMode: Text.Wrap
-            text: app.t("This is the game itself, not EqUpdater, addons or mods. EqUpdater does not download game files: choose a ZIP or a client folder you already have. Only files that need it are replaced, after they are verified.")
+        SkinHeading {
+            width: parent.width; kind: "text.body"
+            text: app.t("Choose a ZIP or a client folder you already have.")
+            info: app.t("This is the game itself, not EqUpdater, addons or mods. EqUpdater does not download game files: choose a ZIP or a client folder you already have. Only files that need it are replaced, after they are verified.")
         }
         SkinStatus { objectName: "clientUpdateMessage"; width: parent.width; strong: true
                      tone: clientUpdate.state === "error" ? "err" : "body"; text: clientUpdate.message }

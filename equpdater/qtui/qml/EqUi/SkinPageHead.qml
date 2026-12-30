@@ -2,8 +2,8 @@ import QtQuick
 import EqUi
 
 // The top of a page: its icon, its title, its actions, and a rule under them. `actions` is a list of
-// { name, glyph, label, run, busy }. The actions say what they do in words when the words fit, else each is its icon with the words
-// as its tooltip. A search box (anything put inside) goes between the title and the actions, or under them when there is no room.
+// { name, glyph, label, run, busy, quiet }. An action says what it does in words when the words fit; a `quiet` one, or one without
+// room, is its icon with the words as its tooltip. A search box (anything put inside) goes between the title and the actions, or under them when there is no room.
 Item {
     id: root
     property string title: ""
@@ -15,7 +15,7 @@ Item {
     property real wordsWidth: 0
     function measure() {
         var w = 0
-        for (var i = 0; i < meter.count; i++) if (meter.itemAt(i)) w += meter.itemAt(i).implicitWidth + 8
+        for (var i = 0; i < meter.count; i++) if (meter.itemAt(i)) w += (actions[i].quiet ? 36 : meter.itemAt(i).implicitWidth) + 8
         wordsWidth = w
     }
     readonly property real titleWidth: mark.width + 10 + label.implicitWidth + 12
@@ -29,7 +29,7 @@ Item {
         SkinButton { visible: false; kind: "button.small"; glyph: modelData.glyph; text: modelData.label; onImplicitWidthChanged: Qt.callLater(root.measure) }
         onCountChanged: Qt.callLater(root.measure)
     }
-    SkinGlyph { id: mark; kind: root.glyph; size: 28; color: label.color; y: 8 }
+    SkinGlyph { id: mark; kind: root.glyph; size: 26; y: 9; color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff") }
     SkinText {
         id: label
         kind: "panel.header"
@@ -51,13 +51,14 @@ Item {
                 objectName: modelData.name || ""
                 kind: "button.small"
                 height: 36
-                width: root.words ? implicitWidth : 36
+                readonly property bool words: root.words && !modelData.quiet
+                width: words ? implicitWidth : 36
                 glyph: modelData.glyph
                 busy: modelData.busy === true
-                text: root.words ? modelData.label : ""
+                text: words ? modelData.label : ""
                 Accessible.name: modelData.label
                 onClicked: modelData.run()
-                SkinToolTipArea { tip: root.words ? "" : modelData.label }
+                SkinToolTipArea { tip: parent.words ? "" : modelData.label }
             }
         }
     }
