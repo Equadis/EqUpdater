@@ -1,7 +1,7 @@
 import QtQuick
 import EqUi
 
-// The top of every window: its icon on a bright disc, its title, and the X (and the back arrow where there is somewhere to go back to).
+// The top of every window: its icon, its title, and the X (and the back arrow where there is somewhere to go back to).
 Item {
     id: root
     property string title: ""
@@ -15,7 +15,7 @@ Item {
     signal closeRequested()
     signal backRequested()
     readonly property real leftEdge: back ? backArrow.width + 8 : 0
-    readonly property real textX: leftEdge + (disc.visible ? disc.width + 12 : 0)
+    readonly property real textX: leftEdge + (mark.visible ? mark.width + 10 : 0)
     readonly property real textRoom: width - textX - (closable ? closer.width + 8 : 0)
     // what the title needs in one line (a window made to measure asks for it)
     implicitWidth: textX + probe.implicitWidth + (closable ? closer.width + 16 : 0)
@@ -24,15 +24,14 @@ Item {
 
     SkinBackButton { id: backArrow; objectName: root.backName; visible: root.back
                      anchors.verticalCenter: parent.verticalCenter; onClicked: root.backRequested() }
-    Rectangle {
-        id: disc
+    SkinGlyph {                                                  // plain, in the accent colour, as on the pages (SkinPageHead)
+        id: mark
         visible: root.glyph !== ""
         x: root.leftEdge
         anchors.verticalCenter: parent.verticalCenter
-        width: 38; height: 38; radius: 19
-        color: Style.pick(Style.theme.components["button.primary"].colors, "normal", "#fa0")
-        SkinGlyph { anchors.centerIn: parent; kind: root.glyph; size: 22
-                    color: Style.pick(Style.theme.components["button.primary"].textColors, "normal", "#fff") }
+        kind: root.glyph === "" ? "folder" : root.glyph
+        size: 26
+        color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff")
     }
     SkinText { id: probe; visible: false; kind: "panel.header"; font.pixelSize: label.font.pixelSize; text: root.title }
     SkinText {

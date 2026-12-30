@@ -115,7 +115,7 @@ SkinPanel {
                             Rectangle {
                                 visible: model.isNew
                                 width: newText.implicitWidth + 14; height: 19; radius: height / 2
-                                color: Style.danger
+                                color: "#e5484d"                    // a mark, not a button: the bright red
                                 SkinText { id: newText; anchors.centerIn: parent; text: app.t("NEW!"); font.weight: Font.DemiBold; font.pixelSize: 11; color: "#ffffff" }
                             }
                         }

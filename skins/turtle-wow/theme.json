@@ -6,9 +6,9 @@
     "panelBorder": "#5a6730",
     "text": "#e9e0c4",
     "textDim": "#c2b994",
-    "accent": "#e8c14a",
-    "accentLight": "#f6dc8a",
-    "link": "#f0cf6a",
+    "accent": "#eec626",
+    "accentLight": "#f6db6a",
+    "link": "#f2d24a",
     "danger": "#e0795a",
     "ok": "#9bd05a",
     "new": "#ff7a4a",
@@ -17,9 +17,9 @@
     "buttonHover": "#5d6e30",
     "buttonPressed": "#353f1b",
     "buttonDisabled": "#2d2f26",
-    "primary": "#e8c14a",
-    "primaryHover": "#f6dc8a",
-    "primaryPressed": "#c9a333",
+    "primary": "#eec626",
+    "primaryHover": "#f6db6a",
+    "primaryPressed": "#cfa915",
     "primaryText": "#1f1800"
   },
   "background": {
@@ -38,13 +38,13 @@
     "button": {
       "borderColors": {
         "normal": "#8a9c45",
-        "hover": "#e8c14a",
+        "hover": "#eec626",
         "disabled": "#43462f"
       },
       "textColors": {
         "normal": "#fff3c4",
         "hover": "#ffffff",
-        "pressed": "#e8c14a",
+        "pressed": "#eec626",
         "disabled": "#9a9579",
         "selected": "#ffffff"
       }
@@ -65,13 +65,13 @@
       "borderColors": {
         "normal": "#5a6730",
         "hover": "#8a9c45",
-        "selected": "#e8c14a"
+        "selected": "#eec626"
       }
     },
     "checkbox": {
       "colors": {
         "normal": "#e6141208",
-        "selected": "#e8c14a"
+        "selected": "#eec626"
       },
       "borderColors": {
         "normal": "#6b7a33"
@@ -115,7 +115,7 @@
       "colors": {
         "normal": "#00000000",
         "hover": "#8a9c45",
-        "pressed": "#e8c14a",
+        "pressed": "#eec626",
         "selected": "#4b5526"
       }
     },
@@ -126,7 +126,7 @@
     },
     "badge": {
       "colors": {
-        "normal": "#e8c14a"
+        "normal": "#eec626"
       },
       "textColors": {
         "normal": "#1a1608"
@@ -134,12 +134,12 @@
     },
     "text.heading": {
       "textColors": {
-        "normal": "#e8c14a"
+        "normal": "#eec626"
       }
     },
     "panel.header": {
       "textColors": {
-        "normal": "#e8c14a"
+        "normal": "#eec626"
       }
     },
     "icon.logo": {

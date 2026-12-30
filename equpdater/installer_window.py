@@ -12,7 +12,7 @@ WIDTH, HEIGHT = 480, 270
 BACKGROUND = "setup-bg.png"
 
 SEA = "#081a35"
-YELLOW = "#ffd23f"
+YELLOW = "#eec626"
 TEXT = "#eee9dc"
 TRACK = "#0d2a55"
 TRACK_EDGE = "#3f6ea8"

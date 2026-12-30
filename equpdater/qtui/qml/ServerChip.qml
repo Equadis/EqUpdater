@@ -43,7 +43,7 @@ Item {
 
     function dotColour(state) {
         var c = Style.theme.components
-        return state === "online" ? "#3ddc84" : state === "offline" ? "#ef5350" : "#f2c744"
+        return state === "online" ? "#3ddc84" : state === "offline" ? "#ef5350" : "#eec626"
     }
 
     Row {

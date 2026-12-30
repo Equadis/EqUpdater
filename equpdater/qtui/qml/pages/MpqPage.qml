@@ -14,7 +14,7 @@ SkinPanel {
     SkinPageHead {
         id: head
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        glyph: "image"
+        glyph: "mpq"
         title: app.t("MPQ")
         actions: [{ name: "addCustomMpq", glyph: "plus", label: app.t("Add custom MPQ"), run: function () { mpq.openAdd() } },
                   { name: "recheckMpq", glyph: "refresh", label: app.t("Check again"), quiet: true, run: function () { mpq.recheck() } }]

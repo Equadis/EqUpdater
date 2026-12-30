@@ -13,7 +13,7 @@ SkinPanel {
     SkinPageHead {
         id: head
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        glyph: "bolt"
+        glyph: "box"
         title: app.t("Mods")
         actions: [{ name: "addCustomMod", glyph: "plus", label: app.t("Add custom git mod"), run: function () { customSrc.open("mod") } },
                   { name: "recheckMods", glyph: "refresh", label: app.t("Check again"), quiet: true, run: function () { mods.refresh() } }]

@@ -29,8 +29,8 @@ Window {
     // The pages of the game client in use (core/clients.py); `needs` names what a client must have for its page to exist.
     readonly property var pages: [
         { id: "news", label: app.t("News"), glyph: "megaphone", needs: "" }, { id: "tweaks", label: app.t("Tweaks"), glyph: "sliders", needs: "tweaks" },
-        { id: "addons", label: app.t("Addons"), glyph: "puzzle", needs: "" }, { id: "mods", label: app.t("Mods"), glyph: "bolt", needs: "mods" },
-        { id: "mpq", label: app.t("MPQ"), glyph: "image", needs: "mpq" }
+        { id: "addons", label: app.t("Addons"), glyph: "puzzle", needs: "" }, { id: "mods", label: app.t("Mods"), glyph: "box", needs: "mods" },
+        { id: "mpq", label: app.t("MPQ"), glyph: "mpq", needs: "mpq" }
     ].filter(function (p) { return p.needs === "" || gameClient.has(p.needs) })
 
     Connections {
@@ -99,7 +99,7 @@ Window {
                                topPadding: header.titlePad; height: header.blockHeight
                                // the same yellow in every skin; a shade darker where the window is light, so it stays readable
                                color: Qt.color(Style.pick(Style.theme.components["window"].colors, "normal", "#000")).hslLightness > 0.6
-                                      ? "#9a6f14" : "#c99a3d" }
+                                      ? "#8f7610" : "#eec626" }
                 }
                 SkinText {
                     id: versionLabel
@@ -294,6 +294,7 @@ Window {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         height: win.layout.footerHeight
         Column {
+            id: footerColumn
             anchors { left: parent.left; leftMargin: win.margin
                       verticalCenter: parent.verticalCenter }
             spacing: 8
@@ -362,8 +363,9 @@ Window {
             }
         }
         Row {
-            anchors { right: parent.right; rightMargin: win.margin
-                      bottom: parent.bottom; bottomMargin: 22 }
+            objectName: "footerLinks"
+            anchors { right: parent.right; rightMargin: win.margin }
+            y: footerColumn.y + playRow.y + play.y + (play.height - height) / 2      // level with the middle of PLAY
             spacing: 14
             // One fixed slot holds both states, so nothing beside it moves when it changes: the Update All icon while idle,
             // the circular refresh arrow turning while the update runs, the Update All icon again when it ends (whether

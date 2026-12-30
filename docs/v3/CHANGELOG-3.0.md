@@ -11,6 +11,8 @@
   sound. It changes only the game's own settings file, and Reset puts your settings back.
 * **Load screens:** fixed the green static beside the game's own loading screens on wide monitors, and a new season now
   installs after you close the game if it was running.
+* **Look:** a canary yellow, deeper red buttons that light up under the pointer (Delete from cloud is one), a cube for Mods
+  and a file for MPQ, and the server count, Discord and Ko-fi level with PLAY.
 * **Read more / Show less** now unfold and fold where you can see it; hold **Ctrl** while scrolling to go five times as far.
 * **Changelog scrollbar** no longer grows, shrinks and jumps while you scroll.
 * **Animations**: posts and the friends list slide open and shut, and lists move smoothly when a group is folded or a row is added or removed.

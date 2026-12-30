@@ -25,7 +25,7 @@ SkinSection {
                              enabled: cloudSync.ready; onClicked: cloudSync.backUp() }
                 SkinButton { objectName: "cloudRestoreButton"; glyph: "download"; text: app.t("Download to this PC")
                              enabled: cloudSync.ready; onClicked: cloudSync.preview() }
-                SkinButton { objectName: "cloudDeleteButton"; glyph: "trash"; text: app.t("Delete from cloud")
+                SkinButton { objectName: "cloudDeleteButton"; glyph: "trash"; danger: true; text: app.t("Delete from cloud")
                              enabled: cloudSync.ready; onClicked: cloudSync.deleteCopy() }
             }
             SkinStatus { objectName: "cloudSyncMessage"; width: parent.width; tone: cloudSync.tone; text: cloudSync.message }

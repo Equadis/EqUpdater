@@ -6,8 +6,8 @@
     "panelBorder": "#7a6126",
     "text": "#f0e6c8",
     "textDim": "#c4b98f",
-    "accent": "#ffd100",
-    "accentLight": "#ffe680",
+    "accent": "#eec626",
+    "accentLight": "#f6db6a",
     "link": "#4fa3ff",
     "danger": "#ff7a70",
     "ok": "#5fd35f",
@@ -17,9 +17,9 @@
     "buttonHover": "#46546a",
     "buttonPressed": "#1a2028",
     "buttonDisabled": "#22262d",
-    "primary": "#ffd100",
-    "primaryHover": "#ffe566",
-    "primaryPressed": "#d9b000",
+    "primary": "#eec626",
+    "primaryHover": "#f5d650",
+    "primaryPressed": "#cfa915",
     "primaryText": "#221900"
   },
   "background": {
@@ -39,11 +39,11 @@
     "button": {
       "borderColors": {
         "normal": "#a8842c",
-        "hover": "#ffd100",
+        "hover": "#eec626",
         "disabled": "#4a4433"
       },
       "textColors": {
-        "normal": "#ffd100",
+        "normal": "#eec626",
         "hover": "#ffffff",
         "pressed": "#e6c25a",
         "disabled": "#918c7a",
@@ -52,18 +52,18 @@
     },
     "nav.tab": {
       "textColors": {
-        "normal": "#ffd100",
+        "normal": "#eec626",
         "hover": "#ffffff"
       }
     },
     "text.heading": {
       "textColors": {
-        "normal": "#ffd100"
+        "normal": "#eec626"
       }
     },
     "panel.header": {
       "textColors": {
-        "normal": "#ffd100"
+        "normal": "#eec626"
       }
     },
     "icon.logo": {

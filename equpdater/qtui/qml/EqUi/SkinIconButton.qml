@@ -47,7 +47,7 @@ Item {
         size: root.size
         color: root.filled ? Style.pick(Style.theme.components["button.primary"].textColors, "normal", "#000")
                            : root.dimmed ? "#7f8894"
-                           : root.danger ? Style.danger
+                           : root.danger ? (hover.hovered ? Qt.lighter(Style.dangerHover, 1.2) : Style.dangerHover)
                            : Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff")
         anchors.centerIn: parent
         rotation: glyph.rotation

@@ -40,15 +40,15 @@ Item {
         readonly property real r: Style.round(root.spec.radius, width, height)
         anchors.fill: parent
         visible: root.tex === "" && !root.bare
-        color: root.danger ? (root.hovered ? Qt.lighter(Style.danger, 1.12) : Style.danger) : Style.pick(root.spec.colors, root.vstate, "transparent")
-        border.color: Style.pick(root.spec.borderColors, root.vstate, "transparent")
+        color: root.danger ? (root.hovered && root.enabled ? Style.dangerHover : Style.danger) : Style.pick(root.spec.colors, root.vstate, "transparent")
+        border.color: root.danger ? color : Style.pick(root.spec.borderColors, root.vstate, "transparent")
         border.width: root.spec.borderWidth
         radius: r
         topLeftRadius: root.flatLeft ? 0 : r
         bottomLeftRadius: topLeftRadius
         topRightRadius: root.flatRight ? 0 : r
         bottomRightRadius: topRightRadius
-        opacity: root.spec.opacity
+        opacity: root.spec.opacity * (root.danger && !root.enabled ? 0.5 : 1)
     }
     BorderImage {
         anchors.fill: parent

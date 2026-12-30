@@ -240,6 +240,9 @@ class TestTheSwitchFits(Window):
                 self.assertGreater(sw[2] - sw[0], 80, where)
                 self.assertAlmostEqual((sw[0] + sw[2]) / 2, (play[0] + play[2]) / 2, delta=1, msg=where)    # centred under PLAY
                 self.assertGreaterEqual(sw[1], play[3], where)                      # under PLAY
+                for name in ("serverChip", "footerLink_icon.discord", "footerLink_icon.support"):
+                    link = self.rect(name)                                          # level with the middle of PLAY
+                    self.assertAlmostEqual((link[1] + link[3]) / 2, (play[1] + play[3]) / 2, delta=1.5, msg=f"{where} {name}")
                 self.assertLessEqual(sw[3], foot[3], where)
 
     def rect(self, name):

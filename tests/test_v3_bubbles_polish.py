@@ -16,7 +16,7 @@ class TestBubblesTheme(unittest.TestCase):
         self.assertGreaterEqual(t["components"]["button"]["radius"], 100)                # a pill whatever its height
         self.assertGreaterEqual(t["components"]["panel"]["radius"], 12)
         self.assertTrue(t["background"]["bubbles"])
-        self.assertEqual(t["components"]["button.primary"]["colors"]["normal"], "#ffd23f")      # the installer's yellow
+        self.assertEqual(t["components"]["button.primary"]["colors"]["normal"], "#eec626")      # the installer's yellow
 
 
 @unittest.skipUnless(HAVE_QT, "PySide6 not installed")
@@ -27,7 +27,7 @@ class TestWordmark(UI):
             eq, up = find(self.win, "wordmarkEq"), find(self.win, "wordmarkUpdater")
             self.assertEqual((eq.property("text"), up.property("text")), ("Eq", "Updater"), sid)
             self.assertNotEqual(eq.property("color").name().lower(), up.property("color").name().lower(), sid)
-            self.assertIn(up.property("color").name().lower(), ("#c99a3d", "#9a6f14"), sid)
+            self.assertIn(up.property("color").name().lower(), ("#eec626", "#8f7610"), sid)
             self.assertEqual(eq.mapToScene(eq.boundingRect().topRight()).x() <= up.mapToScene(up.boundingRect().topLeft()).x() + 1, True, sid)
             self.stop()
             for k in ("win", "engine", "p", "app"):
