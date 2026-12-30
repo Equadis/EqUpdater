@@ -52,7 +52,7 @@ SkinOverlay {
                          onClicked: pickArchive.open() }
             SkinButton { glyph: "folder"; text: app.t("Import updated client folder…"); enabled: !clientUpdate.working
                          onClicked: pickFolder.open() }
-            SkinButton { glyph: "refresh"; text: app.t("Check again")
+            SkinButton { glyph: "refresh"; iconOnly: true; text: app.t("Check again")
                          enabled: !clientUpdate.working; onClicked: clientUpdate.checkAgain() }
             SkinButton { glyph: "reset"; text: app.t("Retry"); visible: clientUpdate.state === "error"
                          onClicked: clientUpdate.retry() }

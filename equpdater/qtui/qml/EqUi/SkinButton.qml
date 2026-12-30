@@ -8,6 +8,7 @@ Item {
     property string kind: "button"
     property string text: ""
     property bool selected: false
+    property bool iconOnly: false          // just the icon, round; the words are its tooltip
     property string iconKind: ""
     property string glyph: ""              // a line icon drawn in the label colour (SkinGlyph), for buttons whose skin has no picture for it
     property int iconSize: 16
@@ -21,7 +22,7 @@ Item {
     readonly property string vstate: Style.stateOf(enabled, pressed, selected, hovered)
     signal clicked()
 
-    implicitWidth: row.implicitWidth + spec.padding[0] + spec.padding[2]
+    implicitWidth: iconOnly ? implicitHeight : row.implicitWidth + spec.padding[0] + spec.padding[2]
     implicitHeight: Math.max(spec.minHeight, row.implicitHeight + spec.padding[1] + spec.padding[3])
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
@@ -83,7 +84,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
         }
         Text {
-            visible: root.text !== ""
+            visible: root.text !== "" && !root.iconOnly
             text: root.text
             color: Style.pick(root.spec.textColors, root.vstate, "#fff")
             font.family: root.fontFamily !== "" ? root.fontFamily : root.spec.font.family
@@ -96,6 +97,7 @@ Item {
     }
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor; enabled: root.enabled }
     TapHandler { id: tap; enabled: root.enabled; onTapped: { root.clicked(); if (root.glyph === "refresh") spin.start() } }
+    SkinToolTipArea { visible: root.iconOnly; tip: root.iconOnly ? root.text : "" }
     // a refresh arrow answers a click with one full turn, so the click is seen to do something
     NumberAnimation { id: spin; objectName: "iconSpin"; target: mark; property: "rotation"; from: 0; to: 360; duration: 700; easing.type: Easing.InOutQuad
                       onFinished: { mark.rotation = 0; if (root.busy) start() } }

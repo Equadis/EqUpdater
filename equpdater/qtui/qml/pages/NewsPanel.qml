@@ -188,6 +188,7 @@ SkinPanel {
                                 visible: model.url !== ""
                                 kind: "button.link"
                                 glyph: "globe"
+                                iconOnly: true
                                 text: app.t("Open in Browser")
                                 onClicked: root.section.openUrl(model.url)
                             }

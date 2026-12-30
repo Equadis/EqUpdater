@@ -82,7 +82,7 @@ SkinOverlay {
             spacing: 10
             SkinButton { objectName: "chooseFolder"; glyph: "folder"; kind: root.best === "" && !setup.archiveOk && !setup.scanning ? "button.primary" : "button"
                          text: app.t("Choose a folder…"); onClicked: pickFolder.open() }
-            SkinButton { objectName: "lookAgain"; glyph: "refresh"; text: app.t("Look again"); enabled: !setup.scanning
+            SkinButton { objectName: "lookAgain"; glyph: "refresh"; iconOnly: true; text: app.t("Look again"); enabled: !setup.scanning
                          onClicked: setup.rescan() }
         }
 

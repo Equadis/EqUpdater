@@ -174,7 +174,7 @@ SkinOverlay {
                              text: app.t("Launch with diagnostics")
                              height: root.buttonHeight
                              enabled: diag.canLaunch; onClicked: diag.launchWithDiagnostics() }
-                SkinButton { objectName: "recheckButton"; glyph: "refresh"; height: root.buttonHeight
+                SkinButton { objectName: "recheckButton"; glyph: "refresh"; iconOnly: true; height: root.buttonHeight
                              text: app.t("Check again")
                              enabled: diag.hasAttempts; onClicked: diag.recheck() }
                 SkinButton { objectName: "exportZip"; glyph: "export"; height: root.buttonHeight
@@ -341,7 +341,7 @@ SkinOverlay {
                 SkinButton { objectName: "repairButton"; kind: "button.primary"; glyph: "bolt"; text: app.t("Repair login configuration")
                              height: root.buttonHeight
                              enabled: diag.canRepair; onClicked: diag.repairLogin() }
-                SkinButton { objectName: "doctorAgainButton"; glyph: "refresh"; height: root.buttonHeight
+                SkinButton { objectName: "doctorAgainButton"; glyph: "refresh"; iconOnly: true; height: root.buttonHeight
                              text: app.t("Run again")
                              onClicked: diag.doctorAgain() }
             }

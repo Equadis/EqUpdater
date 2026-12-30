@@ -487,7 +487,7 @@ class TestModal(T):
 
 
 class TestRefreshButtons(T):
-    def test_both_are_labelled_with_the_arrow_as_tall_as_their_neighbours_and_work_by_keyboard(self):
+    def test_both_are_round_icons_as_tall_as_their_neighbours_and_work_by_keyboard(self):
         p = self.start()
         p["diag_service"]._fetch = lambda url, timeout: 200
         ran = []
@@ -503,6 +503,7 @@ class TestRefreshButtons(T):
             button = find(self.win, name)
             self.assertEqual((button.property("glyph"), button.property("text")), ("refresh", label))
             self.assertEqual(button.height(), find(self.win, neighbour).height())
+            self.assertEqual(button.width(), button.height(), "just the icon; the words are its tooltip")
             button.setProperty("enabled", True)
             button.forceActiveFocus()
             self.key(Qt.Key_Space)

@@ -41,7 +41,7 @@ SkinOverlay {
                         objectName: "gameFolderRow"
                         width: parent.width
                         spacing: 10
-                        SkinButton { objectName: "openFolderButton"; glyph: "folder"; text: app.t("Open folder"); onClicked: general.openGameDir() }
+                        SkinButton { objectName: "openFolderButton"; glyph: "folder"; iconOnly: true; text: app.t("Open folder"); onClicked: general.openGameDir() }
                         SkinButton { objectName: "findGameButton"; glyph: "search"; text: app.t("Find game")
                                      onClicked: { root.close(); setup.open() } }
                         SkinButton { objectName: "clientUpdateButton"; visible: gameClient.has("client_update"); glyph: "download"; text: app.t("Game client update")
