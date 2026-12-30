@@ -5,6 +5,8 @@ import QtQuick
 // sizes live in QML: everything comes from the skin (see core/skin.py).
 QtObject {
     readonly property color danger: "#a81f27"          // the same reds in every skin: they mean "removes"
+    // the yellow of the name and of the unsaved mark, the same in every skin; darker where the window is light, so it stays readable
+    readonly property color canary: Qt.color(pick(theme.components["window"].colors, "normal", "#000")).hslLightness > 0.6 ? "#8f7610" : "#eec626"
     readonly property color dangerHover: "#d8383f"     // under the pointer: plainly lighter, so it is clear which one is meant
     // The resolved theme, converted to a JS object ONCE per skin change.
     // Reading `skin.theme` in every component would rebuild the whole nested

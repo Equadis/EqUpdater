@@ -631,7 +631,7 @@ class TestCloudSyncBetweenComputers(Base):
         a.sync.delete()
         a.run()
         a.preview()
-        self.assertIn("no cloud copy", a.sync.message)
+        self.assertIn("Nothing in the cloud yet", a.sync.message)
 
     def test_an_expired_session_and_an_unverified_account_are_told_why(self):
         a = self.lab.computer("A", token="not-a-token")

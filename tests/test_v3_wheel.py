@@ -46,6 +46,39 @@ class TestScrollingAndReadMore(T.Base):
         self.assertGreater(plain, 0)
         self.assertAlmostEqual(fast, 5 * plain, delta=2)
 
+    def test_the_scrollbar_shows_while_ctrl_and_the_wheel_move_the_list(self):
+        p, lv, iid = self.long_post()
+        p["news"].changelog.toggleFull(iid)
+        T.pump(1500)
+        bar = next(o for o in T.walk(lv.parentItem()) if o.metaObject().className().startswith("SkinScrollBar") and o.isVisible())
+        thumb = lambda: max(c.opacity() for c in bar.property("contentItem").childItems())
+        at = lv.mapToScene(QPointF(lv.width() / 2, lv.height() / 2))
+        event = QWheelEvent(at, at, QPoint(0, 0), QPoint(0, -120), Qt.MouseButton.NoButton, Qt.KeyboardModifier.ControlModifier,
+                            Qt.ScrollPhase.NoScrollPhase, False)
+        QApplication.sendEvent(self.win, event)
+        T.pump(350)
+        self.assertGreater(thumb(), 0.9)
+
+    def test_a_star_marks_unapplied_tweaks_on_their_tab(self):
+        p = self.start()
+        T.pump(300)
+        tab = next(o for o in T.walk(self.win.property("contentItem"))
+                   if o.metaObject().className().startswith("SkinNavTab") and o.property("text") == "Tweaks")
+        mark = next(o for o in T.walk(tab) if o.objectName() == "unsavedMark")
+        self.assertFalse(mark.isVisible())
+        p["app"].setProperty("tab", "tweaks")
+        T.pump(600)
+        width = tab.width()
+        p["tweaks"].setValue("farClip", 1234)
+        T.pump(300)
+        self.assertTrue(mark.isVisible())
+        self.assertEqual(tab.width(), width)
+        selected = mark.property("color").name()
+        p["app"].setProperty("tab", "news")
+        T.pump(400)
+        self.assertEqual(mark.property("color").name(), "#eec626")
+        self.assertNotEqual(selected, "#eec626")
+
     def test_read_more_and_show_less_move_over_several_frames_within_a_screenful(self):
         p, lv, iid = self.long_post()
         post = next(o for o in T.walk(lv.property("contentItem")) if o.objectName() == "post-" + iid)

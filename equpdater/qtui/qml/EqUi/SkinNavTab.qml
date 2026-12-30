@@ -6,6 +6,7 @@ Item {
     property string text: ""
     property bool selected: false
     property int badge: 0
+    property bool unsaved: false                    // changes on this page wait for Apply: a star after the name
     property string glyph: ""
     property bool showGlyph: false
     property SkinThumb thumb: null                  // draws the pill of the tab you are on (it slides between them)
@@ -46,6 +47,17 @@ Item {
         font.family: root.spec.font.family
         font.pixelSize: root.spec.font.size
         font.weight: root.spec.font.bold ? Font.DemiBold : Font.Normal
+    }
+    Text {                              // in the tab's padding, so the tabs do not move when it comes and goes
+        objectName: "unsavedMark"
+        visible: root.unsaved
+        x: label.x + label.width + 1
+        y: label.y - 2
+        text: "*"
+        color: root.selected ? label.color : Style.canary
+        font.family: label.font.family
+        font.pixelSize: label.font.pixelSize + 3
+        font.weight: Font.DemiBold
     }
     Rectangle {                         // count badge (updates available)
         visible: root.badge > 0

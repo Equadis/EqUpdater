@@ -97,9 +97,7 @@ Window {
                                topPadding: header.titlePad; height: header.blockHeight }
                     SkinText { objectName: "wordmarkUpdater"; kind: "text.title"; text: "Updater"; font.pixelSize: header.titleSize
                                topPadding: header.titlePad; height: header.blockHeight
-                               // the same yellow in every skin; a shade darker where the window is light, so it stays readable
-                               color: Qt.color(Style.pick(Style.theme.components["window"].colors, "normal", "#000")).hslLightness > 0.6
-                                      ? "#8f7610" : "#eec626" }
+                               color: Style.canary }
                 }
                 SkinText {
                     id: versionLabel
@@ -158,6 +156,7 @@ Window {
                     badge: modelData.id === "mods" ? app.modUpdates
                          : modelData.id === "addons" ? app.addonUpdates
                          : modelData.id === "mpq" ? app.mpqUpdates : 0
+                    unsaved: modelData.id === "tweaks" && tweaks.dirty
                     onClicked: { chat.close(); app.tab = modelData.id }
                 }
             }
