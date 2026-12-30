@@ -19,7 +19,7 @@ DEFAULTS = {
     "pause_when_unfocused": False,
     "game_dir": "",
     "launch_default": None,
-    "font_override": "",           # "", "arial", "friz", "opendyslexic", "objectsans"
+    "font_override": "",           # "", "arial", "arialrounded", "friz", "opendyslexic", "objectsans"
     "game_launcher": None,           # Linux launch command / env, as in 2.x
     "news_seen": {},
     "discord_share": False,        # Share Discord Status (core/discord_presence.py); a new install turns it on

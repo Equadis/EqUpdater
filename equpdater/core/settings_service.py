@@ -26,6 +26,7 @@ from .ops_host import OpsHost
 FONT_OVERRIDES = {          # the order of the Font list in Settings
     "": ("", 1.0),
     "arial": ("Arial", 1.0),
+    "arialrounded": ("Arial Rounded MT Bold", 1.0),   # the system's own (Windows, Office): offered only where it is
     "friz": ("Friz Quadrata", 1.0),                # downloaded on request (core/fontstore.py)
     "objectsans": ("Object Sans", 1.0),            # downloaded on request
     "opendyslexic": ("OpenDyslexic", 0.92),        # bundled; 2.x's footprint compromise

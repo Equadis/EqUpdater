@@ -45,12 +45,14 @@ class TestFontOrder(T):
         self.open_settings()
         opts = self.options("fontSelect")
         # no separate "Skin default" word: the skin's own font is shown by name, and left out when another entry already is that font
-        self.assertEqual([o["id"] for o in opts], ["", "arial", "friz", "objectsans", "opendyslexic"])
+        from PySide6.QtGui import QFontDatabase
         from equpdater.core import skin
-        self.assertEqual([o["label"] for o in opts], [skin.choose_default_font(()), "Arial", "Friz Quadrata (download)",
-                                                      "Object Sans (download)", "OpenDyslexic"])
-        self.assertEqual([c["id"] for c in as_list(p["general"].property("fontChoices"))],
-                         ["", "arial", "friz", "objectsans", "opendyslexic"])
+        rounded = "Arial Rounded MT Bold" in QFontDatabase.families()      # offered only on a PC that has it
+        choices = ["", "arial", *["arialrounded"] * rounded, "friz", "objectsans", "opendyslexic"]
+        self.assertEqual([o["id"] for o in opts], choices)
+        self.assertEqual([o["label"] for o in opts], [skin.choose_default_font(()), "Arial", *["Arial Rounded MT Bold"] * rounded,
+                                                      "Friz Quadrata (download)", "Object Sans (download)", "OpenDyslexic"])
+        self.assertEqual([c["id"] for c in as_list(p["general"].property("fontChoices"))], choices)
 
 
 class TestSettingsLabels(T):

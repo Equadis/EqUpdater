@@ -697,6 +697,7 @@ class GeneralBridge(QObject):
         out = self.service.font_choices()
         for c in out:
             c["installed"] = bool(c["installed"] or c["family"] in have)
+        out = [c for c in out if c["id"] != "arialrounded" or c["installed"] and c["family"] in have]      # never downloaded
         listed = {c["family"] for c in out}
         locked = any(c["locked"] for c in out)
         out += [{"id": OWN_FONT + f, "family": f, "locked": locked, "download": False, "installed": True}

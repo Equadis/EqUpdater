@@ -79,7 +79,7 @@ def _settle_default_font():
         have = QFontDatabase.families()
     family = skin.choose_default_font(have)
     chinese = [f for f in skin.CHINESE_FONTS if f in have]
-    for f in (family, "Open Sans", "Arial", "Friz Quadrata", "Object Sans", "OpenDyslexic"):
+    for f in (family, "Open Sans", "Arial", "Arial Rounded MT Bold", "Friz Quadrata", "Object Sans", "OpenDyslexic"):
         QFont.insertSubstitutions(f, [x for x in (family, *chinese) if x != f])
 
 

@@ -397,7 +397,7 @@ class TestSettingsStaysOpen(UI):
 
 
 class TestFonts(UI):
-    FAMILIES = {"arial": "Arial", "friz": "Friz Quadrata", "objectsans": "Object Sans", "opendyslexic": "OpenDyslexic"}
+    FAMILIES = {"arial": "Arial", "arialrounded": "Arial Rounded MT Bold", "friz": "Friz Quadrata", "objectsans": "Object Sans", "opendyslexic": "OpenDyslexic"}
 
     def fake_archive(self, prefix="FrizQuadrata"):
         return font_zip(prefix)
@@ -416,7 +416,9 @@ class TestFonts(UI):
 
         def faces():
             opts = self.options("fontSelect")
-            self.assertEqual([o["id"] for o in opts], ["", *self.FAMILIES])       # first the skin's own font, by its name
+            from PySide6.QtGui import QFontDatabase                                # (Arial Rounded: only on a PC that has it)
+            here = [f for f in self.FAMILIES if f != "arialrounded" or "Arial Rounded MT Bold" in QFontDatabase.families()]
+            self.assertEqual([o["id"] for o in opts], ["", *here])                 # first the skin's own font, by its name
             sel = find(self.win, "fontSelect")
             self.click(sel)
             rows = {r.property("text"): r.property("font").family() for r in self.popup_rows("fontSelect")}
@@ -424,7 +426,7 @@ class TestFonts(UI):
             return {o["id"]: (rows.get(o["label"]), o["family"]) for o in opts}
         first = faces()
         for fid, fam in self.FAMILIES.items():
-            if fam:
+            if fam and fid in first:
                 self.assertEqual(first[fid], (fam, fam), fid)                           # the label is drawn in that family
         for choice in ("arial", "opendyslexic", ""):
             p["general"].setFontOverride(choice)
