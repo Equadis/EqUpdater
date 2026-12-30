@@ -57,7 +57,7 @@ class TestHidingTheFriendsList(Social):
     def click(self, name):
         x0, y0, x1, y1 = rect(find(self.win, name))
         QTest.mouseClick(self.win, Qt.LeftButton, Qt.NoModifier, QPoint(int((x0 + x1) / 2), int((y0 + y1) / 2)))
-        pump(200)
+        pump(500)                                   # past the pane's slide
 
     def shown(self, name):
         item = find(self.win, name)
@@ -82,6 +82,24 @@ class TestHidingTheFriendsList(Social):
         self.assertList(shown=True)
         # the pointer rests on header buttons here: a tip shown below its control (the gear's too) logs a harmless binding loop
         self.assertEqual([e for e in self.qml_errors() if "SkinTip: Binding loop" not in e], [])
+
+    def test_the_pane_slides_instead_of_appearing(self):
+        p = self.start()
+        area = find(self.win, "pageArea")
+        full = area.width()
+
+        def widths(hidden):
+            p["settings_bridge"].setProperty("friendsHidden", hidden)
+            seen = []
+            for _ in range(14):
+                pump(30)
+                seen.append(area.width())
+            return seen
+        out = widths(True)
+        self.assertTrue(any(full < w < out[-1] for w in out), out)       # it passed through the middle
+        back = widths(False)
+        self.assertTrue(any(full < w < out[-1] for w in back), back)
+        self.assertAlmostEqual(back[-1], full, delta=0.5)
 
     def test_it_stays_hidden_after_a_restart(self):
         data = tempfile.mkdtemp(prefix="equ-hide-")

@@ -243,17 +243,20 @@ Window {
     // The friends list sits to the right of the pages at every supported window size. Hidden, it leaves them the whole width.
     SocialSidebar {
         id: sidebar
-        visible: !settings.friendsHidden
+        property real shown: settings.friendsHidden ? 0 : 1           // slides off the right edge and back
+        Behavior on shown { NumberAnimation { duration: Style.reveal; easing.type: Easing.OutCubic } }
+        visible: shown > 0
+        opacity: shown
         z: 20
         anchors { right: parent.right; top: header.bottom; bottom: footer.top; bottomMargin: 8
-                  rightMargin: win.margin }
+                  rightMargin: win.margin - (1 - shown) * (width + win.margin) }
     }
     Item {
         id: content
         objectName: "pageArea"
         anchors { left: parent.left; right: parent.right; top: header.bottom; bottom: footer.top
                   leftMargin: win.margin
-                  rightMargin: win.margin + (sidebar.visible ? sidebar.width + win.gap : 0)
+                  rightMargin: win.margin + (sidebar.width + win.gap) * sidebar.shown
                   bottomMargin: 8 }
         Repeater {
             model: win.pages

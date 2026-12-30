@@ -4,10 +4,12 @@ import EqUi
 
 // One news column (Announcements or Changelog).
 //
-// Scrolling: this ListView is the ONLY scrolling item in the panel. Posts are
-// plain delegates (no nested Flickables or scrolling text widgets), and a
-// post's text is one TextEdit whose contentHeight is the only height authority.
-// Delegates are virtualised: only visible posts exist as items.
+// Scrolling: this Flickable is the ONLY scrolling item in the panel. Posts are
+// plain items (no nested Flickables or scrolling text widgets), and a post's
+// text is one TextEdit whose contentHeight is the only height authority.
+// Every post has its item, so the height of the whole column is known and not
+// guessed: a list that builds only what is on screen made the scrollbar's thumb
+// grow, shrink and jump, with posts of very different heights.
 SkinPanel {
     id: root
     objectName: "newsPanel"
@@ -36,7 +38,7 @@ SkinPanel {
               : root.section.note
     }
 
-    ListView {
+    Flickable {
         id: list
         objectName: root.section.id + "List"
         anchors {
@@ -45,24 +47,34 @@ SkinPanel {
             topMargin: 4
         }
         clip: true
-        model: root.section.model
-        add: SkinArrive {}
-        displaced: SkinShift {}
+        readonly property alias count: posts.count
+        contentWidth: width
+        contentHeight: column.height
         boundsBehavior: Flickable.StopAtBounds
-        reuseItems: false
-        cacheBuffer: 600
-        rightMargin: 10
         C.ScrollBar.vertical: SkinScrollBar {}
 
-        delegate: Item {
+        Column {
+          id: column
+          width: list.width
+          add: SkinArrive {}
+          Repeater {
+            id: posts
+            model: root.section.model
+            delegate: Item {
             id: d
             objectName: "post-" + model.id
-            width: ListView.view.width - 14
+            width: list.width - 14
             height: col.implicitHeight + 1
-            // No scroll compensation here on purpose: ListView lays items out from
-            // the first visible one, so a post above the viewport that grows or
-            // shrinks (text arriving in the background) does not move what the
+            // A post above the view that grows or shrinks (text arriving in the background) must not move what the
             // reader is looking at. tests/test_v3_qt.py holds that to account.
+            property real was: -1
+            Component.onCompleted: was = height
+            onHeightChanged: {
+                if (was < 0) return
+                var grew = height - was
+                was = height
+                if (y + height - grew <= list.contentY) list.contentY += grew
+            }
 
             Column {
                 id: col
@@ -218,7 +230,9 @@ SkinPanel {
             }
         }
 
-        footer: Item {
+        }
+
+        Item {
             width: list.width
             height: visible ? 60 : 0
             visible: root.section.hasMore || root.section.loading
@@ -235,6 +249,7 @@ SkinPanel {
                 kind: "text.dim"
                 text: root.section.id === "changelog" ? app.t("Loading changelog…") : app.t("Loading announcements…")
             }
+        }
         }
     }
 

@@ -154,6 +154,14 @@ def patches(enabled: bool) -> list:
             + [(site, _site(site)) for site in SITE_OFFSETS])
 
 
+def stock_patches_for(data) -> list:
+    """Every spot the setting writes, back to the official client's bytes."""
+    if not _layout_of(bytes(data[:SHIFT_LOOT_OFFSET + 1])):
+        return []
+    return ([(off, bytes([JZ])) for off in AUTOLOOT_OFFSETS] + [(SHIFT_LOOT_OFFSET, bytes([JZ])), (CAVE_OFFSET, _CAVE_STOCK)]
+            + [(site, _READ_FLAG) for site in SITE_OFFSETS])
+
+
 def patches_for(data, enabled: bool) -> list:
     """``patches`` for this WoW.exe's bytes, or none at all when it is
     another build: a call into code that is not there would crash it."""

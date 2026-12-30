@@ -5,7 +5,9 @@
 ### New
 
 * **Themes** now share one layout, the same buttons and the same font. They differ in colours and pictures only.
-* **Animations**: posts slide open and shut, and lists move smoothly when a group is folded or a row is added or removed.
+* **Game client update** no longer reports your tweaked `WoW.exe` as out of date.
+* **Changelog scrollbar** no longer grows, shrinks and jumps while you scroll.
+* **Animations**: posts and the friends list slide open and shut, and lists move smoothly when a group is folded or a row is added or removed.
 * **Auto Dismount** also gets you off your mount when you attack.
 * **Arial Rounded:** *Arial Rounded MT Bold* is in Settings > Font on a PC that has it.
 * **Use Custom Load Screen Art:** the Christmas pictures are gone and there is no splash art at the moment. Art already in a game folder stays until you turn the option off.

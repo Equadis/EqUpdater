@@ -96,6 +96,28 @@ def refresh_pristine_wow(client_dir: str):
         pass
 
 
+#: The official WoW.exe's own values where a tweak writes a number or the language.
+_STOCK_FLOATS = ((0x4089b4, math.radians(110)), (0x4089a4, 50.0), (0x40fed8, 3000.0), (0x467958, 70.0), (0x40c448, 41.0))
+_STOCK_BYTES = ((0x3a4869, b"\x27"), (_LOCALE_ASSERT_OFFSET, bytes.fromhex("a1a4a2c200")), (0x253c, bytes.fromhex("33f68bff8b04b5")),
+                (0x45591c, b"enUS"))
+
+
+def stock_exe(data: bytes) -> bytes:
+    """``data`` (a tweaked WoW.exe) with every place a tweak writes set back, so a clean copy can be made when none
+    was kept. A guess until it verifies against the client manifest: nothing may use it before that."""
+    buf = bytearray(data)
+    if len(buf) < MIN_BASE_BYTES:
+        return bytes(buf)
+    for off, value in _STOCK_FLOATS:
+        struct.pack_into("<f", buf, off, value)
+    for off, value in [*_STOCK_BYTES, *lootgate.stock_patches_for(buf), *autodismount.patches_for(buf, False)]:
+        buf[off:off + len(value)] = value
+    try:
+        return laa.with_flag(bytes(buf), True)           # the official file has the memory flag on
+    except laa.NotAPE:
+        return bytes(buf)
+
+
 def read_pristine_wow(client_dir: str) -> bytes:
     """The clean base to patch from: the cached pristine exe if present, else
     the on-disk WoW.exe."""

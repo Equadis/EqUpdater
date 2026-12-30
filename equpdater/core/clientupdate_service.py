@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import struct
 import threading
 import time
 
@@ -78,7 +79,27 @@ class ClientUpdateService:
         appdata = os.environ.get("APPDATA")
         if appdata:                                   # OctoLauncher's clean copy: read and verified, never trusted
             out.append(os.path.join(appdata, "octo-launcher", "base-WoW.exe"))
-        return out
+        rebuilt = self._rebuilt_base()
+        return out + [rebuilt] if rebuilt else out
+
+    def _rebuilt_base(self) -> str:
+        """The installed WoW.exe with its tweaks taken out again, for a player who has no clean copy: without one a
+        tweaked game always read as out of date. Like every candidate it counts only if it verifies."""
+        folder = (self.game_dir() or "").strip()
+        if not folder:
+            return ""
+        try:
+            with open(gamepaths.game_path(folder, cu.GAME_EXE), "rb") as f:
+                installed = f.read()
+            data = T.stock_exe(installed)
+            if data == installed:
+                return ""
+            path = os.path.join(self.data_dir, "client-update", "rebuilt-WoW.exe")
+            if cu._stat(path) is None or open(path, "rb").read() != data:      # left alone when the same: it is hashed once
+                atomic.write_bytes(path, data)
+            return path
+        except (OSError, struct.error):
+            return ""
 
     def _file(self, name: str) -> str:
         key = __import__("hashlib").sha1(_key(self.game_dir()).encode("utf-8", "replace")).hexdigest()[:12]

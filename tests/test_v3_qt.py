@@ -268,6 +268,27 @@ class TestNewsPage(Base):
         self.assertEqual(p["fetcher"].requests, n)
         self.assertLess(worst, 100, f"{worst:.2f} ms")
 
+    def test_the_scrollbar_keeps_its_size_while_scrolling_past_open_posts(self):
+        p = self.start()
+        p["news"].start()
+        self.settle_news()
+        p["news"].announcements.loadMore()
+        self.settle_news()
+        svc = p["news"].service
+        ids = svc.visible_ids("announcements")
+        for iid in ids[1::3]:                       # tall posts among short rows
+            if not svc.entry("announcements", iid)["expanded"]:
+                p["news"].announcements.toggle(iid)
+        self.settle_news()
+        pump(600)
+        lv = self.lst("announcementsList")
+        heights = []
+        for i in range(11):
+            lv.setProperty("contentY", (lv.property("contentHeight") - lv.height()) * i / 10)
+            pump(120)
+            heights.append(round(lv.property("contentHeight")))
+        self.assertLessEqual(max(heights) - min(heights), 2, heights)
+
     def test_load_more_appends_incrementally_without_rebuilding_rows(self):
         p = self.start()
         p["news"].start()
@@ -295,18 +316,19 @@ class TestNewsPage(Base):
             if not svc.entry("announcements", iid)["expanded"]:
                 p["news"].announcements.toggle(iid)
         self.settle_news()
-        lv.setProperty("contentY", lv.property("contentHeight") * 0.5)
-        pump(100)
         # Collapse a post above the viewport: content above shrinks; the
         # post the reader is looking at must stay where it is on screen.
-        content = lv.property("contentItem")
+        def rows():
+            return [c for c in walk(lv.property("contentItem")) if c.objectName().startswith("post-")]
 
         def delegate(name):
-            return next((c for c in content.childItems() if c.objectName() == name), None)
+            return next((c for c in rows() if c.objectName() == name), None)
 
+        lv.setProperty("contentY", delegate("post-%s" % ids[2]).property("y") - 40)     # the first post is wholly above
+        pump(100)
         cy = lv.property("contentY")
-        seen = [(c.property("y"), c.objectName()) for c in content.childItems()
-                if c.objectName().startswith("post-") and c.property("y") >= cy]
+        self.assertLess(delegate("post-%s" % ids[0]).property("y") + delegate("post-%s" % ids[0]).height(), cy)
+        seen = [(c.property("y"), c.objectName()) for c in rows() if c.property("y") >= cy]
         y0, name = min(seen)
         anchor_off = y0 - cy
         # the post at the top of the list is above the viewport: open or close

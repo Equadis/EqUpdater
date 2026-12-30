@@ -18,11 +18,6 @@ SkinOverlay {
         title: app.t("Game client update")
         onCloseRequested: clientUpdate.close()
 
-        SkinHeading {
-            width: parent.width; kind: "text.body"
-            text: app.t("Choose a ZIP or a client folder you already have. Only game files that need it are replaced.")
-            info: app.t("This is the game itself, not EqUpdater, addons or mods. EqUpdater does not download game files: choose a ZIP or a client folder you already have. Only files that need it are replaced, after they are verified.")
-        }
         SkinStatus { objectName: "clientUpdateMessage"; width: parent.width; strong: true
                      tone: clientUpdate.state === "error" ? "err" : "body"; text: clientUpdate.message }
         SkinProgressBar { visible: clientUpdate.working; width: parent.width; percent: true; value: clientUpdate.progress }
@@ -45,13 +40,26 @@ SkinOverlay {
                 }
             }
         }
+        // one line that says what to do, then the buttons that do it
+        SkinText {
+            objectName: "clientUpdateHint"
+            readonly property bool behind: clientUpdate.state === "available" || clientUpdate.state === "error"
+            visible: behind
+            width: parent.width; wrapMode: Text.Wrap; kind: "text.dim"
+            text: clientUpdate.launcherFolder !== "" ? app.t("OctoLauncher has its own copy of the game. Install from it with one click.")
+                  : clientUpdate.sharedWithLauncher ? app.t("OctoLauncher uses this same game folder. Update the game there, then check again.")
+                  : app.t("Pick a newer copy of the game: a folder or a ZIP.")
+        }
         Flow {
             width: parent.width
             spacing: 10
-            SkinButton { kind: "button.primary"; glyph: "archive"; text: app.t("Import local archive…"); enabled: !clientUpdate.working
-                         onClicked: pickArchive.open() }
-            SkinButton { glyph: "folder"; text: app.t("Import updated client folder…"); enabled: !clientUpdate.working
+            SkinButton { objectName: "clientUpdateFromLauncher"; kind: "button.primary"; glyph: "download"; text: app.t("Install from OctoLauncher")
+                         visible: clientUpdate.launcherFolder !== "" && clientUpdate.state !== "current"; enabled: !clientUpdate.working
+                         onClicked: clientUpdate.importFromLauncher() }
+            SkinButton { glyph: "folder"; text: app.t("Choose folder"); visible: clientUpdate.state !== "current"; enabled: !clientUpdate.working
                          onClicked: pickFolder.open() }
+            SkinButton { glyph: "archive"; text: app.t("Choose ZIP"); visible: clientUpdate.state !== "current"; enabled: !clientUpdate.working
+                         onClicked: pickArchive.open() }
             SkinButton { glyph: "refresh"; iconOnly: true; text: app.t("Check again")
                          enabled: !clientUpdate.working; onClicked: clientUpdate.checkAgain() }
             SkinButton { glyph: "reset"; text: app.t("Retry"); visible: clientUpdate.state === "error"
