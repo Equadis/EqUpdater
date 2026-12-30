@@ -203,6 +203,8 @@ SkinOverlay {
                 width: 270
                 clip: true
                 model: diag.model
+                add: SkinArrive {}
+                displaced: SkinShift {}
                 boundsBehavior: Flickable.StopAtBounds
                 C.ScrollBar.vertical: SkinScrollBar {}
                 delegate: Item {

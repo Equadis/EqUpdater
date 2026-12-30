@@ -22,42 +22,6 @@
     "primaryPressed": "#c9a333",
     "primaryText": "#1f1800"
   },
-  "fonts": {
-    "body": {
-      "family": "Friz Quadrata",
-      "size": 15
-    },
-    "dim": {
-      "family": "Friz Quadrata",
-      "size": 13
-    },
-    "heading": {
-      "family": "Friz Quadrata",
-      "size": 17,
-      "bold": true
-    },
-    "title": {
-      "family": "Friz Quadrata",
-      "size": 22,
-      "bold": true
-    },
-    "button": {
-      "family": "Friz Quadrata",
-      "size": 15,
-      "bold": true
-    },
-    "nav": {
-      "family": "Friz Quadrata",
-      "size": 13,
-      "bold": true
-    }
-  },
-  "metrics": {
-    "spacing": 6,
-    "panelPadding": 10,
-    "scrollbarWidth": 7,
-    "animationMs": 100
-  },
   "background": {
     "color": "$bg",
     "static": "backgrounds/twilight.webp",
@@ -119,8 +83,7 @@
       },
       "borderColors": {
         "normal": "#6b7a33"
-      },
-      "borderWidth": 1
+      }
     },
     "menu.item": {
       "colors": {
@@ -154,8 +117,7 @@
         "hover": "#8a9c45",
         "pressed": "#e8c14a",
         "selected": "#4b5526"
-      },
-      "radius": 3
+      }
     },
     "divider": {
       "colors": {
@@ -246,16 +208,5 @@
     "icon.add": {
       "icon": "icons/add.png"
     }
-  },
-  "layout": {
-    "headerHeight": 86,
-    "logoSize": 40,
-    "navSpacing": 22,
-    "contentMargin": 28,
-    "panelGap": 10,
-    "footerHeight": 84,
-    "navRight": 44,
-    "navOffset": 10,
-    "sidebarWidth": 244
   }
 }

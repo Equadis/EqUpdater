@@ -42,6 +42,8 @@ SkinOverlay {
             boundsBehavior: Flickable.StopAtBounds
             cacheBuffer: 4000                                    // so the height of the whole list is known, not guessed from the first rows
             model: cloudSync.model
+            add: SkinArrive {}
+            displaced: SkinShift {}
             C.ScrollBar.vertical: SkinScrollBar {}
             delegate: Item {
                 id: row

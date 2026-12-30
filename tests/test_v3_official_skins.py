@@ -110,13 +110,17 @@ class TestOfficialSkins(unittest.TestCase):
             self.assertTrue(self.skins[sid].theme["background"].get("static"), sid)
             for cid in ("input", "menu", "tooltip", "progress", "scrollbar", "checkbox", "nav.tab"):
                 self.assertNotEqual(c[cid], self.skins["minimal-dark"].theme["components"][cid], f"{sid}: {cid}")
-        tw, bn = (self.skins[s].theme for s in ("turtle-wow", "battle-net"))
-        self.assertEqual(tw["fonts"]["body"]["family"], "Friz Quadrata")
-        self.assertLess(tw["layout"]["headerHeight"], 96)                       # compact
-        self.assertEqual(bn["layout"]["navAlign"], "left")
-        self.assertEqual(bn["layout"]["sidebarDefault"], "expanded")
-        self.assertGreaterEqual(bn["components"]["button.play"]["minHeight"], 50)  # prominent
+        bn = self.skins["battle-net"].theme
         self.assertTrue(bn["palette"]["accent"].lower() in ("#148eff", "#0e86ff", "#00aeff"))
+
+    def test_every_skin_has_the_same_layout_shapes_and_fonts(self):
+        def shape(skin):
+            t = skin.theme
+            return (t["layout"], t["metrics"], t["fonts"],
+                    {cid: {k: c.get(k) for k in S.SHAPE} for cid, c in t["components"].items()})
+        first = shape(self.skins["bubbles"])
+        for sid, s in self.skins.items():
+            self.assertEqual(shape(s), first, sid)
 
     def test_light_is_light_and_dark_is_dark(self):
         self.assertGreater(lum(self.skins["minimal-light"].theme["palette"]["bg"]), 0.6)

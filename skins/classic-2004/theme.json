@@ -22,36 +22,6 @@
     "primaryPressed": "#d9b000",
     "primaryText": "#221900"
   },
-  "fonts": {
-    "body": {
-      "family": "Friz Quadrata",
-      "size": 15
-    },
-    "dim": {
-      "family": "Friz Quadrata",
-      "size": 13
-    },
-    "heading": {
-      "family": "Friz Quadrata",
-      "size": 17,
-      "bold": true
-    },
-    "title": {
-      "family": "Friz Quadrata",
-      "size": 24,
-      "bold": true
-    },
-    "button": {
-      "family": "Friz Quadrata",
-      "size": 15,
-      "bold": true
-    },
-    "nav": {
-      "family": "Friz Quadrata",
-      "size": 13,
-      "bold": true
-    }
-  },
   "background": {
     "color": "$bg",
     "static": "backgrounds/login-2004-still.webp",
@@ -62,7 +32,6 @@
   },
   "components": {
     "dialog": {
-      "borderWidth": 2,
       "borderColors": {
         "normal": "#c39a35"
       }

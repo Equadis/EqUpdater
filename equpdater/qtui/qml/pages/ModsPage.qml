@@ -25,6 +25,8 @@ SkinPanel {
         anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: parent.bottom; topMargin: 4 }
         clip: true
         model: mods.model
+        add: SkinArrive {}
+        displaced: SkinShift {}
         boundsBehavior: Flickable.StopAtBounds
         rightMargin: 12
         cacheBuffer: 400

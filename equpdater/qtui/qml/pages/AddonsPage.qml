@@ -36,6 +36,8 @@ SkinPanel {
                   topMargin: 4; bottomMargin: 4 }
         clip: true
         model: addons.model
+        add: SkinArrive {}
+        displaced: SkinShift {}
         boundsBehavior: Flickable.StopAtBounds
         rightMargin: 12
         cacheBuffer: 400

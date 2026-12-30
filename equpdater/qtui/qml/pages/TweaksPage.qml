@@ -49,6 +49,8 @@ SkinPanel {
                   topMargin: 6; bottomMargin: 12 }
         clip: true
         model: tweaks.model
+        add: SkinArrive {}
+        displaced: SkinShift {}
         boundsBehavior: Flickable.StopAtBounds
         rightMargin: 12
         C.ScrollBar.vertical: SkinScrollBar {}

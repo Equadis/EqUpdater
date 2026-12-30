@@ -46,6 +46,8 @@ SkinPanel {
         }
         clip: true
         model: root.section.model
+        add: SkinArrive {}
+        displaced: SkinShift {}
         boundsBehavior: Flickable.StopAtBounds
         reuseItems: false
         cacheBuffer: 600
@@ -127,14 +129,25 @@ SkinPanel {
 
                 // body: created only while the post is open, so a collapsed post
                 // costs no text layout (and a long post none until it is read)
-                Loader {
-                    id: bodyLoader
+                // opening, the text slides down out from under the title; closing, it slides back and is then let go
+                Item {
+                    objectName: "postReveal"
                     x: 4
                     width: parent.width - 8
-                    active: model.expanded
-                    visible: active
-                    sourceComponent: bodyComp
-                    height: item ? item.implicitHeight : 0
+                    property real shown: model.expanded ? 1 : 0
+                    Behavior on shown { NumberAnimation { duration: Style.reveal; easing.type: Easing.OutCubic } }
+                    height: bodyLoader.height * shown
+                    clip: shown < 1
+                    visible: shown > 0
+                    Loader {
+                        id: bodyLoader
+                        width: parent.width
+                        active: model.expanded || parent.shown > 0
+                        sourceComponent: bodyComp
+                        height: item ? item.implicitHeight : 0
+                        y: parent.height - height
+                        opacity: parent.shown
+                    }
                 }
                 Component {
                     id: bodyComp
@@ -154,8 +167,11 @@ SkinPanel {
                             bottomPadding: 12
                             Item {
                                 width: parent.width
-                                height: bodyBox.clamped ? bodyBox.limit : Math.max(edit.contentHeight, 18)
-                                clip: bodyBox.clamped
+                                property real whole: model.full ? 1 : 0                      // Read more / Show less
+                                Behavior on whole { NumberAnimation { duration: Style.reveal; easing.type: Easing.OutCubic } }
+                                height: bodyBox.canClamp ? bodyBox.limit + (edit.contentHeight - bodyBox.limit) * whole
+                                                         : Math.max(edit.contentHeight, 18)
+                                clip: bodyBox.canClamp && whole < 1
                                 TextEdit {
                                     id: edit
                                     width: parent.width

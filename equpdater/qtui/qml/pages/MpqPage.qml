@@ -27,6 +27,8 @@ SkinPanel {
                   topMargin: 4; bottomMargin: 4 }
         clip: true
         model: mpq.model
+        add: SkinArrive {}
+        displaced: SkinShift {}
         boundsBehavior: Flickable.StopAtBounds
         rightMargin: 12
         reuseItems: true

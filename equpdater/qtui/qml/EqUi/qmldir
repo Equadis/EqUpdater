@@ -46,3 +46,5 @@ SkinSwitchRow 1.0 SkinSwitchRow.qml
 SkinSwitch 1.0 SkinSwitch.qml
 SkinInfo 1.0 SkinInfo.qml
 SkinSection 1.0 SkinSection.qml
+SkinArrive 1.0 SkinArrive.qml
+SkinShift 1.0 SkinShift.qml

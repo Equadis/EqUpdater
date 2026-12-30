@@ -21,36 +21,6 @@
     "buttonDisabled": "#262a31",
     "primaryText": "#ffffff"
   },
-  "fonts": {
-    "body": {
-      "family": "default",
-      "size": 15
-    },
-    "dim": {
-      "family": "default",
-      "size": 13
-    },
-    "heading": {
-      "family": "default",
-      "size": 17,
-      "bold": true
-    },
-    "title": {
-      "family": "default",
-      "size": 24,
-      "bold": true
-    },
-    "button": {
-      "family": "default",
-      "size": 15,
-      "bold": true
-    },
-    "nav": {
-      "family": "default",
-      "size": 13,
-      "bold": true
-    }
-  },
   "background": {
     "color": "$bg"
   },

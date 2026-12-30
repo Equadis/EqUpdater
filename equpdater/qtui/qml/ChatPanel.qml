@@ -66,6 +66,8 @@ Item {
                 boundsBehavior: Flickable.StopAtBounds
                 spacing: 4
                 model: chat.rows
+                add: SkinArrive {}
+                displaced: SkinShift {}
                 C.ScrollBar.vertical: SkinScrollBar {}
                 function toEnd() { Qt.callLater(function () { view.forceLayout(); view.positionViewAtEnd() }) }
                 onModelChanged: toEnd()

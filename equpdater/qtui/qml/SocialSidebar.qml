@@ -58,6 +58,8 @@ Item {
                 anchors { left: parent.left; right: parent.right; top: search.bottom; topMargin: 6; bottom: parent.bottom }
                 clip: true
                 model: social.model
+                add: SkinArrive {}
+                displaced: SkinShift {}
                 boundsBehavior: Flickable.StopAtBounds
                 reuseItems: true
                 C.ScrollBar.vertical: SkinScrollBar {}

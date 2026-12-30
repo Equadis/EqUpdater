@@ -17,6 +17,7 @@ QtObject {
     // Motion (docs/v3/DESIGN.md): how long, in ms. All of it is 0 (at once) when the player or the system wants no movement.
     readonly property int quick: app.motion ? 120 : 0        // a fade: menus, tips, pages, anything that leaves
     readonly property int move: app.motion ? 180 : 0         // something that travels or grows: a thumb, a window
+    readonly property int reveal: app.motion ? 260 : 0       // text sliding open or shut
 
     // A window or button is never rounder than a half circle at each end.
     function round(radius, width, height) { return Math.min(radius, width / 2, height / 2) }

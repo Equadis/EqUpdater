@@ -37,7 +37,9 @@ Item {
                 border.color: root.checked ? mark : Style.pick(root.spec.borderColors, hover.hovered ? "hover" : "normal", "#888")
                 border.width: 1
                 radius: Style.round(root.spec.radius, width, height)
-                SkinGlyph { anchors.centerIn: parent; visible: root.checked; kind: "check"; size: 16; color: Style.on(parent.mark) }
+                SkinGlyph { anchors.centerIn: parent; kind: "check"; size: 16; color: Style.on(parent.mark)
+                            scale: root.checked ? 1 : 0; visible: scale > 0
+                            Behavior on scale { NumberAnimation { duration: Style.move; easing.type: Easing.OutBack } } }
             }
         }
         Text {

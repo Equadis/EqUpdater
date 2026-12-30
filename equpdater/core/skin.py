@@ -73,6 +73,10 @@ _COLOR = re.compile(r"^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 _MAGIC = {b"\x89PNG\r\n\x1a\n": ".png", b"\xff\xd8\xff": ".jpg",
           b"RIFF": ".webp", b"GIF8": ".gif"}
 
+#: Every skin has the same layout, sizes, shapes and fonts: these come from the built-in theme alone, and a skin that names
+#: them is read for its colours and pictures only.
+SHAPE = ("radius", "borderWidth", "padding", "minHeight", "font", "fontScale")
+
 #: Button-like states a component may give a texture / colour for.
 STATES = ("normal", "hover", "pressed", "disabled", "selected")
 
@@ -117,12 +121,12 @@ BUILTIN_THEME = {
         "body": {"family": "default", "size": 15},
         "dim": {"family": "default", "size": 13},
         "heading": {"family": "default", "size": 17, "bold": True},
-        "title": {"family": "default", "size": 24, "bold": True},
+        "title": {"family": "default", "size": 30, "bold": True},
         "button": {"family": "default", "size": 15, "bold": True},
         "nav": {"family": "default", "size": 14, "bold": True},
     },
     "metrics": {"radius": 16, "spacing": 8, "panelPadding": 14,
-                "borderWidth": 1, "scrollbarWidth": 8, "animationMs": 120},
+                "borderWidth": 1, "scrollbarWidth": 6, "animationMs": 120},
     "components": {
         "window": {"colors": {"normal": "$bg"}},
         "panel": {"colors": {"normal": "$panel"}, "borderColors":
@@ -354,13 +358,11 @@ def load_skin(folder: str, *, official: bool = False) -> Skin | None:
                     problems=problems, official=official)
     root = Path(folder)
     theme_raw = _read_json(root / "theme.json", problems, "theme.json") or {}
-    layout_raw = _read_json(root / "layout.json", problems, "layout.json") or {}
-    if layout_raw:
-        theme_raw = _merge(theme_raw, {"layout": layout_raw})
-    merged = _merge(BUILTIN_THEME, {k: v for k, v in theme_raw.items()
-                                    if k in ("palette", "fonts", "fontFiles", "metrics",
-                                             "components", "background",
-                                             "layout")})
+    looks = {k: v for k, v in theme_raw.items() if k in ("palette", "components", "background")}
+    if isinstance(looks.get("components"), dict):
+        looks["components"] = {cid: {k: v for k, v in spec.items() if k not in SHAPE} if isinstance(spec, dict) else spec
+                               for cid, spec in looks["components"].items()}
+    merged = _merge(BUILTIN_THEME, looks)
     skin = Skin(id=man["id"], name=str(man.get("name") or man["id"])[:60],
                 root=folder, version=str(man.get("version", ""))[:20],
                 author=str(man.get("author", ""))[:80],

@@ -22,39 +22,6 @@
     "primaryPressed": "#e3b321",
     "primaryText": "#1d1400"
   },
-  "fonts": {
-    "body": {
-      "family": "default",
-      "size": 15
-    },
-    "dim": {
-      "family": "default",
-      "size": 13
-    },
-    "heading": {
-      "family": "default",
-      "size": 17,
-      "bold": true
-    },
-    "title": {
-      "family": "default",
-      "size": 30,
-      "bold": true
-    },
-    "button": {
-      "family": "default",
-      "size": 15,
-      "bold": true
-    },
-    "nav": {
-      "family": "default",
-      "size": 14,
-      "bold": true
-    }
-  },
-  "metrics": {
-    "scrollbarWidth": 6
-  },
   "background": {
     "color": "$bg",
     "static": "backgrounds/ocean-still.png",

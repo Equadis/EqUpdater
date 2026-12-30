@@ -1,8 +1,4 @@
 {
-  "fontFiles": [
-    "fonts/OpenSans-Regular.ttf",
-    "fonts/OpenSans-Bold.ttf"
-  ],
   "palette": {
     "bg": "#070b14",
     "panel": "#ee141b29",
@@ -25,42 +21,6 @@
     "primaryHover": "#2a93ff",
     "primaryPressed": "#0f74d4",
     "primaryText": "#ffffff"
-  },
-  "fonts": {
-    "body": {
-      "family": "Open Sans",
-      "size": 15
-    },
-    "dim": {
-      "family": "Open Sans",
-      "size": 13
-    },
-    "heading": {
-      "family": "Open Sans",
-      "size": 17,
-      "bold": true
-    },
-    "title": {
-      "family": "Open Sans",
-      "size": 20,
-      "bold": true
-    },
-    "button": {
-      "family": "Open Sans",
-      "size": 15,
-      "bold": true
-    },
-    "nav": {
-      "family": "Open Sans",
-      "size": 14,
-      "bold": true
-    }
-  },
-  "metrics": {
-    "spacing": 10,
-    "panelPadding": 16,
-    "scrollbarWidth": 8,
-    "animationMs": 140
   },
   "background": {
     "color": "$bg",
@@ -123,8 +83,7 @@
       },
       "borderColors": {
         "normal": "#2c3a56"
-      },
-      "borderWidth": 1
+      }
     },
     "menu.item": {
       "colors": {
@@ -158,8 +117,7 @@
         "hover": "#41567f",
         "pressed": "#148eff",
         "selected": "#2c3a56"
-      },
-      "radius": 4
+      }
     },
     "divider": {
       "colors": {
@@ -250,27 +208,6 @@
     "icon.add": {
       "icon": "icons/add.png"
     },
-    "button.play": {
-      "minHeight": 54,
-      "padding": [
-        44,
-        10,
-        44,
-        10
-      ]
-    }
-  },
-  "layout": {
-    "headerHeight": 84,
-    "logoSize": 34,
-    "navSpacing": 6,
-    "contentMargin": 28,
-    "panelGap": 14,
-    "footerHeight": 108,
-    "navAlign": "left",
-    "navLeftMargin": 40,
-    "navRight": 90,
-    "sidebarWidth": 272,
-    "sidebarDefault": "expanded"
+    "button.play": {}
   }
 }
