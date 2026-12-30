@@ -66,6 +66,20 @@ def world(client, lang, font):
     return data, classic, forever
 
 
+def posts():
+    """Pretend forum posts."""
+    day = 86400
+    titles = {"announcements": ["Realm maintenance on Thursday morning", "Summer festival: what is new this year, where to find it and how long it stays",
+                                "Welcome, new players", "Changes to the auction house", "Forum rules"],
+              "changelog": ["Changes of 12 July", "Changes of 5 July", "Changes of 28 June", "Changes of 21 June"]}
+    body = ("The realm is down for about two hours.\n\n- Raid lockouts are not affected.\n- Mail sent before the restart arrives as usual."
+            "\n\nThank you for your patience.")
+    return {"page_size": 10, "sections": {key: [
+        {"id": str(100 * k + 50 - i), "title": t, "author": "Dorothea", "url": "https://octowow.st/forum/", "body": body, "links": [],
+         "date": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(time.time() - (i * 9 + 1) * day))}
+        for i, t in enumerate(names)] for k, (key, names) in enumerate(titles.items())}}
+
+
 def main():
     a = arguments()
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -82,13 +96,16 @@ def main():
                            and "font directory" not in msg else None)
     from equpdater.core import account as A
     from equpdater.qtui import main as m
-    app, engine, p = m.build([])
-    from PySide6.QtGui import QFontDatabase                         # the offscreen platform knows no system fonts; a player's window does
-    for n in ("arial", "arialbd", "ariali", "segoeui", "segoeuib", "segoeuisl", "seguisym", "msyh", "msyhbd", "consola"):
+    from equpdater.qtui.testing import FixtureFetcher
+    from PySide6.QtGui import QFontDatabase, QGuiApplication        # the offscreen platform knows no system fonts; a player's window does
+    app = QGuiApplication([])
+    for n in ("arial", "arialbd", "ariali", "segoeui", "segoeuib", "seguisb", "segoeuisl", "seguisym", "msyh", "msyhbd", "consola"):
         for ext in (".ttf", ".ttc"):
             path = os.path.join(os.environ.get("WINDIR", "C:\\Windows"), "Fonts", n + ext)
             if os.path.isfile(path):
                 QFontDatabase.addApplicationFont(path)
+    _app, engine, p = m.build([])
+    p["news"].service.fetch = FixtureFetcher(posts())
     engine.warnings.connect(lambda ws: complaints.extend(w.toString() for w in ws if w.toString() not in complaints))
     engine.load(QUrl.fromLocalFile(os.path.join(m.QML_DIR, "Main.qml")))
     if not engine.rootObjects():
@@ -126,6 +143,8 @@ def main():
         p["social_service"].add_friend(n)
     p["social"].start()
     p["launch"].refresh()
+    p["news"].start()
+    pump(400)
 
     def rows(folder, state, source="octolauncher", evidence=("Wow.exe found",)):
         return {"path": folder, "source": source, "state": state, "usable": state == "complete", "evidence": list(evidence)}
@@ -146,13 +165,20 @@ def main():
         p["setup_service"].extracting = False
         p["setup"].close()
 
-    def ask(kind, title, body):
+    def ask(kind, title, body, action=""):
         d = p["dialog"]
 
         def go():
             d._kind, d._title, d._body, d._open = kind, title, body, True
+            if hasattr(d, "_action"):
+                d._action = action
             d.changed.emit()
         return go
+
+    def switch():                                                   # the real question, answered "no" at once and left on screen
+        bridge = p["game_client"]
+        bridge.confirm = lambda title, body, action: bool(ask("ok_cancel", title, body, action)())
+        bridge.choose("forever" if a.client == "classic" else "classic")
 
     def ask_off():
         p["dialog"]._open = False
@@ -210,6 +236,13 @@ def main():
             flick.setProperty("contentY", max(0.0, (flick.property("contentHeight") - flick.height()) * where))
         return go
 
+    def settings_tip():                                             # the keyboard on the first small i
+        settings(0)()
+        from PySide6.QtCore import Qt
+        mark = next((i for i in walk(named("settingsOverlay")) if i.metaObject().className().startswith("SkinInfo_") and i.isVisible()), None)
+        if mark is not None:
+            mark.forceActiveFocus(Qt.FocusReason.TabFocusReason)
+
     def settings_off():
         from PySide6.QtCore import QMetaObject
         QMetaObject.invokeMethod(named("settingsOverlay"), "close")
@@ -253,6 +286,7 @@ def main():
         ("ask-three", both, ask("yes_no_cancel", "Replace changed files?", "These files are not an earlier official copy."), ask_off),
         ("ask-info", both, ask("info", "Uninstall EqUpdater", "EqUpdater is still working in the background. Try again in a few seconds."), ask_off),
         ("ask-error", both, ask("error", "Could not start the game", "The game folder is missing."), ask_off),
+        ("ask-switch", both, switch, ask_off),
         ("client-update", classic_only, client_update("available", "3 files are missing or out of date.", {"Data/patch.MPQ": "outdated", "WoW.exe": "suspect", "Data/patch-9.mpq": "missing"}), update_off),
         ("client-update-working", classic_only, client_update("installing", "Verifying Data/patch.MPQ…", progress=0.64), update_off),
         ("client-update-error", classic_only, client_update("error", "That archive does not hold the files this client needs."), update_off),
@@ -264,6 +298,7 @@ def main():
         ("add-friend", both, lambda: p["social"].openAdd(), lambda: p["social"].closeAdd()),
         ("rename-friend", both, lambda: p["social"].openRename(p["friend_book"].all()[0].id), lambda: p["social"].closeRename()),
         ("settings-top", both, settings(0), settings_off), ("settings-middle", both, settings(0.5), settings_off), ("settings-end", both, settings(1), settings_off),
+        ("settings-tip", both, settings_tip, settings_off),
         ("trouble-overview", both, trouble("overview"), lambda: p["diag"].close()), ("trouble-doctor", classic_only, trouble("doctor"), lambda: p["diag"].close()),
         ("trouble-scan", classic_only, trouble("scan"), lambda: p["diag"].close()), ("trouble-attempt", classic_only, trouble("attempt"), lambda: p["diag"].close()),
         ("trouble-session", both, trouble("session"), lambda: p["diag"].close()),
