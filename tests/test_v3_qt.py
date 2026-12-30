@@ -204,6 +204,7 @@ class TestNewsPage(Base):
             sec = p["news"].service.sections[key]
             self.assertEqual(len(p["news"].service.visible_ids(key)), min(sec.shown, 30))
             self.assertTrue(p["news"].service.entry(key, sec.order[0])["expanded"])
+            pump(until=lambda: p["news"].service.entry(key, sec.order[0])["hasBody"], limit=8000)    # its text is read by a later task
             self.assertTrue(p["news"].service.entry(key, sec.order[0])["hasBody"])
 
     def test_cached_content_shows_before_any_request(self):

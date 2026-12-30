@@ -81,7 +81,12 @@ class UI(Base):
         QMetaObject.invokeMethod(self.win, "openSettings")
         pump(250)
         self.overlay = find(self.win, "settingsOverlay")
+        self.opened(self.overlay)
         self.flick = next(i for i in walk(self.overlay) if i.metaObject().className() == "QQuickFlickable")
+
+    def opened(self, overlay):
+        """Wait for a window's opening animation: late in a long run it is not over after a fixed time, and positions are still scaled."""
+        self.assertTrue(pump(until=lambda: overlay.property("at") == 1, limit=5000), overlay.objectName())
 
     def headings(self):
         """The section headings of Settings, top to bottom."""

@@ -101,6 +101,7 @@ class TestCloseButtons(T):
         sizes = set()
         for name in self.open_all(p):
             ov = find(self.win, name)
+            self.opened(ov)
             self.assertTrue(ov.property("visible"), name)
             xs = [i for i in walk(ov) if i.objectName() == "closeButton" and i.isVisible()]
             self.assertEqual(len(xs), 1, name)

@@ -37,6 +37,7 @@ class TestInlineComponent(Components):
                 comp = self.make("EqUi/SkinInlineActions.qml", primary=primary)
                 btn = self.named(comp, "actionPrimary")
                 self.assertTrue(comp.isVisible(), (sid, primary))
+                pump(until=lambda: round(rect(btn)[0] - rect(comp)[0]) == 4, limit=3000)     # the row lays out on a later frame
                 self.assertEqual(round(rect(btn)[0] - rect(comp)[0]), 4, (sid, primary))      # the padding after the name's own spacing
                 widths[primary] = comp.property("width")
             self.assertEqual(len(set(widths.values())), 1, (sid, widths))                    # one size for every action
