@@ -120,6 +120,11 @@
     },
     "icon.add": {
       "icon": "icons/add.png"
+    },
+    "checkbox": {
+      "borderColors": {
+        "normal": "#6b7380"
+      }
     }
   }
 }

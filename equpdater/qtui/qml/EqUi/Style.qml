@@ -29,6 +29,8 @@ QtObject {
     }
     // Dark or white, whichever can be read on this colour.
     function on(c) { return 0.299 * c.r + 0.587 * c.g + 0.114 * c.b > 0.5 ? "#1a1a1a" : "#ffffff" }
+    // A status colour (made for dark panels) as text: darker on a light skin, so it can be read there too.
+    function ink(c, panel) { return on(panel) === "#ffffff" ? c : Qt.darker(c, 2.1) }
     // The visual state of a control, one rule for every component.
     function stateOf(enabled, pressed, selected, hovered) {
         if (!enabled) return "disabled"

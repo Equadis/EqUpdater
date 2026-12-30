@@ -7,7 +7,7 @@ import EqUi
 Item {
     id: rowRoot
     width: ListView.view ? ListView.view.width - 16 : 600
-    readonly property bool narrow: width < 600           // up to about 1070 px of window: the description goes under the name
+    readonly property bool narrow: width < 660           // up to about 1100 px of window: the description goes under the name
 
         height: Math.max(narrow ? 40 : 48, layout.implicitHeight + 12) + (under.visible ? under.implicitHeight + 2 : 0) + (model.problem !== "" ? problemText.implicitHeight + 6 : 0)
         RowLayout {

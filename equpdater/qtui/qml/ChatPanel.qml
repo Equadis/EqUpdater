@@ -40,7 +40,7 @@ Item {
                 SkinText {
                     objectName: "chatStatus"
                     anchors { left: headName.right; leftMargin: 10; right: muteButton.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                    kind: "text.dim"; text: root.statusText; color: root.dotColour; elide: Text.ElideRight
+                    kind: "text.dim"; text: root.statusText; color: Style.ink(root.dotColour, Qt.color(Style.theme.palette.panel)); elide: Text.ElideRight
                 }
                 SkinIconButton {                     // a speaker, with a slash through it while muted
                     id: muteButton

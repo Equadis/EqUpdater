@@ -188,7 +188,8 @@ Item {
                                     spacing: 5
                                     // the whole line wears the status colour (green Online, yellow Away, red DND); an offline friend is dim
                                     SkinText { id: st; kind: "text.dim"; text: model.status
-                                               color: model.state === "offline" || model.state === "unknown" ? Style.pick(spec.textColors, vstate, "#888") : model.dot
+                                               color: model.state === "offline" || model.state === "unknown" ? Style.pick(spec.textColors, vstate, "#888")
+                                                      : Style.ink(Qt.color(model.dot), Qt.color(Style.theme.palette.panel))
                                                width: Math.min(implicitWidth, parent.width); wrapMode: Text.WordWrap
                                                fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8 }
                                     Item { visible: model.suffix !== ""; width: 3; height: st.font.pixelSize + 2

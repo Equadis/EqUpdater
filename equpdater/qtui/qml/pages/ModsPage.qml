@@ -56,7 +56,7 @@ SkinPanel {
                 delegate: Item {
                     id: row
                     readonly property real nameWidth: narrow ? nameBox.width : Math.max(230, Math.min(330, width * 0.5))
-                    readonly property bool narrow: width < 600           // up to about 1070 px of window: the description goes under the name
+                    readonly property bool narrow: width < 660           // up to about 1100 px of window: the description goes under the name
                     width: ListView.view.width - 16
                     height: Math.max(row.narrow ? 42 : 54, layout.implicitHeight + 14) + (narrow ? under.implicitHeight + 2 : 0) + (model.problem !== "" ? problemText.implicitHeight + 6 : 0)
                     RowLayout {

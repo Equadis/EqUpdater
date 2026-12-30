@@ -75,7 +75,8 @@ LOOKS = {
         "layout": {"headerHeight": 86}},
     "minimal-dark": {
         "palette": {"dialog": "#1f2228", "textDim": "#a5acb8", "panelBorder": "#3a3f49", "buttonFace": "#2f343d", "buttonHover": "#3d444f",
-                    "buttonDisabled": "#262a31", "primaryText": "#ffffff"}},
+                    "buttonDisabled": "#262a31", "primaryText": "#ffffff"},
+        "components": {"checkbox": {"borderColors": {"normal": "#6b7380"}}}},
     "minimal-light": {
         "palette": {"buttonFace": "#e3e8f0", "buttonHover": "#d2dbe9", "buttonDisabled": "#f1f3f6", "primaryText": "#ffffff", "textDim": "#525a66",
                     "panelBorder": "#c3c9d3"},
