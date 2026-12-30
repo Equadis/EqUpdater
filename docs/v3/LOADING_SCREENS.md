@@ -6,9 +6,9 @@ Written by `python tools/loadscreen_coverage.py <game folder>` from the game's o
 No picture is replaced yet: this is the mapping the replacement will use. A screen with no picture keeps the
 game's original.
 
-- Approved picture: 22 maps
-- Picture proposed, not approved: 11 maps
-- No suitable picture: 19 maps
+- Approved picture: 0 maps
+- Picture proposed, not approved: 0 maps
+- No suitable picture: 52 maps
 - Left as it is: 5 maps
 - Screens in the game that no map uses: 10
 
@@ -16,67 +16,67 @@ game's original.
 
 | Map | Location | Screen | Picture |
 |---|---|---|---|
-| 26 | Blood Ring | bladesedgearena | Blood of Gladiators.jpg |
-| 28 | Lordaeron Arena | lordaeronarena | Battle of Lordaeron WC3 key art.jpg |
-| 30 | Alterac Valley | pvpbattleground | Fractured in Alterac Valley key art.jpg |
-| 33 | Shadowfang Keep | shadowfangkeep | Shadowfang Keep TCG.jpg |
-| 34 | Stormwind Stockade | stormwindstockade | Hogger by Marta Nael.jpg |
-| 90 | Gnomeregan | gnomeregan | Present Gnomeregan HS.jpg |
-| 129 | Razorfen Downs | razorfendowns | Razorfen Downs concept 2.jpg |
-| 169 | Emerald Dream | emeralddream | Ysera and the Emerald Dream by Leslie Casilli.jpg |
-| 230 | Blackrock Depths | blackrockdepths | Blackwing Lair Classic key art.jpg |
-| 249 | Onyxia's Lair | raid | WoW Classic Onyxia.jpg |
-| 289 | Scholomance | scholomance | Potion of Illusion HS.jpg |
-| 309 | Zul'Gurub | zulgurub | Zul'Gurub Classic key art.jpg |
-| 329 | Stratholme | strathome | Arthas Stratholme by Tooth.jpg |
-| 429 | Dire Maul | diremaul | Dire Maul WoW Classic.jpg |
-| 469 | Blackwing Lair | blackwinglair | Blackwing Lair Classic key art.jpg |
-| 509 | Ruins of Ahn'Qiraj | ahnqiraj20man | AhnQirajWarClassic.jpg |
-| 531 | Ahn'Qiraj Temple | ahnqiraj40man | WoW Classic C'Thun.jpg |
-| 532 | Lower Karazhan Halls | karazhan | Patch7.1KeyArt.jpg |
-| 800 | Karazhan Crypt | karazhancrypt | Karazhan Crypts loading screen full art.jpg |
-| 807 | Emerald Sanctum | emeraldsanctum | Hearthstone Into the Emerald Dream Key Art.jpg |
-| 813 | Winter Veil Vale | winterveil | Holiday Sale 2023 art.jpg |
-| 815 | Gilneas City | gilneascity | Gilneas City HS 2.jpg |
 
 ## Picture proposed, not approved
 
 | Map | Location | Screen | Picture |
 |---|---|---|---|
-| 36 | Deadmines | deadmines | Vanessa VanCleef HS 2.jpg |
-| 43 | Wailing Caverns | wailingcaverns | Wailing Caverns |
-| 47 | Razorfen Kraul | razorfenkraul | Razorfen kraul environment |
-| 48 | Blackfathom Deeps | blackfathomdeeps | Aku'mai the Devourer |
-| 189 | Scarlet Monastery | monastery | Scarlet Monastery / Cathedral |
-| 269 | Caverns of Time | cavernstime | Caverns of Time |
-| 349 | Maraudon | maraudon | Maraudon |
-| 409 | Molten Core | moltencore | Molten Core |
-| 489 | Warsong Gulch | warsonggulch | Warsong Gulch loading screen BfA.jpg |
-| 529 | Arathi Basin | arathibasin | Arathi Basin loading screen BfA.jpg |
-| 821 | Thorn Gorge | thorngorge | Netherstorm (World of Warcraft). |
 
 ## No suitable picture
 
 | Map | Location | Screen | Picture |
 |---|---|---|---|
+| 26 | Blood Ring | bladesedgearena |  |
 | 27 | Sunnyglade Valley | sunnyglade |  |
+| 28 | Lordaeron Arena | lordaeronarena |  |
+| 30 | Alterac Valley | pvpbattleground |  |
+| 33 | Shadowfang Keep | shadowfangkeep |  |
+| 34 | Stormwind Stockade | stormwindstockade |  |
 | 35 | Stormwind Vault | dungeon |  |
+| 36 | Deadmines | deadmines |  |
+| 43 | Wailing Caverns | wailingcaverns |  |
+| 47 | Razorfen Kraul | razorfenkraul |  |
+| 48 | Blackfathom Deeps | blackfathomdeeps |  |
 | 70 | Uldaman | uldaman |  |
+| 90 | Gnomeregan | gnomeregan |  |
 | 109 | Sunken Temple | sunkentemple |  |
+| 129 | Razorfen Downs | razorfendowns |  |
+| 169 | Emerald Dream | emeralddream |  |
+| 189 | Scarlet Monastery | monastery |  |
 | 209 | Zul'Farrak | zulfarrak |  |
 | 229 | Blackrock Spire | blackrockspire |  |
+| 230 | Blackrock Depths | blackrockdepths |  |
+| 249 | Onyxia's Lair | raid |  |
+| 269 | Caverns of Time | cavernstime |  |
+| 289 | Scholomance | scholomance |  |
+| 309 | Zul'Gurub | zulgurub |  |
+| 329 | Stratholme | strathome |  |
+| 349 | Maraudon | maraudon |  |
 | 369 | Deeprun Tram | deepruntram |  |
 | 389 | Ragefire Chasm | ragefirechasm |  |
+| 409 | Molten Core | moltencore |  |
+| 429 | Dire Maul | diremaul |  |
 | 449 | Alliance PVP Barracks | championshall |  |
 | 450 | Horde PVP Barracks | halloflegends |  |
 | 451 | Development Land | blizzcon09 |  |
+| 469 | Blackwing Lair | blackwinglair |  |
+| 489 | Warsong Gulch | warsonggulch |  |
+| 509 | Ruins of Ahn'Qiraj | ahnqiraj20man |  |
+| 529 | Arathi Basin | arathibasin |  |
+| 531 | Ahn'Qiraj Temple | ahnqiraj40man |  |
+| 532 | Lower Karazhan Halls | karazhan |  |
+| 800 | Karazhan Crypt | karazhancrypt |  |
 | 801 | Moomoo | cowlevel |  |
 | 802 | Crescent Grove | twistedbranchgrove |  |
+| 807 | Emerald Sanctum | emeraldsanctum |  |
 | 808 | Hateforge Quarry | hateforge |  |
+| 813 | Winter Veil Vale | winterveil |  |
+| 815 | Gilneas City | gilneascity |  |
 | 816 | Dragonmaw Retreat | dragonmaw |  |
 | 817 | Sunstrider Court | sunstridercourt |  |
 | 818 | Stormwrought Ruins | balor |  |
 | 820 | Windhorn Canyon | windhorn |  |
+| 821 | Thorn Gorge | thorngorge |  |
 | 822 | Frostmane Hollow | frostmane |  |
 
 ## Left as it is
@@ -98,13 +98,12 @@ game's original.
 - northrend
 - ruinedcity
 - scarletcitadel
-- sunwell5man (excluded from the pictures: Sunwell key art.jpg)
+- sunwell5man
 - torta
-- _tombofsargerasdungeon (excluded from the pictures: The Tomb of Sargeras by Dmitry Vernygor.jpg)
+- _tombofsargerasdungeon
 
 ## One picture, more than one screen (stored once)
 
-- Blackwing Lair Classic key art.jpg: blackrockdepths, blackwinglair
 
 ## Original screen files
 
