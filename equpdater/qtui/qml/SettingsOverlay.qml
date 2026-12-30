@@ -41,7 +41,7 @@ SkinOverlay {
                         objectName: "gameFolderRow"
                         width: parent.width
                         spacing: 10
-                        SkinButton { objectName: "openFolderButton"; glyph: "folder"; iconOnly: true; text: app.t("Open folder"); onClicked: general.openGameDir() }
+                        SkinButton { objectName: "openFolderButton"; glyph: "folder"; text: app.t("Open folder"); onClicked: general.openGameDir() }
                         SkinButton { objectName: "findGameButton"; glyph: "search"; text: app.t("Find game")
                                      onClicked: { root.close(); setup.open() } }
                         SkinButton { objectName: "clientUpdateButton"; visible: gameClient.has("client_update"); glyph: "download"; text: app.t("Game client update")
@@ -284,7 +284,7 @@ SkinOverlay {
                                      enabled: !general.quickBusy
                                      onClicked: root.folderError = general.quickInstall("addons")
                                      SkinToolTipArea { tip: app.t("Installs the recommended addons that are missing, once. Addons you removed yourself are left out.") } }
-                        SkinButton { objectName: "installEssentialModsButton"; glyph: "bolt"; text: app.t("Install essential mods")
+                        SkinButton { objectName: "installEssentialModsButton"; glyph: "box"; text: app.t("Install essential mods")
                                      enabled: !general.quickBusy
                                      onClicked: root.folderError = general.quickInstall("mods")
                                      SkinToolTipArea { tip: app.t("Installs the essential mods that are missing, once. Mods you removed yourself are left out.") } }

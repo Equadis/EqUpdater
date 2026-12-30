@@ -41,7 +41,7 @@ Item {
         anchors.fill: parent
         visible: root.tex === "" && !root.bare
         color: root.danger ? (root.hovered && root.enabled ? Style.dangerHover : Style.danger) : Style.pick(root.spec.colors, root.vstate, "transparent")
-        border.color: root.danger ? color : Style.pick(root.spec.borderColors, root.vstate, "transparent")
+        border.color: root.danger ? Qt.lighter(color, 1.55) : Style.pick(root.spec.borderColors, root.vstate, "transparent")
         border.width: root.spec.borderWidth
         radius: r
         topLeftRadius: root.flatLeft ? 0 : r
