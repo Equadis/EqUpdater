@@ -209,7 +209,7 @@ class TestWrench(T):
             pump(250)
             w = find(self.win, "troubleshootingWrench")
             self.assertTrue(w.property("skinned"), sid)
-            self.assertTrue(any(isinstance(i.property("source"), QUrl) and i.isVisible() and i.width() == 20 and i.property("source").toString().endswith("wrench.png")
+            self.assertTrue(any(isinstance(i.property("source"), QUrl) and i.isVisible() and i.width() == 24 and i.property("source").toString().endswith("wrench.png")
                                 for i in walk(w)), sid)
             self.click_at(w)
             self.assertTrue(self.visible("troubleshootingOverlay"), sid)

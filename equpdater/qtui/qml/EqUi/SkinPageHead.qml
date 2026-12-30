@@ -29,12 +29,12 @@ Item {
         SkinButton { visible: false; kind: "button.small"; glyph: modelData.glyph; text: modelData.label; onImplicitWidthChanged: Qt.callLater(root.measure) }
         onCountChanged: Qt.callLater(root.measure)
     }
-    SkinGlyph { id: mark; kind: root.glyph; size: 24; color: label.color; y: 10 }
+    SkinGlyph { id: mark; kind: root.glyph; size: 28; color: label.color; y: 8 }
     SkinText {
         id: label
         kind: "panel.header"
         text: root.title
-        font.pixelSize: Math.round(Style.theme.fonts.heading.size * 1.2)
+        font.pixelSize: Math.round(Style.theme.fonts.heading.size * 1.4)
         x: mark.width + 10
         y: (44 - height) / 2
         width: root.width - x - root.iconsWidth

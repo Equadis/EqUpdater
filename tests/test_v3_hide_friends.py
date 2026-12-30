@@ -68,16 +68,17 @@ class TestHidingTheFriendsList(Social):
         gap = self.p["skin"].theme["layout"]["panelGap"]
         area, side = rect(find(self.win, "pageArea")), rect(find(self.win, "socialSidebar"))
         self.assertEqual(self.shown("socialSidebar"), shown)
-        self.assertEqual(self.shown("showFriendsButton"), not shown)
+        self.assertTrue(self.shown("friendsToggle"))
+        self.assertEqual(find(self.win, "friendsToggle").property("dimmed"), not shown)
         self.assertAlmostEqual(area[0], margin, delta=0.5)
         self.assertAlmostEqual(area[2], side[0] - gap if shown else self.win.width() - margin, delta=0.5)
 
-    def test_the_header_arrow_hides_it_the_pages_take_the_width_and_the_button_brings_it_back(self):
+    def test_one_header_button_hides_it_the_pages_take_the_width_and_brings_it_back(self):
         self.start()
         self.assertList(shown=True)
-        self.click("hideFriendsButton")
+        self.click("friendsToggle")
         self.assertList(shown=False)
-        self.click("showFriendsButton")
+        self.click("friendsToggle")
         self.assertList(shown=True)
         # the pointer rests on header buttons here: a tip shown below its control (the gear's too) logs a harmless binding loop
         self.assertEqual([e for e in self.qml_errors() if "SkinTip: Binding loop" not in e], [])
@@ -92,7 +93,7 @@ class TestHidingTheFriendsList(Social):
         pump(150)
         self.assertFalse(box.property("checked"))
         self.assertList(shown=False)
-        QMetaObject.invokeMethod(find(self.win, "showFriendsButton"), "clicked")
+        QMetaObject.invokeMethod(find(self.win, "friendsToggle"), "clicked")
         pump(150)
         self.assertTrue(box.property("checked"))
         self.assertList(shown=True)
@@ -101,7 +102,7 @@ class TestHidingTheFriendsList(Social):
         data = tempfile.mkdtemp(prefix="equ-hide-")
         self.addCleanup(shutil.rmtree, data, True)
         self.start(data_dir=data)
-        self.click("hideFriendsButton")
+        self.click("friendsToggle")
         self.start(data_dir=data)
         pump(100)
         self.assertList(shown=False)
@@ -112,7 +113,7 @@ class TestHidingTheFriendsList(Social):
         p["chat_service"].who = lambda: "Me"
         pings = []
         p["chat"].play = lambda: pings.append(1)
-        self.click("hideFriendsButton")
+        self.click("friendsToggle")
         self.assertFalse(self.shown("friendsAttentionBadge"))
 
         def deliver(n, name):
@@ -153,7 +154,7 @@ class TestHidingTheFriendsList(Social):
         p["account_service"].provider = FakeAuth()
         p["account"].signIn()
         self.assertTrue(pump(until=lambda: p["account"].signedIn, limit=5000))
-        self.click("hideFriendsButton")
+        self.click("friendsToggle")
         p["presence_service"].interval = 0.5
         p["social"].start()
         self.assertTrue(pump(until=lambda: p["presence_service"].last_ok > 0, limit=6000))
@@ -185,7 +186,7 @@ class TestHidingTheFriendsList(Social):
                     pump(150)
                     where = f"{sid} {width} {state}"
                     header = rect(find(self.win, "headerArea"))
-                    r = {n: rect(find(self.win, n)) for n in ("wordmark", "navRow", "accountChip", "showFriendsButton",
+                    r = {n: rect(find(self.win, n)) for n in ("wordmark", "navRow", "accountChip", "friendsToggle",
                                                               "troubleshootingWrench", "settingsGear", "friendsAttentionBadge")}
                     for n, a in r.items():
                         if a[0] < 0 or a[1] < -0.5 or a[2] > width or a[3] > header[3] + 0.5:

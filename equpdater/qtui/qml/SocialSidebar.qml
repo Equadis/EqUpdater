@@ -37,20 +37,11 @@ Item {
             SkinIconButton {
                 id: addButton
                 objectName: "addFriendButton"
-                anchors { right: hideButton.left; verticalCenter: head.verticalCenter }
+                anchors { right: parent.right; verticalCenter: head.verticalCenter }
                 glyphKind: "user-plus"
                 size: 20
                 tip: app.t("Add Friend")
                 onClicked: social.openAdd()
-            }
-            SkinIconButton {
-                id: hideButton
-                objectName: "hideFriendsButton"
-                anchors { right: parent.right; verticalCenter: head.verticalCenter }
-                glyphKind: "hide-right"
-                size: 20
-                tip: app.t("Hide friends list")
-                onClicked: settings.friendsHidden = true
             }
             SkinSearchField {
                 id: search

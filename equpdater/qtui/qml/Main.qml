@@ -144,23 +144,23 @@ Window {
         }
         AccountChip {
             id: accountChip
-            anchors { right: friendsButton.visible ? friendsButton.left : wrench.left; rightMargin: 12; verticalCenter: gear.verticalCenter }
+            anchors { right: friendsButton.left; rightMargin: 12; verticalCenter: gear.verticalCenter }
         }
-        // Only while the friends list is hidden: brings it back, and carries the marks the list would have shown
+        // Shows and hides the friends list: its own colour while shown, grey while hidden, when it also carries the list's marks
         SkinIconButton {
             id: friendsButton
-            objectName: "showFriendsButton"
-            visible: settings.friendsHidden
+            objectName: "friendsToggle"
+            dimmed: settings.friendsHidden
             width: 32; height: 32
             anchors { right: wrench.left; rightMargin: 4 }
             y: gear.y
             glyphKind: "friends"
-            size: 20
-            tip: app.t("Show friends list")
-            onClicked: settings.friendsHidden = false
+            size: 24
+            tip: settings.friendsHidden ? app.t("Show friends list") : app.t("Hide friends list")
+            onClicked: settings.friendsHidden = !settings.friendsHidden
             Rectangle {
                 objectName: "friendsAttentionBadge"
-                visible: social.attentionCount > 0
+                visible: settings.friendsHidden && social.attentionCount > 0
                 anchors { right: parent.right; rightMargin: -3; top: parent.top; topMargin: -2 }
                 width: Math.max(16, attentionText.implicitWidth + 8); height: 16; radius: 8
                 color: "#ed4245"                             // the unread mark's own red (SocialSidebar.qml)
@@ -195,11 +195,11 @@ Window {
             Rectangle { anchors.fill: parent; radius: width / 2; visible: wh.hovered; opacity: 0.18
                         color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff") }
             readonly property bool skinned: Style.theme.components["icon.wrench"].icon !== ""
-            SkinIcon { visible: wrench.skinned; kind: "icon.wrench"; size: 20; anchors.centerIn: parent }
+            SkinIcon { visible: wrench.skinned; kind: "icon.wrench"; size: 24; anchors.centerIn: parent }
             Image {                                          // a skin made before the wrench existed
                 visible: !wrench.skinned
                 source: "EqUi/wrench-default.png"
-                width: 20; height: 20; anchors.centerIn: parent; smooth: true; mipmap: true
+                width: 24; height: 24; anchors.centerIn: parent; smooth: true; mipmap: true
             }
             HoverHandler { id: wh; cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: { win.troubleByKey = false; win.openTroubleshooting() } }
@@ -217,7 +217,7 @@ Window {
             Keys.onSpacePressed: win.openSettings()
             Rectangle { anchors.fill: parent; radius: width / 2; visible: gh.hovered; opacity: 0.18
                         color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff") }
-            SkinIcon { kind: "icon.settings"; size: 20; anchors.centerIn: parent }
+            SkinIcon { kind: "icon.settings"; size: 24; anchors.centerIn: parent }
             HoverHandler { id: gh; cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: win.openSettings() }
             SkinToolTipArea { tip: app.t("Settings") }

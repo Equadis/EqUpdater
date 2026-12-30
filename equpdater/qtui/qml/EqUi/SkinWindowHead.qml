@@ -39,7 +39,7 @@ Item {
         id: label
         objectName: root.titleName
         kind: "panel.header"
-        font.pixelSize: Math.round(Style.theme.fonts.heading.size * 1.3)
+        font.pixelSize: Math.round(Style.theme.fonts.heading.size * 1.5)
         text: root.title
         x: root.textX
         width: root.textRoom
