@@ -22,7 +22,7 @@ from .. import (branding, gamepaths, gitlocal, i18n, lootgate, mpq, platforms,
                 diagnostics)
 from ..i18n import N_, tr
 from .. import config as _config
-from . import clients
+from . import addon_releases as releases, clients
 from ..config import (APP_DATA_DIR, BACKUP_DIR, CONFIG_FILE, ensure_dir,
                       load_config, new_addon_record, new_mod_record,
                       update_config)
@@ -185,7 +185,7 @@ class AddonsOps:
         else:
             self._render_addons()
 
-        def scan(catalog, listed, remote_checks):
+        def scan(catalog, listed, remote_checks, first=False):
             # The catalogue writes some OctoWoW Git sources under another
             # name for the same forge; read them as the canonical URL so
             # they validate, and are saved, as octowow.st/git.
@@ -212,6 +212,9 @@ class AddonsOps:
                          "toc": {}, "description": None, "error": None})
                 elif not _same_git_repo(rec.get("git"), override):
                     rec.update(git=override, branch=None, ref=None)
+            available += [{"folder": e.folder, "status": "available", "git": e.url, "branch": None, "ref": None, "release": e,
+                           "toc": {"Title": e.title}, "description": tr(e.about), "error": None}
+                          for e in clients.active().release_addons]
 
             addons = {}
             records = load_config().get("addons", {})
@@ -228,7 +231,10 @@ class AddonsOps:
                     records = load_config().get("addons", {})
                     for old, new in moved.items():
                         log(f"Addon folder {old} is now {new}: still managed.")
+                part_of_another = releases.companions(records, ap)
                 for name in sorted(os.listdir(ap)):
+                    if name in part_of_another:
+                        continue
                     if name == lootgate.FOLDER:
                         continue        # part of the Auto Loot setting
                     if name.startswith(("Blizzard_", "Turtle_")):
@@ -247,7 +253,8 @@ class AddonsOps:
                         continue
                     rec["toc"] = read_toc_file(toc_path)
                     avail = next((a for a in available
-                                  if a["folder"] == name), None)
+                                  if a["folder"] == name
+                                  and not a.get("release")), None)
                     if avail:
                         rec["description"] = avail["description"]
                     saved = records.get(name)
@@ -275,6 +282,11 @@ class AddonsOps:
                         rec["catalog_ref"] = (avail or {}).get("ref")
                         rec["catalog_branch"] = (avail or {}).get("branch")
 
+                    entry = releases.entry_for(name, saved)
+                    if entry and not rec["suggested_git"]:
+                        rec["release"] = entry
+                        rec["folders"] = list((saved or {}).get("folders") or ())
+
                     if not rec["managed"]:
                         # **Found, not owned.** The inherited updater matched
                         # this folder against the catalogue and offered to
@@ -298,6 +310,11 @@ class AddonsOps:
                                ref=saved.get("ref"),
                                custom=saved.get("custom_source",
                                                 saved.get("custom", False)))
+
+                    if rec.get("release"):
+                        rec.update(releases.status(entry, saved, ap, remote_checks, force, hashed=not first))
+                        addons[name] = rec
+                        continue
 
                     lookup_failed = False
                     if remote_checks:
@@ -379,7 +396,7 @@ class AddonsOps:
                 # Nothing on screen yet: show the folders as they are on disk, from what is already known, before asking the
                 # catalogue and every addon's source.
                 cached = (load_config().get("addons_catalog_cache", {}).get("catalog") or []) if listed else []
-                first_addons, first_available = scan(cached, listed, False)
+                first_addons, first_available = scan(cached, listed, False, first=True)
 
                 def show():
                     self._addons_status = {"state": "verifying", "addons": first_addons, "available": first_available}
@@ -411,7 +428,7 @@ class AddonsOps:
             self.after(0, done)
         threading.Thread(target=worker, daemon=True).start()
 
-    def _addon_apply(self, recs, force: bool = False):
+    def _addon_apply(self, recs, force: bool = False, consent: frozenset = frozenset()):
         """Install/update the given addon records sequentially.
 
         **The last line of defence, and it belongs here.** Every addon
@@ -425,7 +442,8 @@ class AddonsOps:
         is a claim about code that will be edited by people who have not read
         this docstring, and the cost of it being false once is somebody's
         addon. `force` is the explicit path (see _addon_force_replace) and is
-        never set by a sweep."""
+        never set by a sweep. ``consent`` names the folders a package from a
+        release may replace although EqUpdater did not install them."""
         client = self._game_path.get().strip()
         if not client or self._addons_busy or not recs:
             return
@@ -468,6 +486,7 @@ class AddonsOps:
         self._status_var.set(tr("Downloading addons…"))
 
         failures = []        # (folder, update?, template, values)
+        in_the_way = []      # (rec, FoldersInTheWay): needs the player's word
 
         def worker():
             for index, rec in enumerate(recs):
@@ -478,6 +497,13 @@ class AddonsOps:
                 updating = before[rec["folder"]][1] or os.path.isdir(
                     os.path.join(addons_path(client), rec["folder"]))
                 try:
+                    if rec.get("release"):
+                        record = releases.install(client, rec["release"], consent)
+                        update_config(lambda c, f=rec["folder"], r=record: releases.write_record(c, f, r))
+                        self._addon_errors.pop(rec["folder"], None)
+                        rec.update(status="upToDate", error=None)
+                        log(f"  ✓ Addon {rec['folder']} installed.")
+                        continue
                     rec["git"] = addon_install_source(rec.get("git"))
                     sha = addon_remote_sha(rec["git"], rec.get("branch"),
                                            rec.get("ref"), raise_errors=True)
@@ -505,6 +531,8 @@ class AddonsOps:
                     self._addon_errors.pop(rec["folder"], None)
                     rec.update(status="upToDate", error=None)
                     log(f"  ✓ Addon {rec['folder']} installed.")
+                except releases.FoldersInTheWay as e:
+                    in_the_way.append((rec, e))
                 except Exception as e:
                     _cat, template, values = addon_failure(e, rec.get("git"))
                     fileops.offer_elevation(self, e)
@@ -531,7 +559,7 @@ class AddonsOps:
                 self._refresh_ready_state()      # PLAY active again
                 # No row is left reading "downloading…": a failed one is put
                 # back the way it was before it was asked for.
-                for folder, *_ in failures:
+                for folder in [f[0] for f in failures] + [r["folder"] for r, _e in in_the_way]:
                     status, listed = before.get(folder, (None, False))
                     rec = next((r for r in recs if r["folder"] == folder), None)
                     if rec is not None:
@@ -543,6 +571,9 @@ class AddonsOps:
                         tr("Addon errors"),
                         lambda f=list(failures), n=len(recs):
                             self._report_addon_failures(f, n), page="addons")
+                agreed = self._ask_replace_folders(in_the_way)
+                if agreed:
+                    self._addon_apply([r for r, _e in in_the_way], force=True, consent=consent | agreed)
                 # Cache-only refresh: the install itself already resolved and
                 # cached the shas — no further API requests are needed.
                 self._addons_verify(remote_checks=False)
@@ -552,6 +583,24 @@ class AddonsOps:
                     self._report_addon_failures(failures, len(recs))
             self.after(0, done)
         threading.Thread(target=worker, daemon=True).start()
+
+    def _ask_replace_folders(self, in_the_way) -> frozenset:
+        """Packages that would replace folders EqUpdater did not install, or
+        that changed since: one question for all of them. The folders the
+        player agreed to have replaced; none on a no."""
+        names = [n for _rec, e in in_the_way for n in e.folders]
+        if not names:
+            return frozenset()
+        if self._ask_yes_no(
+                tr("Replace addon folders?"),
+                tr("These folders are already in AddOns. {app} did not install them, or they were changed since:\n\n{names}\n\n"
+                   "A copy of each is saved to {backups} first. Replace them?",
+                   app=branding.APP_NAME, names=", ".join(names), backups=_config.BACKUP_DIR), icon="warning"):
+            return frozenset(names)
+        for rec, e in in_the_way:
+            releases.forget_download(e.url)
+            log(f"{rec['folder']}: not installed, the folders in AddOns were kept.")
+        return frozenset()
 
     def _report_addon_failures(self, failures, total: int):
         """One dialog for whatever failed: the addon and the reason when one
@@ -596,17 +645,20 @@ class AddonsOps:
         self._addon_apply(recs)
 
     def _addon_remove(self, folder: str):
+        parts = [n for n in ((load_config().get("addons") or {}).get(folder) or {}).get("folders", ()) if n != folder]
         if not self._ask_yes_no(
                 tr("Remove addon"),
-                tr("Delete {folder} and all of its files?", folder=folder)):
+                tr("Delete {folder} and all of its files?", folder=folder)
+                + ("\n\n" + tr("These folders came with it and are deleted too: {names}", names=", ".join(parts)) if parts else "")):
             return
         client = self._game_path.get().strip()
         if not client or self._addons_busy:
             return
         try:
-            dirp = os.path.join(writable_addons_path(client), folder)
-            if os.path.isdir(dirp):
-                shutil.rmtree(dirp)
+            for name in [*parts, folder]:
+                dirp = os.path.join(writable_addons_path(client), name)
+                if os.path.isdir(dirp):
+                    shutil.rmtree(dirp)
             def forget(c):
                 c.get("addons", {}).pop(folder, None)
                 gone = c.setdefault("addons_removed", [])        # "Install recommended addons" must not bring it back
@@ -871,6 +923,9 @@ class AddonsOps:
                      backups=_config.BACKUP_DIR, source=rec["git"])):
             return
 
+        if rec.get("release"):                       # every folder of the package, each copied to the backups first
+            self._addon_apply([rec], force=True, consent=frozenset(rec["folders"]))
+            return
         dest = backup_component(
             os.path.join(addons_path(client), folder), "addons")
         if dest:

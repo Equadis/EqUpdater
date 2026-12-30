@@ -147,7 +147,7 @@ class TestClassification(unittest.TestCase):
     def test_every_category_formats_and_is_translated(self):
         from equpdater import i18n
         from equpdater.i18n import TRANSLATIONS
-        values = dict(host="h", code=500, error="e")
+        values = dict(host="h", code=500, error="e", name="n")
         for template in self.m.ADDON_FAILURES.values():
             template.format(**values)
             for table in [t for t in TRANSLATIONS.values() if t]:

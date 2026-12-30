@@ -602,7 +602,20 @@ ADDON_FAILURES = {
     "antivirus": N_("Windows Defender recorded a detection for these files and removed them. Open Settings (⚙) → 'Exclude from Defender', then retry."),
     "write": N_("Could not write the addon files ({error})."),
     "unknown": N_("Unexpected error ({error})."),
+    # packages from a release (core/addon_releases.py)
+    "unsupported": N_("Its latest release has no version for this game client."),
+    "backup": N_("No copy of {name} could be saved, so nothing was replaced."),
+    "older": N_("The installed copy is NEWER than the source's. "
+                "Replacing it is a downgrade."),
 }
+
+
+class AddonProblem(RuntimeError):
+    """A failure that already knows its ADDON_FAILURES category."""
+
+    def __init__(self, category: str, **values):
+        super().__init__(tr(ADDON_FAILURES[category], **values))
+        self.category, self.values = category, values
 
 
 def addon_failure(e: BaseException, url: str | None = None) -> tuple:
@@ -633,6 +646,8 @@ def addon_failure(e: BaseException, url: str | None = None) -> tuple:
         return category, ADDON_FAILURES[category], dict(host=host, **values)
 
     for x in chain:
+        if isinstance(x, AddonProblem):
+            return out(x.category, **x.values)
         if isinstance(x, gamepaths.AddonDirConflict):
             return out("conflict")
         if isinstance(x, DdosCheckError):

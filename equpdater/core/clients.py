@@ -28,6 +28,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from .. import branding, config
+from .forever_addons import ADDONS as FOREVER_ADDONS
 
 #: Every feature a client can have. ``has`` refuses a name that is not here, so a typing mistake cannot hide a page.
 FEATURES = frozenset({
@@ -67,6 +68,7 @@ class ClientProfile:
     folder: str = ""              # its folder under <data>; "" = the paths EqUpdater has always used (1.12)
     interface: str = ""           # the Interface number of its addons; "" = not known, so never warned about
     toc_flavours: bool = False    # it loads <addon>_<flavour>.toc files (any modern client)
+    release_addons: tuple = ()    # the addons offered from their GitHub releases (core/addon_releases.py)
 
     def __post_init__(self):
         unknown = self.features - FEATURES
@@ -85,7 +87,7 @@ class ClientProfile:
 
 CLASSIC = ClientProfile("classic", "1.12", "WoW.exe", FEATURES, _classic_ops, interface="11200")
 FOREVER = ClientProfile("forever", "Forever", "Wow.exe", frozenset(), _forever_ops, folder=os.path.join("clients", "forever"),
-                        toc_flavours=True)
+                        toc_flavours=True, release_addons=FOREVER_ADDONS)
 ALL = (CLASSIC, FOREVER)
 
 #: The key in the shared settings file.

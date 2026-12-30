@@ -17,8 +17,9 @@ import urllib.request
 import zipfile
 
 from .. import branding
+from ..config import load_config
 from ..i18n import N_, tr
-from . import mods as M
+from . import addon_releases, mods as M
 from .addons import ADDON_GIT_HOSTS, check_custom_addon_url
 from .net import ALLOWED_DOWNLOAD_HOSTS, secure_urlopen
 from .ops_host import OpsHost
@@ -271,6 +272,13 @@ class CustomSourceService:
         url, folder, problem = check_custom_addon_url(link)
         if problem is not None:
             return tr(problem)
+        listed = addon_releases.listed_as(url)
+        if listed:                                      # its repository alone does not work in the game: install the package
+            self.host._addon_apply([{"folder": listed.folder, "status": "available", "git": listed.url, "release": listed}],
+                                   force=True)          # asks before it replaces a folder that is not ours
+            return ""
+        if (load_config().get("addons", {}).get(folder) or {}).get("release"):
+            return tr("{name} is already installed from another source. Remove it first.", name=folder)
         self.host._log_line(f"\nInstalling custom addon {folder}…\n", "acct")
         self.host._addon_apply([{"folder": folder, "status": "available", "git": url,
                                  "branch": None, "ref": None, "toc": {},

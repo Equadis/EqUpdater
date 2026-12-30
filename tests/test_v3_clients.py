@@ -465,7 +465,7 @@ class TestAddons(AddonCase):
         self.finish()
         rec = self.host._addons_status["addons"]["Bagger"]
         self.assertEqual((rec["status"], rec["error"], rec["toc"]["Title"]), ("upToDate", None, "Bagger"))
-        self.assertEqual(self.host._addons_status["available"], [])
+        self.assertTrue(all(a["release"] for a in self.host._addons_status["available"]), "OctoWoW's 1.12 list is not offered")
         rows = {r["key"]: r for r in addons_service.AddonsService(self.host, TaskManager(1)).build_items(
             {"addons": self.host._addons_status["addons"], "available": []}, "", {})}
         self.assertEqual(rows["a:Bagger"]["statusText"], "")             # no "made for client ..." and no missing Blizzard addon

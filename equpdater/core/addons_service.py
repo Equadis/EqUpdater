@@ -74,6 +74,10 @@ def status_for(rec: dict, installed: bool, warnings: list, states: dict) -> dict
         return {**none, "kind": "info", "text": "⛔ " + tr("Addon error"),
                 "tone": "error"}
     if status == "unmanaged":
+        if rec.get("release"):
+            return {"kind": "button", "text": tr("Manage"), "action": "manage", "tone": "ok",
+                    "tip": tr("Replace this copy with the latest release from {source} and keep it up to date. You are asked first.",
+                              source=rec["release"].url)}
         if rec.get("suggested_git") or rec.get("git"):
             return {"kind": "button", "text": tr("Manage"), "action": "manage",
                     "tone": "ok",
@@ -85,8 +89,9 @@ def status_for(rec: dict, installed: bool, warnings: list, states: dict) -> dict
     if status == "updateAvailable" and installed:
         tip = ""
         if rec.get("installed_sha") and rec.get("remote_sha"):
-            tip = "%s → %s" % (short_sha(rec["installed_sha"]),
-                               short_sha(rec["remote_sha"]))
+            show = str if rec.get("release") else short_sha
+            tip = "%s → %s" % (show(rec["installed_sha"]),
+                               show(rec["remote_sha"]))
         return {"kind": "button", "text": tr("Update"), "action": "update",
                 "tone": "act", "tip": tip}
     if warnings:
@@ -121,7 +126,7 @@ class AddonsService:
         flt = flt.strip().lower()
         addons, avail = snap["addons"], snap["available"]
         states = type(self.host)._ADDON_STATES
-        known = set(addons)
+        known = set(addons).union(*(r.get("folders") or () for r in addons.values()))
 
         def keep(rows):
             return [r for r in sorted(rows, key=lambda r: r["folder"].lower())
@@ -247,6 +252,8 @@ class AddonsService:
             return
         if action == "update":
             self.host._addon_apply([rec])
+        elif action == "manage" and rec.get("release"):
+            self.host._addon_apply([rec], force=True)            # asks before it replaces anything
         elif action == "manage":
             self.host._addon_adopt(rec)
         elif action == "retry":
