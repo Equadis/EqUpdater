@@ -1,28 +1,32 @@
 {
- "season": "christmas-2026",
- "pack": "christmas-2026/pack.zip",
- "size": 7012352,
- "sha256": "d095651f6fa9c4cbb8dfbefa00ba874a171f0bf0e081643961368d78e33f3af0",
+ "season": "classic",
+ "pack": "classic/pack.zip",
+ "size": 2888591,
+ "sha256": "93da99468916237d1232f033a8d3452f796bb0f520814030294ad87d0d835486",
  "variants": [
   {
    "name": "splash1",
-   "left": "293644",
-   "right": "1D253B"
+   "left": "272D25",
+   "right": "302719"
   },
   {
    "name": "splash2",
-   "left": "7D9EC9",
-   "right": "72A7CE"
-  },
-  {
-   "name": "splash3",
-   "left": "637F93",
-   "right": "2D4E88"
-  },
-  {
-   "name": "splash4",
-   "left": "141837",
-   "right": "141834"
+   "left": "262025",
+   "right": "3D342E"
   }
- ]
+ ],
+ "locations": {
+  "pack": "locations/pack.zip",
+  "size": 11521010,
+  "sha256": "ffadf24dff6ea61c3bf9ac396d92b0779925cd9890f497a2758c0e1e3fb80a6a",
+  "screens": {
+   "loadscreenbladesedgearena": "loc1",
+   "loadscreenemeralddream": "loc2",
+   "loadscreengilneascity": "loc3",
+   "loadscreenkarazhancrypt": "loc4",
+   "loadscreenmonastery": "loc5",
+   "loadscreenscholomance": "loc6",
+   "loadscreenshadowfangkeep": "loc7"
+  }
+ }
 }
