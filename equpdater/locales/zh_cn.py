@@ -1497,4 +1497,5 @@ STRINGS = {
     "These folders came with it and are deleted too: {names}": "以下文件夹随其一同安装，也会被删除：{names}",
     "Replace this copy with the latest release from {source} and keep it up to date. You are asked first.": "用 {source} 的最新版本替换此副本并保持更新。会先询问你。",
     "{name} is already installed from another source. Remove it first.": "{name} 已从其他来源安装。请先将其移除。",
+    "There is no splash art at the moment.": "目前没有载入画面图片。",
 }

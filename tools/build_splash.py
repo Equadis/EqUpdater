@@ -111,8 +111,10 @@ def main(season):
         data = f.read()
     info = {"season": season, "pack": season + "/pack.zip", "size": len(data),
             "sha256": hashlib.sha256(data).hexdigest(), "variants": variants}
-    with open(CURRENT, encoding="utf-8") as f:
-        locations = json.load(f).get("locations")
+    locations = None
+    if os.path.isfile(CURRENT):
+        with open(CURRENT, encoding="utf-8") as f:
+            locations = json.load(f).get("locations")
     if locations:                                           # a new season leaves the locations' pictures as they are
         info["locations"] = locations
     with open(CURRENT, "w", encoding="utf-8", newline="\n") as f:

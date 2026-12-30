@@ -20,6 +20,7 @@ import json
 import os
 import re
 import shutil
+import urllib.error
 import zipfile
 
 from .. import gamepaths
@@ -46,6 +47,10 @@ TASK = "splash:sync"
 
 class SplashError(Exception):
     pass
+
+
+class NoArt(SplashError):
+    """No season is published."""
 
 
 def _fills_id() -> str:
@@ -135,7 +140,12 @@ def _free_archive(game: str, ours: str) -> str:
 def update(game: str, fetch=_web) -> str:
     """Bring the installed pictures up to the current season; returns its name. Nothing is replaced until all of it is
     downloaded and checked."""
-    info = _season(fetch)
+    try:
+        info = _season(fetch)
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+        raise NoArt("there is no splash art at the moment") from e
     have = installed(game)
     fills, locations = _fills_id(), info["locations"]
     if have.get("sha256") == info["sha256"] and have.get("fills") == fills and have.get("locations", {}) == locations:

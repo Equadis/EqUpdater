@@ -1496,4 +1496,5 @@ STRINGS = {
     "These folders came with it and are deleted too: {names}": "Эти папки установлены вместе с ним и тоже будут удалены: {names}",
     "Replace this copy with the latest release from {source} and keep it up to date. You are asked first.": "Заменить эту копию последним выпуском из {source} и обновлять её. Сначала вас спросят.",
     "{name} is already installed from another source. Remove it first.": "{name} уже установлен из другого источника. Сначала удалите его.",
+    "There is no splash art at the moment.": "Сейчас нет картинок для экранов загрузки.",
 }

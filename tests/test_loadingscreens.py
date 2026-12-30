@@ -59,6 +59,14 @@ class TestLoadingScreens(unittest.TestCase):
     def listed(self):
         return self.get("EqLoadingScreens/runtime_assets.txt").decode().split()
 
+    def test_no_published_season_is_said_as_such(self):
+        import urllib.error
+
+        def gone(name):
+            raise urllib.error.HTTPError(name, 404, "Not Found", None, None)
+        with self.assertRaises(L.NoArt):
+            L.update(self.game, gone)
+
     def test_on_installs_the_season_and_off_lists_the_players_own(self):
         self.put("EqLoadingScreens/loading_screens.ini", "[variants]\nvariant=1.png,000000,000000\n")
         self.put("EqLoadingScreens/generated/1.blp", "x")

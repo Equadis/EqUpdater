@@ -509,7 +509,8 @@ class SplashBridge(QObject):
         def failed(exc):
             from ..core.logsink import log
             log(f"Custom splash art: {exc!r}")
-            self._busy, self._message = False, tr("Could not set up the splash art. Check your connection and try again.")
+            self._busy, self._message = False, (tr("There is no splash art at the moment.") if isinstance(exc, loadingscreens.NoArt)
+                                               else tr("Could not set up the splash art. Check your connection and try again."))
             self.changed.emit()
 
         self.tasks.submit(loadingscreens.TASK, work, on_done=done, on_error=failed)

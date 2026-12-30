@@ -1,6 +1,7 @@
 # Loading-screen art
 
-`current.json` names the season EqUpdater shows when **Tweaks > Graphics > Use Custom Load Screen Art** is on.
+`current.json` names the season EqUpdater shows when **Tweaks > Graphics > Use Custom Load Screen Art** is on. No season is published now, so there is no
+`current.json`.
 
 New season:
 
