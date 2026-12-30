@@ -1428,7 +1428,6 @@ STRINGS = {
     "Nothing found yet.": "尚未找到任何内容。",
     "Use this folder": "使用此文件夹",
     "EqUpdater does not download the game. Use a copy you already have, or extract the archive you downloaded from OctoWoW.": "EqUpdater 不会下载游戏。请使用你已有的客户端，或解压你从 OctoWoW 下载的压缩包。",
-    "Choose a ZIP or a client folder you already have.": "选择你已有的 ZIP 或客户端文件夹。",
     "Restore from cloud": "从云端恢复",
     "Nothing is sent until you press a button.": "在你按下按钮之前不会发送任何内容。",
     "Saves which addons, mods and MPQs you use and where they come from, your preferences and your tweaks to your OctoBot account. Never game files, folders, passwords, character names or the saved settings of addons.": "将你使用的插件、模组和 MPQ 及其来源、你的偏好设置和优化选项保存到你的 OctoBot 账号。绝不包含游戏文件、文件夹、密码、角色名或插件保存的设置。",
@@ -1470,4 +1469,5 @@ STRINGS = {
     "WoW.exe not found – run Update first.": "未找到 WoW.exe，请先运行更新。",
     "Ready to play": "可以开始游戏",
     "No game found - choose the game folder in Settings": "未找到游戏，请在设置中选择游戏文件夹",
+    "Choose a ZIP or a client folder you already have. Only game files that need it are replaced.": "选择你已有的 ZIP 或客户端文件夹。只会替换需要更新的游戏文件。",
 }

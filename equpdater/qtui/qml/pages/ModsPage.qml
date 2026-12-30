@@ -66,7 +66,7 @@ SkinPanel {
                     SkinItemName {
                         id: modName
                         x: 20
-                        y: row.narrow ? 7 : (row.lineH - height) / 2
+                        y: row.narrow && model.description !== "" ? 7 : (row.lineH - height) / 2
                         kind: model.hasError ? "text.error" : "text.body"
                         text: model.name
                         modified: model.modified

@@ -20,7 +20,7 @@ SkinOverlay {
 
         SkinHeading {
             width: parent.width; kind: "text.body"
-            text: app.t("Choose a ZIP or a client folder you already have.")
+            text: app.t("Choose a ZIP or a client folder you already have. Only game files that need it are replaced.")
             info: app.t("This is the game itself, not EqUpdater, addons or mods. EqUpdater does not download game files: choose a ZIP or a client folder you already have. Only files that need it are replaced, after they are verified.")
         }
         SkinStatus { objectName: "clientUpdateMessage"; width: parent.width; strong: true

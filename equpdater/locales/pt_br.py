@@ -1428,7 +1428,6 @@ STRINGS = {
     "Nothing found yet.": "Nada encontrado ainda.",
     "Use this folder": "Usar esta pasta",
     "EqUpdater does not download the game. Use a copy you already have, or extract the archive you downloaded from OctoWoW.": "O EqUpdater não baixa o jogo. Use uma cópia que você já tem ou extraia o arquivo que baixou do OctoWoW.",
-    "Choose a ZIP or a client folder you already have.": "Escolha um ZIP ou uma pasta do cliente que você já tem.",
     "Restore from cloud": "Restaurar da nuvem",
     "Nothing is sent until you press a button.": "Nada é enviado até você apertar um botão.",
     "Saves which addons, mods and MPQs you use and where they come from, your preferences and your tweaks to your OctoBot account. Never game files, folders, passwords, character names or the saved settings of addons.": "Salva na sua conta OctoBot quais addons, mods e MPQs você usa e de onde vêm, suas preferências e seus ajustes. Nunca arquivos do jogo, pastas, senhas, nomes de personagens ou as configurações salvas dos addons.",
@@ -1470,4 +1469,5 @@ STRINGS = {
     "WoW.exe not found – run Update first.": "WoW.exe não encontrado: execute a atualização primeiro.",
     "Ready to play": "Pronto para jogar",
     "No game found - choose the game folder in Settings": "Nenhum jogo encontrado: escolha a pasta nas Configurações",
+    "Choose a ZIP or a client folder you already have. Only game files that need it are replaced.": "Escolha um ZIP ou uma pasta do cliente que você já tem. Só os arquivos do jogo que precisam são substituídos.",
 }

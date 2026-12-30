@@ -14,7 +14,7 @@ Item {
 
     SkinGlyph { visible: model.recommended; kind: "star"; size: 13; anchors.verticalCenter: name.verticalCenter
                 color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fa0") }
-    SkinItemName { id: name; x: 20; y: row.narrow ? 7 : (row.lineH - height) / 2
+    SkinItemName { id: name; x: 20; y: row.narrow && model.description !== "" ? 7 : (row.lineH - height) / 2
                    rich: true; text: model.titleHtml; modified: model.modified; maxWidth: row.nameWidth - inl.width }
     SkinInlineActions {                                      // the update icon sits right after the name
         id: inl

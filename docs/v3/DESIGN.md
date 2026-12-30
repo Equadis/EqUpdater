@@ -6,7 +6,7 @@ A handful of rules, taken from Apple's Human Interface Guidelines and put in our
 
 1. **The player's things come first.** One title per page, one bright (primary) button per window, and everything else quieter. An icon that acts on a row stays in the background until the pointer or the keyboard is on that row.
 2. **Say it once, briefly.** A line names a setting; it does not explain it. If the name needs help, the explanation goes behind a small *i*.
-3. **Never hide a risk.** What an action destroys, what a mod can do, why something failed and what is sent to a server are written on screen. A tooltip may add to a warning, never carry it.
+3. **Never hide a risk.** What an action destroys, what a mod can do, why something failed and when something is sent to a server are written on screen. A tooltip may add to a warning, never carry it.
 4. **Group what belongs together.** A heading, then a card with one line per thing and a thin rule between lines. Name at the left, control at the right, so the eye runs down one edge.
 5. **A control shows its state without colour alone.** A switch (one setting, on or off, at once) has its thumb left or right. A tick box is for picking several things from a list.
 6. **Ask only when it matters.** A question's title says what happens, its text what it means, its button repeats the verb ("Switch to Forever"). Cancel is always called Cancel, is always there, and is what Escape does.
