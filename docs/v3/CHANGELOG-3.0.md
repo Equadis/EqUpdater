@@ -9,8 +9,13 @@
 * **Cloud sync** (optional, *Settings > Cloud sync*): back up which addons, mods and MPQs you use, your preferences and tweaks, and restore them on another computer after reviewing a preview. Game files, paths, passwords and addon saved settings are never uploaded.
 * **Linux support report:** the support ZIP now lists likely causes of a failed launch.
 
+### Changed
+
+* **Fewer requests:** the player count refreshes every 3 minutes, when you return to EqUpdater and when you open it. Friends' pictures are kept on your computer.
+
 ### Fixed
 
+* **Two computers, one account:** when both had the game open, they no longer take the friends connection from each other every few seconds.
 * **Linux:** Wine, Proton and UMU no longer receive the AppImage's own library and Qt folders.
 * **Linux:** `WoW.exe`, `Data` and `dlls.txt` are found however they are capitalised.
 * **Linux:** restarting after a language change restarts the AppImage.

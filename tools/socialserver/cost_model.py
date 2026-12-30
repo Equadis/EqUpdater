@@ -1,77 +1,110 @@
-"""Expected Cloudflare usage and monthly cost of the social test backend, from stated assumptions.
+"""Expected Cloudflare usage and monthly cost of the account service and the server-status endpoint.
 
-    python tools/socialserver/cost_model.py [--sessions-hours 3] [--friends 8] [--changes-per-hour 6]
+    python tools/socialserver/cost_model.py [--open-hours 3] [--friends 8] [--uploaded 0.5]
 
-The prices and allowances are Cloudflare's published ones, read on 2026-11-27 (links in docs/v3/SOCIAL_COSTS.md);
-check them before relying on a figure. Every number below is an ESTIMATE from the assumptions printed with it; the
-deployed Worker's private metrics endpoint (``GET /v1/admin/metrics``) shows what really happens.
+``3.0`` is the released launcher and server; ``now`` is this tree, with the server deployed and every player updated.
+The result is an ESTIMATE from the assumptions in ``Use`` (guesses about players) and the constants marked MEASURED.
+Prices: Cloudflare's pages, read on 2026-12-30 (links in docs/v3/SOCIAL_COSTS.md). Check them before relying on a figure.
 """
 
 import argparse
 import math
+from dataclasses import dataclass
 
-# Workers Free plan, per UTC day
-FREE = {"worker_requests": 100_000, "do_requests": 100_000, "gb_s": 13_000, "rows_read": 5_000_000, "rows_written": 100_000}
-# Workers Paid plan, per month: $5 minimum, then these allowances and overage prices
-PAID_BASE = 5.00
-PAID = {"worker_requests": (10_000_000, 0.30 / 1e6), "do_requests": (1_000_000, 0.15 / 1e6), "gb_s": (400_000, 12.50 / 1e6),
-        "rows_read": (25_000_000_000, 0.001 / 1e6), "rows_written": (50_000_000, 1.00 / 1e6)}
-PING_S = 45.0           # the client's heartbeat interval
-ALARM_S = 45.0          # the object's expiry sweep while connections exist
-AWAKE_PER_EVENT_S = 10.0   # conservative: an event keeps the object in memory for 10 s before it can hibernate
-MEMORY_GB = 0.125       # 128 MB
+DAYS = 30
+GB = 0.125                                  # a Durable Object is billed as 128 MB
+PLAN = 5.00                                 # Workers Paid, a month
+#: metric -> (included a month, price of one more)
+PAID = {"worker requests": (10e6, 0.30 / 1e6), "worker cpu ms": (30e6, 0.02 / 1e6), "object requests": (1e6, 0.15 / 1e6),
+        "object GB-s": (400e3, 12.50 / 1e6), "rows read": (25e9, 0.001 / 1e6), "rows written": (50e6, 1.00 / 1e6),
+        "backup GB": (10, 0.0185)}
 
-
-def day(dau, hours=3.0, friends=8, changes_per_hour=6.0, pings_billed=True):
-    """One day's usage for ``dau`` daily active users, each with the launcher open ``hours`` a day."""
-    connected_s = dau * hours * 3600
-    pings = connected_s / PING_S
-    state_msgs = dau * hours * changes_per_hour
-    ws_connects = dau * 3                                   # a session start plus the odd reconnect
-    http = dau * 5                                          # resume check per session, friend edits, a few registrations
-    alarms = min(86400 / ALARM_S, connected_s / ALARM_S)    # while anyone is connected, one sweep per interval
-    do_req = http + ws_connects + alarms + math.ceil((state_msgs + (pings if pings_billed else 0)) / 20)
-    events = http + ws_connects + alarms + state_msgs
-    awake = min(86400.0, events * AWAKE_PER_EVENT_S)
-    rows_read = ws_connects * (2 * friends + 4) + state_msgs * (friends + 2) + http * 3
-    rows_written = dau * 1.6 + 86400 / ALARM_S * min(1.0, connected_s / 86400)    # a last-seen write per account, metrics flushes
-    return {"worker_requests": http + ws_connects, "do_requests": do_req, "gb_s": awake * MEMORY_GB, "rows_read": rows_read,
-            "rows_written": rows_written, "ws_messages_in": state_msgs + pings, "ws_connections_peak": dau * hours / 24 * 2}
+ALARMS = 86400 / 45                         # a day, while anybody is connected
+SLEEP_S = 10                                # quiet time after which the object leaves memory and must start again
+HASH_MS = 277                               # MEASURED: CPU time of one password hash, on a desktop computer
+#: MEASURED in workerd with 8 friends: rows read, rows written
+CONNECT, STATE, SENT, TAKEN, ALARM = (47, 0), (11, 0), (4, 3), (1, 1), (2, 2)
+#: How a day's traffic is spread over its 24 hours (a guess: an evening peak, a quiet night).
+HOURS = (3, 2, 1, 1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 6, 7, 8, 9, 9, 8, 6, 4, 3)
 
 
-def monthly(d, days=30):
-    m = {k: v * days for k, v in d.items()}
-    cost = PAID_BASE + sum(max(0.0, m[k] - inc) * price for k, (inc, price) in PAID.items())
-    return m, cost
+@dataclass
+class Use:
+    """One player's day."""
+    open_hours: float = 3.0                 # launcher open, half an hour of it in front, the rest behind the game
+    front_hours: float = 0.5
+    returns: int = 5                        # times the launcher gets the focus back after more than three minutes
+    launches: int = 2
+    handovers: int = 1                      # closed while the game runs: the background process connects
+    reconnects: int = 1
+    friends: int = 8
+    uploaded: float = 0.5                   # friends with a picture of their own (the others cost nothing: static files)
+    changes: int = 18                       # status or realm changes
+    messages: int = 10                      # sent, and as many received
+    edits: int = 1
+    unverified: float = 0.02                # players who leave the launcher open without having verified their address
+    accounts_per_user: float = 2.0          # registered accounts for one daily user
 
 
-def fits_free(d):
-    return {k: d[k] / FREE[k] for k in FREE}
+def day(users: int, now: bool, u: Use) -> dict:
+    """One day's billable usage. Every daily user is taken to be signed in."""
+    behind = u.open_hours - u.front_hours
+    status = u.front_hours * 20 + behind * 6 + u.returns if now else u.front_hours * 60 + behind * 12
+    connects = u.launches + u.handovers + u.reconnects
+    pictures = 0.5 if now else u.launches * (1 + u.friends * u.uploaded)
+    refused = u.unverified * u.open_hours * (15 if now else 61)       # connection attempts answered "verify your address first"
+    http = u.launches + u.handovers + u.edits + pictures + refused
+    incoming = connects + u.changes + 2 * u.messages                  # WebSocket messages: 20 are billed as one request
+    pings = u.open_hours * 80                                         # answered without waking the object; counted as billed to be safe
+
+    object_requests = users * (http + connects + (incoming + pings) / 20) + ALARMS
+    events = users * (http + 2 * connects + incoming) + ALARMS
+    starts = sum(n * math.exp(-SLEEP_S * n / 3600) for n in (events * h / sum(HOURS) for h in HOURS))
+    accounts = users * u.accounts_per_user
+
+    def rows(i):
+        return (users * (connects * CONNECT[i] + (connects + u.changes) * STATE[i] + u.messages * (SENT[i] + TAKEN[i])) + ALARMS * ALARM[i])
+    return {
+        "worker requests": users * (status + http + connects),
+        "worker cpu ms": users * (status + http + connects) + users * HASH_MS * 2 / DAYS,      # 1 ms each (a guess); two sign-ins a month
+        "object requests": object_requests,
+        "object GB-s": events * 0.010 * GB,                           # 10 ms an event, as in Cloudflare's own example
+        "rows read": rows(0) + users * 2 * http + starts * (3 if now else 33 * accounts + 2),    # MEASURED at 100, 1,000 and 10,000 accounts
+        "rows written": rows(1) + users * 6 + starts,
+        "backup GB": accounts * 30e3 * 30 / 1e9 / DAYS,              # 30 KB an account (one in five with a picture), 30 copies kept
+        "counted by the daily limit": users * (http + connects),
+        "object starts": starts,
+    }
 
 
-def table(**kw):
-    rows = []
-    for dau in (10, 50, 100, 500, 1000, 2000):
-        d = day(dau, **kw)
-        _m, cost = monthly(d)
-        worst = max(fits_free(d).items(), key=lambda kv: kv[1])
-        rows.append((dau, d, worst, cost))
-    return rows
+def month(d: dict) -> dict:
+    m = {k: v * DAYS for k, v in d.items()}
+    m["cost"] = PLAN + sum(max(0.0, m[k] - included) * price for k, (included, price) in PAID.items())
+    return m
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--sessions-hours", type=float, default=3.0)
-    ap.add_argument("--friends", type=int, default=8)
-    ap.add_argument("--changes-per-hour", type=float, default=6.0)
+    ap.add_argument("--open-hours", type=float, default=Use.open_hours)
+    ap.add_argument("--friends", type=int, default=Use.friends)
+    ap.add_argument("--uploaded", type=float, default=Use.uploaded, help="share of friends with a picture of their own")
     a = ap.parse_args()
-    kw = dict(hours=a.sessions_hours, friends=a.friends, changes_per_hour=a.changes_per_hour)
-    print(f"assumptions: launcher open {a.sessions_hours} h/day, {a.friends} friends, {a.changes_per_hour} presence changes/hour,"
-          f" heartbeat every {PING_S:.0f} s (counted as billable, worst case)\n")
-    print(f"{'DAU':>5} {'DO req/day':>11} {'Worker req/day':>15} {'GB-s/day':>9} {'rows read/day':>14} {'rows written/day':>17} {'tightest free limit':>26} {'paid $/month':>13}")
-    for dau, d, (name, frac), cost in table(**kw):
-        print(f"{dau:>5} {d['do_requests']:>11,.0f} {d['worker_requests']:>15,.0f} {d['gb_s']:>9,.0f} {d['rows_read']:>14,.0f} "
-              f"{d['rows_written']:>17,.0f} {name + ' ' + format(frac, '.0%'):>26} {cost:>13.2f}")
+    u = Use(open_hours=a.open_hours, friends=a.friends, uploaded=a.uploaded)
+    print(u, "\n")
+    columns = [k for k in PAID] + ["cost"]
+    print("| Daily users | Version | " + " | ".join(c + (" $" if c == "cost" else "") for c in columns) + " |")
+    print("|---:|---|" + "---:|" * len(columns))
+    for users in (100, 1000, 10000):
+        for now in (False, True):
+            m = month(day(users, now, u))
+            cells = [f"{m[c]:,.2f}" if c in ("cost", "backup GB") else f"{m[c]:,.0f}" for c in columns]
+            print(f"| {users:,} | {'now' if now else '3.0'} | " + " | ".join(cells) + " |")
+    for users in (100, 1000, 10000):
+        for now in (False, True):
+            d = day(users, now, u)
+            print(f"\n{users:,} users, {'now' if now else '3.0'}: {d['counted by the daily limit']:,.0f} a day toward DAILY_REQUEST_CAP; "
+                  f"the object starts {d['object starts']:,.0f} times a day", end="")
+    print()
 
 
 if __name__ == "__main__":
