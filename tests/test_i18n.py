@@ -8,6 +8,7 @@ of German.
 """
 
 import ast
+import json
 import os
 import re
 import sys
@@ -22,9 +23,23 @@ PACKAGE = os.path.join(ROOT, "equpdater")
 PLACEHOLDER = re.compile(r"\{(\w*)\}")
 
 
-def messages() -> set:
-    """Every literal passed to tr() or N_() anywhere in the package."""
+QML_LITERAL = re.compile(r'app\.t\(("(?:[^"\\]|\\.)*")\)')
+
+
+def qml_messages() -> set:
+    """Every literal passed to app.t() in the interface."""
     found = set()
+    for base, _dirs, files in os.walk(os.path.join(PACKAGE, "qtui", "qml")):
+        for n in files:
+            if n.endswith(".qml"):
+                with open(os.path.join(base, n), encoding="utf-8") as f:
+                    found.update(json.loads(m) for m in QML_LITERAL.findall(f.read()))
+    return found
+
+
+def messages() -> set:
+    """Every literal passed to tr() or N_() anywhere in the package, or to app.t() in its QML."""
+    found = qml_messages()
     paths = []
     for base, dirs, files in os.walk(PACKAGE):
         dirs[:] = [d for d in dirs if d not in ("locales", "__pycache__", "qml")]
@@ -52,6 +67,7 @@ class TestTranslations(unittest.TestCase):
 
     def test_the_code_has_messages(self):
         self.assertGreater(len(self.messages), 250)
+        self.assertIn("Appearance", qml_messages())
 
     def test_every_language_covers_every_message(self):
         for code, table in i18n.TRANSLATIONS.items():
