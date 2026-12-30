@@ -753,15 +753,15 @@ class ServerBridge(QObject):
                           on_error=lambda e: done(False))
 
     def window_state(self, minimized: bool, active: bool):
-        was_min = self.feed.minimized
+        back = self.feed.minimized or (active and not self.feed.focused)
         self.feed.minimized, self.feed.focused = minimized, active
         if not self._started:
             return
         if minimized:
             self._timer.stop()
-        elif was_min and self.feed.wants_refresh_on_return():
+        elif back and self.feed.wants_refresh_on_return():
             self._schedule(0.5)                        # back: one refresh now
-        elif was_min or not self._timer.isActive():
+        elif back or not self._timer.isActive():
             self._schedule()
 
     # -- state for the view ---------------------------------------------------------------

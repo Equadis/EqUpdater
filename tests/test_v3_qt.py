@@ -1355,6 +1355,21 @@ class TestServerChip(Base):
         self.assertFalse(p["server_feed"].minimized)
         self.assertTrue(p["server"]._timer.isActive())
 
+    def test_getting_the_focus_back_refreshes_old_numbers_once(self):
+        self.fixture()
+        p = self.start()
+        p["server"].start()
+        pump(until=lambda: p["server_feed"].requests >= 2, limit=6000)
+        timer = p["server"]._timer
+        p["app"].setWindowState(False, True)
+        p["app"].setWindowState(False, False)                     # behind the game
+        p["app"].setWindowState(False, True)
+        self.assertGreater(timer.interval(), 60_000)               # fresh enough: nothing is asked
+        p["app"].setWindowState(False, False)
+        p["server_feed"].fetched_at -= 200
+        p["app"].setWindowState(False, True)
+        self.assertLess(timer.interval(), 1000)
+
     def test_the_settings_page_has_no_switch_for_it(self):
         self.fixture()
         self.start()

@@ -307,17 +307,17 @@ class TestPolling(unittest.TestCase):
 
     def test_cadence_active_unfocused_minimised(self):
         f, _ = feed()
-        self.assertEqual(f.delay(), 60.0)
+        self.assertEqual(f.delay(), 180.0)
         f.focused = False
-        self.assertEqual(f.delay(), 300.0)
+        self.assertEqual(f.delay(), 600.0)
         f.minimized = True
         self.assertIsNone(f.delay())
 
     def test_jitter_is_applied_within_bounds(self):
         f, _ = feed(jitter=lambda a, b: b)
-        self.assertEqual(f.delay(), 75.0)
+        self.assertEqual(f.delay(), 195.0)
         f2, _ = feed(jitter=lambda a, b: a)
-        self.assertEqual(f2.delay(), 45.0)
+        self.assertEqual(f2.delay(), 165.0)
 
     def test_failures_back_off_then_reset(self):
         net = Net()
@@ -330,15 +330,33 @@ class TestPolling(unittest.TestCase):
         self.assertEqual(delays, [60, 120, 240, 480, 900, 900, 900])
         net.fail = False
         f.fetch_once()
-        self.assertEqual(f.delay(), 60.0)
+        self.assertEqual(f.delay(), 180.0)
         self.assertFalse(f.unavailable)
 
-    def test_returning_refreshes_only_when_older_than_30_seconds(self):
+    def test_data_is_not_called_old_while_the_next_request_is_not_due(self):
+        clock = Clock()
+        obj = {"schema": 1, "cadence_s": 60, "population": live(ago=30), "status": status(ago=45)["sample"]}
+        net = {"down": False}
+
+        def fetch(url, etag="", timeout=8.0):
+            if net["down"]:
+                raise OSError("network down")
+            return S.Response(200, json.dumps(obj).encode(), '"v"')
+        f, _ = feed(fetch, clock, snapshot_url="https://example.test/api/snapshot")
+        f.focused = False
+        f.fetch_once()
+        clock.t += f.delay() + S.JITTER_S
+        self.assertFalse(f.view()["stale"] or f.view()["status_stale"])      # the longest wait there is
+        net["down"] = True
+        f.fetch_once()
+        self.assertTrue(f.view()["stale"] and f.view()["status_stale"])       # nothing new came: it is old now
+
+    def test_returning_refreshes_only_when_older_than_three_minutes(self):
         clock = Clock()
         f, _ = feed(clock=clock)
         self.assertTrue(f.wants_refresh_on_return())          # never fetched
         f.fetch_once()
-        clock.t += 20
+        clock.t += 170
         self.assertFalse(f.wants_refresh_on_return())
         clock.t += 20
         self.assertTrue(f.wants_refresh_on_return())
