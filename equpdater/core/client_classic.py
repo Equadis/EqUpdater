@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 
 from .. import gamepaths, platforms
-from . import install
+from . import forever, install
 
 STATE_NAMES = install.STATE_NAMES
 FOLDER_EXAMPLE = "C:\\Games\\OctoWoW"
@@ -33,7 +33,7 @@ def game_folder(path: str) -> str:
 
 def recognises(path: str) -> bool:
     """Is there an install of this client in ``path``?"""
-    return os.path.isfile(gamepaths.game_path(path, platforms.GAME_EXE))
+    return not forever.recognises(path) and os.path.isfile(gamepaths.game_path(path, platforms.GAME_EXE))
 
 
 def claimed_folder(game_dir: str) -> str:

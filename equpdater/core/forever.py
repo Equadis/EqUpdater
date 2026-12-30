@@ -6,8 +6,11 @@ this was written, see ``docs/v3/CLIENTS.md``)::
 
     <root>/.octo-forever               marks the folder as this client's
     <root>/_piece/svptr-install.exe    OctoLauncher's connector
-    <root>/<game folder>/WowB.exe      the game; usually _classic_beta_
+    <root>/<game folder>/Wow.exe       the game; usually _forever_
     <root>/<game folder>/Interface/AddOns, WTF
+
+Windows cannot tell ``Wow.exe`` from 1.12's ``WoW.exe``, so the marker, not the program's name, says which client a folder
+holds (``recognises``, which the 1.12 client asks too).
 
 "The game folder" everywhere else in EqUpdater is ``<root>/<game folder>``: the one that holds the program and
 ``Interface``. The install *owns* the whole of ``<root>``.
@@ -30,11 +33,11 @@ from . import install
 from .ops_host import OpsHost
 
 NAME = "WoW: Forever"
-EXE = "WowB.exe"
+EXE = "Wow.exe"
 MARKER = ".octo-forever"
 PIECE_DIR = "_piece"
 CONNECTOR = "svptr-install.exe"
-DEFAULT_GAME_FOLDER = "_classic_beta_"
+DEFAULT_GAME_FOLDER = "_forever_"
 STATE_FILE = "forever-beta.json"             # OctoLauncher's own notes on this client, beside its settings.json
 FOLDER_NAME = re.compile(r"[\w.-]+")         # one plain folder name: what is read from another program's file is not a path
 LAUNCH_TIMEOUT_S = 180

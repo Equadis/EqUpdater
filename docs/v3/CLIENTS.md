@@ -1,6 +1,6 @@
 # Two game clients
 
-EqUpdater looks after two clients of OctoWoW: **1.12** (`WoW.exe`) and **Forever** (WoW: Forever, `WowB.exe`). The switch under the
+EqUpdater looks after two clients of OctoWoW: **1.12** (`WoW.exe`) and **Forever** (WoW: Forever, `Wow.exe`). The switch under the
 title chooses one. EqUpdater saves the choice and restarts. Everything it then shows and does is about that client.
 
 ## How it is built
@@ -64,14 +64,14 @@ OctoLauncher installs, updates and repairs this client. EqUpdater downloads and 
 ```
 <root>/.octo-forever               marks the folder
 <root>/_piece/svptr-install.exe    the connector
-<root>/_classic_beta_/WowB.exe     the game (the folder name can differ)
-<root>/_classic_beta_/Interface/AddOns, WTF
+<root>/_forever_/Wow.exe     the game (the folder name can differ)
+<root>/_forever_/Interface/AddOns, WTF
 ```
 
 A player may choose the root or the game folder. EqUpdater finds an install through OctoLauncher's `forever-beta.json` and in a few
 usual places.
 
-**PLAY never starts `WowB.exe`.** It runs `svptr-install.exe launch <game folder>` from `_piece`. The connector checks the client and
+**PLAY never starts `Wow.exe`.** It runs `svptr-install.exe launch <game folder>` from `_piece`. The connector checks the client and
 starts it. When it refuses, EqUpdater shows the connector's own reason and tries nothing else. Its output is kept in
 `clients/forever/last-launch.log`.
 
@@ -87,7 +87,7 @@ No Forever install was at hand. The layout, the connector's command and its mess
 The tests use a pretend install and a pretend connector. Check these on a real one before a release:
 
 - PLAY starts the game, and a refusal shows the connector's reason.
-- The running game is a process called `WowB.exe` from the game folder. In-game status and "already running" depend on it.
+- The running game is a process called `Wow.exe` from the game folder. In-game status and "already running" depend on it.
 - An addon installed by EqUpdater loads, and which flavour file the client takes. EqUpdater does not warn about an addon's
   `## Interface` number here, because the right number is not known.
 - An install in a folder that needs administrator rights.

@@ -171,14 +171,30 @@ def game_started_at(game_dir: str):
         return None
 
 
+def _in_folder(program: str, folder: str) -> bool:
+    """Is ``program`` (a path, "" when the system will not say) in ``folder``? An unnamed one counts as ours."""
+    return not program or os.path.normcase(os.path.realpath(os.path.dirname(program))) == os.path.normcase(os.path.realpath(folder))
+
+
 def windows_process_in(folder: str, exe: str) -> bool:
-    """Is a program called ``exe`` running from ``folder``? One whose folder the system will not name counts as ours."""
+    """Is a program called ``exe`` running from ``folder``? The system does not name the folder of a program run as
+    administrator: such a one counts unless this folder's own ``exe`` can be opened for writing, which a running image
+    cannot. (1.12's ``WoW.exe`` and Forever's ``Wow.exe`` are one name to Windows.)"""
     try:
         paths = [(_windows_started(pid) or ("", 0))[0] for pid in _windows_game_pids(exe)]
     except Exception:                                                    # noqa: BLE001 - presence must never fail the launcher
         return False
-    wanted = os.path.normcase(os.path.realpath(folder))
-    return any(not p or os.path.normcase(os.path.realpath(os.path.dirname(p))) == wanted for p in paths)
+    if any(p and _in_folder(p, folder) for p in paths):
+        return True
+    return "" in paths and not _writable(os.path.join(folder, exe))
+
+
+def _writable(path: str) -> bool:
+    try:
+        with open(path, "r+b"):                                  # changes nothing
+            return True
+    except OSError:
+        return False
 
 
 def _windows_game_pids(exe: str = "") -> list:
@@ -265,7 +281,8 @@ def game_connections(game_dir: str) -> list:
     """The remote (host, port) of the game's established TCP connections. [] when not running or not readable."""
     try:
         if sys.platform == "win32":
-            pids = _windows_game_pids()
+            # Both clients' programs are called Wow.exe: one known to be in another folder is not this game.
+            pids = [pid for pid in _windows_game_pids() if _in_folder((_windows_started(pid) or ("", 0))[0], game_dir)]
             return _windows_tcp(set(pids)) if pids else []
         if sys.platform.startswith("linux"):
             return _linux_tcp()

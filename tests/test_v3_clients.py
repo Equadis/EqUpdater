@@ -224,7 +224,7 @@ class TestFindingForever(Case):
             self.assertEqual([c.path for c in self.found()], [named])
             for bad in ("..", ".", "a/b", "a\\b", "", 7, None):
                 write(notes, json.dumps({"installDir": os.path.dirname(named), "gameFolder": bad}))
-                self.assertEqual(forever.launcher_state()["gameFolder"], "_classic_beta_", bad)
+                self.assertEqual(forever.launcher_state()["gameFolder"], "_forever_", bad)
             for junk in ("[]", "{half", '{"installDir": 5}'):
                 write(notes, junk)
                 self.assertEqual(forever.launcher_state(), {}, junk)
@@ -243,6 +243,19 @@ class TestFindingForever(Case):
 
 
 class TestFoldersNeverOverlap(Case):
+    def test_112_does_not_take_a_forever_install_for_its_own(self):
+        """Forever's program is Wow.exe, which Windows cannot tell from WoW.exe. Nothing is set up in either client."""
+        root = os.path.dirname(self.forever)
+        for path in (self.forever, root):
+            self.assertFalse(client_classic.recognises(path), path)
+            self.assertEqual(client_classic.inspect_folder(path).state, "incomplete", path)
+        self.use(clients.CLASSIC)
+        self.settings.set("game_dir", "")
+        cfg = config.load_config()
+        cfg.pop("out_dir", None)
+        config.save_config(cfg)
+        self.assertIs(clients.owner_of(self.forever), clients.FOREVER)
+
     def test_forever_refuses_1_12s_folder_and_everything_around_or_inside_it(self):
         inside = forever_install(os.path.join(self.classic, "Forever"))
         around = os.path.join(self.box, "Around")
@@ -309,12 +322,12 @@ class TestPlay(Case):
         return shown
 
     def test_play_asks_the_connector_and_never_starts_the_game_itself(self):
-        self.assertEqual(self.play("import os; print('svptr: started WowB.exe (process 42)', os.getcwd())"), [])
+        self.assertEqual(self.play("import os; print('svptr: started Wow.exe (process 42)', os.getcwd())"), [])
         (argv, kw), = self.spawn.calls
         piece = os.path.join(self.root, "_piece")
         self.assertEqual(argv, [os.path.join(piece, "svptr-install.exe"), "launch", self.forever])
         self.assertEqual(kw["cwd"], piece)
-        self.assertNotIn("WowB.exe", " ".join(argv))
+        self.assertNotIn("Wow.exe", " ".join(argv))
         self.assertIn(("after", self.forever), self.events)
         with open(os.path.join(self.data, "clients", "forever", "last-launch.log")) as f:
             self.assertIn("process 42", f.read())
@@ -362,29 +375,50 @@ class TestPlayElsewhere(Case):
 
 class TestIsItRunning(Case):
     def test_each_client_looks_for_its_own_program(self):
-        with mock.patch.object(gamewatch, "windows_process_in", lambda folder, exe: exe == "WowB.exe"), \
+        with mock.patch.object(gamewatch, "windows_process_in", lambda folder, exe: folder == self.forever and exe == "Wow.exe"), \
                 mock.patch.object(platforms, "WINDOWS", True):
             clients.activate(self.data, "forever")
             self.assertTrue(gamewatch.game_running(self.forever))
             self.assertFalse(gamewatch.game_running(self.classic))
         clients.activate(self.data, "classic")
-        with mock.patch("equpdater.core.tweaks.client_exe_locked", lambda d: True):
+        with mock.patch("equpdater.core.tweaks.client_exe_locked", lambda d: d == self.classic):
             self.assertTrue(gamewatch.game_running(self.classic))
             self.assertFalse(gamewatch.game_running(self.forever))
 
     def test_a_running_program_is_ours_only_from_our_folder(self):
-        paths = {1: (os.path.join(self.box, "other", "WowB.exe"), 0.0), 2: (os.path.join(self.forever, "WowB.exe"), 0.0), 3: None}
-        for pids, expected in (([1], False), ([1, 2], True), ([3], True), ([], False)):
+        paths = {1: (os.path.join(self.box, "other", "Wow.exe"), 0.0), 2: (os.path.join(self.forever, "Wow.exe"), 0.0), 3: None}
+        for pids, expected in (([1], False), ([1, 2], True), ([3], False), ([], False)):
             with mock.patch.object(gamewatch, "_windows_game_pids", lambda exe="": pids), \
                     mock.patch.object(gamewatch, "_windows_started", paths.get):
-                self.assertIs(gamewatch.windows_process_in(self.forever, "WowB.exe"), expected, pids)
+                self.assertIs(gamewatch.windows_process_in(self.forever, "Wow.exe"), expected, pids)
+
+    def test_a_program_the_system_will_not_place_is_ours_only_while_our_file_is_held(self):
+        """A 1.12 game run as administrator has no folder to read; it must not stop PLAY in Forever."""
+        program = os.path.join(self.forever, "Wow.exe")
+        with mock.patch.object(gamewatch, "_windows_game_pids", lambda exe="": [3]), \
+                mock.patch.object(gamewatch, "_windows_started", lambda pid: None):
+            self.assertFalse(gamewatch.windows_process_in(self.forever, "Wow.exe"))
+            os.chmod(program, 0o444)                              # as unwritable as a running image
+            self.addCleanup(os.chmod, program, 0o666)
+            self.assertTrue(gamewatch.windows_process_in(self.forever, "Wow.exe"))
 
     def test_on_linux_the_process_list_is_asked_for_that_program(self):
         proc = os.path.join(self.box, "proc")
-        write(os.path.join(proc, "7", "cmdline"), (os.path.join(self.forever, "WowB.exe").replace("\\", "/") + "\0").encode())
+        write(os.path.join(proc, "7", "cmdline"), (os.path.join(self.forever, "Wow.exe").replace("\\", "/") + "\0").encode())
         if os.name != "nt":
-            self.assertTrue(platforms.game_process_running(self.forever, proc, names=("wowb.exe",)))
-        self.assertFalse(platforms.game_process_running(self.forever, proc))
+            self.assertTrue(platforms.game_process_running(self.forever, proc, names=("wow.exe",)))
+            self.assertFalse(platforms.game_process_running(self.classic, proc, names=("wow.exe",)))
+
+    def test_the_other_clients_connections_are_not_read_as_ours(self):
+        """Both programs are called Wow.exe to Windows, so a connection counts only from our folder."""
+        paths = {1: (os.path.join(self.forever, "Wow.exe"), 0.0), 2: (os.path.join(self.classic, "WoW.exe"), 0.0), 3: None}
+        asked = []
+        with mock.patch.object(gamewatch.sys, "platform", "win32"), \
+                mock.patch.object(gamewatch, "_windows_game_pids", lambda exe="": [1, 2, 3]), \
+                mock.patch.object(gamewatch, "_windows_started", paths.get), \
+                mock.patch.object(gamewatch, "_windows_tcp", lambda pids: asked.append(pids) or []):
+            gamewatch.game_connections(self.classic)
+        self.assertEqual(asked, [{2, 3}])
 
     def test_no_realm_is_ever_told_for_forever(self):
         clients.activate(self.data, "forever")

@@ -84,7 +84,7 @@ class ClientProfile:
 
 
 CLASSIC = ClientProfile("classic", "1.12", "WoW.exe", FEATURES, _classic_ops, interface="11200")
-FOREVER = ClientProfile("forever", "Forever", "WowB.exe", frozenset(), _forever_ops, folder=os.path.join("clients", "forever"),
+FOREVER = ClientProfile("forever", "Forever", "Wow.exe", frozenset(), _forever_ops, folder=os.path.join("clients", "forever"),
                         toc_flavours=True)
 ALL = (CLASSIC, FOREVER)
 

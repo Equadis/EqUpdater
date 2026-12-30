@@ -124,7 +124,8 @@ def inspect_folder(path: str, source: str = "scan") -> Candidate:
     ev.append(tr("{count} game data archives in Data", count=mpqs))
     if partial:
         ev.append(tr("{count} unfinished download files", count=len(partial)))
-    if good_exe and mpqs >= MIN_MPQ_FILES:
+    from . import forever                 # its program is Wow.exe too; forever.py imports this module
+    if good_exe and mpqs >= MIN_MPQ_FILES and not forever.recognises(path):
         state = "unfinished" if partial else "complete"
     else:
         state = "incomplete"

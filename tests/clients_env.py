@@ -34,13 +34,13 @@ def tree(path) -> dict:
     return out
 
 
-def forever_install(root, folder="_classic_beta_", connector=True) -> str:
+def forever_install(root, folder="_forever_", connector=True) -> str:
     """The layout OctoLauncher leaves. Returns the game folder."""
     write(os.path.join(root, ".octo-forever"), b"")
     if connector:
         write(os.path.join(root, "_piece", "svptr-install.exe"), b"MZ connector")
     game = os.path.join(root, folder)
-    write(os.path.join(game, "WowB.exe"), EXE)
+    write(os.path.join(game, "Wow.exe"), EXE)
     write(os.path.join(game, "WTF", "Config.wtf"), 'SET portal "127.0.0.1"\n')
     write(os.path.join(game, "Interface", "AddOns", "Handmade", "Handmade.toc"), "## Interface: 16001\n## Title: Handmade\n")
     return game
