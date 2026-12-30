@@ -51,6 +51,8 @@ _PRIVATE = re.compile(r"^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|10\.\d+\.\d+\.\d+
 PING_EVERY = 45.0              # seconds of quiet before a heartbeat (the server drops a connection silent for 120)
 STALE_AFTER = 150.0            # presence is "old" this long after the last sign of life from the server
 BACKOFF_FIRST, BACKOFF_MAX = 1.0, 60.0
+REFUSED_MAX = 300.0            # the longest wait while the service answers but refuses (full, paused, address not verified)
+YIELD_FOR = 600.0              # another computer took the account's one connection: leave it alone this long
 
 
 def backend_url(env=None) -> str:
@@ -239,6 +241,8 @@ class SocialLink:
         self.connected = False
         self.attempts = 0                     # connection attempts since the last healthy connection
         self.delays: list = []                # the back-off delays used (for tests and diagnostics)
+        self.tried_at = 0.0                   # monotonic: the last connection attempt
+        self.replaced_at = None               # monotonic: when another connection of this account took over
         self.messages_sent = 0
 
     # -- control -------------------------------------------------------------------------------
@@ -259,6 +263,9 @@ class SocialLink:
 
     def running(self) -> bool:
         return bool(self.thread and self.thread.is_alive() and not self.stop_flag.is_set())
+
+    def yielding(self) -> bool:
+        return self.replaced_at is not None and time.monotonic() - self.replaced_at < YIELD_FOR
 
     def _set(self, connected: bool):
         if connected != self.connected:
@@ -296,12 +303,13 @@ class SocialLink:
             token = self.token_fn()
             if not token:
                 return                                               # signed out: nothing to connect as
-            started = time.monotonic()
+            started = self.tried_at = time.monotonic()
             self.attempts += 1
-            retry_after = 0.0
+            retry_after, longest = 0.0, BACKOFF_MAX
             try:
                 ws = self.connect_fn(self.url, {"Authorization": "Bearer " + token, "User-Agent": "EqUpdater3"})
             except wsclient.WebSocketError as e:
+                longest = REFUSED_MAX if e.status else BACKOFF_MAX
                 if e.status == 428:                                   # signed in, but the email address is not verified yet
                     self.on_unverified(True)
                     retry_after = 20.0
@@ -322,16 +330,18 @@ class SocialLink:
                     self.ws = None
                 self._set(False)
                 if end in ("signed out", "replaced"):
+                    self.replaced_at = time.monotonic() if end == "replaced" else None
                     return                                           # our own sign-out, or another launcher took over: do not fight
                 if time.monotonic() - started >= 10.0:
                     delay, self.attempts = BACKOFF_FIRST, 0          # it was healthy: start the back-off again
             if self.stop_flag.is_set():
                 return
+            delay = min(delay, longest)
             wait = max(delay, retry_after) * (0.75 + 0.5 * self.rng())
             self.delays.append(wait)
             if self.stop_flag.wait(wait):
                 return
-            delay = min(delay * 2, BACKOFF_MAX)
+            delay = min(delay * 2, longest)
 
     def _serve(self, ws) -> str:
         """Read until the connection ends; returns why ('' for a plain loss)."""
@@ -402,9 +412,10 @@ class DevPresenceProvider(P.PresenceProvider):
         self.sink, self.token_fn = presence_service, token_fn
 
     def ensure_link(self, signed_in: bool):
-        """Keep the connection up exactly while someone is signed in."""
+        """Keep the connection up exactly while someone is signed in. When another computer took it, two launchers would otherwise
+        take it from each other every few seconds."""
         if signed_in:
-            if self.link is None or not self.link.running():
+            if self.link is None or not (self.link.running() or self.link.yielding()):
                 self.link = self.link_factory(ws_url(self.backend.base), self.token_fn, self._on_message, self._on_link,
                                               self._rejected, self.connect)
                 self.link.on_unverified = self._unverified
@@ -413,6 +424,12 @@ class DevPresenceProvider(P.PresenceProvider):
         elif self.link is not None:
             self.link.stop()
             self.link = None
+
+    def retry_verification(self):
+        """The player is back, perhaps from their mail: see now whether the address is verified, not at the next slow retry."""
+        if self.needs_verification and self.link is not None and time.monotonic() - self.link.tried_at >= 20.0:
+            self.ensure_link(False)
+            self.ensure_link(True)
 
     def avatar_url(self, name: str) -> str:
         """The picture of a friend: a preset served by the account service, or the uploaded one. "" when there is none."""
