@@ -242,6 +242,17 @@ def self_test(exe: str, gui: bool = True) -> dict:
     return report
 
 
+def setup_background() -> str:
+    """The installer window's picture: the Bubbles sea, cut to the window's size (Tk reads PNG, not WebP)."""
+    from PIL import Image, ImageOps
+    from equpdater import installer_window as iw
+    os.makedirs(WORK, exist_ok=True)
+    out = os.path.join(WORK, iw.BACKGROUND)
+    with Image.open(os.path.join(HERE, "skins", "bubbles", "backgrounds", "ocean-still.png")) as art:
+        ImageOps.fit(art.convert("RGB"), (iw.WIDTH, iw.HEIGHT), Image.LANCZOS).save(out)
+    return out
+
+
 def build_setup(app_folder: str) -> str:
     """Windows: pack the folder build into the one-file beta installer."""
     import zipfile
@@ -258,6 +269,7 @@ def build_setup(app_folder: str) -> str:
            "--name", name, "--distpath", DIST, "--workpath", os.path.join(WORK, "setup"),
            "--specpath", WORK, "--add-data", payload + os.pathsep + ".",
            "--add-data", ICON_PNG + os.pathsep + ".",
+           "--add-data", setup_background() + os.pathsep + ".",
            "--exclude-module", "PySide6", "--exclude-module", "PIL"]
     if os.path.exists(ICON):
         cmd += ["--icon", ICON]

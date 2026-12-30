@@ -130,7 +130,7 @@ def _remove(path: str) -> bool:
         return False
 
 
-def unpack(payload: str, dest: str) -> str:
+def unpack(payload: str, dest: str, progress=lambda done: None) -> str:
     """Extract the packed build into ``dest`` (replacing it) and return the
     folder holding EqUpdater3.exe. Entries that would leave ``dest`` are refused."""
     if os.path.isdir(dest):
@@ -142,14 +142,18 @@ def unpack(payload: str, dest: str) -> str:
             target = os.path.realpath(os.path.join(dest, info.filename))
             if target != root and not target.startswith(root + os.sep):
                 raise InstallError(f"Unsafe path in the package: {info.filename}")
-        zf.extractall(dest)
+        total, done = sum(i.file_size for i in zf.infolist()) or 1, 0
+        for info in zf.infolist():
+            zf.extract(info, dest)
+            done += info.file_size
+            progress(done / total)
     for folder, _dirs, files in os.walk(dest):
         if EXE in files:
             return folder
     raise InstallError(f"The package holds no {EXE}.")
 
 
-def swap_in(build_dir: str, install_dir: str, rename=os.rename) -> str:
+def swap_in(build_dir: str, install_dir: str, rename=os.rename, progress=lambda done: None) -> str:
     """Put the folder build in place; returns the path of its exe. The old
     version is kept until the new one is complete and comes back on failure."""
     install_dir = os.path.abspath(install_dir)
@@ -162,7 +166,14 @@ def swap_in(build_dir: str, install_dir: str, rename=os.rename) -> str:
     _remove(old)
     _remove(new)
     try:
-        shutil.copytree(build_dir, new)
+        total = sum(len(files) for _folder, _dirs, files in os.walk(build_dir)) or 1
+        copied = []
+
+        def copy(src, dst):
+            shutil.copy2(src, dst)
+            copied.append(dst)
+            progress(len(copied) / total)
+        shutil.copytree(build_dir, new, copy_function=copy)
     except OSError as e:
         _remove(new)
         raise InstallError(f"Could not copy the new version to {new}: {e}") from e
@@ -249,7 +260,7 @@ def warm_cache(exe: str, run=subprocess.run, timeout: float = 90.0) -> bool:
 
 def install(payload: str, install_dir: str | None = None, want_desktop=lambda: True,
             folders=None, two_x_dir: str | None = None, warm=warm_cache,
-            registry_key: str | None = UNINSTALL_KEY) -> tuple:
+            registry_key: str | None = UNINSTALL_KEY, progress=lambda fraction, text, waiting=False: None) -> tuple:
     """Install from ``payload``; returns (exe, shortcuts created). Raises
     InstallError, with the previous version intact, when it cannot.
 
@@ -263,15 +274,17 @@ def install(payload: str, install_dir: str | None = None, want_desktop=lambda: T
     staging = install_dir + ".payload"
     os.makedirs(os.path.dirname(install_dir), exist_ok=True)
     try:
-        build = unpack(payload, staging)
+        build = unpack(payload, staging, lambda f: progress(0.6 * f, "Unpacking…"))
         _write_marker(build)
-        exe = swap_in(build, install_dir)
+        exe = swap_in(build, install_dir, progress=lambda f: progress(0.6 + 0.25 * f, "Copying files…"))
     finally:
         shutil.rmtree(staging, ignore_errors=True)
     if registry_key:
         register(exe, registry_key)
     if warm:
+        progress(0.86, "Preparing the first start…", waiting=True)      # one long step that reports nothing
         warm(exe)
+    progress(0.98, "Adding shortcuts…")
     folders = folders if folders is not None else deploy.shortcut_folders()
     created = []
     had_old_desktop = _retire_old_shortcuts(folders, exe)
@@ -283,6 +296,7 @@ def install(payload: str, install_dir: str | None = None, want_desktop=lambda: T
     desktop = os.path.join(folders[0], SHORTCUT) if folders else None
     if desktop and not os.path.exists(desktop) and (had_old_desktop or want_desktop()) and _shortcut(desktop, exe):
         created.append(desktop)
+    progress(1.0, "Done")
     return exe, created
 
 
@@ -434,13 +448,13 @@ def main(argv=None) -> int:
         messagebox.showinfo(TITLE, f"{TITLE} was removed. Your settings and your game files were not touched.",
                             parent=root)
         return 0
-    status = tk.Label(root, text=f"Installing {TITLE}…", font=("Segoe UI", 11),
-                      fg="#eee9dc", bg="#081a35", padx=32, pady=24)
-    status.pack()
+    from .installer_window import InstallerWindow
+    window = InstallerWindow(root, TITLE, getattr(sys, "_MEIPASS", ""))
     root.update_idletasks()
     w, h = root.winfo_reqwidth(), root.winfo_reqheight()
     root.geometry("+%d+%d" % ((root.winfo_screenwidth() - w) // 2,
                               (root.winfo_screenheight() - h) // 3))
+    latest = {}                                      # the worker writes, the window's own thread reads
     result, asked, answer = {}, threading.Event(), {}
 
     def ask_desktop():
@@ -455,12 +469,16 @@ def main(argv=None) -> int:
 
     def work():
         try:
-            result["value"] = install(payload_path(), args.install_dir, want_desktop=want_desktop)
+            result["value"] = install(payload_path(), args.install_dir, want_desktop=want_desktop,
+                                      progress=lambda *step, **kw: latest.update(step=(step, kw)))
         except Exception as e:                  # shown to the player below
             result["error"] = e
 
     def finish():
-        if "error" not in result and "value" not in result:
+        if "step" in latest:
+            args_, kw = latest.pop("step")
+            window.progress(*args_, **kw)
+        if "error" not in result and ("value" not in result or window.shown < 1):
             root.after(100, finish)
             return
         if "error" in result:
