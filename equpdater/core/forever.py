@@ -264,3 +264,8 @@ class ForeverHost(OpsHost):
 
 def host_class():
     return ForeverHost
+
+
+def tweaks_service(settings, tasks):
+    from .forever_tweaks import ForeverTweaksService
+    return ForeverTweaksService(settings, tasks)

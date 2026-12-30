@@ -34,7 +34,8 @@ from .forever_addons import ADDONS as FOREVER_ADDONS
 FEATURES = frozenset({
     "mods",               # DLL mods and dlls.txt
     "mpq",                # MPQ patches
-    "tweaks",             # changes to the game program and its Config.wtf, the game's language included
+    "tweaks",             # the Tweaks page; its rows come from the ops module's tweaks_service
+    "game_language",      # the game's language, patched into the program (1.12)
     "client_update",      # game files fetched and checked by EqUpdater
     "addon_catalogue",    # OctoWoW's addon list, the recommended addons and their fixes
     "cloud_sync",         # the cloud copy of an install (its format describes the 1.12 client)
@@ -86,7 +87,7 @@ class ClientProfile:
 
 
 CLASSIC = ClientProfile("classic", "1.12", "WoW.exe", FEATURES, _classic_ops, interface="11200")
-FOREVER = ClientProfile("forever", "Forever", "Wow.exe", frozenset(), _forever_ops, folder=os.path.join("clients", "forever"),
+FOREVER = ClientProfile("forever", "Forever", "Wow.exe", frozenset({"tweaks"}), _forever_ops, folder=os.path.join("clients", "forever"),
                         toc_flavours=True, release_addons=FOREVER_ADDONS)
 ALL = (CLASSIC, FOREVER)
 

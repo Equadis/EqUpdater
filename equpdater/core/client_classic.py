@@ -55,3 +55,8 @@ def in_use(game_dir: str) -> bool:
 def host_class():
     from .ops_host import OpsHost
     return OpsHost
+
+
+def tweaks_service(settings, tasks):
+    from .tweaks_service import TweaksService
+    return TweaksService(settings, tasks)

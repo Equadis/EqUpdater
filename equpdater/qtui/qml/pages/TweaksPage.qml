@@ -145,7 +145,7 @@ SkinPanel {
                     id: applyButton
                     kind: "button.primary"
                     glyph: "check"
-                    text: tweaks.busy ? app.t("Patching…") : app.t("Apply")
+                    text: !tweaks.busy ? app.t("Apply") : gameClient.has("game_language") ? app.t("Patching…") : app.t("Applying tweaks…")
                     enabled: tweaks.dirty && !tweaks.busy
                     onClicked: tweaks.apply()
                 }
@@ -154,7 +154,7 @@ SkinPanel {
                     tone: "warn"
                     width: parent.width - x
                     anchors.verticalCenter: parent.verticalCenter
-                    text: app.t("WoW.exe not found – run Update first.")
+                    text: tweaks.missingText
                 }
             }
             SkinButton {
@@ -176,8 +176,9 @@ SkinPanel {
                 width: parent.width
                 kind: "text.body"
                 wrapMode: Text.Wrap
-                text: app.t("Every tweak goes back to its default value.") + " "
-                      + app.t("Your current values are not kept.")
+                text: gameClient.has("game_language")
+                      ? app.t("Every tweak goes back to its default value.") + " " + app.t("Your current values are not kept.")
+                      : app.t("Every setting changed here goes back to what it was before.")
             }
             Row {
                 spacing: 10

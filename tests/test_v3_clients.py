@@ -76,7 +76,7 @@ class TestTheRegistry(unittest.TestCase):
 
     def test_1_12_has_everything_and_forever_none_of_what_only_fits_1_12(self):
         self.assertEqual(clients.CLASSIC.features, clients.FEATURES)
-        self.assertEqual(clients.FOREVER.features, frozenset())
+        self.assertEqual(clients.FOREVER.features, frozenset({"tweaks"}))
 
     def test_the_interface_asks_only_for_features_that_exist(self):
         asked = set()

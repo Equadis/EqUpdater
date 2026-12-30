@@ -23,7 +23,8 @@ To add a client, write its ops module, add a profile to `clients.ALL`, and run `
 | Find or choose the game folder | yes | yes |
 | PLAY | `WoW.exe`, VanillaFixes, a launcher | OctoLauncher's connector, Windows only |
 | Addons | EqUpdater's list, and any Git repository | a list of its own (`core/forever_addons.py`), and any Git repository |
-| Mods, MPQs, Tweaks, load screen art, game monitor, clear WDB | yes | no |
+| Tweaks | the program and `Config.wtf` | `Config.wtf` only (`core/forever_tweaks.py`) |
+| Mods, MPQs, load screen art, game monitor, clear WDB | yes | no |
 | Game client update, archive import, quick install | yes | no |
 | Login Doctor, file check, game diagnostics | yes | no: the logs folder and session log only |
 | Cloud sync | yes | no: its copy describes a 1.12 setup, and Forever must never replace it |
@@ -78,6 +79,10 @@ starts it. When it refuses, EqUpdater shows the connector's own reason and tries
 **No mods.** The DLL mods and MPQ patches are made for the 1.12 program and cannot load here. 1.12's addons cannot either: Forever is
 a modern client (1.60.1, `## Interface: 16001`).
 
+**Tweaks** write `WTF/Config.wtf` and nothing else (`core/forever_tweaks.py`). Only a setting the player changes is written. Its
+old value is kept in Forever's `config.json`, so Reset puts it back, and a copy of the file goes to the backups before the first
+write. Nothing is written while the game runs, because the game rewrites the file when it closes.
+
 **The addon list** (*Available* on the Addons page) is `core/forever_addons.py`: folder, title, GitHub repository, the package's file
 name pattern, and a line of description. `core/addon_releases.py` does the work:
 
@@ -112,3 +117,4 @@ The tests use a pretend install and a pretend connector. Check these on a real o
 - An addon installed by EqUpdater loads, and which flavour file the client takes. EqUpdater does not warn about the `## Interface`
   number of an addon added by hand.
 - An install in a folder that needs administrator rights.
+- Each tweak still holds after the game has started and closed once. The client may keep its own value, above all for the camera.

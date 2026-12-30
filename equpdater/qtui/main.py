@@ -42,7 +42,6 @@ from .fastscroll import FastScroll                             # noqa: E402
 from .clientupdate_bridge import ClientUpdateBridge            # noqa: E402
 from ..core.news_service import Fetcher                      # noqa: E402
 from ..core.tasks import TaskManager                         # noqa: E402
-from ..core.tweaks_service import TweaksService              # noqa: E402
 from . import bridge, ops_bridge                             # noqa: E402
 from ..core.mods_service import ModsService                  # noqa: E402
 from ..core.addons_service import AddonsService              # noqa: E402
@@ -182,7 +181,7 @@ def build(argv=None):
     app_bridge.window_hooks.append(server_bridge.window_state)
     app_bridge.restart_hook = lambda: holder.get("handler") and holder["handler"]("restart", {})
 
-    tweaks_bridge = bridge.TweaksBridge(TweaksService(settings, tasks), app_bridge)
+    tweaks_bridge = bridge.TweaksBridge(client.ops.tweaks_service(settings, tasks), app_bridge)
     dialog_bridge = ops_bridge.DialogBridge(dispatcher)
     # -- optional account and social sidebar (nothing here is needed to update, configure or play)
     from ..core import account as _account, credstore, presence as _presence, realms as _realms

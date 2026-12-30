@@ -14,7 +14,7 @@ if HAVE_QT:
     from PySide6.QtCore import QMetaObject, QPointF, Qt, QTimer
     from PySide6.QtTest import QTest
 
-FOREVER_TABS, CLASSIC_TABS = ["news", "addons"], ["news", "tweaks", "addons", "mods", "mpq"]
+FOREVER_TABS, CLASSIC_TABS = ["news", "tweaks", "addons"], ["news", "tweaks", "addons", "mods", "mpq"]
 
 
 @unittest.skipUnless(HAVE_QT, "PySide6 not installed")
@@ -56,7 +56,7 @@ class TestWhatEachClientShows(Window):
     def test_forever_shows_only_what_it_can_do(self):
         self.open_with("forever")
         self.assertEqual(self.tabs(), FOREVER_TABS)
-        for page in ("mods", "tweaks", "mpq"):
+        for page in ("mods", "mpq"):
             self.assertNotIn(page, self.tabs())
         self.debug("settings")
         for name in ("antivirusSection", "clearWdbBox", "clientUpdateButton", "quickInstallRow", "cloudSyncSection"):

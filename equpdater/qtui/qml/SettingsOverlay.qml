@@ -113,7 +113,7 @@ SkinOverlay {
             glyph: "sliders"; title: app.t("General")
             SkinRow {
                 label: app.t("Language")
-                info: gameClient.has("tweaks") ? app.t("The language of EqUpdater and of the game. EqUpdater offers to restart to show the change.")
+                info: gameClient.has("game_language") ? app.t("The language of EqUpdater and of the game. EqUpdater offers to restart to show the change.")
                                                : app.t("The language of EqUpdater. It offers to restart to show the change.")
                 SkinSelect {
                     objectName: "languageSelect"

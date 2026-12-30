@@ -36,6 +36,8 @@ def clean_value(tid: str, raw):
 
 
 class TweaksService:
+    missing_text = N_("WoW.exe not found – run Update first.")  # why nothing can be written, under the Apply button
+
     def __init__(self, settings, tasks, *, load=None, save=None, patch=None,
                  wtf=None):
         self.settings, self.tasks = settings, tasks

@@ -376,6 +376,10 @@ class TweaksBridge(QObject):
     def message(self):
         return tr(self.service.message) if self.service.message else ""
 
+    @Property(str, notify=changed)
+    def missingText(self):
+        return tr(self.service.missing_text)
+
     @Property(bool, notify=changed)
     def messageIsError(self):
         return self.service.message_error
