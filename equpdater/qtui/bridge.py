@@ -308,7 +308,7 @@ class LaunchBridge(QObject):
 # ── tweaks ───────────────────────────────────────────────────────────────────
 
 _TW_ROLES = ["id", "label", "kind", "tip", "value", "min", "max", "step",
-             "default", "changed", "choices"]
+             "default", "changed", "choices", "first", "last"]
 
 
 class TweaksModel(QAbstractListModel):
@@ -326,7 +326,11 @@ class TweaksModel(QAbstractListModel):
     def data(self, index, role):
         if not index.isValid():
             return None
-        return self._rows[index.row()].get(_TW_ROLES[role - Qt.ItemDataRole.UserRole - 1])
+        i, name = index.row(), _TW_ROLES[role - Qt.ItemDataRole.UserRole - 1]
+        if name in ("first", "last"):                       # of its group: the page draws each group as one card
+            j = i - 1 if name == "first" else i + 1
+            return not 0 <= j < len(self._rows) or self._rows[j]["kind"] == "section"
+        return self._rows[i].get(name)
 
     def reload(self):
         new = self.service.rows()
@@ -1069,6 +1073,44 @@ class AppBridge(QObject):
         if self._minimized:
             return False
         return self._active or not self.s.get("pause_when_unfocused")
+
+    @Property(bool, notify=animationChanged)
+    def motion(self):
+        """Do menus, windows and switches slide and fade? Off with the player's "Animated background" switch, when the system asks
+        for less movement, and while nobody can see it. Then everything changes at once."""
+        return bool(self.s.get("animated_background")) and not self._minimized and not self.calm
+
+    calm = False                          # the system's "reduce motion"
+
+    def follow_system_motion(self, app):
+        hints = self._hints = app.styleHints()                  # (kept: the accessibility object belongs to it)
+        wishes = self._wishes = hints.accessibility()
+
+        def read(*_):
+            self.calm = wishes.motionPreference() == Qt.MotionPreference.ReducedMotion
+            self.animationChanged.emit()
+        wishes.motionPreferenceChanged.connect(read)
+        read()
+
+    # -- the cover: one plain surface over the whole window while this EqUpdater ends and the next one starts ------------------
+    coverChanged = Signal()
+    _covered, _cover_text = False, ""
+
+    @Property(bool, notify=coverChanged)
+    def covered(self):
+        return self._covered
+
+    @Property(str, notify=coverChanged)
+    def coverText(self):
+        return self._cover_text
+
+    def cover(self, text):
+        self._covered, self._cover_text = True, text
+        self.coverChanged.emit()
+
+    def uncover(self):
+        self._covered = False                                   # (the words stay while it fades)
+        self.coverChanged.emit()
 
     # -- slots ----------------------------------------------------------
     @Slot(bool, bool)

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic as C
+import Qt.labs.qmlmodels
 import EqUi
 
 // Tweaks: one scrolling list (the only scroll authority on the page), rows
@@ -13,11 +14,37 @@ SkinPanel {
         id: head
         anchors { left: parent.left; right: parent.right; top: parent.top }
         glyph: "sliders"
-        title: app.t("TWEAKS")
+        title: app.t("Tweaks")
+    }
+
+    // A row's piece of the card its group is drawn on: the first is round at the top, the last at the bottom.
+    component Slice: Item {
+        id: slice
+        property bool first: false
+        property bool last: false
+        default property alias row: inside.data
+        width: ListView.view ? ListView.view.width - 16 : 0
+        height: inside.childrenRect.height
+        readonly property var spec: Style.theme.components["card"]
+        Item {
+            anchors.fill: parent
+            clip: true
+            Rectangle {
+                readonly property real r: slice.spec.radius
+                y: slice.first ? 0 : -r
+                width: parent.width; height: parent.height + (slice.first ? 0 : r) + (slice.last ? 0 : r)
+                radius: r
+                color: Style.pick(slice.spec.colors, "normal", "transparent")
+                border.width: slice.spec.borderWidth
+                border.color: Style.pick(slice.spec.borderColors, "normal", "transparent")
+            }
+        }
+        Item { id: inside; x: 16; width: parent.width - 32; height: parent.height }
     }
 
     ListView {
         id: list
+        objectName: "tweaksList"
         anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: actions.top
                   topMargin: 6; bottomMargin: 12 }
         clip: true
@@ -25,85 +52,72 @@ SkinPanel {
         boundsBehavior: Flickable.StopAtBounds
         rightMargin: 12
         C.ScrollBar.vertical: SkinScrollBar {}
-        delegate: Item {
-            id: d
-            width: ListView.view.width - 16
-            height: model.kind === "section" ? 46 : Math.max(48, rowCol.implicitHeight + 12)
-            SkinHeading {
-                visible: model.kind === "section"
-                glyph: ({ GENERAL: "settings", CAMERA: "camera", GRAPHICS: "image", SOUND: "sound" })[model.label] || "sliders"
-                text: app.t(model.label)
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 6 }
+        delegate: DelegateChooser {
+            role: "kind"
+            DelegateChoice {
+                roleValue: "section"
+                delegate: Item {
+                    width: ListView.view.width - 16
+                    height: 52
+                    readonly property var known: ({ GENERAL: ["settings", app.t("General")], CAMERA: ["camera", app.t("Camera")],
+                                                    GRAPHICS: ["image", app.t("Graphics")], SOUND: ["sound", app.t("Sound")] })[model.label] || ["sliders", model.label]
+                    SkinHeading { glyph: parent.known[0]; text: parent.known[1]
+                                  anchors { left: parent.left; leftMargin: 4; right: parent.right; bottom: parent.bottom; bottomMargin: 8 } }
+                }
             }
-            Item {
-                visible: model.kind !== "section"
-                anchors.fill: parent
-                Column {
-                    id: rowCol
-                    anchors { left: parent.left; right: control.left; rightMargin: 16
-                              verticalCenter: parent.verticalCenter }
-                    spacing: 2
-                    SkinText {
-                        kind: "text.body"
-                        text: app.t(model.label) + (model.changed ? "  •" : "")
-                        font.bold: true
-                        // the explanation is a tooltip, not a permanent paragraph under every row
-                        SkinToolTipArea { tip: model.tip !== "" ? app.t(model.tip) : "" }
-                    }
-                    SkinText {
-                        kind: "text.dim"
-                        width: parent.width
-                        visible: model.id === "fieldOfView"
-                        text: app.t("Suggested for this display:") + " " + tweaks.fovHint
-                    }
-                    SkinText {
-                        kind: "text.error"
-                        width: parent.width
-                        wrapMode: Text.Wrap
-                        visible: model.kind === "splash" && splash.message !== ""
-                        text: splash.message
+            DelegateChoice {
+                roleValue: "number"
+                delegate: Slice {
+                    first: model.first
+                    last: model.last
+                    SkinRow {
+                        first: model.first
+                        label: app.t(model.label) + (model.changed ? "  •" : "")
+                        info: model.tip !== "" ? app.t(model.tip) : ""
+                        note: model.id === "fieldOfView" ? app.t("Suggested for this display:") + " " + tweaks.fovHint : ""
+                        SkinNumberField {
+                            width: 150
+                            value: model.value !== undefined && model.value !== null ? model.value : 0
+                            from: model.min !== undefined ? model.min : 0
+                            to: model.max !== undefined ? model.max : 100
+                            step: model.step || 1
+                            enabled: !tweaks.busy
+                            onCommitted: function (t) { tweaks.setValue(model.id, t) }
+                        }
                     }
                 }
-                Item {
-                    id: control
-                    width: 150
-                    height: 38
-                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                    SkinNumberField {
-                        visible: model.kind === "number"
-                        anchors.fill: parent
-                        value: model.kind === "number" ? model.value : 0
-                        from: model.min !== undefined ? model.min : 0
-                        to: model.max !== undefined ? model.max : 100
-                        step: model.step || 1
-                        enabled: !tweaks.busy
-                        onCommitted: function (t) { tweaks.setValue(model.id, t) }
-                    }
-                    SkinCheckBox {
-                        objectName: model.kind === "splash" ? "customSplashBox" : ""
-                        visible: model.kind === "splash"
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        checked: splash.on
-                        enabled: !splash.busy
-                        text: checked ? app.t("On") : app.t("Off")
-                        onToggled: splash.setOn(!splash.on)
-                    }
-                    SkinCheckBox {
-                        visible: model.kind === "checkbox"
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
+            }
+            DelegateChoice {
+                roleValue: "checkbox"
+                delegate: Slice {
+                    first: model.first
+                    last: model.last
+                    SkinSwitchRow {
+                        first: model.first
+                        text: app.t(model.label) + (model.changed ? "  •" : "")
+                        info: model.tip !== "" ? app.t(model.tip) : ""
                         checked: model.value === true
                         enabled: !tweaks.busy
-                        text: checked ? app.t("On") : app.t("Off")
                         onToggled: tweaks.setValue(model.id, !checked)
                     }
                 }
-                Rectangle {
-                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                    height: 1
-                    color: Style.pick(Style.theme.components["divider"].colors, "normal", "#444")
-                    opacity: 0.5
+            }
+            DelegateChoice {
+                roleValue: "splash"
+                delegate: Slice {
+                    first: model.first
+                    last: model.last
+                    SkinSwitchRow {
+                        objectName: "customSplashBox"
+                        first: model.first
+                        text: app.t(model.label)
+                        info: app.t(model.tip)
+                        note: splash.message
+                        noteKind: "text.error"
+                        checked: splash.on
+                        enabled: !splash.busy
+                        onToggled: splash.setOn(!splash.on)
+                    }
                 }
             }
         }

@@ -11,7 +11,7 @@ Text {
     linkColor: Style.pick(Style.theme.components["text.link"].textColors, "normal", color)
     font.family: spec.font.family
     font.pixelSize: spec.font.size
-    font.bold: !!spec.font.bold
+    font.weight: spec.font.bold ? Font.DemiBold : Font.Normal
     font.italic: !!spec.font.italic
     renderType: Text.QtRendering
     textFormat: Text.PlainText

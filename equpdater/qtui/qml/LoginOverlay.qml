@@ -5,14 +5,13 @@ import EqUi
 // The TEMPORARY test login, for trying the social features: [Username] [Sign in]. Nothing else to read or
 // remember. Behind it the name is a real account on the test backend; this computer keeps its credentials
 // silently. Shown only when the test backend is in use; the real OctoWoW sign-in opens the browser instead.
-Item {
+SkinOverlay {
     id: root
     objectName: "loginOverlay"
-    visible: account.loginOpen
-    focus: visible
+    shown: account.loginOpen
     Keys.onEscapePressed: account.closeLogin()
     function submit() { if (!account.busy && nameField.text.length >= 3) account.signInAs(nameField.text) }
-    onVisibleChanged: if (visible) { nameField.text = ""; nameField.forceActiveFocus() }
+    onOpened: { nameField.text = ""; nameField.forceActiveFocus() }
 
     SkinScrim { box: card; onDismissed: account.closeLogin() }
     SkinWindow {

@@ -12,7 +12,7 @@ import EqUi
 //   window resizes. The popup is a child of the button and closes on a press outside that button, so the
 //   press that starts a click on the button never closes the menu before the click toggles it: no timers.
 // A context menu (the friend menu) opens at the pointer with open() and sets x and y itself.
-C.Popup {
+SkinPopup {
     id: root
     property var entries: []
     property Item anchorItem: null           // set by toggleFrom
@@ -27,7 +27,7 @@ C.Popup {
     modal: false
     focus: true
     function toggleFrom(item) {
-        if (opened && anchorItem === item) { close(); return }
+        if (showing && anchorItem === item) { close(); return }
         if (Style.openSelect && Style.openSelect !== root) Style.openSelect.close()
         anchorItem = item
         parent = item
@@ -58,15 +58,15 @@ C.Popup {
         if (gy + height > ov.height - margin) y = ov.height - margin - height - top
         if (top + y < margin) y = margin - top
     }
-    onOpened: Style.openSelect = root
+    onShowingChanged: if (showing) Style.openSelect = root
     onClosed: if (Style.openSelect === root) Style.openSelect = null
     Connections {
         target: C.Overlay.overlay
-        enabled: root.opened && root.anchorItem !== null
+        enabled: root.showing && root.anchorItem !== null
         function onHeightChanged() { Qt.callLater(root.place) }
         function onWidthChanged() { Qt.callLater(root.place) }
     }
-    Timer { interval: 100; repeat: true; running: root.opened && root.anchorItem !== null; onTriggered: root.place() }
+    Timer { interval: 100; repeat: true; running: root.showing && root.anchorItem !== null; onTriggered: root.place() }
     background: Rectangle {
         color: Style.pick(root.spec.colors, "normal", "#222")
         border.color: Style.pick(root.spec.borderColors, "normal", "#444")

@@ -91,7 +91,7 @@ Item {
 
                     SkinText { id: stamp; objectName: "chatTime"; visible: !entry.isDay; kind: "text.dim"
                                text: entry.isDay ? "" : "[" + modelData.time + "]" }
-                    SkinText { id: who; visible: !entry.isDay; x: stamp.width + 6; font.bold: true
+                    SkinText { id: who; visible: !entry.isDay; x: stamp.width + 6; font.weight: Font.DemiBold
                                kind: !entry.isDay && modelData.mine ? "text.link" : "text.body"
                                text: entry.isDay ? "" : (modelData.mine ? account.username : root.peer) + ":" }
                     TextEdit {                                   // plain text, selectable for copying

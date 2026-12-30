@@ -124,7 +124,7 @@ class TestPagesPlaceTheIcon(Components):
         folders = icons(root, "actionFolder")
         xs = {round(rect(f)[0]) for f in folders if 100 < rect(f)[1] < 640}
         self.assertEqual(len(xs), 1, xs)                                                    # the remaining icons stay aligned
-        descs = [i for i in walk(root) if i.isVisible() and i.property("maximumLineCount") == 3 and 100 < rect(i)[1] < 640]
+        descs = [i for i in walk(root) if i.isVisible() and i.objectName() == "rowDescription" and 100 < rect(i)[1] < 640]
         self.assertEqual(len({round(rect(d)[0]) for d in descs}), 1)                         # and so does the description column
 
     def test_mods_in_every_skin(self):

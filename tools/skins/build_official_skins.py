@@ -83,7 +83,7 @@ def build_minimal_light():
     write_skin("minimal-light", {
         "id": "minimal-light", "name": "Minimal (Light)", "license": "Artwork: EqUpdater project",
         "description": "Neutral light theme. Colours and icons only, no animated background."},
-        {"palette": palette, "fonts": fonts("Segoe UI"), "background": {"color": "$bg"},
+        {"palette": palette, "fonts": fonts("default"), "background": {"color": "$bg"},
          "components": {**icon_components(), "button.play": {"textColors": {
              "normal": "#ffffff", "hover": "#ffffff", "disabled": "#8a919c"}}}})
 

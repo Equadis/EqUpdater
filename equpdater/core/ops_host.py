@@ -170,11 +170,11 @@ class OpsHost(AntivirusOps, LaunchOps, SettingsOps, MpqPageOps, ModsRows, Addons
             self._status_error(tr("Mod errors"), None, page="mods")
         else:
             self._set_btn_play()
-            self._status_var.set("Ready to play")
+            self._status_var.set(tr("Ready to play"))
 
     def _not_ready_text(self, client: str) -> str:
         """Why PLAY is off, for the status line (there is nothing to start in this folder)."""
-        return "No game found - choose the game folder in Settings"
+        return tr("No game found - choose the game folder in Settings")
 
     def _status_error(self, text, action=None, page=""):
         # a line that leads somewhere ends with the arrow (the legacy window adds its own to every one)

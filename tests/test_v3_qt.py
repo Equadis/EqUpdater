@@ -619,7 +619,7 @@ class TestMpqPage(Base):
         self.assertTrue(p["mpq"].link("url", "nonsense"))        # reason returned, dialog stays
         self.assertEqual(p["mpq"].linkFor, "patch-Q.mpq")
         p["mpq"].closeLink()
-        pump(100)
+        pump(300)
         self.assertFalse(dlg.property("visible"))
 
     def add(self, p, url, name=""):
@@ -1149,7 +1149,7 @@ class TestGapOverlays(Base):
         self.assertFalse(p["setup"].isOpen)
         with mock.patch.object(p["general_service"].host, "_restart"):
             p["general"].chooseLanguage("enUS")        # same language: no restart
-        pump(80)
+        pump(300)                                       # it fades
         self.assertFalse(lang.property("visible"))
         self.assertTrue(p["setup"].isOpen)
         self.assertEqual(self.qml_errors(), [])

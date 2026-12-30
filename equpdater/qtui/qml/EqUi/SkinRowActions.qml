@@ -29,6 +29,11 @@ Row {
     signal uninstall()
     signal release()
     spacing: 2
+    property bool awake: true                     // the pointer is on the row: until then its icons stay in the background
+    component Quiet: SkinIconButton {
+        opacity: root.awake || activeFocus ? 1 : 0.6
+        Behavior on opacity { NumberAnimation { duration: Style.quick } }
+    }
 
     readonly property var primaryKinds: ({ install: "icon.download", reinstall: "icon.download", update: "icon.up",
                                            manage: "icon.check", retry: "icon.refresh" })
@@ -41,7 +46,8 @@ Row {
         SkinIconButton {
             objectName: "actionPrimary"
             visible: root.primary !== ""
-            filled: true
+            filled: root.primary === "update"           // the one thing worth doing now; the rest is there when wanted
+            tinted: !filled
             anchors.centerIn: parent
             kind: root.primaryKinds[root.primary] || "icon.download"
             tip: (root.primaryNames[root.primary] || "") + (root.primaryDetail !== "" ? "\n" + root.primaryDetail : "")
@@ -60,12 +66,12 @@ Row {
             onClicked: root.replace()
         }
     }
-    SkinIconButton { objectName: "actionFolder"; kind: "icon.folder"; tip: app.t("Open folder")
+    Quiet { objectName: "actionFolder"; kind: "icon.folder"; tip: app.t("Open folder")
                      enabled: root.folderEnabled; onClicked: root.folder() }
-    SkinIconButton { objectName: "actionLink"; kind: "icon.link"; tip: app.t("Open repository")
+    Quiet { objectName: "actionLink"; kind: "icon.link"; tip: app.t("Open repository")
                      enabled: root.linkEnabled; onClicked: root.link() }
-    SkinIconButton { objectName: "actionUninstall"; kind: "icon.remove"; tip: app.t("Uninstall")
+    Quiet { objectName: "actionUninstall"; kind: "icon.remove"; tip: app.t("Uninstall")
                      enabled: root.uninstallEnabled; onClicked: root.uninstall() }
-    SkinIconButton { objectName: "actionRelease"; kind: "icon.close"; tip: root.releaseTip
+    Quiet { objectName: "actionRelease"; kind: "icon.close"; tip: root.releaseTip
                      enabled: root.releaseEnabled; onClicked: root.release() }
 }

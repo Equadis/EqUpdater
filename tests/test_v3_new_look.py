@@ -79,8 +79,8 @@ class TestBubbles(UI):
         pump(100)
         self.assertFalse([t for t in self.timers() if t.property("running")])
         p["app"].setWindowState(False, True)
-        self.overlay.setProperty("visible", False)
-        pump(100)
+        self.overlay.setProperty("shown", False)
+        pump(300)                                                  # (it fades out first)
         self.assertFalse([t for t in self.timers() if t.property("running")])
 
     def test_only_a_skin_that_asks_for_them_has_them(self):

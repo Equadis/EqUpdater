@@ -15,7 +15,8 @@ Item {
     // colour, which would not show on the disc, so the line icon of the same meaning is drawn instead.
     property bool filled: false
     readonly property var lines: ({ "icon.download": "download", "icon.up": "arrow-up", "icon.check": "check", "icon.refresh": "refresh", "icon.update": "download" })
-    readonly property string line: glyphKind !== "" ? glyphKind : filled ? lines[kind] || "" : ""
+    readonly property string line: glyphKind !== "" ? glyphKind : filled || tinted ? lines[kind] || "" : ""
+    property bool tinted: false               // the same disc, only a tint of the bright one: something to do, but not now
     property bool busy: false                 // keeps a refresh arrow turning while the work it started is still going
     signal clicked()
     implicitWidth: size + 12
@@ -28,10 +29,10 @@ Item {
     Rectangle {
         anchors.centerIn: parent
         width: Math.min(root.width, root.height); height: width; radius: width / 2
-        visible: root.filled || hover.hovered
+        visible: root.filled || root.tinted || hover.hovered
         color: Style.pick(Style.theme.components[root.filled ? "button.primary" : "text.link"][root.filled ? "colors" : "textColors"],
                           root.filled && hover.hovered ? "hover" : "normal", "#fff")
-        opacity: root.filled ? 1 : 0.18
+        opacity: root.filled ? 1 : root.tinted && hover.hovered ? 0.32 : 0.18
     }
     SkinGlyph {
         objectName: "iconLineGlyph"
@@ -43,7 +44,7 @@ Item {
                            : Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff")
         anchors.centerIn: parent
         rotation: glyph.rotation
-        opacity: root.enabled ? 1.0 : 0.35
+        opacity: root.enabled ? 1.0 : 0.22
     }
     SkinIcon {
         id: glyph
@@ -52,11 +53,11 @@ Item {
         kind: root.kind
         size: root.size
         anchors.centerIn: parent
-        opacity: root.enabled ? 1.0 : 0.35
+        opacity: root.enabled ? 1.0 : 0.22
     }
     Rectangle {
         anchors.fill: parent
-        visible: root.activeFocus && root.focusReason === Qt.TabFocusReason
+        visible: area.byKeyboard
         color: "transparent"
         border.color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff")
         radius: width / 2
@@ -71,13 +72,5 @@ Item {
         onFinished: { glyph.rotation = 0; if (root.busy) start() }
     }
     onBusyChanged: if (busy && root.kind === "icon.refresh" && !spin.running) spin.start()
-    // The tooltip popup is created only while the pointer is over the control:
-    // a Popup per control, built for every delegate that scrolls into view,
-    // was the main cost of scrolling long lists (measured).
-    Loader {
-        active: hover.hovered && root.tip !== ""
-        sourceComponent: Component {
-            SkinTip { target: root; text: root.tip }
-        }
-    }
+    SkinToolTipArea { id: area; tip: root.tip }
 }

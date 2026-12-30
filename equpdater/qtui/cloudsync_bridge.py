@@ -15,7 +15,7 @@ _QML_TEXT = (N_("CLOUD SYNC"), N_("Use cloud sync"), N_("Back up this computer")
                 "Never game files, folders, passwords, character names or the saved settings of addons. Nothing is sent until you press a button."),
              N_("RESTORE FROM CLOUD"), N_("Restore"),
              N_("Only what is ticked is restored. Nothing here is removed or replaced, and a copy of your settings is kept."))
-_TITLES = {"addons": N_("ADDONS"), "mods": N_("MODS"), "mpqs": N_("MPQ"), "prefs": N_("PREFERENCES"), "tweaks": N_("TWEAKS")}
+_TITLES = {"addons": N_("Addons"), "mods": N_("Mods"), "mpqs": N_("MPQ"), "prefs": N_("Preferences"), "tweaks": N_("Tweaks")}
 _ROLES = ["key", "kind", "title", "name", "detail", "note", "can", "chosen", "state"]
 
 

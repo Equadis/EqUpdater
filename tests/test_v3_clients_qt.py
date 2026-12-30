@@ -11,7 +11,8 @@ from tests.clients_env import TwoClients, tree, write
 from tests.test_v3_qt import HAVE_QT, ROOT, Base, pump, walk
 
 if HAVE_QT:
-    from PySide6.QtCore import QMetaObject, QPointF
+    from PySide6.QtCore import QMetaObject, QPointF, Qt, QTimer
+    from PySide6.QtTest import QTest
 
 FOREVER_TABS, CLASSIC_TABS = ["news", "addons"], ["news", "tweaks", "addons", "mods", "mpq"]
 
@@ -104,24 +105,97 @@ class TestTheSwitch(Window):
     def ready(self, client="classic"):
         p = self.open_with(client)
         pump(until=lambda: not p["game_client"].busy(), limit=5000)
-        self.restarts = []
-        p["game_client"].restart = lambda: self.restarts.append(p["settings"].get("active_client"))
+        self.restarts, self.asked, self.answer = [], [], True
+        p["game_client"].restart = lambda text: self.restarts.append((p["settings"].get("active_client"), text))
+        p["game_client"].confirm = lambda *words: self.asked.append(words) or self.answer
         return p["game_client"]
 
-    def test_a_click_saves_the_choice_and_restarts(self):
-        self.ready()
-        part = self.lst("segment_forever")
-        QMetaObject.invokeMethod(part, "choose")
-        pump(100)
-        self.assertEqual(self.restarts, ["forever"])
+    def saved(self):
         with open(os.path.join(self.data, "settings.json"), encoding="utf-8") as f:
-            self.assertEqual(json.load(f)["active_client"], "forever")
+            return json.load(f)["active_client"]
+
+    def click_the_other(self, answer):
+        """Click the other client with the real question on screen; ``answer`` gets the window to deal with it."""
+        self.p["game_client"].confirm = lambda title, body, action: self.p["dialog"].ask("ok_cancel", title, body, action)
+        QTimer.singleShot(500, answer)
+        QMetaObject.invokeMethod(self.lst("segment_forever"), "choose")
+        pump(300)
+
+    def press(self, name):
+        it = self.lst(name)
+        QTest.mouseClick(self.win, Qt.LeftButton, Qt.NoModifier, it.mapToScene(QPointF(it.width() / 2, it.height() / 2)).toPoint())
+
+    def test_a_click_asks_first_then_saves_the_choice_and_restarts(self):
+        bridge = self.ready()
+        seen = {}
+
+        def answer():
+            seen.update(yes=self.lst("dialogYes").property("text"), no=self.lst("dialogNo").property("text"),
+                        words=[i.property("text") for i in walk(self.lst("dialogHost")) if i.property("text")],
+                        kind=self.lst("dialogYes").property("kind"), at=(self.x("dialogNo"), self.x("dialogYes")), saved=self.saved())
+            self.press("dialogYes")
+        self.click_the_other(answer)
+        self.assertEqual((seen["yes"], seen["no"], seen["kind"], seen["saved"]), ("Switch to Forever", "Cancel", "button.primary", "classic"))
+        self.assertLess(*seen["at"])                                               # Cancel first, the button that does it last
+        self.assertIn("Switch to Forever?", seen["words"])
+        self.assertTrue(any("EqUpdater restarts for Forever" in w for w in seen["words"]))
+        self.assertEqual(self.restarts, [("forever", "Switching to Forever…")])
+        self.assertEqual((self.saved(), bridge.selected), ("forever", "forever"))
+        self.assertEqual(self.qml_errors(), [])
+
+    def x(self, name):
+        return self.lst(name).mapToScene(QPointF(0, 0)).x()
+
+    def test_cancel_and_escape_change_nothing(self):
+        bridge = self.ready()
+        for answer in (lambda: self.press("dialogNo"), lambda: QTest.keyClick(self.win, Qt.Key_Escape)):
+            self.click_the_other(answer)
+            self.assertEqual((self.restarts, self.saved(), bridge.selected), ([], "classic", "classic"))
+
+    def test_work_that_starts_while_the_question_is_open_still_stops_the_switch(self):
+        bridge = self.ready()
+        told, busy = [], []
+        bridge.tell, bridge.busy = lambda title, body: told.append(title), lambda: bool(busy)
+        bridge.confirm = lambda *words: busy.append(1) or True
+        bridge.choose("forever")
+        self.assertEqual((self.restarts, len(told), self.saved()), ([], 1, "classic"))
+
+    def test_the_thumb_slides_and_can_be_caught_on_the_way(self):
+        bridge = self.ready()
+        thumb, here, there = (self.lst(n) for n in ("segmentThumb", "segment_classic", "segment_forever"))
+        self.assertEqual((thumb.x(), thumb.width()), (here.x(), here.width()))
+        bridge.choose("forever")
+        self.assertLess(thumb.x(), there.x())                                      # on its way, not there at once
+        self.assertTrue(pump(until=lambda: thumb.x() > here.x(), limit=1000))
+        bridge._selected = "classic"
+        bridge.selectedChanged.emit()                                              # changed our mind half way: it turns round where it is
+        self.assertGreater(thumb.x(), here.x())
+        self.assertTrue(pump(until=lambda: (thumb.x(), thumb.width()) == (here.x(), here.width()), limit=1000))
+        self.p["settings_bridge"].animatedBackground = False
+        bridge._selected = "forever"
+        bridge.selectedChanged.emit()
+        self.assertEqual((thumb.x(), thumb.width()), (there.x(), there.width()))   # no movement wanted: at once
+
+    def test_the_cover_hides_and_blocks_the_window_until_the_restart(self):
+        self.ready()
+        app, cover = self.p["app"], self.lst("cover")
+        self.assertFalse(cover.isVisible())
+        app.cover("Switching to Forever…")
+        self.assertTrue(pump(until=lambda: cover.opacity() == 1, limit=1000))
+        self.assertEqual(self.lst("coverText").property("text"), "Switching to Forever…")
+        tab = app.tab
+        nav = self.lst("navRow")
+        QTest.mouseClick(self.win, Qt.LeftButton, Qt.NoModifier, nav.mapToScene(QPointF(nav.width() - 8, nav.height() / 2)).toPoint())
+        pump(100)
+        self.assertEqual(app.tab, tab)
+        app.uncover()
+        self.assertTrue(pump(until=lambda: not cover.isVisible(), limit=1000))
 
     def test_the_client_in_use_and_an_unknown_one_do_nothing(self):
         bridge = self.ready()
         bridge.choose("classic")
         bridge.choose("retail")
-        self.assertEqual((self.restarts, bridge.settings.get("active_client")), ([], "classic"))
+        self.assertEqual((self.restarts, self.asked, bridge.settings.get("active_client")), ([], [], "classic"))
 
     def test_not_while_something_is_being_written(self):
         bridge = self.ready()
@@ -138,7 +212,7 @@ class TestTheSwitch(Window):
                 bridge.choose("forever")
             finally:
                 setattr(owner, name, old)
-            self.assertEqual((self.restarts, len(told)), ([], 1), name)
+            self.assertEqual((self.restarts, self.asked, len(told)), ([], [], 1), name)
             told.clear()
         self.assertEqual(bridge.settings.get("active_client"), "classic")
         self.assertTrue(general is not None and not bridge.busy())
@@ -188,6 +262,8 @@ def build(argv=None):
     def switch():
         if p["game_client"].busy():
             return QTimer.singleShot(100, switch)
+        engine.rootObjects()[0].setGeometry(37, 41, 900, 640)
+        p["dialog"].auto = lambda kind, title, body: True
         p["game_client"].choose("forever")
     QTimer.singleShot(1500, switch)
     return app, engine, p
@@ -198,6 +274,33 @@ sys.exit(m.run([]))
 
 @unittest.skipUnless(HAVE_QT, "PySide6 not installed")
 class TestARealRestart(TwoClients, unittest.TestCase):
+    def watch(self, note, places):
+        end = time.time() + 50
+        while time.time() < end and not places:
+            try:
+                with open(note, encoding="utf-8") as f:
+                    places.append(json.load(f))
+            except (OSError, ValueError):
+                time.sleep(0.01)
+
+    def test_the_successor_opens_where_the_last_window_was_under_its_cover(self):
+        from equpdater.qtui import main as qmain
+        self.make_clients()
+        note = write(os.path.join(self.box, "note.json"), json.dumps(
+            {"x": 30, "y": 40, "width": 900, "height": 640, "maximized": False, "text": "Switching to Forever…"}))
+        engine, shell = mock.Mock(), mock.Mock()
+        from PySide6.QtGui import QGuiApplication
+        QGuiApplication.instance() or QGuiApplication([])
+        with mock.patch.dict(os.environ, {"EQU3_HANDOVER": note}):
+            shown = qmain.arrive(engine, shell)
+            self.assertNotIn("EQU3_HANDOVER", os.environ)                 # nothing we start may take itself for a successor
+        engine.setInitialProperties.assert_called_once_with({"x": 30, "y": 40, "width": 900, "height": 640})
+        shell.cover.assert_called_once_with("Switching to Forever…")
+        self.assertTrue(os.path.exists(note))
+        shown()
+        self.assertFalse(os.path.exists(note))
+        shell.uncover.assert_called_once_with()
+
     def test_choosing_forever_ends_this_program_and_a_new_one_comes_up_in_forever(self):
         self.make_clients()
         marks = os.path.join(self.box, "marks.json")
@@ -206,8 +309,15 @@ class TestARealRestart(TwoClients, unittest.TestCase):
         env.update(EQU3_DATA_DIR=self.data, EQU3_OFFLINE="1", EQU3_NO_SETUP="1", EQUPDATER_NO_LANGUAGE_PROMPT="1", EQU3_MARKS=marks,
                    EQUPDATER_NO_DEFENDER_PROMPT="1", EQUPDATER_NO_MIGRATION_PROMPT="1", QT_QPA_PLATFORM="offscreen",
                    QT_QUICK_BACKEND="software", EQU3_EXIT_AFTER_MS="12000", APPDATA=os.path.join(self.box, "appdata"))
+        note, places = os.path.join(self.data, "handover.json"), []
+        import threading
+        threading.Thread(target=lambda: self.watch(note, places), daemon=True).start()
         first = subprocess.run([sys.executable, "-c", RUN], cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
         self.assertEqual(first.returncode, 0, first.stderr)
+        text = places and places[0].pop("text")
+        self.assertEqual(places, [{"x": 37, "y": 41, "width": 900, "height": 640, "maximized": False}])
+        self.assertIn("Forever", text)
+        self.assertFalse(os.path.exists(note))                            # the new window was up before the old one went
 
         def client():
             try:

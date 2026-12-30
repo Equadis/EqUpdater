@@ -10,6 +10,13 @@ QtObject {
     // switching), so everything reads this instead.
     readonly property var theme: skin.theme
 
+    // The skin's one bright colour: the chosen part of a switch, the tab you are on, a count.
+    readonly property color accent: pick(theme.components["badge"].colors, "normal", "#fa0")
+
+    // Motion (docs/v3/DESIGN.md): how long, in ms. All of it is 0 (at once) when the player or the system wants no movement.
+    readonly property int quick: app.motion ? 120 : 0        // a fade: menus, tips, pages, anything that leaves
+    readonly property int move: app.motion ? 180 : 0         // something that travels or grows: a thumb, a window
+
     // A window or button is never rounder than a half circle at each end.
     function round(radius, width, height) { return Math.min(radius, width / 2, height / 2) }
 

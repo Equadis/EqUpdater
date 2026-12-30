@@ -58,7 +58,7 @@ Item {
     Rectangle {      // focus ring: only while keyboard-focused
         anchors.fill: parent
         anchors.margins: -4
-        visible: root.activeFocus && root.focusReason === Qt.TabFocusReason
+        visible: root.activeFocus          // a click does not give focus: only the keyboard does
         color: "transparent"
         border.color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff")
         border.width: 2
@@ -88,7 +88,7 @@ Item {
             color: Style.pick(root.spec.textColors, root.vstate, "#fff")
             font.family: root.fontFamily !== "" ? root.fontFamily : root.spec.font.family
             font.pixelSize: root.spec.font.size
-            font.bold: !!root.spec.font.bold
+            font.weight: root.spec.font.bold ? Font.DemiBold : Font.Normal
             font.underline: root.kind === "button.link"          // text that is a link says so
             anchors.verticalCenter: parent.verticalCenter
             renderType: Text.QtRendering

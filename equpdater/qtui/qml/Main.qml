@@ -28,9 +28,9 @@ Window {
     readonly property real margin: layout.contentMargin
     // The pages of the game client in use (core/clients.py); `needs` names what a client must have for its page to exist.
     readonly property var pages: [
-        { id: "news", label: "NEWS", glyph: "megaphone", needs: "" }, { id: "tweaks", label: "TWEAKS", glyph: "sliders", needs: "tweaks" },
-        { id: "addons", label: "ADDONS", glyph: "puzzle", needs: "" }, { id: "mods", label: "MODS", glyph: "bolt", needs: "mods" },
-        { id: "mpq", label: "MPQ", glyph: "image", needs: "mpq" }
+        { id: "news", label: app.t("News"), glyph: "megaphone", needs: "" }, { id: "tweaks", label: app.t("Tweaks"), glyph: "sliders", needs: "tweaks" },
+        { id: "addons", label: app.t("Addons"), glyph: "puzzle", needs: "" }, { id: "mods", label: app.t("Mods"), glyph: "bolt", needs: "mods" },
+        { id: "mpq", label: app.t("MPQ"), glyph: "image", needs: "mpq" }
     ].filter(function (p) { return p.needs === "" || gameClient.has(p.needs) })
 
     Connections {
@@ -98,7 +98,7 @@ Window {
                     objectName: "clientSwitch"
                     anchors { top: wordmark.bottom; topMargin: 2 }
                     options: gameClient.choices
-                    current: gameClient.current
+                    current: gameClient.selected
                     tip: app.t("Which game EqUpdater looks after. Each has its own folder, addons and settings. EqUpdater restarts to switch.")
                     onChosen: function (id) { gameClient.choose(id) }
                 }
@@ -109,6 +109,20 @@ Window {
         readonly property real controlsW: accountChip.implicitWidth + 12 + (friendsButton.visible ? 32 + 4 : 0) + 32 + 4 + 32
         // (closer to the title while the friends button is there, so hiding the list at the default size does not move the tabs down)
         readonly property bool roomy: win.width >= logoRow.x + logoRow.width + (win.layout.navLeftMargin || (friendsButton.visible ? 24 : 40)) + nav.width + 20 + controlsW + win.margin
+        Item {                                       // the pill under the tab you are on slides to the next one
+            x: nav.x; y: nav.y; width: nav.width; height: nav.height
+            scale: nav.scale; transformOrigin: nav.transformOrigin
+            SkinThumb {
+                id: tabThumb
+                objectName: "tabThumb"
+                readonly property var spec: Style.theme.components["nav.tab"]
+                readonly property bool drawn: Style.pick(spec.textures, "selected", "") === ""       // else the skin has a picture for it
+                opacity: drawn ? 1 : 0
+                color: Style.pick(spec.colors, "selected", "transparent")
+                radius: Style.round(spec.radius, width, height)
+                target: { for (var i = 0; i < tabs.count; i++) if (!chat.open && win.pages[i].id === app.tab) return tabs.itemAt(i); return null }
+            }
+        }
         Row {
             id: nav
             objectName: "navRow"
@@ -131,9 +145,10 @@ Window {
                 id: tabs
                 model: win.pages
                 SkinNavTab {
+                    thumb: tabThumb
                     glyph: modelData.glyph
                     showGlyph: nav.icons
-                    text: app.t(modelData.label)
+                    text: modelData.label
                     selected: !chat.open && app.tab === modelData.id          // no tab is lit while a conversation is open
                     badge: modelData.id === "mods" ? app.modUpdates
                          : modelData.id === "addons" ? app.addonUpdates
@@ -169,7 +184,7 @@ Window {
                     objectName: "friendsAttentionText"
                     anchors.centerIn: parent
                     text: Math.min(99, social.attentionCount)
-                    color: "#ffffff"; font.pixelSize: 10; font.bold: true
+                    color: "#ffffff"; font.pixelSize: 10; font.weight: Font.DemiBold
                 }
             }
         }
@@ -177,6 +192,8 @@ Window {
         Item {
             id: wrench
             objectName: "troubleshootingWrench"
+            property bool returned: false                                 // see SkinToolTipArea
+            onActiveFocusChanged: if (!activeFocus) returned = false
             width: 32; height: 32
             anchors { right: gear.left; rightMargin: 4 }
             y: gear.y
@@ -185,9 +202,9 @@ Window {
             Accessible.name: app.t("Troubleshooting")
             Keys.onSpacePressed: { win.troubleByKey = true; win.openTroubleshooting() }
             Keys.onReturnPressed: { win.troubleByKey = true; win.openTroubleshooting() }
-            Rectangle {      // focus ring: only when the keyboard opened Troubleshooting and has come back
+            Rectangle {      // focus ring: not when the mouse opened Troubleshooting and has closed it
                 anchors.fill: parent
-                visible: wrench.activeFocus && win.troubleByKey
+                visible: wrench.activeFocus && !wrench.returned
                 color: "transparent"
                 border.color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff")
                 radius: width / 2
@@ -217,6 +234,8 @@ Window {
             Keys.onSpacePressed: win.openSettings()
             Rectangle { anchors.fill: parent; radius: width / 2; visible: gh.hovered; opacity: 0.18
                         color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff") }
+            Rectangle { anchors.fill: parent; radius: width / 2; visible: gear.activeFocus; color: "transparent"
+                        border.color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff") }
             SkinIcon { kind: "icon.settings"; size: 24; anchors.centerIn: parent }
             HoverHandler { id: gh; cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: win.openSettings() }
@@ -252,7 +271,9 @@ Window {
                       : modelData.id === "addons" ? "pages/AddonsPage.qml"
                       : modelData.id === "mpq" ? "pages/MpqPage.qml"
                       : "pages/PlaceholderPage.qml"
-                onLoaded: if (item.pageName !== undefined) item.pageName = app.t(modelData.label)
+                onVisibleChanged: if (visible && status === Loader.Ready && Style.quick > 0) arrive.restart()
+                NumberAnimation on opacity { id: arrive; running: false; from: 0; to: 1; duration: Style.quick; easing.type: Easing.OutCubic }
+                onLoaded: if (item.pageName !== undefined) item.pageName = modelData.label
             }
         }
         Loader {                                      // a conversation with a friend takes the whole page area
@@ -275,7 +296,7 @@ Window {
             SkinText {
                 objectName: "statusLine"
                 kind: app.statusIsError ? "text.error" : "text.body"
-                font.bold: true
+                font.weight: Font.DemiBold
                 font.underline: app.statusPage !== ""              // a warning with somewhere to go reads as a link
                 text: app.statusText
                 // A warning with somewhere to go is a link: the whole line is the target (Mod errors, Addon errors).
@@ -373,7 +394,7 @@ Window {
             ServerChip { id: footerChip; anchors.verticalCenter: parent.verticalCenter }
             Repeater {
                 model: [{ k: "icon.discord", url: app.discordUrl, tip: "Discord", label: "Discord" },
-                        { k: "icon.support", url: app.supportUrl, tip: "Support", label: "Donate through Ko-fi" }]
+                        { k: "icon.support", url: app.supportUrl, tip: "Support", label: app.t("Donate through Ko-fi") }]
                 Item {
                     objectName: "footerLink_" + modelData.k
                     width: 31; height: 31
@@ -383,7 +404,7 @@ Window {
                     Keys.onSpacePressed: app.openUrl(modelData.url)
                     SkinIcon { kind: modelData.k; size: 29; anchors.centerIn: parent
                                opacity: lh.hovered ? 1 : 0.9 }
-                    SkinToolTipArea { tip: app.t(modelData.label) }
+                    SkinToolTipArea { tip: modelData.label }
                     HoverHandler { id: lh; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: app.openUrl(modelData.url) }
                 }
@@ -397,7 +418,7 @@ Window {
         heading: launch.heading
         entries: launch.entries
         onChosen: function (label) { launch.chooseDefault(label); close() }
-        onAboutToShow: launch.refresh()
+        onAboutToShow: { launch.refresh(); place() }
         // Above the button, left edges in line, as in 2.x. Placed on every
         // open (and when its content changes size), not bound once.
         // (the menu is a child of the PLAY button, so x and y are in the button's coordinates)
@@ -424,6 +445,31 @@ Window {
     LazyOverlay { z: 92; source: "RenameFriendOverlay.qml"; wanted: social.renameOpen }
     LazyOverlay { z: 93; source: "LoginOverlay.qml"; wanted: account.loginOpen }
 
+    // One plain surface over everything while this EqUpdater ends and the next one starts (main.py: restart_app, hand_over).
+    Rectangle {
+        id: cover
+        objectName: "cover"
+        anchors.fill: parent
+        z: 1000
+        color: win.color
+        opacity: app.covered ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: Style.move; easing.type: Easing.OutCubic } }
+        MouseArea { anchors.fill: parent; enabled: app.covered; hoverEnabled: true; acceptedButtons: Qt.AllButtons
+                    onWheel: function (w) { w.accepted = true } }
+        SkinText { objectName: "coverText"; kind: "text.dim"; anchors.centerIn: parent; text: app.coverText
+                   width: Math.min(implicitWidth, parent.width - 80); horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap }
+        Connections {
+            target: app
+            function onCoverChanged() {
+                if (!app.covered) return
+                if (Style.openSelect) Style.openSelect.close()          // a list lies above the window's own items
+                cover.forceActiveFocus()
+            }
+        }
+        Keys.onPressed: function (e) { e.accepted = true }
+    }
+
     function openSettings() {
         settingsL.seen = true
         if (settingsL.item) settingsL.item.open()
@@ -438,7 +484,7 @@ Window {
         target: diag
         function onOpenChanged() {
             if (win.troubleWasOpen && !diag.isOpen)
-                Qt.callLater(function () { wrench.forceActiveFocus() })
+                Qt.callLater(function () { wrench.returned = !win.troubleByKey; wrench.forceActiveFocus() })
             win.troubleWasOpen = diag.isOpen
         }
     }

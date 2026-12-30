@@ -25,7 +25,7 @@ my-skin/
 ```json
 {
   "palette":   { "bg": "#06132d", "accent": "#c99a3d", "panel": "#e6081a35" },
-  "fonts":     { "body": {"family":"Arial","size":13}, "heading": {"family":"Arial","size":15,"bold":true} },
+  "fonts":     { "body": {"family":"default","size":13}, "heading": {"family":"default","size":15,"bold":true} },
   "fontFiles": ["fonts/MyFont.ttf"],
   "metrics":   { "scrollbarWidth": 6, "animationMs": 120 },
   "background":{ "color": "$bg", "static": "backgrounds/still.png",

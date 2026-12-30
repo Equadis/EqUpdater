@@ -151,7 +151,8 @@ class TestEverySkinHasTheAccountChipAndTheSidebar(Social):
         # falls back to whatever application font exists. EqUpdater now bundles only OpenDyslexic (very tall
         # lines), which would fail these geometry checks for a reason that does not exist on a real desktop.
         # Friz Quadrata (kept in the source tree for the 2.x build) stands in as a normal-height fallback here.
-        from PySide6.QtGui import QFontDatabase
+        from PySide6.QtGui import QFontDatabase, QGuiApplication
+        cls._app = QGuiApplication.instance() or QGuiApplication([])            # no font can be added before there is one
         cls._stand_in = QFontDatabase.addApplicationFont(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "fonts", "FrizQuadrata-Regular.ttf"))
 
     @classmethod

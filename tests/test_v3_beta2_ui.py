@@ -186,7 +186,7 @@ class TestAppearanceAndLanguage(UI):
         p = self.start()
         self.open_settings()
         texts = [str(i.property("text")) for i in walk(self.overlay) if i.property("text")]
-        self.assertEqual(self.headings().count("APPEARANCE"), 1)
+        self.assertEqual(self.headings().count("Appearance"), 1)
         skin_sel, font_sel = find(self.win, "skinSelect"), find(self.win, "fontSelect")
         skin_lab = item_with_text(self.overlay, "Skin")
         font_lab = item_with_text(self.overlay, "Font")
@@ -251,7 +251,7 @@ class TestAppearanceAndLanguage(UI):
         self.assertNotIn("Language", texts)
         self.open_settings()
         self.assertEqual(len([i for i in walk(self.overlay) if i.objectName() == "languageSelect"]), 1)
-        self.assertEqual(self.headings().count("LANGUAGE"), 1)
+        self.assertEqual(len([i for i in walk(self.overlay) if i.isVisible() and i.property("text") == "Language"]), 1)
 
     def test_the_stored_language_value_is_unchanged_by_the_move(self):
         from equpdater.core import tweaks as T
@@ -411,7 +411,7 @@ class TestFonts(UI):
 
         def faces():
             opts = self.options("fontSelect")
-            self.assertEqual([o["id"] for o in opts], list(self.FAMILIES))
+            self.assertEqual([o["id"] for o in opts], ["", *self.FAMILIES])       # first the skin's own font, by its name
             sel = find(self.win, "fontSelect")
             self.click(sel)
             rows = {r.property("text"): r.property("font").family() for r in self.popup_rows("fontSelect")}

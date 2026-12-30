@@ -182,7 +182,7 @@ class TestSidebar(Social):
         for banned in ("All", "N'Zoth", "Y'Shaarj", "C'Thun", "‹", "›", "Sort: Status", "Sort"):
             self.assertNotIn(banned, texts, banned)
         self.assertIsNotNone(find(self.win, "addFriendButton"))       # the + beside FRIENDS
-        self.assertIn("FRIENDS", texts)
+        self.assertIn("Friends", texts)
 
     def test_the_sidebar_has_a_fixed_width_that_leaves_the_pages_their_room(self):
         p = self.start()
@@ -275,12 +275,12 @@ class TestFriendActions(Social):
         self.assertNotIn("Cancel", texts)
         self.assertFalse(find(self.win, "addFriendConfirm").property("enabled"))              # nothing typed yet
         QMetaObject.invokeMethod(find(self.win, "addFriendClose"), "clicked")
-        pump(100)
+        pump(300)                                                                             # it fades
         self.assertFalse(ov.property("visible"))
         p["social"].openAdd()
         pump(150)
         QTest.keyClick(self.win, Qt.Key_Escape)
-        pump(100)
+        pump(300)
         self.assertFalse(ov.property("visible"))
 
     def test_favourite_and_unfavourite_and_remove(self):

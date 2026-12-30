@@ -6,10 +6,10 @@ import EqUi
 // Troubleshooting: ONE window for every tool. The overview lists them (a button and what it does);
 // choosing one shows it here, with Back to the overview. Which view is shown is `diag.view` (shared
 // state, one container: tools never stack). Only the X or Escape closes the window.
-Item {
+SkinOverlay {
     id: root
     objectName: "troubleshootingOverlay"
-    visible: diag.isOpen
+    shown: diag.isOpen
     readonly property string view: diag.view
     function open() { diag.openView("overview") }
     function close() { diag.close() }
@@ -18,18 +18,15 @@ Item {
         if (id === "session") general.refreshLog()
         diag.openView(id)
     }
-    focus: visible
-    onVisibleChanged: if (visible) forceActiveFocus()          // so Escape reaches this window
     property double viewChangedAt: 0
-    onViewChanged: { viewChangedAt = Date.now(); if (visible) forceActiveFocus() }   // the button that was clicked may be hidden now
+    onViewChanged: { viewChangedAt = Date.now(); if (shown) forceActiveFocus() }   // the button that was clicked may be hidden now
     Keys.onEscapePressed: close()
-    Component.onCompleted: if (visible) forceActiveFocus()
     readonly property int buttonHeight: 40                     // every button in every view
     property bool detailsOpen: false
 
     // Modal: while this window is the top one, the keyboard stays in it. A window above it (a question,
     // sign-in, ...) takes over until it closes.
-    readonly property bool onTop: visible && !dialog.open && !account.loginOpen && !social.addOpen
+    readonly property bool onTop: shown && !dialog.open && !account.loginOpen && !social.addOpen
                                   && !general.languagePromptOpen
     SkinFocusTrap { scope: root; active: root.onTop }
     readonly property Item focused: Window.activeFocusItem
@@ -46,11 +43,11 @@ Item {
     // what each action does, read from its implementation: see docs/v3/QA_CHECKLIST.md
     // (a safety note belongs in the tool's own screen and its confirmation, not in this list)
     readonly property var actions: [
-        { id: "scan", name: "Verify game files", icon: "shield-check", what: "Check game file integrity.", needs: "diagnostics" },
-        { id: "doctor", name: "Login Doctor", icon: "stethoscope", what: "Diagnose login issues.", needs: "diagnostics" },
-        { id: "attempt", name: "Game Diagnostics", icon: "activity", what: "Diagnose game and launch issues.", needs: "diagnostics" },
-        { id: "logs", name: "Open logs folder", icon: "folder", what: "View saved log files.", needs: "" },
-        { id: "session", name: "Show Session Log", icon: "file-text", what: "View the current launcher log.", needs: "" }
+        { id: "scan", name: app.t("Verify game files"), icon: "shield-check", what: app.t("Check game file integrity."), needs: "diagnostics" },
+        { id: "doctor", name: app.t("Login Doctor"), icon: "stethoscope", what: app.t("Diagnose login issues."), needs: "diagnostics" },
+        { id: "attempt", name: app.t("Game Diagnostics"), icon: "activity", what: app.t("Diagnose game and launch issues."), needs: "diagnostics" },
+        { id: "logs", name: app.t("Open logs folder"), icon: "folder", what: app.t("View saved log files."), needs: "" },
+        { id: "session", name: app.t("Show Session Log"), icon: "file-text", what: app.t("View the current launcher log."), needs: "" }
     ].filter(function (a) { return a.needs === "" || gameClient.has(a.needs) })
     // The widest button of the group and the widest description, measured (hidden copies), so the window is only as big as they need.
     property real buttonW: 120
@@ -65,14 +62,14 @@ Item {
     Repeater {
         id: bm
         model: root.actions
-        SkinButton { visible: false; glyph: modelData.icon; text: app.t(modelData.name)
+        SkinButton { visible: false; glyph: modelData.icon; text: modelData.name
                      onImplicitWidthChanged: Qt.callLater(root.measureGroup) }
         onCountChanged: Qt.callLater(root.measureGroup)
     }
     Repeater {
         id: dm
         model: root.actions
-        SkinText { visible: false; kind: "text.body"; text: app.t(modelData.what)
+        SkinText { visible: false; kind: "text.body"; text: modelData.what
                    onImplicitWidthChanged: Qt.callLater(root.measureGroup) }
     }
     readonly property string title: view === "doctor" ? app.t("Login Doctor")
@@ -115,6 +112,7 @@ Item {
         height: root.view === "overview" ? Math.min(box.padTop + head.height + 16 + rows.implicitHeight + box.padBottom, parent.height - 40)
                                          : Math.min(640, Math.max(400, padTop + head.height + 14 + toolHeight + padBottom), parent.height - 40)
         anchors.centerIn: parent
+        scale: root.rise
 
         SkinWindowHead {
             id: head
@@ -146,7 +144,7 @@ Item {
                         height: parent.height
                         anchors.verticalCenter: parent.verticalCenter
                         glyph: modelData.icon
-                        text: app.t(modelData.name)
+                        text: modelData.name
                         onClicked: root.showTool(modelData.id)
                     }
                     SkinText {
@@ -155,7 +153,7 @@ Item {
                         anchors { left: parent.left; leftMargin: root.buttonW + 16; right: parent.right; verticalCenter: parent.verticalCenter }
                         kind: "text.body"
                         elide: Text.ElideRight
-                        text: app.t(modelData.what)
+                        text: modelData.what
                     }
                 }
             }
@@ -228,7 +226,7 @@ Item {
                         anchors { left: rowMark.right; leftMargin: 10; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                         spacing: 2
                         SkinText { width: parent.width; kind: "text.body"; text: model.when; elide: Text.ElideRight
-                                   font.bold: rowItem.current }
+                                   font.weight: rowItem.current ? Font.DemiBold : Font.Normal }
                         SkinText { id: outcome; width: parent.width; elide: Text.ElideRight; text: model.outcomeText
                                    kind: model.tone === "err" ? "text.error" : model.tone === "ok" ? "text.ok"
                                        : model.tone === "warn" ? "text.link" : "text.dim" }

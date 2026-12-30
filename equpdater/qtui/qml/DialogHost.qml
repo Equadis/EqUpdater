@@ -3,21 +3,17 @@ import EqUi
 
 // The one modal question the Python side may ask at a time (dialog.ask blocks
 // its caller in a nested event loop until answer() is called).
-Item {
+SkinOverlay {
     id: root
     objectName: "dialogHost"
-    visible: dialog.open
-    focus: dialog.open
+    shown: dialog.open
     Keys.onEscapePressed: dialog.answer(false)
+    Keys.onReturnPressed: function (e) { if (dialog.action !== "" && !e.isAutoRepeat) dialog.answer(true) }
     // The question takes the keyboard (so Space cannot press the button behind it again) and gives it back.
     property Item previousFocus: null
-    function takeFocus() { previousFocus = Window.activeFocusItem; forceActiveFocus() }
-    onVisibleChanged: {
-        if (visible) takeFocus()
-        else if (previousFocus && previousFocus.visible) previousFocus.forceActiveFocus()
-    }
-    Component.onCompleted: if (visible) takeFocus()
-    SkinFocusTrap { scope: root; active: root.visible }
+    onAboutToOpen: previousFocus = Window.activeFocusItem
+    onClosed: if (previousFocus && previousFocus.visible) previousFocus.forceActiveFocus()
+    SkinFocusTrap { scope: root; active: root.shown }
     SkinScrim { }                                        // modal: it swallows clicks and closes on none
     SkinWindow {
         maxWidth: 560
@@ -28,23 +24,26 @@ Item {
         footer: Row {
             id: buttonRow
             spacing: 10
-            // a group: every visible button is as wide as the widest one
+            layoutDirection: Qt.RightToLeft              // the button that does it is outermost, Cancel beside it
+            // a group: every visible button is as wide as the widest one, unless one names what it does
             readonly property real groupW: Math.max(110, b1.visible ? b1.implicitWidth : 0, b2.visible ? b2.implicitWidth : 0,
                                                     b3.visible ? b3.implicitWidth : 0, b4.visible ? b4.implicitWidth : 0)
             SkinButton {
                 id: b1
-                width: buttonRow.groupW
+                width: dialog.action !== "" ? Math.max(110, implicitWidth) : buttonRow.groupW
                 visible: dialog.kind === "yes_no" || dialog.kind === "ok_cancel" || dialog.kind === "yes_no_cancel"
                 kind: "button.primary"
-                glyph: "check"
-                text: dialog.kind === "ok_cancel" ? app.t("OK") : app.t("Yes")
+                objectName: "dialogYes"
+                glyph: dialog.action !== "" ? "" : "check"
+                text: dialog.action !== "" ? dialog.action : dialog.kind === "ok_cancel" ? app.t("OK") : app.t("Yes")
                 onClicked: dialog.answer(true)
             }
             SkinButton {
                 id: b2
-                width: buttonRow.groupW
+                width: dialog.action !== "" ? Math.max(110, implicitWidth) : buttonRow.groupW
                 visible: dialog.kind === "yes_no" || dialog.kind === "ok_cancel" || dialog.kind === "yes_no_cancel"
-                glyph: "close"
+                objectName: "dialogNo"
+                glyph: dialog.action !== "" ? "" : "close"
                 text: dialog.kind === "ok_cancel" ? app.t("Cancel") : app.t("No")
                 onClicked: dialog.answer(false)
             }

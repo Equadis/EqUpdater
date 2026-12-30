@@ -25,14 +25,14 @@ Item {
         visible: false
         kind: root.kind
         textFormat: root.rich ? Text.StyledText : Text.PlainText
-        font.bold: root.bold
+        font.weight: root.bold ? Font.DemiBold : Font.Normal
         text: root.text
     }
     SkinText {
         id: label
         kind: root.kind
         textFormat: root.rich ? Text.StyledText : Text.PlainText
-        font.bold: root.bold
+        font.weight: root.bold ? Font.DemiBold : Font.Normal
         text: root.text
         elide: Text.ElideRight
         width: Math.min(root.naturalWidth, Math.max(0, root.width - root.starWidth))
@@ -43,7 +43,7 @@ Item {
         objectName: "modifiedMark"
         visible: root.modified
         kind: "text.link"                         // the warning colour the "Modified locally" word used
-        font.bold: true
+        font.weight: Font.DemiBold
         text: "*"
         x: label.width + 1
         y: label.y

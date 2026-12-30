@@ -9,6 +9,7 @@ SkinButton 1.0 SkinButton.qml
 SkinSplitButton 1.0 SkinSplitButton.qml
 SkinNavTab 1.0 SkinNavTab.qml
 SkinScrollBar 1.0 SkinScrollBar.qml
+SkinThumb 1.0 SkinThumb.qml
 SkinSegments 1.0 SkinSegments.qml
 SkinCheckBox 1.0 SkinCheckBox.qml
 SkinProgressBar 1.0 SkinProgressBar.qml
@@ -30,6 +31,8 @@ SkinFocusTrap 1.0 SkinFocusTrap.qml
 SkinItemName 1.0 SkinItemName.qml
 SkinBackButton 1.0 SkinBackButton.qml
 SkinBubbles 1.0 SkinBubbles.qml
+SkinOverlay 1.0 SkinOverlay.qml
+SkinPopup 1.0 SkinPopup.qml
 SkinScrim 1.0 SkinScrim.qml
 SkinWindow 1.0 SkinWindow.qml
 SkinWindowHead 1.0 SkinWindowHead.qml
@@ -38,4 +41,8 @@ SkinStatus 1.0 SkinStatus.qml
 SkinDivider 1.0 SkinDivider.qml
 SkinPageHead 1.0 SkinPageHead.qml
 SkinSectionHead 1.0 SkinSectionHead.qml
+SkinRow 1.0 SkinRow.qml
+SkinSwitchRow 1.0 SkinSwitchRow.qml
+SkinSwitch 1.0 SkinSwitch.qml
+SkinInfo 1.0 SkinInfo.qml
 SkinSection 1.0 SkinSection.qml

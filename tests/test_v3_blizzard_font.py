@@ -85,10 +85,12 @@ class TestBlizzardDefaultFont(UI):
             pump(120)
             before[sid] = self.body(p)
         self.assertEqual(before["battle-net"], "Open Sans")
-        self.assertEqual(before["bubbles"], theme("bubbles")["fonts"]["body"]["family"])
+        from equpdater.core import skin
         for sid in SKIN_IDS:
-            if sid != "battle-net":
-                self.assertNotEqual(before[sid], "Open Sans", sid)
+            family = theme(sid)["fonts"]["body"]["family"]
+            self.assertEqual(before[sid], skin.choose_default_font(()) if family == "default" else family, sid)
+        for sid in ("bubbles", "minimal-dark", "minimal-light"):
+            self.assertEqual(theme(sid)["fonts"]["body"]["family"], "default", sid)
 
     def test_a_manual_choice_survives_a_skin_change(self):
         p = self.start()

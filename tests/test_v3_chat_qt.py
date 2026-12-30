@@ -83,11 +83,11 @@ class TestChatWindow(Social):
         pump(200)
         self.assertIsNone(find(self.win, "chatPanel"))
         self.assertEqual(p["app"].property("tab"), "mods")
-        self.assertEqual([t.property("text") for t in tabs if t.property("selected")], ["MODS"])
+        self.assertEqual([t.property("text") for t in tabs if t.property("selected")], ["Mods"])
         # a tab click (even the one that was open) and a page change both leave the conversation
         p["chat"].openChat(self.fid(p, "Jaina"))
         pump(150)
-        QMetaObject.invokeMethod(next(t for t in tabs if t.property("text") == "MODS"), "clicked")
+        QMetaObject.invokeMethod(next(t for t in tabs if t.property("text") == "Mods"), "clicked")
         pump(150)
         self.assertFalse(p["chat"].open)
         p["chat"].openChat(self.fid(p, "Jaina"))

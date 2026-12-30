@@ -163,6 +163,7 @@ class TestNothingElseCanOpenAConsole(unittest.TestCase):
             self.assertTrue(qmain.start_again())
         self.assertTrue(got["creationflags"] & NO_WINDOW)
         self.assertFalse(got["creationflags"] & DETACHED)
+        self.assertNotIn("startupinfo", got)                  # "start hidden" would hide the new EqUpdater's own window
 
 
 if __name__ == "__main__":

@@ -27,10 +27,21 @@ SkinPanel {
     width: Math.min(maxWidth, parent.width - 40)
     height: Math.min(wanted, maxHeight, parent.height - 40)
     anchors.centerIn: parent
+    scale: parent && parent.rise !== undefined ? parent.rise : 1          // (SkinOverlay)
     TapHandler { }                                                // a click in the window is not a click on what lies behind it
 
     SkinWindowHead { id: head; anchors { left: parent.left; right: parent.right; top: parent.top }
                      onCloseRequested: root.closeRequested() }
+    // the control the keyboard moves to comes into view
+    readonly property Item focused: Window.activeFocusItem
+    onFocusedChanged: {
+        if (!scrolls || !focused) return
+        for (var p = focused; p && p !== column; p = p.parent) {}
+        if (!p) return
+        var top = focused.mapToItem(column, 0, 0).y, low = top + focused.height
+        if (top < scroller.contentY) scroller.contentY = Math.max(0, top - 24)
+        else if (low > scroller.contentY + scroller.height) scroller.contentY = Math.min(scroller.contentHeight - scroller.height, low + 24 - scroller.height)
+    }
     Flickable {
         id: scroller
         anchors { left: parent.left; right: parent.right; top: head.bottom; topMargin: 14; bottom: parent.bottom; bottomMargin: root.footSpace }

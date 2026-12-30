@@ -59,9 +59,9 @@ class TestHeaderAndFooter(TT.T):
             self.assertIsNotNone(it, kind)
             self.assertEqual(it.width(), 31)
         main = read("equpdater", "qtui", "qml", "Main.qml")
-        for tip in ('app.t("Settings")', 'app.t("Troubleshooter")', 'app.t(modelData.label)'):
+        for tip in ('app.t("Settings")', 'app.t("Troubleshooter")', 'tip: modelData.label'):
             self.assertIn(tip, main)
-        self.assertIn('label: "Donate through Ko-fi"', main)
+        self.assertIn('label: app.t("Donate through Ko-fi")', main)
         self.assertIn('app.t("Server Population")', read("equpdater", "qtui", "qml", "ServerChip.qml"))
         chip = find(self.win, "serverChip")
         if chip is not None and chip.property("visible"):

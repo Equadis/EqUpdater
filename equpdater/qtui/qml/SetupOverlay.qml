@@ -4,12 +4,10 @@ import EqUi
 
 // Find or add your game: folders already on this computer, or a ZIP/TAR the
 // player downloaded. EqUpdater never downloads the game itself.
-Item {
+SkinOverlay {
     id: root
     objectName: "setupOverlay"
-    visible: setup.isOpen
-    focus: visible
-    onVisibleChanged: if (visible) forceActiveFocus()          // so Escape reaches this window
+    shown: setup.isOpen
     Keys.onEscapePressed: setup.close()
     function localPath(url) { return url.toString().replace(/^file:\/\/\//, "") }
     readonly property bool archives: gameClient.has("archive")
@@ -22,7 +20,7 @@ Item {
         objectName: "setupPanel"
         maxWidth: 720
         glyph: "search"
-        title: app.t("FIND YOUR GAME")
+        title: app.t("Find your game")
         closeEnabled: !setup.extracting
         onCloseRequested: setup.close()
 
@@ -34,7 +32,7 @@ Item {
         }
         SkinStatus { objectName: "setupStatus"; width: parent.width; strong: true; tone: setup.statusTone; text: setup.statusText }
 
-        SkinHeading { width: parent.width; glyph: "monitor"; text: app.t("ON THIS COMPUTER") }
+        SkinHeading { width: parent.width; glyph: "monitor"; text: app.t("On this computer") }
         Repeater {
             model: setup.candidates
             SkinPanel {
@@ -89,7 +87,7 @@ Item {
         }
 
         SkinDivider { visible: root.archives }
-        SkinHeading { visible: root.archives; width: parent.width; glyph: "archive"; text: app.t("EXTRACT AN ARCHIVE") }
+        SkinHeading { visible: root.archives; width: parent.width; glyph: "archive"; text: app.t("Extract an archive") }
         Flow {
             objectName: "archiveRow"
             visible: root.archives
