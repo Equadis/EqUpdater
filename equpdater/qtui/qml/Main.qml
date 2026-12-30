@@ -73,7 +73,7 @@ Window {
         readonly property real controlsW: accountChip.implicitWidth + 12 + (friendsButton.visible ? 32 + 4 : 0) + 32 + 4 + 32
         readonly property real titleRoom: width - Math.max(win.layout.navRight + nav.plainWidth, win.margin + controlsW)
                                           - (win.margin + win.layout.logoSize + logoRow.spacing) - 12
-        readonly property int titleSize: Math.max(24, Math.min(Math.round(0.8 * blockHeight * 100 / Math.max(1, titleInk.tightBoundingRect.height)),
+        readonly property int titleSize: Math.max(24, Math.min(Math.round(0.64 * blockHeight * 100 / Math.max(1, titleInk.tightBoundingRect.height)),
                                                                Math.floor(titleRoom * 100 / Math.max(1, titleInk.advanceWidth))))
         FontMetrics { id: titleBox; font.family: header.titleFont.family; font.weight: header.titleFont.bold ? Font.DemiBold : Font.Normal
                       font.pixelSize: header.titleSize }

@@ -39,7 +39,7 @@ class TestHeaderAndFooter(TT.T):
             ink = QFontMetricsF(title.property("font")).tightBoundingRect("EqUpdater")
             top = title.mapToScene(QPointF(0, title.property("baselineOffset"))).y() + ink.y()
             span = rect(nav)[3] - rect(gear)[1]
-            self.assertAlmostEqual(ink.height(), 0.8 * span, delta=2)
+            self.assertAlmostEqual(ink.height(), 0.64 * span, delta=2)
             self.assertAlmostEqual(top + ink.height() / 2, rect(gear)[1] + span / 2, delta=2)
             side = find(self.win, "socialSidebar") or find(self.win, "friendsPane")
             if side is not None:
