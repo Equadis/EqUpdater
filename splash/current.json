@@ -1,0 +1,32 @@
+{
+ "season": "classic",
+ "pack": "classic/pack.zip",
+ "size": 2888591,
+ "sha256": "93da99468916237d1232f033a8d3452f796bb0f520814030294ad87d0d835486",
+ "variants": [
+  {
+   "name": "splash1",
+   "left": "272D25",
+   "right": "302719"
+  },
+  {
+   "name": "splash2",
+   "left": "262025",
+   "right": "3D342E"
+  }
+ ],
+ "locations": {
+  "pack": "locations/pack.zip",
+  "size": 11521010,
+  "sha256": "ffadf24dff6ea61c3bf9ac396d92b0779925cd9890f497a2758c0e1e3fb80a6a",
+  "screens": {
+   "loadscreenbladesedgearena": "loc1",
+   "loadscreenemeralddream": "loc2",
+   "loadscreengilneascity": "loc3",
+   "loadscreenkarazhancrypt": "loc4",
+   "loadscreenmonastery": "loc5",
+   "loadscreenscholomance": "loc6",
+   "loadscreenshadowfangkeep": "loc7"
+  }
+ }
+}

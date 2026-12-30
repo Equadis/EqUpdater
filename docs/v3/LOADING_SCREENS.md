@@ -6,9 +6,9 @@ Written by `python tools/loadscreen_coverage.py <game folder>` from the game's o
 No picture is replaced yet: this is the mapping the replacement will use. A screen with no picture keeps the
 game's original.
 
-- Approved picture: 0 maps
+- Approved picture: 7 maps
 - Picture proposed, not approved: 0 maps
-- No suitable picture: 52 maps
+- No suitable picture: 45 maps
 - Left as it is: 5 maps
 - Screens in the game that no map uses: 10
 
@@ -16,6 +16,13 @@ game's original.
 
 | Map | Location | Screen | Picture |
 |---|---|---|---|
+| 26 | Blood Ring | bladesedgearena | Blade's Edge Arena loading screen 7.1.5.jpg |
+| 33 | Shadowfang Keep | shadowfangkeep | Shadowfang Keep loading screen.jpg |
+| 169 | Emerald Dream | emeralddream | Emerald Dream loading screen.png |
+| 189 | Scarlet Monastery | monastery | Scarlet Monastery loading screen.jpg |
+| 289 | Scholomance | scholomance | Scholomance loading screen.jpg |
+| 800 | Karazhan Crypt | karazhancrypt | Karazhan Crypts loading screen.png |
+| 815 | Gilneas City | gilneascity | Battle for Gilneas City loading screen.jpg |
 
 ## Picture proposed, not approved
 
@@ -26,11 +33,9 @@ game's original.
 
 | Map | Location | Screen | Picture |
 |---|---|---|---|
-| 26 | Blood Ring | bladesedgearena |  |
 | 27 | Sunnyglade Valley | sunnyglade |  |
 | 28 | Lordaeron Arena | lordaeronarena |  |
 | 30 | Alterac Valley | pvpbattleground |  |
-| 33 | Shadowfang Keep | shadowfangkeep |  |
 | 34 | Stormwind Stockade | stormwindstockade |  |
 | 35 | Stormwind Vault | dungeon |  |
 | 36 | Deadmines | deadmines |  |
@@ -41,14 +46,11 @@ game's original.
 | 90 | Gnomeregan | gnomeregan |  |
 | 109 | Sunken Temple | sunkentemple |  |
 | 129 | Razorfen Downs | razorfendowns |  |
-| 169 | Emerald Dream | emeralddream |  |
-| 189 | Scarlet Monastery | monastery |  |
 | 209 | Zul'Farrak | zulfarrak |  |
 | 229 | Blackrock Spire | blackrockspire |  |
 | 230 | Blackrock Depths | blackrockdepths |  |
 | 249 | Onyxia's Lair | raid |  |
 | 269 | Caverns of Time | cavernstime |  |
-| 289 | Scholomance | scholomance |  |
 | 309 | Zul'Gurub | zulgurub |  |
 | 329 | Stratholme | strathome |  |
 | 349 | Maraudon | maraudon |  |
@@ -65,13 +67,11 @@ game's original.
 | 529 | Arathi Basin | arathibasin |  |
 | 531 | Ahn'Qiraj Temple | ahnqiraj40man |  |
 | 532 | Lower Karazhan Halls | karazhan |  |
-| 800 | Karazhan Crypt | karazhancrypt |  |
 | 801 | Moomoo | cowlevel |  |
 | 802 | Crescent Grove | twistedbranchgrove |  |
 | 807 | Emerald Sanctum | emeraldsanctum |  |
 | 808 | Hateforge Quarry | hateforge |  |
 | 813 | Winter Veil Vale | winterveil |  |
-| 815 | Gilneas City | gilneascity |  |
 | 816 | Dragonmaw Retreat | dragonmaw |  |
 | 817 | Sunstrider Court | sunstridercourt |  |
 | 818 | Stormwrought Ruins | balor |  |
