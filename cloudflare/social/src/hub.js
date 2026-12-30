@@ -397,7 +397,8 @@ export class SocialHub extends DurableObject {
   async websocket(me, origin) {
     // Only live connections of *other* accounts count. A socket that has been replaced or has closed can stay listed for a
     // while, and this account's own connection is about to be replaced: counting either turned players away from a free service.
-    const others = this.ctx.getWebSockets().filter((w) => { const x = w.deserializeAttachment() || {}; return !x.gone && x.a !== me.id; }).length;
+    const all = this.ctx.getWebSockets();
+    const others = all.length < this.cfg.conns ? 0 : all.filter((w) => { const x = w.deserializeAttachment() || {}; return !x.gone && x.a !== me.id; }).length;
     if (others >= this.cfg.conns) {
       console.log(JSON.stringify({ limit: "connections", max: this.cfg.conns }));
       return json(503, { error: "The friends service is full right now. Try again in a few minutes.", reason: "connections_full" }, { "retry-after": "120" });
@@ -420,7 +421,7 @@ export class SocialHub extends DurableObject {
     // whether that player chose Invisible (pend 1: hidden; pend 2: inherited).
     const start = prev ? { st: prev.st, ac: prev.ac, rm: prev.rm, pend: 2 } : { st: "invisible", ac: "launcher", rm: "", pend: 1 };
     server.serializeAttachment({ a: me.id, n: me.name, s: me.sid, ...start, t: Date.now() });
-    this.c.peak_conn = Math.max(this.c.peak_conn, this.ctx.getWebSockets().length);
+    this.c.peak_conn = Math.max(this.c.peak_conn, all.length + 1);
     this.dirty += 1;
     this.send(server, { t: "friends", friends: this.friendsView(me.id) });    // restored on every (re)connect
     this.send(server, { t: "requests", ...this.requestsView(me.id) });
@@ -454,8 +455,6 @@ export class SocialHub extends DurableObject {
       if (!att.pend && s.st === att.st && s.ac === att.ac && s.rm === att.rm) return;
       if (s.st === "invisible" && att.st !== "invisible") this.markSeen(att.a);          // friends see them vanish now
       ws.serializeAttachment({ ...att, ...s, pend: 0, t: Date.now() });
-      const socks = this.ctx.getWebSockets();
-      this.c.peak_game = Math.max(this.c.peak_game, socks.filter((w) => { const x = w.deserializeAttachment() || {}; return x.ac === "in_game" && x.st !== "invisible" && !x.gone; }).length);
       this.broadcast(att.a);
     } else if (msg.t === "sync") {
       this.pushFriends(att.a);
@@ -485,7 +484,7 @@ export class SocialHub extends DurableObject {
     this.roll();
     this.count("alarms");
     const now = Date.now();
-    let remaining = 0;
+    let remaining = 0, playing = 0;
     for (const ws of this.ctx.getWebSockets()) {
       const att = ws.deserializeAttachment() || {};
       if (att.gone) continue;
@@ -494,8 +493,12 @@ export class SocialHub extends DurableObject {
       if (now - last > this.cfg.ttl) {
         this.send(ws, { t: "bye", reason: "no heartbeat" });
         this.dropped(ws);
-      } else remaining += 1;
+      } else {
+        remaining += 1;
+        if (att.ac === "in_game" && att.st !== "invisible") playing += 1;
+      }
     }
+    this.c.peak_game = Math.max(this.c.peak_game, playing);
     this.flush();
     if (remaining > 0) await this.ctx.storage.setAlarm(now + this.cfg.alarm);   // no sockets: no alarm, the object can sleep
   }

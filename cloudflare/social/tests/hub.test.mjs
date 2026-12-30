@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { storage } from "./object.mjs";
+import { Socket, storage } from "./object.mjs";
 
 const account = (db, id) => db.prepare("INSERT INTO accounts (id, name, key, session_hash, created, last_day, verified) VALUES (?,?,?,?,1,1,1)").run(id, id, id, "h-" + id);
 const befriend = (db, a, b) => db.prepare("INSERT INTO friends (owner, friend) VALUES (?,?)").run(a, b);
@@ -30,4 +30,25 @@ test("rows put back by a restore are repaired at the next wake", () => {
   assert.equal(s.db.prepare("SELECT COUNT(*) AS n FROM friends").get().n, 0);
   assert.equal(s.db.prepare("SELECT COUNT(*) AS n FROM requests").get().n, 1);
   assert.equal(s.db.prepare("SELECT COUNT(*) AS n FROM accounts WHERE pid IS NULL").get().n, 0);
+});
+
+const crowd = (s, n) => { for (let i = 0; i < n; i++) s.sockets.push(new Socket("p" + i)); return s.sockets; };
+
+test("a status change looks at the player's friends, not at everybody connected", async () => {
+  const s = storage();
+  const hub = s.wake();
+  for (const id of ["p0", "p1", "p2"]) account(s.db, id);
+  befriend(s.db, "p0", "p1"); befriend(s.db, "p1", "p0");
+  const socks = crowd(s, 500);
+  await hub.webSocketMessage(socks[0], JSON.stringify({ t: "state", status: "online", activity: "in_game", realm: "nzoth" }));
+  assert.deepEqual(socks[1].sent.map((m) => [m.t, m.u, m.activity, m.realm]), [["presence", "p0", "in_game", "nzoth"]]);
+  assert.equal(socks.slice(2).reduce((n, w) => n + (w.reads || 0) + w.sent.length, 0), 0);
+});
+
+test("the sweep counts who is playing, without the invisible", async () => {
+  const s = storage();
+  const hub = s.wake();
+  s.sockets.push(new Socket("a", { ac: "in_game" }), new Socket("b", { ac: "in_game" }), new Socket("c", { ac: "in_game", st: "invisible" }), new Socket("d"));
+  await hub.alarm();
+  assert.equal(s.db.prepare("SELECT peak_game FROM daily").get().peak_game, 2);
 });
