@@ -4,6 +4,7 @@
 
 ### New
 
+* **Auto Dismount** also gets you off your mount when you attack.
 * **Arial Rounded:** *Arial Rounded MT Bold* is in Settings > Font on a PC that has it.
 * **Use Custom Load Screen Art:** the Christmas pictures are gone and there is no splash art at the moment. Art already in a game folder stays until you turn the option off.
 * **WoW: Forever support:** a *1.12 | Forever* switch under the title restarts EqUpdater into the other client. Each keeps its own game folder, addons and records; your account, friends, skin and preferences are shared. For Forever, EqUpdater starts the game (Windows only for now) and manages its addons. OctoLauncher still installs and updates that game.
