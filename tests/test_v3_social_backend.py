@@ -158,6 +158,73 @@ class TestTheLink(unittest.TestCase):
         lk.thread.join(5)
         self.assertGreaterEqual(lk.delays[0], 30.0)
 
+    def test_a_service_that_keeps_refusing_is_asked_less_and_less_but_a_lost_network_is_not(self):
+        for status, last in ((428, 300.0), (503, 300.0), (0, 60.0)):
+            def connect(url, headers, status=status):
+                raise wsclient.WebSocketError("no", status)
+            lk, ev = self.link(connect)
+            lk.stop_flag.wait = lambda t: len(lk.delays) >= 12 and (lk.stop_flag.set() or True)
+            lk.start()
+            lk.thread.join(10)
+            self.assertEqual((max(lk.delays), lk.delays[-1]), (last, last), status)
+
+    def test_the_first_loss_of_network_after_refusals_goes_back_to_quick_retries(self):
+        answers = [503] * 10 + [0]
+
+        def connect(url, headers):
+            raise wsclient.WebSocketError("no", answers.pop(0))
+        lk, ev = self.link(connect)
+        lk.stop_flag.wait = lambda t: not answers and (lk.stop_flag.set() or True)
+        lk.start()
+        lk.thread.join(10)
+        self.assertEqual(lk.delays[-2:], [300.0, 60.0])
+
+    def provider(self, connect):
+        from types import SimpleNamespace
+        book = SimpleNamespace(all=lambda: [])
+        prov = D.DevPresenceProvider(D.Backend("http://127.0.0.1:1"), book, connect=connect)
+        prov.attach(None, lambda: "tok")
+        self.addCleanup(lambda: prov.ensure_link(False))
+        return prov
+
+    def test_a_connection_another_computer_took_is_not_taken_back_at_once(self):
+        """The background process looks every 3 seconds. Two computers in the game with one account took the connection from
+        each other each time, and the other launcher lost its friends list for good."""
+        from unittest import mock
+        conns = []
+
+        def connect(url, headers):
+            conns.append(1)
+            return FakeWs(['{"t":"bye","reason":"replaced"}'])
+        prov = self.provider(connect)
+        prov.ensure_link(True)
+        prov.link.thread.join(5)
+        for _ in range(3):
+            prov.ensure_link(True)
+        self.assertEqual(len(conns), 1)
+        with mock.patch.object(D, "YIELD_FOR", 0.0):                            # ten minutes later
+            prov.ensure_link(True)
+            prov.link.thread.join(5)
+        self.assertEqual(len(conns), 2)
+
+    def test_a_player_back_from_their_mail_is_connected_without_waiting_for_the_slow_retry(self):
+        verified, conns = [], []
+
+        def connect(url, headers):
+            conns.append(1)
+            if not verified:
+                raise wsclient.WebSocketError("verify", 428)
+            return FakeWs([socket.timeout()] * 5)
+        prov = self.provider(connect)
+        prov.ensure_link(True)
+        self.assertTrue(wait_for(lambda: prov.needs_verification, 5))
+        verified.append(True)
+        prov.retry_verification()                                                # asked a moment ago: not again already
+        self.assertEqual(len(conns), 1)
+        prov.link.tried_at -= 30
+        prov.retry_verification()
+        self.assertTrue(wait_for(lambda: not prov.needs_verification, 5))
+
     def test_a_rejected_session_stops_the_link_and_says_so(self):
         def connect(url, headers):
             raise wsclient.WebSocketError("no", 401)

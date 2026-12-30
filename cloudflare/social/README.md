@@ -11,7 +11,7 @@ bindings. It uses nothing that needs a paid plan.
 ```
 npm install                      # once: wrangler (Cloudflare's CLI) and workerd
 npx wrangler dev                 # http://127.0.0.1:8787
-node --test tests/               # pure-logic tests
+node --test tests/*.test.mjs     # the helpers, the object and the edge in this process (Node 22.15 or later)
 # from the repository root, the scenario suite against the Worker under workerd:
 set EQU3_TEST_WORKER=1 && python -m unittest tests.test_v3_social_worker
 ```
@@ -37,4 +37,4 @@ blocks. `EDGE_LIMITS_OFF=1` exists only so the test suite can run many sign-ups 
 
 ## Files
 `src/index.js` the edge (cheap rejections, per-address limits, then the object) · `src/hub.js` the object (accounts,
-friends, WebSockets, expiry, metrics) · `src/logic.js` pure helpers · `tests/` node tests of the helpers.
+friends, WebSockets, expiry, metrics) · `src/logic.js` pure helpers · `tests/object.mjs` runs the object and the edge in Node for the tests.

@@ -586,6 +586,8 @@ class SocialBridge(QObject):
         pres.minimized = minimized
         if not self._started:
             return
+        if active and self.service.needs_verification:
+            pres.provider.retry_verification()
         if minimized:
             self._timer.stop()
         elif was:

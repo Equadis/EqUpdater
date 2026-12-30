@@ -44,6 +44,7 @@ export function installBackup(Hub) {
   /** Put saved rows back (rows with the same key are replaced; nothing that is not in the file is deleted). */
   P.restoreData = function (data) {
     if (!data || data.format !== 1 || typeof data.tables !== "object") throw new Error("not a backup file");
+    this.sql.exec("DELETE FROM meta WHERE k = 'repaired'");             // an old backup can hold rows that need it
     const counts = {};
     for (const t of TABLES) {
       const have = new Set(this.sql.exec(`PRAGMA table_info(${t})`).toArray().map((r) => r.name));

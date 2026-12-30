@@ -5,17 +5,16 @@ realms, the TCP port and the login server answer), never something EqUpdater
 measured. The client's job is to be a good citizen and to be honest about age:
 
 * **One snapshot interface.** ``Snapshot`` is one object with a timestamp for
-  each part. Today it is assembled from two static files on GitHub Pages
-  (``live.json`` and ``status/latest.json``; no Worker, no per-request cost);
-  when a combined static ``snapshot.json`` exists, set ``SNAPSHOT_URL`` and
-  nothing else changes. **The Worker's ``/api/*`` endpoints are never called.**
+  each part. It comes from OctoBot's population Worker (``SNAPSHOT_URL``),
+  where every request is billed, or else from two static files on GitHub Pages
+  (``live.json`` and ``status/latest.json``; no per-request cost).
 * **Conditional GET** (ETag / If-None-Match): a 304 costs nothing to parse.
-* **Cadence**: 60 s active (+-15 s jitter), 5 min unfocused, none minimised, one
-  refresh on return if older than 30 s; failures back off 60 s -> 15 min and
-  reset on success.
+* **Cadence**: 3 min active (+-15 s jitter), 10 min unfocused, none minimised, one
+  refresh when the window gets the focus or comes back if older than 3 min, and one
+  when the popover opens; failures back off 60 s -> 15 min and reset on success.
 * **Never claims "offline" because *we* failed.** A failed fetch shows the last
   good snapshot, marked ``unavailable``; data older than 3x its source's
-  cadence is ``stale``. Only OctoBot's own sample can say offline.
+  cadence, plus our own wait between two requests, is ``stale``. Only OctoBot's own sample can say offline.
 * The last good snapshot is kept in ``cache/server.json`` so the chip is not
   empty at start-up.
 """
@@ -43,9 +42,8 @@ ALLOWED_HOSTS = {"equadis.github.io", "octobot-population.eqvoice.workers.dev"}
 SNAPSHOT_RETRY_MISSING_S = 3600             # not deployed (404): look again within the hour, so a deploy reaches running launchers
 SNAPSHOT_RETRY_ERROR_S = 600                # unreachable or malformed: look again in ten minutes
 
-ACTIVE_S, UNFOCUSED_S, JITTER_S = 60.0, 300.0, 15.0
+ACTIVE_S, UNFOCUSED_S, JITTER_S = 180.0, 600.0, 15.0
 BACKOFF_FIRST_S, BACKOFF_MAX_S = 60.0, 900.0
-RETURN_REFRESH_S = 30.0
 #: How often the sources are refreshed (GitHub Actions: every 5 minutes, best
 #: effort); a part is stale after three of these. A static snapshot says its own.
 DEFAULT_CADENCE_S = 300.0
@@ -208,10 +206,9 @@ def freshest(snap: Snapshot) -> float | None:
     return max(times) if times else None
 
 
-def is_stale(snap: Snapshot, now: float) -> bool:
-    """Everything the snapshot knows is older than three of its source's cadences."""
-    newest = freshest(snap)
-    return newest is None or now - newest > 3 * snap.cadence_s
+def is_old(ts: float | None, snap: Snapshot, now: float, wait: float) -> bool:
+    """Older than three of its source's cadences, beyond the ``wait`` between two of our own requests."""
+    return ts is None or now - ts > 3 * snap.cadence_s + wait
 
 
 def age_text(seconds: float) -> str:
@@ -292,7 +289,7 @@ class ServerFeed:
         return max(5.0, base + self.jitter(-JITTER_S, JITTER_S))
 
     def wants_refresh_on_return(self) -> bool:
-        return not self.fetched_at or self.now() - self.fetched_at > RETURN_REFRESH_S
+        return not self.fetched_at or self.now() - self.fetched_at > ACTIVE_S
 
     # -- fetching ------------------------------------------------------------------------
     def _get(self, url: str):
@@ -370,6 +367,7 @@ class ServerFeed:
                     "website": "", "has_data": False}
         total = snap.total()
         newest = freshest(snap)
+        wait = 0.0 if self.unavailable else UNFOCUSED_S + JITTER_S
         realms = []
         for rid, name in REALMS:
             p = snap.population.get(rid)
@@ -378,10 +376,9 @@ class ServerFeed:
                            "state": snap.realms.get(rid, "")})
         return {"state": snap.state(), "total": total.online if total else None,
                 "total_source": total.source if total else "",
-                "stale": is_stale(snap, now), "unavailable": self.unavailable,
+                "stale": is_old(newest, snap, now, wait), "unavailable": self.unavailable,
                 "age": (now - newest) if newest else None, "realms": realms,
                 "latency_ms": snap.latency_ms, "website": snap.website,
                 "status_age": (now - snap.status_ts) if snap.status_ts else None,
-                "status_stale": (snap.status_ts is None
-                                 or now - snap.status_ts > 3 * snap.cadence_s),
+                "status_stale": is_old(snap.status_ts, snap, now, wait),
                 "has_data": True}
