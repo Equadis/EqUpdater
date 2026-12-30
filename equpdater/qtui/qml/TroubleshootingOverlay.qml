@@ -117,7 +117,7 @@ SkinOverlay {
         SkinWindowHead {
             id: head
             anchors { left: parent.left; right: parent.right; top: parent.top }
-            glyph: root.view === "overview" ? "stethoscope" : (root.actions.find(function (a) { return a.id === root.view }) || { icon: "stethoscope" }).icon
+            glyph: root.view === "overview" ? "wrench" : (root.actions.find(function (a) { return a.id === root.view }) || { icon: "wrench" }).icon
             title: root.title
             titleName: "troubleTitle"
             back: root.view !== "overview"

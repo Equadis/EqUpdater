@@ -211,13 +211,8 @@ Window {
             }
             Rectangle { anchors.fill: parent; radius: width / 2; visible: wh.hovered; opacity: 0.18
                         color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff") }
-            readonly property bool skinned: Style.theme.components["icon.wrench"].icon !== ""
-            SkinIcon { visible: wrench.skinned; kind: "icon.wrench"; size: 24; anchors.centerIn: parent }
-            Image {                                          // a skin made before the wrench existed
-                visible: !wrench.skinned
-                source: "EqUi/wrench-default.png"
-                width: 24; height: 24; anchors.centerIn: parent; smooth: true; mipmap: true
-            }
+            SkinGlyph { kind: "wrench"; size: 24; anchors.centerIn: parent
+                        color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff") }
             HoverHandler { id: wh; cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: { win.troubleByKey = false; win.openTroubleshooting() } }
             SkinToolTipArea { tip: app.t("Troubleshooter") }
@@ -236,7 +231,8 @@ Window {
                         color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff") }
             Rectangle { anchors.fill: parent; radius: width / 2; visible: gear.activeFocus; color: "transparent"
                         border.color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff") }
-            SkinIcon { kind: "icon.settings"; size: 24; anchors.centerIn: parent }
+            SkinGlyph { kind: "settings"; size: 24; anchors.centerIn: parent
+                        color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff") }
             HoverHandler { id: gh; cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: win.openSettings() }
             SkinToolTipArea { tip: app.t("Settings") }
@@ -371,11 +367,12 @@ Window {
                          + (app.updateAllFailed ? "\n" + app.t("The last update did not finish. See the log.") : "")
                     onClicked: app.updateAll()
                 }
-                SkinIcon {
+                SkinGlyph {
                     id: updateAllSpinner
                     objectName: "updateAllSpinner"
                     visible: app.updateAllRunning
-                    kind: "icon.refresh"; size: 20                  // the same icon the rows use for "check again"
+                    kind: "refresh"; size: 20                       // the same icon the rows use for "check again"
+                    color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff")
                     anchors.centerIn: parent
                     NumberAnimation on rotation { running: app.updateAllRunning; from: 0; to: 360
                                                   duration: 1000; loops: Animation.Infinite }       // continuous, and the angle is readable

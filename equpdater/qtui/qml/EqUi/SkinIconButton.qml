@@ -15,8 +15,12 @@ Item {
     // The one thing to do in its row: the icon on a bright disc, like a main button. The skin's picture is drawn in the skin's own
     // colour, which would not show on the disc, so the line icon of the same meaning is drawn instead.
     property bool filled: false
-    readonly property var lines: ({ "icon.download": "download", "icon.up": "arrow-up", "icon.check": "check", "icon.refresh": "refresh", "icon.update": "download" })
-    readonly property string line: glyphKind !== "" ? glyphKind : filled || tinted ? lines[kind] || "" : ""
+    // One drawing for each meaning, everywhere: the line icons, which the window heads use too. (A skin's picture is left only for what has none.)
+    readonly property var lines: ({ "icon.download": "download", "icon.up": "arrow-up", "icon.check": "check", "icon.refresh": "refresh", "icon.update": "download",
+                                    "icon.folder": "folder", "icon.link": "external", "icon.external": "external", "icon.remove": "trash", "icon.trash": "trash",
+                                    "icon.close": "close", "icon.sound": "sound", "icon.muted": "mute", "icon.send": "send", "icon.search": "search",
+                                    "icon.add": "plus", "icon.arrow-down": "chevron-down", "icon.release": "close", "icon.settings": "settings", "icon.wrench": "wrench" })
+    readonly property string line: glyphKind !== "" ? glyphKind : lines[kind] || ""
     property bool tinted: false               // the same disc, only a tint of the bright one: something to do, but not now
     property bool busy: false                 // keeps a refresh arrow turning while the work it started is still going
     property bool ownTap: false               // inside something clickable: a click here is not a click on that too

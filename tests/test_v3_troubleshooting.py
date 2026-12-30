@@ -189,61 +189,25 @@ class TestWrench(T):
         self.assertEqual(shown, [])
         self.assertEqual(w.property("Accessible.name") if False else None, None)
 
-    def test_every_skin_has_its_own_wrench_in_its_own_colour(self):
-        import json
-        from PIL import Image
-        for sid in SKIN_IDS:
-            theme = json.load(open(os.path.join(ROOT, "skins", sid, "theme.json"), encoding="utf-8"))
-            icon = theme["components"]["icon.wrench"]["icon"]
-            img = Image.open(os.path.join(ROOT, "skins", sid, icon)).convert("RGBA")
-            self.assertEqual(img.size, (64, 64), sid)
-            gear = Image.open(os.path.join(ROOT, "skins", sid, "icons", "settings.png")).convert("RGBA")
-
-            def colour(im):
-                from collections import Counter
-                c = Counter(px for px in im.getdata() if px[3] == 255)
-                return c.most_common(1)[0][0]
-            self.assertEqual(colour(img), colour(gear), sid)                         # same colour as the skin's gear
-            self.assertGreater(sum(1 for px in img.getdata() if px[3] > 0), 300, sid)  # something is drawn
-
-    def test_the_wrench_shows_in_every_skin_and_a_click_opens_the_panel(self):
+    def test_a_button_and_the_window_it_opens_show_the_same_icon_in_every_skin(self):
         p = self.start()
+
+        def drawn(item):
+            return [i.property("kind") for i in walk(item) if i.metaObject().className().startswith("SkinGlyph") and i.isVisible()]
         for sid in SKIN_IDS:
             p["settings_bridge"].setSkin(sid)
             pump(250)
-            w = find(self.win, "troubleshootingWrench")
-            self.assertTrue(w.property("skinned"), sid)
-            self.assertTrue(any(isinstance(i.property("source"), QUrl) and i.isVisible() and i.width() == 24 and i.property("source").toString().endswith("wrench.png")
-                                for i in walk(w)), sid)
-            self.click_at(w)
-            self.assertTrue(self.visible("troubleshootingOverlay"), sid)
-            self.key(Qt.Key_Escape)
-            self.assertFalse(self.visible("troubleshootingOverlay"), sid)
-
-    def test_a_skin_without_the_wrench_gets_the_built_in_one(self):
-        import shutil
-        import tempfile
-        data = tempfile.mkdtemp(prefix="equ-oldskin-")
-        self.addCleanup(shutil.rmtree, data, True)
-        src = os.path.join(ROOT, "skins", "minimal-dark")
-        dest = os.path.join(data, "skins", "oldskin")
-        shutil.copytree(src, dest)
-        import json
-        tp = os.path.join(dest, "theme.json")
-        t = json.load(open(tp, encoding="utf-8"))
-        del t["components"]["icon.wrench"]
-        json.dump(t, open(tp, "w", encoding="utf-8"))
-        m = json.load(open(os.path.join(dest, "manifest.json"), encoding="utf-8"))
-        m["id"], m["name"] = "oldskin", "Old skin"
-        json.dump(m, open(os.path.join(dest, "manifest.json"), "w", encoding="utf-8"))
-        p = self.start(data_dir=data)
-        p["settings_bridge"].setSkin("oldskin")
-        pump(300)
-        self.assertEqual(p["manager"].current.id, "oldskin")
-        w = find(self.win, "troubleshootingWrench")
-        self.assertFalse(w.property("skinned"))
-        self.assertTrue(any(isinstance(i.property("source"), QUrl) and i.isVisible() and
-                            i.property("source").toString().endswith("wrench-default.png") for i in walk(w)))
+            for button, window, icon in (("troubleshootingWrench", "troubleshootingOverlay", "wrench"),
+                                         ("settingsGear", "settingsOverlay", "settings")):
+                b = find(self.win, button)
+                self.assertEqual(drawn(b), [icon], (sid, button))
+                self.click_at(b)
+                pump(250)
+                self.assertTrue(self.visible(window), (sid, window))
+                self.assertIn(icon, drawn(find(self.win, window)), (sid, window))
+                self.key(Qt.Key_Escape)
+                pump(400)
+                self.assertFalse(self.visible(window), (sid, window))
 
 
 class TestTroubleshootingPanel(T):
