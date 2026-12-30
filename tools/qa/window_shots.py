@@ -89,7 +89,7 @@ def main():
     data, classic, forever = world(a.client, a.lang, a.font)
     if a.out:
         os.makedirs(a.out, exist_ok=True)
-    from PySide6.QtCore import QCoreApplication, QPointF, QUrl, qInstallMessageHandler
+    from PySide6.QtCore import QCoreApplication, QEvent, QPointF, QUrl, qInstallMessageHandler
     from PySide6.QtQuick import QQuickItem
     complaints = []
     qInstallMessageHandler(lambda _m, _c, msg: complaints.append(msg) if ("Error" in msg or "Unable" in msg or "Cannot" in msg)
@@ -117,6 +117,7 @@ def main():
         end = time.time() + ms / 1000
         while time.time() < end:
             QCoreApplication.processEvents()
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)      # a real event loop does this by itself
             time.sleep(0.002)
 
     def walk(item):

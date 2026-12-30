@@ -1465,7 +1465,7 @@ STRINGS = {
     "Choose a username (test login)": "选择用户名（测试登录）",
     "Waiting for your browser…": "正在等待浏览器…",
     "This page is still on the 2.x launcher in this build.": "在此版本中，此页面仅在 2.x 启动器中提供。",
-    "by": "作者：",
+    "by": "作者",
     "showing cached content": "正在显示缓存内容",
     "WoW.exe not found – run Update first.": "未找到 WoW.exe，请先运行更新。",
     "Ready to play": "可以开始游戏",

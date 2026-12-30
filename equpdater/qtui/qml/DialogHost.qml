@@ -25,12 +25,12 @@ SkinOverlay {
             id: buttonRow
             spacing: 10
             layoutDirection: Qt.RightToLeft              // the button that does it is outermost, Cancel beside it
-            // a group: every visible button is as wide as the widest one
+            // a group: every visible button is as wide as the widest one, unless one names what it does
             readonly property real groupW: Math.max(110, b1.visible ? b1.implicitWidth : 0, b2.visible ? b2.implicitWidth : 0,
                                                     b3.visible ? b3.implicitWidth : 0, b4.visible ? b4.implicitWidth : 0)
             SkinButton {
                 id: b1
-                width: buttonRow.groupW
+                width: dialog.action !== "" ? Math.max(110, implicitWidth) : buttonRow.groupW
                 visible: dialog.kind === "yes_no" || dialog.kind === "ok_cancel" || dialog.kind === "yes_no_cancel"
                 kind: "button.primary"
                 objectName: "dialogYes"
@@ -40,7 +40,7 @@ SkinOverlay {
             }
             SkinButton {
                 id: b2
-                width: buttonRow.groupW
+                width: dialog.action !== "" ? Math.max(110, implicitWidth) : buttonRow.groupW
                 visible: dialog.kind === "yes_no" || dialog.kind === "ok_cancel" || dialog.kind === "yes_no_cancel"
                 objectName: "dialogNo"
                 glyph: dialog.action !== "" ? "" : "close"

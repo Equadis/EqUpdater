@@ -52,7 +52,10 @@ SkinPanel {
                     // the rest of what is known about a pack: its file, who made it, where it comes from
                     readonly property string about: [model.showFile ? model.file : "", model.author !== "" ? app.t("By {author}").replace("{author}", model.author) : "",
                                                      model.sourceText].filter(function (t) { return t !== "" }).join("\n")
+                    readonly property bool tight: fullName.implicitWidth + linkWords.implicitWidth + 270 > width     // then the link is its icon
                     HoverHandler { id: over }
+                    SkinText { id: fullName; visible: false; kind: "text.body"; font.weight: Font.DemiBold; text: model.name }
+                    SkinText { id: linkWords; visible: false; kind: "text.body"; text: app.t("Link source") }
                     Column {
                         id: words
                         anchors { left: parent.left; leftMargin: 4; right: actions.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
@@ -71,8 +74,8 @@ SkinPanel {
                         spacing: 4
                         SkinText { visible: model.busy !== ""; kind: "text.dim"; text: model.busy; anchors.verticalCenter: parent.verticalCenter }
                         SkinButton { visible: model.canLink && model.busy === ""; kind: "button.link"; glyph: "link"; iconSize: 12; anchors.verticalCenter: parent.verticalCenter
-                                     text: app.t("Link source"); onClicked: mpq.openLink(model.file)
-                                     SkinToolTipArea { tip: model.linkTip } }
+                                     text: pack.tight ? "" : app.t("Link source"); Accessible.name: app.t("Link source"); onClicked: mpq.openLink(model.file)
+                                     SkinToolTipArea { tip: (pack.tight ? app.t("Link source") + "\n" : "") + model.linkTip } }
                         SkinText {
                             visible: model.busy === "" && model.stateText !== ""
                             anchors.verticalCenter: parent.verticalCenter

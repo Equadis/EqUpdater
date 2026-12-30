@@ -97,7 +97,7 @@ SkinPanel {
                         SkinText {
                             kind: "text.dim"
                             width: parent.width
-                            elide: Text.ElideRight
+                            wrapMode: Text.Wrap
                             text: (model.author !== "" ? app.t("by") + " " + model.author + " · " : "")
                                   + model.dateText
                         }
