@@ -58,23 +58,44 @@ Window {
         objectName: "headerArea"
         anchors { left: parent.left; right: parent.right; top: parent.top }
         height: win.layout.headerHeight
+        // Two rows on the right (account and buttons, then the tabs) with a gap above them; the EqUpdater lettering is as tall as both.
+        readonly property real topGap: 16
+        readonly property real rowGap: 12
+        readonly property real blockHeight: nav.y + nav.height - topGap
+        readonly property var titleFont: Style.theme.components["text.title"].font
+        TextMetrics {                                // the ink of the lettering at 100 px: from the top of "d" to the foot of "p"
+            id: titleInk
+            font.family: header.titleFont.family; font.weight: header.titleFont.bold ? Font.DemiBold : Font.Normal; font.pixelSize: 100
+            text: "EqUpdater"
+        }
+        // In a small window with a long account name or long tab names it is as large as fits beside them.
+        readonly property real controlsW: accountChip.implicitWidth + 12 + (friendsButton.visible ? 32 + 4 : 0) + 32 + 4 + 32
+        readonly property real titleRoom: width - Math.max(win.layout.navRight + nav.plainWidth, win.margin + controlsW)
+                                          - (win.margin + win.layout.logoSize + logoRow.spacing) - 12
+        readonly property int titleSize: Math.max(24, Math.min(Math.round(blockHeight * 100 / Math.max(1, titleInk.tightBoundingRect.height)),
+                                                               Math.floor(titleRoom * 100 / Math.max(1, titleInk.advanceWidth))))
+        FontMetrics { id: titleBox; font.family: header.titleFont.family; font.weight: header.titleFont.bold ? Font.DemiBold : Font.Normal
+                      font.pixelSize: header.titleSize }
+        // trims the text's own line box to that ink, so the box of the lettering is what you see
+        readonly property real titlePad: -(titleBox.ascent + titleInk.tightBoundingRect.y * titleSize / 100)
+                                         + (blockHeight - titleInk.tightBoundingRect.height * titleSize / 100) / 2
         Row {
             id: logoRow
-            anchors { left: parent.left; leftMargin: win.margin
-                      verticalCenter: parent.verticalCenter }
+            anchors { left: parent.left; leftMargin: win.margin; top: parent.top; topMargin: header.topGap }
             spacing: 14
             SkinIcon { kind: "icon.logo"; size: win.layout.logoSize
-                       anchors.verticalCenter: parent.verticalCenter }
+                       y: Math.round((header.blockHeight - height) / 2) }
             Item {                                   // the title and, on its baseline, the version: they read as one heading
                 id: heading
-                anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(clientSwitch.width, wordmark.width + (versionLabel.visible ? 6 + versionLabel.width : 0))
-                height: wordmark.height + 2 + clientSwitch.height
+                height: clientSwitch.y + clientSwitch.height
                 Row {                                // "Eq" in the title colour, "Updater" in the brand yellow
                     id: wordmark
                     objectName: "wordmark"
-                    SkinText { id: wordmarkEq; objectName: "wordmarkEq"; kind: "text.title"; text: "Eq" }
-                    SkinText { objectName: "wordmarkUpdater"; kind: "text.title"; text: "Updater"
+                    SkinText { id: wordmarkEq; objectName: "wordmarkEq"; kind: "text.title"; text: "Eq"; font.pixelSize: header.titleSize
+                               topPadding: header.titlePad; height: header.blockHeight }
+                    SkinText { objectName: "wordmarkUpdater"; kind: "text.title"; text: "Updater"; font.pixelSize: header.titleSize
+                               topPadding: header.titlePad; height: header.blockHeight
                                // the same yellow in every skin; a shade darker where the window is light, so it stays readable
                                color: Qt.color(Style.pick(Style.theme.components["window"].colors, "normal", "#000")).hslLightness > 0.6
                                       ? "#9a6f14" : "#c99a3d" }
@@ -82,13 +103,11 @@ Window {
                 SkinText {
                     id: versionLabel
                     objectName: "versionLabel"
-                    // Beside the tabs (Battle.net's layout) there is room for it only from 960 px; below that it yields to them
-                    // and never under the tabs: with the tabs at the right it goes when they reach it
-                    visible: nav.alignLeft ? win.width >= 960
-                             : logoRow.x + win.layout.logoSize + logoRow.spacing + wordmark.width + 6 + implicitWidth + 8 <= nav.x + nav.width * (1 - nav.scale)
+                    // never under the tabs: it goes when they reach it
+                    visible: logoRow.x + win.layout.logoSize + logoRow.spacing + wordmark.width + 6 + implicitWidth + 8 <= nav.x + nav.width * (1 - nav.scale)
                     kind: "text.dim"
                     text: "v" + app.version
-                    font.pixelSize: Math.max(10, Math.round(wordmarkEq.font.pixelSize * 0.5))
+                    font.pixelSize: Math.max(11, Math.round(header.titleSize * 0.2))
                     opacity: 0.8
                     x: wordmark.width + 6
                     y: wordmark.y + wordmarkEq.y + wordmarkEq.baselineOffset - baselineOffset     // on the title's baseline
@@ -96,7 +115,7 @@ Window {
                 SkinSegments {                       // which game client EqUpdater looks after: under the title it never meets the tabs
                     id: clientSwitch
                     objectName: "clientSwitch"
-                    anchors { top: wordmark.bottom; topMargin: 2 }
+                    y: header.blockHeight + 4
                     options: gameClient.choices
                     current: gameClient.selected
                     tip: app.t("Which game EqUpdater looks after. Each has its own folder, addons and settings. EqUpdater restarts to switch.")
@@ -105,10 +124,7 @@ Window {
             }
         }
         // The control group (account chip, the friends button while the list is hidden, troubleshooter, settings) ends where the
-        // Friends pane and the footer icons end. When the window is wide enough it shares the tabs' row; otherwise it stays on the row above them (nothing ever overlaps the tabs).
-        readonly property real controlsW: accountChip.implicitWidth + 12 + (friendsButton.visible ? 32 + 4 : 0) + 32 + 4 + 32
-        // (closer to the title while the friends button is there, so hiding the list at the default size does not move the tabs down)
-        readonly property bool roomy: win.width >= logoRow.x + logoRow.width + (win.layout.navLeftMargin || (friendsButton.visible ? 24 : 40)) + nav.width + 20 + controlsW + win.margin
+        // Friends pane and the footer icons end, on its own row above the tabs.
         Item {                                       // the pill under the tab you are on slides to the next one
             x: nav.x; y: nav.y; width: nav.width; height: nav.height
             scale: nav.scale; transformOrigin: nav.transformOrigin
@@ -126,21 +142,18 @@ Window {
         Row {
             id: nav
             objectName: "navRow"
-            // `navAlign: "left"` puts the tabs beside the logo (Battle.net's way)
-            readonly property bool alignLeft: win.layout.navAlign === "left"
-            x: alignLeft ? logoRow.x + logoRow.width + (win.layout.navLeftMargin || 40)
-                    : parent.width - width - (header.roomy ? win.margin + header.controlsW + 20 : win.layout.navRight)
-            anchors { verticalCenter: parent.verticalCenter; verticalCenterOffset: (win.layout.navOffset !== undefined ? win.layout.navOffset : 4) + (header.roomy ? 0 : 8) }
+            x: parent.width - width - win.layout.navRight
+            y: header.topGap + gear.height + header.rowGap
             spacing: win.gap                       // the same gap as between the News panels
             // long translations in a small window: the tabs shrink towards their right edge rather than cover the title
             readonly property real room: x + width - (logoRow.x + win.layout.logoSize + logoRow.spacing + wordmark.width + 10)
             // the tabs have their icons when those fit beside the title and its version
             readonly property real plainWidth: { var w = 0; for (var i = 0; i < tabs.count; i++) if (tabs.itemAt(i)) w += tabs.itemAt(i).plainWidth + spacing; return w }
             readonly property real iconRoom: header.width - logoRow.x - win.layout.logoSize - logoRow.spacing - Math.max(clientSwitch.width, wordmark.width + 14 + versionLabel.implicitWidth)
-                                             - (alignLeft ? win.layout.navLeftMargin || 40 : win.layout.navRight + 16)
+                                             - win.layout.navRight - 16
             readonly property bool icons: plainWidth + 24 * tabs.count <= iconRoom
             transformOrigin: Item.Right
-            scale: !alignLeft && width > 0 ? Math.min(1, room / width) : 1
+            scale: width > 0 ? Math.min(1, room / width) : 1
             Repeater {
                 id: tabs
                 model: win.pages
@@ -222,7 +235,7 @@ Window {
             objectName: "settingsGear"
             width: 32; height: 32
             anchors { right: parent.right; rightMargin: win.margin }       // the same right edge as the friends pane and the footer icons
-            y: header.roomy ? Math.round(nav.y + (nav.height - height) / 2) : 2      // on the tabs' row when there is room, else the row above
+            y: header.topGap
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
             Accessible.name: app.t("Settings")

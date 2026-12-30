@@ -1039,11 +1039,10 @@ class TestVersionBesideTitle(Base):
             p["settings_bridge"].setSkin(sid)
             pump(150)
             label = self.win.findChild(QObject, "versionLabel")
-            if sid == "battle-net":                                              # tabs sit beside the logo: at 860 px the version yields to them
-                self.assertFalse(label.property("visible"))
-                self.win.setProperty("width", 1000)
-                pump(80)
-                self.assertTrue(label.property("visible"))
+            self.win.setProperty("width", 1060)                                  # the default size has room for the real one
+            label.setProperty("text", "v" + p["app"].version)
+            pump(80)
+            self.assertTrue(label.property("visible"), sid)
             title = self.win.findChild(QObject, "wordmarkEq")
             nav = self.win.findChild(QObject, "navRow")
             heading = self.win.findChild(QObject, "wordmark")

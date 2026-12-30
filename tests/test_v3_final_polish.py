@@ -24,17 +24,25 @@ def read(*parts):
 
 @unittest.skipUnless(HAVE_QT, "needs PySide6")
 class TestHeaderAndFooter(TT.T):
-    def test_the_controls_sit_in_the_tabs_row_and_over_the_friends_panes_right_edge(self):
+    def test_the_controls_sit_on_their_own_row_below_the_windows_top_and_the_title_spans_both_rows(self):
         p = self.start()
-        self.win.setProperty("width", 1300)          # real accounts: the signed-out chip is "Sign In  Create account", which needs room
-        pump(250)
-        nav, gear, wrench, chip = (find(self.win, n) for n in ("navRow", "settingsGear", "troubleshootingWrench", "accountChip"))
-        mid = lambda r: (r[1] + r[3]) / 2                                               # noqa: E731
-        for o in (gear, wrench, chip):
-            self.assertAlmostEqual(mid(rect(o)), mid(rect(nav)), delta=3, msg=o.objectName())
-        side = find(self.win, "socialSidebar") or find(self.win, "friendsPane")
-        if side is not None:
-            self.assertAlmostEqual(rect(gear)[2], rect(side)[2], delta=2)
+        from PySide6.QtCore import QPointF
+        from PySide6.QtGui import QFontMetricsF
+        for width in (1060, 1300):
+            self.win.setProperty("width", width)
+            pump(250)
+            nav, gear, wrench, chip, title = (find(self.win, n) for n in
+                                              ("navRow", "settingsGear", "troubleshootingWrench", "accountChip", "wordmarkEq"))
+            for o in (gear, wrench, chip):
+                self.assertGreaterEqual(rect(o)[1], 12, o.objectName())                  # a gap under the window's top edge
+                self.assertLess(rect(o)[3], rect(nav)[1], o.objectName())                # above the tabs, at any width
+            ink = QFontMetricsF(title.property("font")).tightBoundingRect("EqUpdater")
+            top = title.mapToScene(QPointF(0, title.property("baselineOffset"))).y() + ink.y()
+            self.assertAlmostEqual(top, rect(gear)[1], delta=2)
+            self.assertAlmostEqual(top + ink.height(), rect(nav)[3], delta=2)
+            side = find(self.win, "socialSidebar") or find(self.win, "friendsPane")
+            if side is not None:
+                self.assertAlmostEqual(rect(gear)[2], rect(side)[2], delta=2)
         self.assertEqual(self.qml_errors(), [])
 
     def test_a_narrow_window_moves_the_controls_above_the_tabs_and_nothing_overlaps(self):
