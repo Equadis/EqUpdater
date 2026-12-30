@@ -10,6 +10,7 @@ Item {
     property bool selected: false
     property bool danger: false            // removes something: a red button
     property bool iconOnly: false          // just the icon, round; the words are its tooltip
+    property bool bare: false              // no button behind the icon
     property string iconKind: ""
     property string glyph: ""              // a line icon drawn in the label colour (SkinGlyph), for buttons whose skin has no picture for it
     property int iconSize: 16
@@ -31,13 +32,14 @@ Item {
     Keys.onSpacePressed: if (enabled) clicked()
     Keys.onReturnPressed: if (enabled) clicked()
 
-    readonly property string tex: danger ? "" : Style.pick(spec.textures, vstate, "")
-    readonly property color ink: danger ? "#ffffff" : Style.pick(spec.textColors, vstate, "#fff")
+    readonly property string tex: danger || bare ? "" : Style.pick(spec.textures, vstate, "")
+    readonly property color ink: danger ? "#ffffff" : bare ? Style.pick(Style.theme.components["text.link"].textColors, vstate, "#fff")
+                                                           : Style.pick(spec.textColors, vstate, "#fff")
 
     Rectangle {
         readonly property real r: Style.round(root.spec.radius, width, height)
         anchors.fill: parent
-        visible: root.tex === ""
+        visible: root.tex === "" && !root.bare
         color: root.danger ? (root.hovered ? Qt.lighter(Style.danger, 1.12) : Style.danger) : Style.pick(root.spec.colors, root.vstate, "transparent")
         border.color: Style.pick(root.spec.borderColors, root.vstate, "transparent")
         border.width: root.spec.borderWidth

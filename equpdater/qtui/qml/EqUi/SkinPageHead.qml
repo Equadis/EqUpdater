@@ -46,19 +46,21 @@ Item {
         y: 4
         spacing: 8
         Repeater {
-            model: root.actions
-            SkinButton {
-                objectName: modelData.name || ""
+            model: root.actions.length                       // by count: `actions` is rebuilt whenever one turns busy, and a button
+            SkinButton {                                     // made anew would lose its turning arrow half way round
+                readonly property var act: root.actions[index] || ({})
+                objectName: act.name || ""
                 kind: "button.small"
                 height: 36
-                readonly property bool words: root.words && !modelData.quiet
+                readonly property bool words: root.words && !act.quiet
                 width: words ? implicitWidth : 36
-                glyph: modelData.glyph
-                busy: modelData.busy === true
-                text: words ? modelData.label : ""
-                Accessible.name: modelData.label
-                onClicked: modelData.run()
-                SkinToolTipArea { tip: parent.words ? "" : modelData.label }
+                bare: act.quiet === true
+                glyph: act.glyph || ""
+                busy: act.busy === true
+                text: words ? act.label : ""
+                Accessible.name: act.label || ""
+                onClicked: act.run()
+                SkinToolTipArea { tip: parent.words ? "" : parent.act.label || "" }
             }
         }
     }

@@ -85,13 +85,23 @@ SkinPanel {
                                 text: model.title
                                 width: Math.min(implicitWidth, titleCol.width)
                                 wrapMode: Text.Wrap
-                                vstate: tp.hovered ? "hover" : "normal"
+                                color: tp.hovered ? Qt.lighter(Style.accent, 1.15) : Style.accent
+                            }
+                            SkinIconButton {
+                                objectName: "openPost"
+                                visible: model.expanded && model.url !== ""
+                                glyphKind: "external"
+                                size: 16
+                                height: 20
+                                ownTap: true
+                                tip: app.t("Open in Browser")
+                                onClicked: root.section.openUrl(model.url)
                             }
                             Rectangle {
                                 visible: model.isNew
                                 width: newText.implicitWidth + 14; height: 19; radius: height / 2
-                                color: Style.accent
-                                SkinText { id: newText; anchors.centerIn: parent; text: app.t("NEW!"); font.weight: Font.DemiBold; font.pixelSize: 11; color: Style.on(Style.accent) }
+                                color: Style.danger
+                                SkinText { id: newText; anchors.centerIn: parent; text: app.t("NEW!"); font.weight: Font.DemiBold; font.pixelSize: 11; color: "#ffffff" }
                             }
                         }
                         SkinText {
@@ -183,14 +193,6 @@ SkinPanel {
                                 glyph: model.full ? "arrow-up" : "chevron-down"
                                 text: model.full ? app.t("Show less") : app.t("Read more")
                                 onClicked: root.section.toggleFull(model.id)
-                            }
-                            SkinButton {
-                                visible: model.url !== ""
-                                kind: "button.link"
-                                glyph: "globe"
-                                iconOnly: true
-                                text: app.t("Open in Browser")
-                                onClicked: root.section.openUrl(model.url)
                             }
                         }
                     }

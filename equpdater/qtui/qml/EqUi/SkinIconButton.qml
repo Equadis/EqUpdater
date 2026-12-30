@@ -19,6 +19,7 @@ Item {
     readonly property string line: glyphKind !== "" ? glyphKind : filled || tinted ? lines[kind] || "" : ""
     property bool tinted: false               // the same disc, only a tint of the bright one: something to do, but not now
     property bool busy: false                 // keeps a refresh arrow turning while the work it started is still going
+    property bool ownTap: false               // inside something clickable: a click here is not a click on that too
     signal clicked()
     implicitWidth: size + 12
     implicitHeight: size + 12
@@ -65,7 +66,7 @@ Item {
         radius: width / 2
     }
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor; enabled: root.enabled }
-    TapHandler { enabled: root.enabled; onTapped: { root.clicked(); if (root.kind === "icon.refresh") spin.start() } }
+    TapHandler { enabled: root.enabled; gesturePolicy: root.ownTap ? TapHandler.ReleaseWithinBounds : TapHandler.DragThreshold; onTapped: { root.clicked(); if (root.kind === "icon.refresh") spin.start() } }
     // A refresh arrow answers a click with one full 360° turn (and keeps turning while `busy`), so the click is seen to do something.
     NumberAnimation {
         id: spin
