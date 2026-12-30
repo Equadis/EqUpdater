@@ -193,7 +193,7 @@ class TestPreservationUpgradeAndUninstall(Tmp):
             return real(a, b)
         z = self.payload(self.build("b-v2", "v2"))
         real_swap = self.m.swap_in
-        with mock.patch.object(self.m, "swap_in", lambda b, d: real_swap(b, d, rename=flaky)):
+        with mock.patch.object(self.m, "swap_in", lambda b, d, **kw: real_swap(b, d, rename=flaky, **kw)):
             with self.assertRaises(self.m.InstallError):
                 self.m.install(z, self.dest, folders=[self.desk, self.start],
                                two_x_dir=os.path.join(self.d, "no2x"), warm=None, registry_key=self.key)
