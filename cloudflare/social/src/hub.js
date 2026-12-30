@@ -160,7 +160,7 @@ export class SocialHub extends DurableObject {
     if (internal) return internal;
     if (this.paused()) {
       const wait = Math.ceil((DAY - (Date.now() % DAY)) / 1000);
-      return json(503, { error: "The account service has reached its daily limit. It resumes at 00:00 UTC.", reason: "daily_requests" }, { "retry-after": String(wait) });
+      return json(503, { error: "The account service has reached its daily limit. It resumes at 00:00 UTC.", reason: "daily_requests" }, { "retry-after": String(wait), "x-paused": "1" });
     }
     if (method === "GET" && path === "/v1/info") return json(200, { protocol: 4, accounts: this.env.LEGACY_REGISTER !== "1" });
     if (path === "/v1/admin/outbox" && method === "GET") return this.adminOutbox(request);

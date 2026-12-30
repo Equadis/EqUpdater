@@ -16,6 +16,12 @@ export { SocialHub };
 const METHODS = new Set(["GET", "POST", "PUT", "DELETE"]);
 const NO_TOKEN = new Set(["/v1/info", "/v1/register", "/v1/admin/metrics", "/v1/admin/outbox", "/v1/admin/mail", "/v1/auth/register", "/v1/auth/login",
   "/v1/auth/forgot", "/v1/auth/reset", "/verify", "/oauth/token", "/oauth/revoke", "/oauth/login"]);
+// Every one of these costs a password hash (about 0.3 s of billed CPU time) whether or not the password is right.
+const HASHES = new Set(["POST /v1/auth/register", "POST /v1/auth/reset", "POST /v1/auth/login", "POST /oauth/login",
+  "PUT /v1/account/password", "PUT /v1/account/email", "DELETE /v1/account"]);
+// The object answers "paused" for the rest of the day once the daily request limit is reached, and every such answer would be a billed
+// request to it. After the first one, this copy of the Worker answers by itself.
+let paused = { until: 0, body: "" };
 const PAGES = { "/account/reset": resetPage, "/oauth/authorize": authorizePage };
 
 // The public account page is a website (equadis.dev/account) that calls this API from the browser. Only the site's own origins may do so,
@@ -83,18 +89,33 @@ async function handle(request, env) {
       const { success } = await limiter.limit({ key: request.headers.get("cf-connecting-ip") || "unknown" });
       if (!success) return json(429, { error: "Too many requests. Slow down." }, { "retry-after": "30" });
     }
-    const stub = env.HUB.get(env.HUB.idFromName("hub"));
-    if (path === "/v1/sync") {
-      const body = method === "PUT" ? await readUpTo(request, MAX_SYNC_BODY) : undefined;
-      if (body === null) return json(413, { error: "too large" });
-      return stub.fetch(new Request(request.url, { method, headers: request.headers, body }));
+    if (env.PASSWORD_LIMIT && env.EDGE_LIMITS_OFF !== "1" && HASHES.has(method + " " + path)) {
+      const { success } = await env.PASSWORD_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") || "unknown" });
+      if (!success) return json(429, { error: "Too many attempts. Try again in a minute." }, { "retry-after": "60" });
     }
-    if (!env.INTERNAL_KEY) return stub.fetch(request);                 // an old-style deployment without accounts
-    const headers = new Headers(request.headers);
-    headers.delete("x-pw-ok");
-    headers.set("x-int", env.INTERNAL_KEY);
-    return passwords(request, env, stub, headers, path, method);
+    if (Date.now() < paused.until && path !== "/v1/admin/metrics") {
+      return new Response(paused.body, { status: 503, headers: { "content-type": "application/json", "cache-control": "no-store", "retry-after": String(Math.ceil((paused.until - Date.now()) / 1000)) } });
+    }
+    const res = await toObject(request, env, path, method);
+    if (res.status === 503 && res.headers.get("x-paused")) {
+      paused = { until: Date.now() + Number(res.headers.get("retry-after")) * 1000, body: await res.clone().text() };
+    }
+    return res;
   }
+}
+
+async function toObject(request, env, path, method) {
+  const stub = env.HUB.get(env.HUB.idFromName("hub"));
+  if (path === "/v1/sync") {
+    const body = method === "PUT" ? await readUpTo(request, MAX_SYNC_BODY) : undefined;
+    if (body === null) return json(413, { error: "too large" });
+    return stub.fetch(new Request(request.url, { method, headers: request.headers, body }));
+  }
+  if (!env.INTERNAL_KEY) return stub.fetch(request);                 // an old-style deployment without accounts
+  const headers = new Headers(request.headers);
+  headers.delete("x-pw-ok");
+  headers.set("x-int", env.INTERNAL_KEY);
+  return passwords(request, env, stub, headers, path, method);
 }
 
 /** The request's body, or null as soon as it passes `limit` bytes (a chunked request states no length). */

@@ -41,6 +41,11 @@ name = "WS_LIMIT"
 namespace_id = "1702"
 simple = { limit = 20, period = 60 }
 
+[[ratelimits]]                 # requests that cost a password hash (index.js HASHES)
+name = "PASSWORD_LIMIT"
+namespace_id = "1703"
+simple = { limit = 10, period = 60 }
+
 # ── OctoBot accounts (the live service; the name "staging" stays because the data lives under it) ───────────────────────────────────────────────────────────────────────────
 # The account service is this same code with accounts switched on (INTERNAL_KEY set), deployed as its OWN Worker with its OWN
 # Durable Object storage, so the public OctoBot tools and the existing test service are untouched while it is tried out:
@@ -111,3 +116,8 @@ simple = { limit = 120, period = 60 }
 name = "WS_LIMIT"
 namespace_id = "1712"
 simple = { limit = 20, period = 60 }
+
+[[env.staging.ratelimits]]     # requests that cost a password hash (index.js HASHES): one address could otherwise spend hours of CPU a day
+name = "PASSWORD_LIMIT"
+namespace_id = "1713"
+simple = { limit = 10, period = 60 }
