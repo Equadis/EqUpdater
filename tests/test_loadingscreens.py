@@ -3,6 +3,7 @@ import io
 import json
 import os
 import struct
+import sys
 import tempfile
 import unittest
 import zipfile
@@ -10,17 +11,31 @@ from unittest import mock
 
 from equpdater.core import fillart, loadingscreens as L
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+import build_locations                                   # noqa: E402
 
-def season(names=("splash1", "splash2"), name="winter"):
+
+def packed(textures):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
-        for n in names:
-            zf.writestr(n + ".blp", b"BLP2" + n.encode() + name.encode())
-    pack = buf.getvalue()
+        for name, data in textures.items():
+            zf.writestr(zipfile.ZipInfo(name + ".blp"), data)          # ZipInfo: no clock in the checksum
+    return buf.getvalue()
+
+
+def season(names=("splash1", "splash2"), name="winter", locations=None):
+    pack = packed({n: b"BLP2" + n.encode() + name.encode() for n in names})
     info = {"season": name, "pack": name + "/pack.zip", "sha256": hashlib.sha256(pack).hexdigest(),
             "variants": [{"name": n, "left": "000000", "right": "FFFFFF"} for n in names]}
-    files = {"current.json": json.dumps(info).encode(), name + "/pack.zip": pack}
+    files = {name + "/pack.zip": pack}
+    if locations:
+        files["locations/pack.zip"] = extra = packed({stem: b"BLP2 picture " + stem.encode() for stem in set(locations.values())})
+        info["locations"] = {"pack": "locations/pack.zip", "sha256": hashlib.sha256(extra).hexdigest(), "screens": locations}
+    files["current.json"] = json.dumps(info).encode()
     return files.__getitem__
+
+
+LOCATIONS = {"loadscreenblackrockdepths": "loc1", "loadscreenblackwinglair": "loc1", "loadscreenzulgurub": "loc2"}
 
 
 class TestLoadingScreens(unittest.TestCase):
@@ -109,6 +124,48 @@ class TestLoadingScreens(unittest.TestCase):
         self.assertEqual(build.call_count, 1)
         self.assertIn(L._TEXTURES + "fill_loadscreendeadmines_g.blp", build.call_args[0][0])
 
+    def location_list(self):
+        path = "EqLoadingScreens/locations.txt"
+        return self.get(path).decode().splitlines() if os.path.exists(os.path.join(self.game, path)) else None
+
+    def test_locations_get_their_pictures_only_while_the_art_is_on(self):
+        L.update(self.game, season(locations=LOCATIONS))
+        L.apply(self.game, True)
+        self.assertEqual(self.location_list(), [f"{screen} {stem}" for screen, stem in LOCATIONS.items()])
+        archive = self.get("Data/patch-E.mpq")
+        self.assertEqual((archive.count(b"BLP2 picture loc1"), archive.count(b"BLP2 picture loc2")), (1, 1))
+        L.apply(self.game, False)
+        self.assertIsNone(self.location_list())
+        self.assertEqual(self.listed(), [])
+
+    def test_locations_can_be_published_and_withdrawn_later(self):
+        def fetch(name):
+            fetched.append(name)
+            return source(name)
+        for locations, downloads in ((None, ["current.json", "winter/pack.zip"]), (None, ["current.json"]),
+                                     (LOCATIONS, ["current.json", "locations/pack.zip"]), (LOCATIONS, ["current.json"]),
+                                     (None, ["current.json"])):
+            source, fetched = season(locations=locations), []
+            L.update(self.game, fetch)
+            L.apply(self.game, True)
+            self.assertEqual(fetched, downloads)
+            self.assertEqual(self.location_list() is not None, bool(locations))
+            self.assertEqual(self.get("Data/patch-E.mpq").count(b"BLP2 picture"), 2 if locations else 0)
+
+    def test_a_bad_location_pack_changes_nothing(self):
+        L.update(self.game, season())
+        L.apply(self.game, True)
+        before = self.get("Data/patch-E.mpq")
+        good = season(("splash1",), "spring", LOCATIONS)
+        for fetch in (lambda n: b"junk" if n.startswith("locations") else good(n), season(locations={"loadscreennowhere": "loc1"}),
+                      season(locations={"loadscreenzulgurub": "..\\WoW"})):
+            with self.assertRaises(L.SplashError):
+                L.update(self.game, fetch)
+            L.apply(self.game, True)
+            self.assertEqual(self.get("Data/patch-E.mpq"), before)
+            self.assertEqual(self.listed(), ["splash1", "splash2"])
+            self.assertIsNone(self.location_list())
+
     def test_a_fill_runs_from_the_edge_colour_to_a_darker_far_edge(self):
         data = fillart.texture("804020", "204080")
         self.assertEqual(data[:4], b"BLP2")
@@ -128,6 +185,33 @@ class TestLoadingScreens(unittest.TestCase):
     def test_off_on_a_game_that_never_had_it_writes_nothing(self):
         L.apply(self.game, False)
         self.assertFalse(os.path.exists(os.path.join(self.game, "EqLoadingScreens")))
+
+
+def client(maps):
+    """``read`` for a client whose maps, by name, show the given screens."""
+    def dbc(rows, fields):
+        strings, body = b"\0", b""
+        for row in rows:
+            for value in row:
+                if isinstance(value, str):
+                    value, strings = len(strings), strings + value.encode() + b"\0"
+                body += struct.pack("<I", value)
+        return struct.pack("<4s4I", b"WDBC", len(rows), fields, fields * 4, len(strings)) + body + strings
+    folder, names = "Interface\\Glues\\LoadingScreens\\", sorted(set(maps.values()))
+    files = {folder + n + ".blp": b"BLP2" for n in names}
+    files["DBFilesClient\\LoadingScreens.dbc"] = dbc([(i, 0, folder + n + ".blp") for i, n in enumerate(names)], 3)
+    files["DBFilesClient\\Map.dbc"] = dbc([(i, 0, 0, 0, name, names.index(screen), 0, 0, 0) for i, (name, screen) in enumerate(maps.items())], 9)
+    return files.get
+
+
+class TestLocationPackTool(unittest.TestCase):
+    def test_only_approved_pictures_of_used_screens_are_packed_once(self):
+        art = {key: {"approved": key != "deadmines", "source": "s", "title": "one" if key.startswith("blackrock") else key}
+               for key in ("blackrockdepths", "blackrockspire", "deadmines", "kalimdor", "naxxramas", "sunwell5man", "zulgurub")}
+        read = client({"Depths": "LoadScreenBlackrockDepths", "Spire": "LoadScreenBlackrockSpire", "Deadmines": "LoadScreenDeadmines",
+                       "Kalimdor": "LoadScreenKalimdor", "Naxxramas": "LoadScreenNaxxramas", "Zul'Gurub": "LoadScreenZulGurub",
+                       "Uldaman": "LoadScreenUldaman"})
+        self.assertEqual(build_locations.wanted(read, art), [["blackrockdepths", "blackrockspire"], ["zulgurub"]])
 
 
 if __name__ == "__main__":
