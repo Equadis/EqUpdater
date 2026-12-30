@@ -344,7 +344,8 @@ Window {
                     objectName: "clientUpdateNotice"
                     visible: clientUpdate.notice !== ""
                     anchors.verticalCenter: parent.verticalCenter
-                    kind: "button.small"
+                    kind: "button.notice"
+                    iconSize: 13
                     glyph: "download"
                     text: clientUpdate.notice
                     onClicked: clientUpdate.open()
@@ -353,7 +354,7 @@ Window {
             SkinSegments {                       // which game client EqUpdater looks after: under PLAY
                 id: clientSwitch
                 objectName: "clientSwitch"
-                x: Math.round(play.height / 2)       // starts where PLAY's rounded end turns into its flat edge
+                x: Math.round((play.width - width) / 2)
                 options: gameClient.choices
                 current: gameClient.selected
                 tip: app.t("Which game EqUpdater looks after. Each has its own folder, addons and settings. EqUpdater restarts to switch.")
@@ -402,7 +403,8 @@ Window {
                 objectName: "launcherUpdate"
                 visible: app.updateVersion !== ""
                 anchors.verticalCenter: parent.verticalCenter
-                kind: "button.small"
+                kind: "button.notice"
+                iconSize: 13
                 glyph: "download"
                 text: app.t("Update available: v{version}").replace("{version}", app.updateVersion)
                 onClicked: app.downloadUpdate()

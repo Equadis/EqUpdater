@@ -44,6 +44,7 @@ Colours are `#RRGGBB` or `#AARRGGBB` (alpha first, as Qt writes it); `$name` ref
 | `button.play` | PLAY | `button.primary` | all |
 | `button.small` | compact button (Close, Change, Exclude) | `button` | all |
 | `button.link` | text-only button (row actions) | `button` | colour only |
+| `button.notice` | "update available" in the footer: slim, outlined | `button` | colour only |
 | `splitbutton.arrow` | the arrow beside PLAY | `button.play` | all |
 | `menu.item` | a row in a menu | `button` | colour only |
 | `nav.tab` | NEWS TWEAKS ADDONS MODS MPQ | | text colours: `normal hover selected` |

@@ -238,7 +238,7 @@ class TestTheSwitchFits(Window):
                 where = f"{skin} at {width}"
                 sw, play, foot = box["clientSwitch"], box["playButton"], box["footerArea"]
                 self.assertGreater(sw[2] - sw[0], 80, where)
-                self.assertAlmostEqual(sw[0], play[0] + (play[3] - play[1]) / 2, delta=1, msg=where)
+                self.assertAlmostEqual((sw[0] + sw[2]) / 2, (play[0] + play[2]) / 2, delta=1, msg=where)    # centred under PLAY
                 self.assertGreaterEqual(sw[1], play[3], where)                      # under PLAY
                 self.assertLessEqual(sw[3], foot[3], where)
 

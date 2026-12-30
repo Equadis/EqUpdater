@@ -84,7 +84,7 @@ STATES = ("normal", "hover", "pressed", "disabled", "selected")
 #: define any subset; every id always resolves (to the built-in theme at worst).
 COMPONENTS = (
     "window", "panel", "dialog", "sidebar", "card", "panel.header", "divider", "scrim",
-    "button", "button.primary", "button.play", "button.small", "button.link",
+    "button", "button.primary", "button.play", "button.small", "button.link", "button.notice",
     "splitbutton.arrow",
     "nav.tab", "checkbox", "input", "menu", "menu.item", "progress", "scrollbar",
     "badge", "tooltip", "statusdot",
@@ -100,7 +100,7 @@ COMPONENTS = (
 #: Implicit parents (``extends`` in a theme overrides these).
 PARENT = {"panel.header": "panel", "dialog": "panel", "sidebar": "panel", "button.primary": "button",
           "button.play": "button.primary", "button.small": "button",
-          "button.link": "button", "menu.item": "button",
+          "button.link": "button", "button.notice": "button", "menu.item": "button",
           "splitbutton.arrow": "button.play"}
 
 #: A radius that is always more than half the height: flat top and bottom, half circles at the ends.
@@ -166,6 +166,11 @@ BUILTIN_THEME = {
                         "textColors": {"normal": "$accent",
                                        "hover": "$accentLight"}},
         "splitbutton.arrow": {"padding": [10, 6, 11, 6]},
+        # "something newer is out", in the footer: a slim outline in the accent colour, quiet beside PLAY
+        "button.notice": {"textures": None, "font": "dim", "minHeight": 28, "padding": [12, 4, 12, 4],
+                          "colors": {"normal": "#33000000", "hover": "$buttonHover", "pressed": "$buttonPressed"},
+                          "borderColors": {"normal": "$accent", "hover": "$accentLight"},
+                          "textColors": {"normal": "$accent", "hover": "$accentLight"}},
         "nav.tab": {"colors": {"normal": "#00000000", "hover": "#00000000",
                                "selected": "$primary"},
                     "borderWidth": 0, "radius": PILL,
