@@ -278,6 +278,23 @@ MODS_REGISTRY = [
         "register_dll":    "mods/OctoLogin.dll",
         "installed_files": ["mods/OctoLogin.dll"],
     },
+    {
+        "id":          "EqLogin",
+        "essential": True,
+        "name":        "EqLogin",
+        "description": N_("Saves your accounts on the login screen and switches between them. Passwords are encrypted for this computer only. Needs nampower."),
+        "repo_url":    "https://github.com/Equadis/EqLogin",
+        "source": {
+            "kind":          "github_release",
+            "owner":         "Equadis",
+            "repo":          "EqLogin",
+            "asset_pattern": "EqLogin.zip",
+            "prefer_no":     None,
+            "extract_map":   {"EqLogin.dll": "EqLogin.dll", "patch-K.mpq": "Data/patch-K.mpq"},
+        },
+        "register_dll":    "EqLogin.dll",
+        "installed_files": ["EqLogin.dll", "Data/patch-K.mpq"],
+    },
 ]
 
 
