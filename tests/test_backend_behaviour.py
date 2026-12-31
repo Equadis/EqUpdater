@@ -69,6 +69,27 @@ class TestPlay(_Host):
         self.assertEqual(record["processes"][0]["pid"], 4242)
         self.assertEqual(record["route"]["target"], "WoW.exe")
 
+    @unittest.skipUnless(os.name == "nt", "VanillaFixes keeps Windows paths")
+    def test_play_agrees_to_the_mod_list_so_vanillafixes_does_not_ask(self):
+        """VanillaFixes asks when dlls.txt.cache is not exactly the listed files that exist: full paths, in order, CRLF between them."""
+        self.put("WoW.exe", "VanillaFixes.exe", "nampower.dll", os.path.join("mods", "OctoLogin.dll"))
+        self.put("dlls.txt", content=b"# by hand\r\nnampower.dll \r\n\r\ngone.dll\r\nmods\r\nmods/OctoLogin.dll\n")
+        cache = os.path.join(self.client, "dlls.txt.cache")
+        seen = []
+
+        def spawn(*_a, **_k):
+            with open(cache, "rb") as f:
+                seen.append(f.read().decode("utf-8"))
+            return mock.Mock(pid=1, poll=mock.Mock(return_value=None))
+        self.play(spawn)
+        self.assertEqual(seen, [os.path.join(self.client, "nampower.dll") + "\r\n" + os.path.join(self.client, "mods", "OctoLogin.dll")])
+
+    def test_starting_wow_exe_itself_agrees_to_nothing(self):
+        self.put("WoW.exe", "nampower.dll")
+        self.put("dlls.txt", content=b"nampower.dll\n")
+        self.play(mock.Mock(return_value=mock.Mock(pid=1, poll=mock.Mock(return_value=None))))
+        self.assertFalse(self.exists("dlls.txt.cache"))
+
     def test_a_blocked_launch_says_where_it_stopped(self):
         spawn = mock.Mock(side_effect=AssertionError("must not start"))
         record = self.play(spawn)
