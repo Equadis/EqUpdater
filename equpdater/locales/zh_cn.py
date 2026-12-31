@@ -282,6 +282,8 @@ STRINGS = {
     "Game launcher…": "游戏启动方式…",
     "Picks the OctoWoW login server that answers first and the world server with the lowest ping. Its settings and log are in the mods folder.":
         "选择最先响应的 OctoWoW 登录服务器和延迟最低的世界服务器。其设置和日志位于 mods 文件夹中。",
+    "Saves your accounts on the login screen and switches between them. Passwords are encrypted for this computer only. Needs nampower.":
+        "在登录界面保存你的账号并在它们之间切换。密码仅为此电脑加密。需要 nampower。",
     "Sound Channels":
         "声音通道",
     "How many sounds can play at once. More keeps sounds from cutting out in busy fights. [12–64]": "可同时播放的声音数量。数值越大，激烈战斗中声音越不容易中断。[\u0001–\u0002]",
