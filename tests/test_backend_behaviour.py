@@ -223,6 +223,14 @@ class TestPlannerDecisions(unittest.TestCase):
             self.assertEqual(backend.CURATED_ADDONS[name], url, name)
 
 
+class TestPlayLeavesVanillaFixesToAsk(TestPlay):
+    def test_play_writes_no_agreement_to_the_mod_list(self):
+        self.put("WoW.exe", "VanillaFixes.exe", "nampower.dll")
+        self.put("dlls.txt", content=b"nampower.dll\n")
+        self.play(mock.Mock(return_value=mock.Mock(pid=1, poll=mock.Mock(return_value=None))))
+        self.assertFalse(self.exists("dlls.txt.cache"), "only the player agrees to VanillaFixes' list")
+
+
 class TestUnchangedDllList(unittest.TestCase):
     """Rewriting the same list must not make VanillaFixes ask again."""
 
