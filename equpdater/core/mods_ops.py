@@ -37,7 +37,7 @@ from .tweaks import *            # noqa: F401,F403  (constants and functions)
 from .errors import *            # noqa: F401,F403
 from .mods import *              # noqa: F401,F403
 from .addons import *            # noqa: F401,F403
-from . import tweaks as _tw, errors as _er, mods as _md, addons as _ad, fileops
+from . import tweaks as _tw, errors as _er, mods as _md, addons as _ad, fileops, program_mod
 
 # names starting with an underscore are not carried by import *
 globals().update({k: v for m in (_tw, _er, _md, _ad)
@@ -357,6 +357,7 @@ class ModsOps:
         mods_on = cfg.get("mods", {})
         missing = [m for m in MODS_REGISTRY
                    if m.get("essential", False) and m["id"] not in discovered
+                   and not program_mod.waiting_for_release(m)
                    and not any(mods_on.get(t, {}).get("enabled")
                                for t in mod_twins(m["id"]))]
         agreed = False
@@ -523,6 +524,14 @@ class ModsOps:
             if latest_ver:
                 asked[mid] = latest_ver
 
+            # Not published yet is not a failure: nothing is recorded, so it neither holds PLAY back nor comes back
+            # by itself later.
+            early = program_mod.waiting_for_release(mod) if needs_install else ""
+            if early:
+                log("")
+                log(f"{mod['name']}: not installed - {early}.")
+                continue
+
             # **The decision, and the only place it is made.** Whether an
             # installed mod gets replaced is the planner's answer, not this
             # worker's opinion -- so the row, the badge, Update All and this
@@ -652,7 +661,8 @@ class ModsOps:
                 elif needs_update:
                     log(f"\nUpdating {mod['name']} "
                         f"{installed_ver or tr('unknown')} \u2192 {latest_ver}...")
-                    uninstall_mod(mod, client_dir)
+                    if not mod["source"].get("program"):     # its setup updates in place and keeps its settings
+                        uninstall_mod(mod, client_dir)
                     written = install_mod(mod, client_dir, release=mod_release)
                     if not written:
                         raise RuntimeError(N_("the download did not contain "

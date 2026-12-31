@@ -30,7 +30,7 @@ from ..gitcompare import (GIT_HOSTS, Ancestry, ancestry, canonical_repo_url,
 from ..hashing import files_hash, folder_hash
 from ..planner import CAUSE_LOOKUP, Component, plan, skipped_notably, updatable
 from ..states import Action, Plan, Status
-from . import atomic
+from . import atomic, program_mod
 from .launch_funcs import remove_wdb
 from .logsink import log
 from .net import ALLOWED_DOWNLOAD_HOSTS, secure_urlopen
@@ -143,6 +143,8 @@ class SettingsOps:
             if state and state.get("managed") is False and not state.get("enabled"):
                 removed.append(mod["name"])        # the record an uninstall leaves: the player took it out
                 continue
+            if program_mod.waiting_for_release(mod):
+                continue  # its first release that can be installed from here is not out yet
             todo.append(mod["id"])
         return todo, removed
 
