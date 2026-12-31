@@ -26,12 +26,13 @@ Window {
     // distance from the window's left and right edges.
     readonly property real gap: layout.panelGap
     readonly property real margin: layout.contentMargin
-    // The pages of the game client in use (core/clients.py); `needs` names what a client must have for its page to exist.
+    // Every client has every tab. `needs` names what a client must have for the page's content (core/clients.py); without it
+    // the page says why there is nothing.
     readonly property var pages: [
         { id: "news", label: app.t("News"), glyph: "megaphone", needs: "" }, { id: "tweaks", label: app.t("Tweaks"), glyph: "sliders", needs: "tweaks" },
         { id: "addons", label: app.t("Addons"), glyph: "puzzle", needs: "" }, { id: "mods", label: app.t("Mods"), glyph: "box", needs: "mods" },
         { id: "mpq", label: app.t("MPQ"), glyph: "mpq", needs: "mpq" }
-    ].filter(function (p) { return p.needs === "" || gameClient.has(p.needs) })
+    ]
 
     Connections {
         target: app
@@ -271,7 +272,8 @@ Window {
                 anchors.fill: parent
                 active: app.visited.indexOf(modelData.id) >= 0
                 visible: !chat.open && app.tab === modelData.id
-                source: modelData.id === "news" ? "pages/NewsPage.qml"
+                source: modelData.needs !== "" && !gameClient.has(modelData.needs) ? "pages/NotForClientPage.qml"
+                      : modelData.id === "news" ? "pages/NewsPage.qml"
                       : modelData.id === "tweaks" ? "pages/TweaksPage.qml"
                       : modelData.id === "mods" ? "pages/ModsPage.qml"
                       : modelData.id === "addons" ? "pages/AddonsPage.qml"

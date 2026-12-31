@@ -1093,7 +1093,7 @@ class CustomBridge(QObject):
     def submit(self, link):
         """The one button (Add Mod): look the link up, then add the file. A release with several files waits for
         the player to choose one and press it again. ``owner/name`` is turned into a full address first."""
-        program = program_mod_at(link) if clients.active() is clients.CLASSIC else None
+        program = program_mod_at(link) if clients.active().has("mods") else None
         if program:
             self._add_program(program)
             return

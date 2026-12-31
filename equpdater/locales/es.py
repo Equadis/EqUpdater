@@ -1543,4 +1543,6 @@ STRINGS = {
     "{name} is installed. It starts and stops with the game.": "{name} está instalado. Se inicia y se cierra con el juego.",
     "Proximity voice chat enabled - type /vc in-game to open the UI.": "Chat de voz por proximidad activado: escribe /vc en el juego para abrir la interfaz.",
     "Proximity voice chat disabled - EqVoice is not installed. Click to download and install.": "Chat de voz por proximidad desactivado: EqVoice no está instalado. Haz clic para descargarlo e instalarlo.",
+    "WoW: Forever cannot load mods. The mods of 1.12 are made for the 1.12 program, and there are none for Forever.": "WoW: Forever no puede cargar mods. Los mods de 1.12 están hechos para el programa 1.12 y no hay ninguno para Forever.",
+    "WoW: Forever does not read MPQ patches. It keeps its game files in another format, so there are none to install.": "WoW: Forever no lee parches MPQ. Guarda sus archivos en otro formato, así que no hay ninguno que instalar.",
 }

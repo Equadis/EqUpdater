@@ -24,7 +24,8 @@ To add a client, write its ops module, add a profile to `clients.ALL`, and run `
 | PLAY | `WoW.exe`, VanillaFixes, a launcher | OctoLauncher's connector, Windows only |
 | Addons | EqUpdater's list, and any Git repository | a list of its own (`core/forever_addons.py`), and any Git repository |
 | Tweaks | the program and `Config.wtf` | `Config.wtf` only (`core/forever_tweaks.py`) |
-| Mods, MPQs, load screen art, game monitor, clear WDB | yes | no |
+| Mods and MPQs | yes | the tabs say why there are none |
+| Load screen art, game monitor, clear WDB | yes | no |
 | Game client update, archive import, quick install | yes | no |
 | Login Doctor, file check, game diagnostics | yes | no: the logs folder and session log only |
 | Cloud sync | yes | no: its copy describes a 1.12 setup, and Forever must never replace it |
