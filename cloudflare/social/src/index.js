@@ -69,7 +69,7 @@ async function handle(request, env) {
     const path = url.pathname, method = request.method;
     if ((method === "GET" || method === "HEAD") && path === "/account") return Response.redirect((env.ACCOUNT_PAGE || ACCOUNT_SITE) + url.search, 301);   // the old page moved
     if (method === "GET" && PAGES[path]) return PAGES[path]();
-    if (method === "GET" && path.startsWith("/avatars/") && env.ASSETS) return env.ASSETS.fetch(request);
+    if (method === "GET" && (path.startsWith("/avatars/") || path.startsWith("/theme/")) && env.ASSETS) return env.ASSETS.fetch(request);
     if (path.startsWith("/_int/") || (!path.startsWith("/v1/") && !path.startsWith("/oauth/") && path !== "/verify")) return json(404, { error: "not found" });
     if (!METHODS.has(method)) return json(405, { error: "method not allowed" });
     const admin = await adminRoute(request, env, path, method);          // backup, restore, remove an account: admin key only
