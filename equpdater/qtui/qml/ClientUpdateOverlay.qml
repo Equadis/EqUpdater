@@ -46,17 +46,18 @@ SkinOverlay {
             readonly property bool behind: clientUpdate.state === "available" || clientUpdate.state === "error"
             visible: behind
             width: parent.width; wrapMode: Text.Wrap; kind: "text.dim"
-            text: clientUpdate.launcherFolder !== "" ? app.t("OctoLauncher has its own copy of the game. Install from it with one click.")
+            text: clientUpdate.launcherFolder !== "" ? app.t("Take the new files from OctoLauncher's copy of the game ({folder}), or choose a newer game folder or ZIP yourself.").replace("{folder}", clientUpdate.launcherFolder)
                   : clientUpdate.sharedWithLauncher ? app.t("OctoLauncher uses this same game folder. Update the game there, then check again.")
                   : app.t("Pick a newer copy of the game: a folder or a ZIP.")
         }
         Flow {
             width: parent.width
             spacing: 10
-            SkinButton { objectName: "clientUpdateFromLauncher"; kind: "button.primary"; glyph: "download"; text: app.t("Install from OctoLauncher")
+            SkinButton { objectName: "clientUpdateFromLauncher"; kind: "button.primary"; glyph: "download"; text: app.t("Take from OctoLauncher")
                          visible: clientUpdate.launcherFolder !== "" && clientUpdate.state !== "current"; enabled: !clientUpdate.working
                          onClicked: clientUpdate.importFromLauncher() }
-            SkinButton { glyph: "folder"; text: app.t("Choose folder"); visible: clientUpdate.state !== "current"; enabled: !clientUpdate.working
+            SkinButton { objectName: "clientUpdateFolder"; kind: clientUpdate.launcherFolder === "" && clientUpdate.needed ? "button.primary" : "button"
+                         glyph: "folder"; text: app.t("Choose folder"); visible: clientUpdate.state !== "current"; enabled: !clientUpdate.working
                          onClicked: pickFolder.open() }
             SkinButton { glyph: "archive"; text: app.t("Choose ZIP"); visible: clientUpdate.state !== "current"; enabled: !clientUpdate.working
                          onClicked: pickArchive.open() }
@@ -66,6 +67,9 @@ SkinOverlay {
                          onClicked: clientUpdate.retry() }
             SkinButton { glyph: "close"; text: app.t("Cancel"); visible: clientUpdate.working
                          onClicked: clientUpdate.cancel() }
+            SkinButton { objectName: "playWithoutUpdate"; glyph: "play"; text: app.t("Play without updating")
+                         visible: clientUpdate.needed && !clientUpdate.working && launch.canPlay
+                         onClicked: { clientUpdate.close(); launch.play() } }
         }
     }
     FileDialog { id: pickArchive; nameFilters: ["ZIP (*.zip)"]; onAccepted: clientUpdate.importFrom(selectedFile) }

@@ -4,7 +4,14 @@ import QtQuick
 // The line icons (SkinGlyph): each is an SVG path on a 24 x 24 grid; the ones in `solid` are filled.
 QtObject {
     function o(x, y, r) { return "M" + (x + r) + " " + y + "A" + r + " " + r + " 0 1 1 " + (x - r) + " " + y + "A" + r + " " + r + " 0 1 1 " + (x + r) + " " + y }
-    readonly property var solid: ["play", "star"]
+    // (drawn the other way round, so it is left out of a filled shape)
+    function hole(x, y, rx, ry) { return "M" + (x + rx) + " " + y + "A" + rx + " " + ry + " 0 1 0 " + (x - rx) + " " + y + "A" + rx + " " + ry + " 0 1 0 " + (x + rx) + " " + y + "Z" }
+    readonly property var solid: ["play", "star", "discord"]
+    // parts that are filled as well, under the lines
+    readonly property var bodies: ({
+        "mic": "M12 2.5A3.2 3.2 0 0 1 15.2 5.7L15.2 11A3.2 3.2 0 0 1 8.8 11L8.8 5.7A3.2 3.2 0 0 1 12 2.5Z",
+        "coffee": "M4 9L16.5 9L16.5 15.5A4.5 4.5 0 0 1 12 20L8.5 20A4.5 4.5 0 0 1 4 15.5Z"
+    })
     readonly property var paths: ({
         "activity": "M3 12L7 12L10 4L14 20L17 12L21 12",
         "alert": "M12 3.5L21.5 20L2.5 20ZM12 10L12 14.5M12 17L12 17.2",
@@ -22,6 +29,9 @@ QtObject {
         "clock": o(12, 12, 9) + "M12 7L12 12L15.5 14",
         "close": "M6 6L18 18M18 6L6 18",
         "cloud": "M7 18.5A4.5 4.5 0 0 1 6.6 9.6A6 6 0 0 1 18 8.9A4.9 4.9 0 0 1 17.6 18.5Z",
+        "coffee": "M4 9L16.5 9L16.5 15.5A4.5 4.5 0 0 1 12 20L8.5 20A4.5 4.5 0 0 1 4 15.5ZM16.5 10.5L18 10.5A2.7 2.7 0 0 1 18 15.9L16.5 15.9M7.8 3L7.8 5.6M12.6 3L12.6 5.6",
+        "discord": "M8.4 5.2C10.8 4.8 13.2 4.8 15.6 5.2L16.2 4.2C17.7 4.5 19.1 4.9 20.3 5.5C22.4 8.7 23.4 12.2 23 16.4C21.5 17.6 19.8 18.5 18 19L16.7 16.9C13.6 17.7 10.4 17.7 7.3 16.9L6 19C4.2 18.5 2.5 17.6 1 16.4C0.6 12.2 1.6 8.7 3.7 5.5C4.9 4.9 6.3 4.5 7.8 4.2Z"
+                   + hole(8.4, 11.4, 2.1, 2.4) + hole(15.6, 11.4, 2.1, 2.4),
         "download": "M12 3.5L12 15M7 10.5L12 15.5L17 10.5M4 20L20 20",
         "error": o(12, 12, 9) + "M9 9L15 15M15 9L9 15",
         "export": "M12 15L12 3.5M7.5 8L12 3.5L16.5 8M5 14L5 20L19 20L19 14",
@@ -30,6 +40,7 @@ QtObject {
         "friends": o(9, 8, 4) + "M2 20.5C2 12.8 16 12.8 16 20.5M16 4.4C20.4 5.2 20.4 10.8 16 11.6M19 14.6C21 15.7 22 17.6 22 20.5",
         "globe": o(12, 12, 9) + "M3 12L21 12M12 3C7.5 7.5 7.5 16.5 12 21C16.5 16.5 16.5 7.5 12 3",
         "image": "M3.5 4.5L20.5 4.5L20.5 19.5L3.5 19.5ZM3.5 16.5L9 11L13 15L15.5 12.5L20.5 17" + o(15.5, 8.7, 0.8),
+        "mic": "M12 2.5A3.2 3.2 0 0 1 15.2 5.7L15.2 11A3.2 3.2 0 0 1 8.8 11L8.8 5.7A3.2 3.2 0 0 1 12 2.5ZM5.6 10.5L5.6 11A6.4 6.4 0 0 0 18.4 11L18.4 10.5M12 17.4L12 21.2M8 21.2L16 21.2",
         "mpq": "M6 3L14.5 3L20 8.5L20 21L6 21ZM14.5 3L14.5 8.5L20 8.5M10 9L12 9M10 12L16.5 12",
         "info": o(12, 12, 9) + "M12 11.2L12 16.5M12 7.6L12 7.8",
         "external": "M11 6H6A2 2 0 0 0 4 8V18A2 2 0 0 0 6 20H16A2 2 0 0 0 18 18V13M14 4H20V10M20 4L11 13",

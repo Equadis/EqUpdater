@@ -281,7 +281,7 @@ MODS_REGISTRY = [
     },
     {
         "id":          "EqVoice",
-        "essential": True,
+        "own_button":  True,            # the microphone beside PLAY (core/eqvoice.py): not on the Mods page
         "name":        "EqVoice",
         "description": N_("Adds proximity voice chat into the open world - use your mic to talk to other nearby players."),
         "repo_url":    "https://github.com/Equadis/EqVoice",
@@ -303,6 +303,12 @@ MODS_REGISTRY = [
         "installed_files": ["EqVoice.dll"],
     },
 ]
+
+
+def on_mods_page(mod: dict) -> bool:
+    return not mod.get("internal") and not mod.get("own_button")
+
+
 if not platforms.WINDOWS:                 # a Windows program: not offered where it cannot run
     MODS_REGISTRY[:] = [m for m in MODS_REGISTRY if not m["source"].get("program")]
 

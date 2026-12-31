@@ -4,6 +4,10 @@
 
 ### New
 
+* **EqVoice**, the voice chat, has a microphone button beside PLAY instead of a row in Mods (Windows, 1.12 client). It is faded until EqVoice is installed. A click installs it with the mods it needs and starts it, and says why if that fails. Right-click to update or uninstall it. An EqVoice you installed as a mod is kept.
+* **Download updates** is a blue button beside the microphone with the number of addon and mod updates. With none, a click checks again.
+* **UPDATE:** when the game client is out of date, PLAY becomes a blue UPDATE button. Take the new files from OctoLauncher's copy of the game or choose a newer folder or ZIP. You can still play without updating.
+* **Footer:** PLAY, EqVoice, updates and the server count stand together on the left. Discord and Ko-fi are filled round buttons on the right.
 * **Themes** now share one layout, the same buttons and the same font. They differ in colours and pictures only.
 * **Game client update** no longer reports your tweaked `WoW.exe` as out of date.
 * **Header:** there is a gap above the account and settings buttons, and a much larger EqUpdater title sits beside those and the tabs.

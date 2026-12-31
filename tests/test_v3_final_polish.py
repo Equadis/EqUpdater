@@ -60,13 +60,13 @@ class TestHeaderAndFooter(TT.T):
             self.assertLess(rect(gear)[1], rect(nav)[1] + 1, sid)
         self.assertEqual(self.qml_errors(), [])
 
-    def test_footer_links_are_a_fifth_smaller_and_every_icon_has_its_tooltip(self):
+    def test_footer_links_are_as_tall_as_play_and_every_icon_has_its_tooltip(self):
         self.start()
         pump(200)
-        for kind in ("icon.discord", "icon.support"):
+        for kind in ("discord", "support"):
             it = find(self.win, "footerLink_" + kind)
             self.assertIsNotNone(it, kind)
-            self.assertEqual(it.width(), 31)
+            self.assertEqual((it.width(), it.height()), (find(self.win, "playButton").height(),) * 2)
         main = read("equpdater", "qtui", "qml", "Main.qml")
         for tip in ('app.t("Settings")', 'app.t("Troubleshooter")', 'tip: modelData.label'):
             self.assertIn(tip, main)
@@ -74,7 +74,7 @@ class TestHeaderAndFooter(TT.T):
         self.assertIn('app.t("Server Population")', read("equpdater", "qtui", "qml", "ServerChip.qml"))
         chip = find(self.win, "serverChip")
         if chip is not None and chip.property("visible"):
-            link = rect(find(self.win, "footerLink_icon.discord"))
+            link = rect(find(self.win, "footerLink_discord"))
             self.assertAlmostEqual((rect(chip)[1] + rect(chip)[3]) / 2, (link[1] + link[3]) / 2, delta=0.5)     # level with Discord/Ko-fi
 
     def test_the_version_reads_v3_0_3(self):

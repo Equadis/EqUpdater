@@ -84,8 +84,8 @@ STATES = ("normal", "hover", "pressed", "disabled", "selected")
 #: define any subset; every id always resolves (to the built-in theme at worst).
 COMPONENTS = (
     "window", "panel", "dialog", "sidebar", "card", "panel.header", "divider", "scrim",
-    "button", "button.primary", "button.play", "button.small", "button.link", "button.notice",
-    "splitbutton.arrow",
+    "button", "button.primary", "button.play", "button.update", "button.small", "button.link", "button.notice",
+    "splitbutton.arrow", "splitbutton.update",
     "nav.tab", "checkbox", "input", "menu", "menu.item", "progress", "scrollbar",
     "badge", "tooltip", "statusdot",
     "text.body", "text.dim", "text.heading", "text.title", "text.link",
@@ -99,9 +99,9 @@ COMPONENTS = (
 
 #: Implicit parents (``extends`` in a theme overrides these).
 PARENT = {"panel.header": "panel", "dialog": "panel", "sidebar": "panel", "button.primary": "button",
-          "button.play": "button.primary", "button.small": "button",
+          "button.play": "button.primary", "button.update": "button.play", "button.small": "button",
           "button.link": "button", "button.notice": "button", "menu.item": "button",
-          "splitbutton.arrow": "button.play"}
+          "splitbutton.arrow": "button.play", "splitbutton.update": "button.update"}
 
 #: A radius that is always more than half the height: flat top and bottom, half circles at the ends.
 PILL = 999
@@ -158,6 +158,11 @@ BUILTIN_THEME = {
                                           "pressed": "$primaryText",
                                           "disabled": "$textDim"}},
         "button.play": {"minHeight": 42, "padding": [24, 6, 24, 6]},
+        # PLAY while the game client has to be updated, and "download updates": blue in every skin
+        "button.update": {"textures": None,
+                          "colors": {"normal": "#1677e0", "hover": "#2f90fa", "pressed": "#115fb5", "selected": "#2f90fa", "disabled": "$buttonDisabled"},
+                          "borderColors": {"normal": "#4ea3ff", "hover": "#ffffff", "disabled": "$panelBorder"},
+                          "textColors": {"normal": "#ffffff", "hover": "#ffffff", "pressed": "#ffffff", "disabled": "$textDim"}},
         "button.small": {"minHeight": 36, "padding": [16, 6, 16, 6]},
         "button.link": {"textures": None,
                         "colors": {"normal": "#00000000", "hover": "#00000000",
@@ -166,6 +171,7 @@ BUILTIN_THEME = {
                         "textColors": {"normal": "$accent",
                                        "hover": "$accentLight"}},
         "splitbutton.arrow": {"padding": [10, 6, 11, 6]},
+        "splitbutton.update": {"padding": [10, 6, 11, 6]},
         # "something newer is out", in the footer: a slim outline in the accent colour, quiet beside PLAY
         "button.notice": {"textures": None, "font": "dim", "minHeight": 28, "padding": [12, 4, 12, 4],
                           "colors": {"normal": "#33000000", "hover": "$buttonHover", "pressed": "$buttonPressed"},

@@ -999,6 +999,7 @@ class AppBridge(QObject):
     busyChanged = Signal()
     _busy = False
     _mod_updates = 0
+    _own_updates = 0                        # of those, the ones with a button of their own, not on the Mods page
 
     @Property(bool, notify=busyChanged)
     def busy(self):
@@ -1011,11 +1012,12 @@ class AppBridge(QObject):
 
     @Property(int, notify=countsChanged)
     def modUpdates(self):
-        return self._mod_updates
+        """The number on the Mods tab."""
+        return self._mod_updates - self._own_updates
 
-    def setModUpdates(self, n: int):
-        if n != self._mod_updates:
-            self._mod_updates = n
+    def setModUpdates(self, n: int, own: int = 0):
+        if (n, own) != (self._mod_updates, self._own_updates):
+            self._mod_updates, self._own_updates = n, own
             self.countsChanged.emit()
 
     _addon_updates = 0
@@ -1073,6 +1075,23 @@ class AppBridge(QObject):
         if self.update_all_hook:
             self.update_all_hook()
             self.busyChanged.emit()
+
+    check_updates_hook = None               # set by the shell: asks every source again
+    _checking = False
+
+    @Property(bool, notify=busyChanged)
+    def checkingUpdates(self):
+        return self._checking
+
+    def setChecking(self, on: bool):
+        self._checking = on
+        self.busyChanged.emit()
+
+    @Slot()
+    def checkUpdates(self):
+        if self.check_updates_hook and not self._checking:
+            self.setChecking(True)
+            self.check_updates_hook()
 
     @Property(int, notify=countsChanged)
     def mpqUpdates(self):

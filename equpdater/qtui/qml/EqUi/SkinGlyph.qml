@@ -22,6 +22,8 @@ Canvas {
         c.lineWidth = 2
         c.lineCap = "round"
         c.lineJoin = "round"
+        if (Glyphs.bodies[kind]) { c.path = Glyphs.bodies[kind]; c.fill() }
+        if (kind === "discord") c.lineWidth = 0.6                 // a filled mark with two eyes: a thick outline would close them
         c.path = Glyphs.paths[kind] || Glyphs.paths["folder"]
         if (Glyphs.solid.indexOf(kind) >= 0) c.fill()
         c.stroke()

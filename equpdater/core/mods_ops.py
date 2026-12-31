@@ -357,7 +357,6 @@ class ModsOps:
         mods_on = cfg.get("mods", {})
         missing = [m for m in MODS_REGISTRY
                    if m.get("essential", False) and m["id"] not in discovered
-                   and not program_mod.waiting_for_release(m)
                    and not any(mods_on.get(t, {}).get("enabled")
                                for t in mod_twins(m["id"]))]
         agreed = False

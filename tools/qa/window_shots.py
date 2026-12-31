@@ -89,7 +89,7 @@ def main():
     data, classic, forever = world(a.client, a.lang, a.font)
     if a.out:
         os.makedirs(a.out, exist_ok=True)
-    from PySide6.QtCore import QCoreApplication, QEvent, QPointF, QUrl, qInstallMessageHandler
+    from PySide6.QtCore import QCoreApplication, QEvent, QMetaObject, QPointF, QUrl, qInstallMessageHandler
     from PySide6.QtQuick import QQuickItem
     complaints = []
     qInstallMessageHandler(lambda _m, _c, msg: complaints.append(msg) if ("Error" in msg or "Unable" in msg or "Cannot" in msg)
@@ -194,6 +194,11 @@ def main():
             p["client_update"].changed.emit()
         return go
 
+    def from_launcher():
+        client_update("available", "1 file is missing or out of date.", {"Data/patch.MPQ": "outdated"})()
+        p["client_update"]._launcher = "C:\\Games\\OctoLauncher\\client"
+        p["client_update"].openChanged.emit()
+
     def update_off():
         p["client_update"].service.state = "unknown"
         p["client_update"].service.report = None
@@ -245,7 +250,6 @@ def main():
             mark.forceActiveFocus(Qt.FocusReason.TabFocusReason)
 
     def settings_off():
-        from PySide6.QtCore import QMetaObject
         QMetaObject.invokeMethod(named("settingsOverlay"), "close")
 
     def trouble(view):
@@ -259,6 +263,28 @@ def main():
     def busy(on):
         p["app"].setBusy(on)
         p["app"].setProgress(3 if on else 0, 5 if on else 0, "pfUI" if on else "")
+
+    def voice(**state):
+        def go():
+            v = p["voice_service"]
+            v.installed, v.installing, v.update, v.error, v.managed = (state.get(k, d) for k, d in (
+                ("installed", False), ("installing", False), ("update", False), ("error", ""), ("managed", True)))
+            v.missing = state.get("missing", [])
+            v.on_change()
+        return go
+
+    def outdated(state="available", updates=2):
+        def go():
+            client_update(state, "3 files are missing or out of date.", {"Data/patch.MPQ": "outdated"})()
+            p["client_update"].close()
+            voice(installed=True)()
+            p["app"].setModUpdates(updates)
+        return go
+
+    def footer_off():
+        update_off()
+        voice()()
+        p["app"].setModUpdates(0)
 
     def language():
         p["general"]._lang_open = True
@@ -276,6 +302,13 @@ def main():
         ("page-tweaks", classic_only, page("tweaks"), nothing), ("page-mods", classic_only, page("mods"), nothing),
         ("page-mpq", classic_only, page("mpq"), nothing),
         ("footer-busy", both, lambda: busy(True), lambda: busy(False)),
+        ("footer-voice-absent", classic_only, voice(missing=["VanillaFixes", "nampower", "ClassicAPI"]), nothing),
+        ("footer-voice-installing", classic_only, lambda: (voice(installing=True)(), busy(True)), lambda: (busy(False), footer_off())),
+        ("footer-voice-installed", classic_only, voice(installed=True), footer_off),
+        ("footer-voice-failed", classic_only, voice(error="Close the game first: it is using this mod's files."), footer_off),
+        ("footer-voice-menu", classic_only, lambda: (voice(installed=True, update=True)(), named("voiceButton").menuRequested.emit()),
+         lambda: (named("voiceButton").menuRequested.emit(), footer_off())),
+        ("footer-update", classic_only, outdated(), footer_off), ("footer-updating", classic_only, outdated("installing", 0), footer_off),
         ("setup-found", both, setup([rows("D:\\OctoWoW Forever\\_forever_", "complete")], ("Found 1 game folder(s).", "ok")), setup_off),
         ("setup-several", both, setup([rows(long_path, "complete"), rows("C:\\Games\\OctoWoW", "complete", "common"),
                                        rows("E:\\Old\\OctoWoW", "incomplete", "common")], ("Found 2 game folder(s).", "ok")), setup_off),
@@ -289,6 +322,7 @@ def main():
         ("ask-error", both, ask("error", "Could not start the game", "The game folder is missing."), ask_off),
         ("ask-switch", both, switch, ask_off),
         ("client-update", classic_only, client_update("available", "3 files are missing or out of date.", {"Data/patch.MPQ": "outdated", "WoW.exe": "suspect", "Data/patch-9.mpq": "missing"}), update_off),
+        ("client-update-launcher", classic_only, from_launcher, update_off),
         ("client-update-working", classic_only, client_update("installing", "Verifying Data/patch.MPQ…", progress=0.64), update_off),
         ("client-update-error", classic_only, client_update("error", "That archive does not hold the files this client needs."), update_off),
         ("custom-mod", classic_only, custom("mod", ("Found v1.2 with 2 files. Choose one.", "ok"), ("Alpha.dll", "Beta.dll")), lambda: p["custom"].close()),

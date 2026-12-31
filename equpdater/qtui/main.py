@@ -274,11 +274,20 @@ def build(argv=None):
     addons_service = AddonsService(host, tasks)
     addons_bridge = ops_bridge.AddonsBridge(addons_service, host, app_bridge)
 
+    from ..core.eqvoice import EqVoice
+    from .eqvoice_bridge import EqVoiceBridge
+    voice_service = EqVoice(host)
+    voice_bridge = EqVoiceBridge(voice_service, client.has("mods"), app_bridge)
+
     def on_event(name, kw):
         if name in ("mods_rows", "mods_finished"):
             mods_service.rebuild()
+            voice_bridge.refresh()
+            if name == "mods_finished":
+                host.after(0, voice_service.finished)            # after the host has settled PLAY and the status line
         elif name == "mods_badge":
-            app_bridge.setModUpdates(kw["count"])
+            voice_bridge.refresh()
+            app_bridge.setModUpdates(kw["count"], int(voice_service.update))
             mods_bridge.badgeChanged.emit()
         elif name in ("addons_rows", "addons_footer"):
             addons_service.rebuild()
@@ -297,6 +306,7 @@ def build(argv=None):
                 if client.has(feature):
                     service.rebuild()
             addons_service.rebuild()
+            voice_bridge.refresh()
             if name == "game_dir_changed":
                 launch_bridge.refresh()
         elif name == "btn":
@@ -321,6 +331,20 @@ def build(argv=None):
             app_bridge.setStatus(kw["text"], True, kw.get("page", ""))
     app_bridge.update_all_hook = lambda: host._update_all()
     app_bridge.update_all_state = lambda: (host._update_all_running, True)
+
+    def check_updates():
+        if client.has("mods"):
+            mods_service.refresh()
+        addons_service.verify(True)
+
+        def look():
+            if tasks.running("mods:refresh") or host._addons_busy:
+                return QTimer.singleShot(200, look)
+            app_bridge.setChecking(False)
+            if not app_bridge.updateAllCount and not app_bridge.statusIsError:
+                app_bridge.setStatus(tr("Everything up to date!"), False)
+        QTimer.singleShot(200, look)
+    app_bridge.check_updates_hook = check_updates
 
     def update_all_failed():
         from ..config import load_config
@@ -348,6 +372,7 @@ def build(argv=None):
     setup_bridge = ops_bridge.SetupBridge(setup_service, app_bridge)
     custom_service = CustomSourceService(host, tasks)
     custom_bridge = ops_bridge.CustomBridge(custom_service, host)
+    custom_bridge.install_program = voice_service.click
     diag_service = DiagnosticsService(host, tasks)
     diag_bridge = ops_bridge.DiagnosticsBridge(diag_service, host, app_bridge)
     launch_service = LaunchService(settings)
@@ -410,12 +435,13 @@ def build(argv=None):
                       ("settings", settings_bridge), ("news", news_bridge),
                       ("tweaks", tweaks_bridge), ("launch", launch_bridge), ("clientUpdate", update_bridge), ("splash", splash_bridge),
                       ("mods", mods_bridge), ("addons", addons_bridge), ("mpq", mpq_bridge), ("general", general_bridge), ("diag", diag_bridge), ("server", server_bridge), ("account", account_bridge), ("social", social_bridge), ("chat", chat_bridge), ("setup", setup_bridge), ("customSrc", custom_bridge), ("cloudSync", cloud_bridge),
-                      ("gameClient", client_bridge), ("dialog", dialog_bridge)):
+                      ("gameClient", client_bridge), ("dialog", dialog_bridge), ("voice", voice_bridge)):
         ctx.setContextProperty(name, obj)
     marks["client"] = client.id
     marks["objects_ready_ms"] = round((time.perf_counter() - _T0) * 1000)
 
-    parts = dict(pictures=pictures, game_client=client_bridge, cloud_sync=cloud_bridge, cloud_service=cloud_service, uninstalling=uninstalling, discord=discord, social_store=social_store, server_cache=server_cache, account=account_bridge, account_service=account_service, social=social_bridge, social_service=social_service, chat=chat_bridge, chat_service=chat_service, presence_service=presence_service, friend_book=friend_book, realm_list=realm_list, server=server_bridge, server_feed=server_feed, setup=setup_bridge, setup_service=setup_service, custom=custom_bridge, custom_service=custom_service, diag=diag_bridge, diag_service=diag_service, general=general_bridge, general_service=general_service, mpq=mpq_bridge, mpq_service=mpq_service, addons=addons_bridge, addons_service=addons_service,
+    voice_bridge.refresh()
+    parts = dict(voice=voice_bridge, voice_service=voice_service, pictures=pictures, game_client=client_bridge, cloud_sync=cloud_bridge, cloud_service=cloud_service, uninstalling=uninstalling, discord=discord, social_store=social_store, server_cache=server_cache, account=account_bridge, account_service=account_service, social=social_bridge, social_service=social_service, chat=chat_bridge, chat_service=chat_service, presence_service=presence_service, friend_book=friend_book, realm_list=realm_list, server=server_bridge, server_feed=server_feed, setup=setup_bridge, setup_service=setup_service, custom=custom_bridge, custom_service=custom_service, diag=diag_bridge, diag_service=diag_service, general=general_bridge, general_service=general_service, mpq=mpq_bridge, mpq_service=mpq_service, addons=addons_bridge, addons_service=addons_service,
                  mods=mods_bridge, mods_service=mods_service, host=host,
                  dialog=dialog_bridge, tweaks=tweaks_bridge, settings=settings, tasks=tasks, news=news_bridge,
                  launch=launch_bridge, client_update=update_bridge, app=app_bridge, skin=skin_bridge,

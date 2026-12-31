@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic as C
 import EqUi
 
-// The footer chip: a status dot and the number of players online. Click for the
+// The footer chip, right of the round buttons: a status dot and the number of players online. Click for the
 // per-realm status. Green: every realm confirmed online. Red: every realm confirmed
 // offline. Yellow: anything else, including old, missing or unknown data (EqUpdater
 // never reports an outage because it could not fetch an update).

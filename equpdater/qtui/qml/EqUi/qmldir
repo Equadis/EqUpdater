@@ -34,6 +34,7 @@ SkinBackButton 1.0 SkinBackButton.qml
 SkinBubbles 1.0 SkinBubbles.qml
 SkinOverlay 1.0 SkinOverlay.qml
 SkinPopup 1.0 SkinPopup.qml
+SkinRoundButton 1.0 SkinRoundButton.qml
 SkinScrim 1.0 SkinScrim.qml
 SkinWindow 1.0 SkinWindow.qml
 SkinWindowHead 1.0 SkinWindowHead.qml

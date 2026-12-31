@@ -294,7 +294,7 @@ Window {
         }
     }
 
-    // ── footer: status + Play (left), links + version (right) ──────────
+    // ── footer: status, PLAY, EqVoice, updates, players online (left), links (right) ──
     Item {
         id: footer
         objectName: "footerArea"
@@ -311,7 +311,8 @@ Window {
                 kind: app.statusIsError ? "text.error" : "text.body"
                 font.weight: Font.DemiBold
                 font.underline: app.statusPage !== ""              // a warning with somewhere to go reads as a link
-                text: app.statusText
+                // (what PLAY says goes first: it is not "ready" while it reads UPDATE)
+                text: clientUpdate.needed && app.statusText === app.t("Ready to play") ? app.t("Game client update available") : app.statusText
                 SkinAppear { watch: app.statusText }
                 // A warning with somewhere to go is a link: the whole line is the target (Mod errors, Addon errors).
                 MouseArea {
@@ -328,52 +329,105 @@ Window {
                 SkinSplitButton {
                     id: play
                     objectName: "playButton"
-                    text: launch.playText
-                    enabled: launch.canPlay
+                    update: clientUpdate.needed                       // a new game client is out: UPDATE opens the window that installs it
+                    text: !update ? launch.playText : clientUpdate.state === "installing" ? app.t("Updating…") : app.t("UPDATE")
+                    enabled: launch.canPlay || update                 // (it can be updated before it can be played)
+                    menuEnabled: launch.canPlay
                     menuOpen: menu.visible
-                    onClicked: { menu.close(); launch.play() }
+                    onClicked: { menu.close(); if (update) clientUpdate.open(); else launch.play() }
                     onArrowClicked: menu.toggleFrom(play)
                 }
-                SkinProgressBar {
-                    objectName: "batchProgress"
-                    opacity: visible ? 1 : 0                  // comes in softly
-                    Behavior on opacity { NumberAnimation { duration: Style.move; easing.type: Easing.OutCubic } }
-                    visible: app.busy
-                    width: 200
-                    anchors.verticalCenter: parent.verticalCenter
-                    indeterminate: !app.progressActive
-                    value: app.progressValue
+                SkinRoundButton {                     // EqVoice: faded until it is installed; a click installs and starts it
+                    id: micButton
+                    objectName: "voiceButton"
+                    visible: voice.available
+                    size: play.height
+                    glyph: "mic"
+                    faded: !voice.installed
+                    failed: voice.failed
+                    busy: voice.installing
+                    tip: voiceMenu.showing ? "" : voice.tip
+                    enabled: !app.busy || voice.installing
+                    onClicked: { voiceMenu.close(); voice.click() }
+                    onMenuRequested: voiceMenu.toggleFrom(micButton)
+                    SkinActionMenu { id: voiceMenu; objectName: "voiceMenu"; entries: voice.entries; onChosen: function (id) { voice.choose(id) } }
                 }
-                SkinText {
-                    objectName: "batchProgressText"
-                    opacity: visible ? 1 : 0                  // comes in softly
-                    Behavior on opacity { NumberAnimation { duration: Style.move; easing.type: Easing.OutCubic } }
-                    visible: app.busy && app.progressActive
-                    anchors.verticalCenter: parent.verticalCenter
-                    kind: "text.dim"
-                    text: app.progressText
+                // One fixed slot holds every state, so nothing beside it moves: blue with the number of updates; faded when there are
+                // none (a click then looks again); its arrow turns while it looks or updates.
+                Item {
+                    id: updateAllSlot
+                    objectName: "updateAllSlot"
+                    width: play.height; height: play.height
+                    readonly property bool turning: app.updateAllRunning || app.checkingUpdates
+                    readonly property bool lastFailed: app.updateAllFailed       // (always read: the bridge learns of a run by being asked during it)
+                    SkinRoundButton {
+                        objectName: "updateAllButton"
+                        size: parent.height
+                        kind: "button.update"
+                        glyph: "download"
+                        badge: app.updateAllCount
+                        faded: app.updateAllCount === 0
+                        busy: parent.turning
+                        enabled: !app.busy || parent.turning
+                        tip: app.updateAllRunning ? app.t("Updating…") : app.checkingUpdates ? app.t("Checking for updates…")
+                             : (app.updateAllCount === 0 ? app.t("Addons and mods are up to date. Click to check again.")
+                                : app.updateAllCount === 1 ? app.t("Update all addons and mods (1 update available)")
+                                : app.t("Update all addons and mods ({count} updates available)").replace("{count}", app.updateAllCount))
+                               + (updateAllSlot.lastFailed ? "\n" + app.t("The last update did not finish. See the log.") : "")
+                        onClicked: if (app.updateAllCount > 0) app.updateAll(); else app.checkUpdates()
+                    }
                 }
-                SkinButton {
-                    objectName: "clientUpdateNotice"
-                    opacity: visible ? 1 : 0                  // comes in softly
-                    Behavior on opacity { NumberAnimation { duration: Style.move; easing.type: Easing.OutCubic } }
-                    visible: clientUpdate.notice !== ""
-                    anchors.verticalCenter: parent.verticalCenter
-                    kind: "button.notice"
-                    iconSize: 13
-                    glyph: "download"
-                    text: clientUpdate.notice
-                    onClicked: clientUpdate.open()
-                }
+                ServerChip { id: footerChip; anchors.verticalCenter: parent.verticalCenter }
             }
-            SkinSegments {                       // which game client EqUpdater looks after: under PLAY
-                id: clientSwitch
-                objectName: "clientSwitch"
-                x: Math.round((play.width - width) / 2)
-                options: gameClient.choices
-                current: gameClient.selected
-                tip: app.t("Which game EqUpdater looks after. Each has its own folder, addons and settings. EqUpdater restarts to switch.")
-                onChosen: function (id) { gameClient.choose(id) }
+            Item {
+                id: underPlay
+                width: 1; height: clientSwitch.height
+                SkinSegments {                       // which game client EqUpdater looks after: under PLAY
+                    id: clientSwitch
+                    objectName: "clientSwitch"
+                    x: Math.round((play.width - width) / 2)
+                    options: gameClient.choices
+                    current: gameClient.selected
+                    tip: app.t("Which game EqUpdater looks after. Each has its own folder, addons and settings. EqUpdater restarts to switch.")
+                    onChosen: function (id) { gameClient.choose(id) }
+                }
+                Row {                                // what is going on, beside the switch: the buttons above stay where they are
+                    x: play.width + playRow.spacing
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 14
+                    SkinProgressBar {
+                        objectName: "batchProgress"
+                        opacity: visible ? 1 : 0                  // comes in softly
+                        Behavior on opacity { NumberAnimation { duration: Style.move; easing.type: Easing.OutCubic } }
+                        visible: app.busy
+                        width: 200
+                        anchors.verticalCenter: parent.verticalCenter
+                        indeterminate: !app.progressActive
+                        value: app.progressValue
+                    }
+                    SkinText {
+                        objectName: "batchProgressText"
+                        opacity: visible ? 1 : 0                  // comes in softly
+                        Behavior on opacity { NumberAnimation { duration: Style.move; easing.type: Easing.OutCubic } }
+                        visible: app.busy && app.progressActive
+                        anchors.verticalCenter: parent.verticalCenter
+                        kind: "text.dim"
+                        text: app.progressText
+                    }
+                    SkinButton {
+                        objectName: "clientUpdateNotice"
+                        opacity: visible ? 1 : 0                  // comes in softly
+                        Behavior on opacity { NumberAnimation { duration: Style.move; easing.type: Easing.OutCubic } }
+                        visible: clientUpdate.notice !== "" && !app.busy
+                        height: Math.min(implicitHeight, underPlay.height + 6)
+                        anchors.verticalCenter: parent.verticalCenter
+                        kind: "button.notice"
+                        iconSize: 13
+                        glyph: "download"
+                        text: clientUpdate.notice
+                        onClicked: clientUpdate.open()
+                    }
+                }
             }
         }
         Row {
@@ -381,46 +435,6 @@ Window {
             anchors { right: parent.right; rightMargin: win.margin }
             y: footerColumn.y + playRow.y + play.y + (play.height - height) / 2      // level with the middle of PLAY
             spacing: 14
-            // One fixed slot holds both states, so nothing beside it moves when it changes: the Update All icon while idle,
-            // the circular refresh arrow turning while the update runs, the Update All icon again when it ends (whether
-            // it worked or not; a failure also says so in the tooltip).
-            Item {
-                id: updateAllSlot
-                objectName: "updateAllSlot"
-                opacity: visible ? 1 : 0                  // comes in softly
-                Behavior on opacity { NumberAnimation { duration: Style.move; easing.type: Easing.OutCubic } }
-                width: 32; height: 32
-                visible: (app.updateAllCount > 0 && !app.busy) || app.updateAllRunning
-                anchors.verticalCenter: parent.verticalCenter
-                SkinIconButton {
-                    objectName: "updateAllButton"
-                    visible: !app.updateAllRunning
-                    opacity: visible ? 1 : 0                  // comes in softly
-                    Behavior on opacity { NumberAnimation { duration: Style.move; easing.type: Easing.OutCubic } }
-                    anchors.centerIn: parent
-                    kind: "icon.update"
-                    filled: true
-                    size: 20
-                    tip: (app.updateAllCount === 1 ? app.t("Update all addons and mods (1 update available)")
-                          : app.t("Update all addons and mods ({count} updates available)").replace("{count}", app.updateAllCount))
-                         + (app.updateAllFailed ? "\n" + app.t("The last update did not finish. See the log.") : "")
-                    onClicked: app.updateAll()
-                }
-                SkinGlyph {
-                    id: updateAllSpinner
-                    objectName: "updateAllSpinner"
-                    opacity: visible ? 1 : 0                  // comes in softly
-                    Behavior on opacity { NumberAnimation { duration: Style.move; easing.type: Easing.OutCubic } }
-                    visible: app.updateAllRunning
-                    kind: "refresh"; size: 20                       // the same icon the rows use for "check again"
-                    color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff")
-                    anchors.centerIn: parent
-                    NumberAnimation on rotation { running: app.updateAllRunning; from: 0; to: 360
-                                                  duration: 1000; loops: Animation.Infinite }       // continuous, and the angle is readable
-                    onVisibleChanged: if (!visible) rotation = 0
-                    SkinToolTipArea { tip: app.t("Updating…") }
-                }
-            }
             SkinButton {
                 objectName: "launcherUpdate"
                 opacity: visible ? 1 : 0                  // comes in softly
@@ -433,22 +447,16 @@ Window {
                 text: app.t("Update available: v{version}").replace("{version}", app.updateVersion)
                 onClicked: app.downloadUpdate()
             }
-            ServerChip { id: footerChip; anchors.verticalCenter: parent.verticalCenter }
             Repeater {
-                model: [{ k: "icon.discord", url: app.discordUrl, tip: "Discord", label: "Discord" },
-                        { k: "icon.support", url: app.supportUrl, tip: "Support", label: app.t("Donate through Ko-fi") }]
-                Item {
+                model: [{ k: "discord", url: app.discordUrl, label: "Discord" },
+                        { k: "support", url: app.supportUrl, label: app.t("Donate through Ko-fi") }]
+                SkinRoundButton {
                     objectName: "footerLink_" + modelData.k
-                    width: 31; height: 31
-                    activeFocusOnTab: true
+                    size: play.height
+                    glyph: modelData.k === "support" ? "coffee" : modelData.k
+                    tip: modelData.label
                     Accessible.role: Accessible.Link
-                    Accessible.name: modelData.tip
-                    Keys.onSpacePressed: app.openUrl(modelData.url)
-                    SkinIcon { kind: modelData.k; size: 29; anchors.centerIn: parent
-                               opacity: lh.hovered ? 1 : 0.9 }
-                    SkinToolTipArea { tip: modelData.label }
-                    HoverHandler { id: lh; cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: app.openUrl(modelData.url) }
+                    onClicked: app.openUrl(modelData.url)
                 }
             }
         }

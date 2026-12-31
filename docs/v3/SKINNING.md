@@ -47,10 +47,10 @@ Every visual element is a **component id** (below). Each takes the same optional
 | `icon` | image path for `icon.*` components |
 | `extends` | another component id to inherit from (defaults below) |
 
-Inheritance defaults: `panel.header→panel`, `button.primary→button`, `button.play→button.primary`, `button.small→button`, `button.link→button` (no texture), `menu.item→button` (no texture), `splitbutton.arrow→button.play`. A child's keys override the parent's. A skin that sets only a palette is complete.
+Inheritance defaults: `panel.header→panel`, `button.primary→button`, `button.play→button.primary`, `button.update→button.play` (blue, no texture), `button.small→button`, `button.link→button` (no texture), `menu.item→button` (no texture), `splitbutton.arrow→button.play`, `splitbutton.update→button.update`. A child's keys override the parent's. A skin that sets only a palette is complete.
 
 ### Component ids (stable; additions only within a `skin_api`)
-`window panel card panel.header divider scrim button button.primary button.play button.small button.link splitbutton.arrow nav.tab checkbox menu menu.item progress scrollbar badge tooltip statusdot text.body text.dim text.heading text.title text.link text.error text.new text.ok icon.refresh icon.settings icon.arrow-down icon.discord icon.support icon.logo icon.external icon.update`
+`window panel card panel.header divider scrim button button.primary button.play button.update button.small button.link splitbutton.arrow splitbutton.update nav.tab checkbox menu menu.item progress scrollbar badge tooltip statusdot text.body text.dim text.heading text.title text.link text.error text.new text.ok icon.refresh icon.settings icon.arrow-down icon.discord icon.support icon.logo icon.external icon.update`
 
 States, scaling and sizes — images
 * PNG, WebP, JPEG for images; **PNG/WebP with alpha** for anything not rectangular. Max 12 MB each.

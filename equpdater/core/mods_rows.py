@@ -207,7 +207,7 @@ class ModsRows:
         if not client:
             return []
         mods_cfg = load_config().get("mods", {})
-        return [m for m in MODS_REGISTRY if not m.get("internal")
+        return [m for m in MODS_REGISTRY if on_mods_page(m)
                 if not (mods_cfg.get(m["id"]) or {}).get("released")
                 and mod_plan(m, mods_cfg.get(m["id"], {}), None,
                              client).status is Status.UNMANAGED]

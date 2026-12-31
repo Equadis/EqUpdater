@@ -463,7 +463,7 @@ class TestModsPage(Base):
         lm = p["mods"].model
         kinds = [lm.index(i).data(Qt.ItemDataRole.UserRole + 2) for i in range(lm.rowCount())]
         self.assertEqual(kinds.count("header"), 3)
-        self.assertEqual(kinds.count("mod"), 12 if os.name == "nt" else 11)       # (EqVoice is a Windows program) the display-compat component is not a catalogue entry
+        self.assertEqual(kinds.count("mod"), 11)       # the display-compat component is not a catalogue entry, and EqVoice has its own button
         for sid in p["manager"].skins:
             p["settings_bridge"].setSkin(sid)
             pump(200)
@@ -1095,30 +1095,28 @@ class TestUpdateAllButton(Base):
         p["app"].update_all_hook = lambda: calls.append(1)
         btn = self.win.findChild(QObject, "updateAllButton")
         self.assertIsNotNone(btn)
-        self.assertFalse(btn.property("visible"))
+        self.assertTrue(btn.property("faded"))
         p["app"].setModUpdates(1)
         p["app"].setAddonUpdates(2)
         pump(100)
         self.assertEqual(p["app"].updateAllCount, 3)
-        self.assertTrue(btn.property("visible"))
+        self.assertEqual((btn.property("faded"), btn.property("badge")), (False, 3))
         p["app"].updateAll()
         self.assertEqual(calls, [1])
-        spin = self.win.findChild(QObject, "updateAllSpinner")
-        self.assertFalse(spin.property("visible"))
-        p["host"]._update_all_running = True           # a run started: arrow becomes a spinner
+        self.assertFalse(btn.property("busy"))
+        p["host"]._update_all_running = True           # a run started: the arrow turns
         p["host"]._update_all_chain = True
         p["host"]._refresh_update_all_btn()
         pump(80)
-        self.assertTrue(spin.property("visible"))
-        self.assertFalse(btn.property("visible"))
+        self.assertTrue(btn.property("busy"))
         p["host"]._update_all_chain = False            # nothing busy, no chain: the run is over
         p["host"]._refresh_update_all_btn()
         pump(80)
-        self.assertFalse(spin.property("visible"))
-        self.assertTrue(btn.property("visible"))
+        self.assertFalse(btn.property("busy"))
+        self.assertTrue(btn.property("enabled"))
         p["app"].setBusy(True)
         pump(50)
-        self.assertFalse(btn.property("visible"))
+        self.assertFalse(btn.property("enabled"))
         self.assertEqual(self.qml_errors(), [])
 
 

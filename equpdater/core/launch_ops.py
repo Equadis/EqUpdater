@@ -54,8 +54,9 @@ class LaunchOps:
     widget and dialog goes through a hook method the host implements."""
 
     def _mods_have_errors(self) -> bool:
-        return any(bool(s.get("error"))
-                   for s in load_config().get("mods", {}).values())
+        """An error the Mods page shows (one with a button of its own says it there)."""
+        elsewhere = {m["id"] for m in MODS_REGISTRY if m.get("own_button")}
+        return any(bool(s.get("error")) for mid, s in load_config().get("mods", {}).items() if mid not in elsewhere)
 
     def _refresh_ready_state(self):
         """Recompute the footer status/button after an operation finishes.

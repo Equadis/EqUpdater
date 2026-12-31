@@ -1,4 +1,4 @@
-"""EqVoice in the Mods list: a mod that is its own setup program. The setup is checked and run silently, never into an open
+"""EqVoice, installed like a mod but by its own setup program (its button: test_v3_footer). The setup is checked and run silently, never into an open
 game, never from inside the game folder; its own uninstaller removes it; a release older than EqUpdater can drive is not
 offered and does not hold PLAY back."""
 
@@ -85,7 +85,7 @@ class TestEqVoice(unittest.TestCase):
             json.dump({"version": version, "wow_dir": wow or self.client}, f)
 
     def test_the_entry(self):
-        self.assertTrue(self.mod["essential"])
+        self.assertNotIn("essential", self.mod)                          # its own button asks for it, "Install essential mods" does not
         self.assertIn("proximity voice chat", self.mod["description"])
         self.assertEqual(self.mod["repo_url"], "https://github.com/Equadis/EqVoice")
         order = self.app.DLL_LOAD_ORDER
@@ -201,7 +201,7 @@ class TestEqVoice(unittest.TestCase):
 
 
 @unittest.skipUnless(os.name == "nt", "a Windows program")
-class TestEqVoiceOnTheModsPage(_Host):
+class TestEqVoiceInTheHost(_Host):
 
     def setUp(self):
         super().setUp()
@@ -229,7 +229,12 @@ class TestEqVoiceOnTheModsPage(_Host):
             self.host._mod_install("EqVoice")
             apply_mods.assert_not_called()
         self.assertEqual(self.host._mod_pending_state, {})
-        self.assertNotIn("EqVoice", self.host._essential_mods_to_install(self.client)[0])
+
+    def test_a_failed_install_does_not_send_the_player_to_the_mods_page(self):
+        self.m.update_config(lambda c: c.setdefault("mods", {}).__setitem__("EqVoice", {"error": "no"}))
+        self.assertFalse(self.host._mods_have_errors())
+        self.m.update_config(lambda c: c["mods"].__setitem__("dxvk", {"error": "no"}))
+        self.assertTrue(self.host._mods_have_errors())
 
     def test_an_update_runs_the_setup_over_the_old_copy_without_removing_it_first(self):
         self.put("EqVoice.dll", content=b"old")

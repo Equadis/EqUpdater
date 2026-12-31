@@ -430,7 +430,7 @@ class TestModsService(unittest.TestCase):
         self.assertEqual((row["section"], row["here"], row["managed"]),
                          ("INSTALLED LOCALLY", True, False))
         self.assertEqual(row["actionMode"], "adopt")          # "not managed"
-        self.assertEqual(sum(i["count"] for i in heads.values()), 12 if os.name == "nt" else 11)     # EqVoice is a Windows program
+        self.assertEqual(sum(i["count"] for i in heads.values()), 11)
 
     def test_a_closed_section_has_no_rows(self):
         self.svc.open_sections["AVAILABLE"] = False

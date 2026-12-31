@@ -1016,6 +1016,7 @@ class CustomBridge(QObject):
         super().__init__()
         self.service, self.host = service, host
         self._open, self._kind, self._choice = False, "mod", ""
+        self.install_program = lambda: None    # set by the shell: what a click on EqVoice's button does
         service.on_change = self.changed.emit
 
     @Property(bool, notify=openChanged)
@@ -1112,12 +1113,12 @@ class CustomBridge(QObject):
             self._add_chosen()
 
     def _add_program(self, mod):
-        """A mod that is a program, added by link in either dialog: run its setup, as the Mods list does."""
-        ask = tr("{name} is a program, not only an addon. EqUpdater adds it under Mods and runs its setup now. It then "
-                 "starts with the game.", name=mod["name"])
+        """EqVoice, added by link in either dialog: the same as its button beside PLAY."""
+        ask = tr("{name} is a program, not only an addon. EqUpdater runs its setup now. It then starts with the game, and has "
+                 "its own button beside PLAY.", name=mod["name"])
         if self.host.dialogs.ask_yes_no(tr("Install {name}?", name=mod["name"]), ask) and self._open:
             self.close()
-            self.host._mod_install(mod["id"])
+            self.install_program()
 
     @Slot(str)
     def useRepo(self, url):

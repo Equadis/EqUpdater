@@ -143,8 +143,6 @@ class SettingsOps:
             if state and state.get("managed") is False and not state.get("enabled"):
                 removed.append(mod["name"])        # the record an uninstall leaves: the player took it out
                 continue
-            if program_mod.waiting_for_release(mod):
-                continue  # its first release that can be installed from here is not out yet
             todo.append(mod["id"])
         return todo, removed
 

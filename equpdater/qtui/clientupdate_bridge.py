@@ -30,10 +30,21 @@ class ClientUpdateBridge(QObject):
     def state(self):
         return self.service.state
 
+    def _behind(self) -> bool:
+        """Files of the official client are missing or out of date. "Needs checking" alone (a file sharing its checksum with a mod's)
+        is not that."""
+        report = self.service.report
+        return bool(report) and any(why in (cu.MISSING, cu.OUTDATED) for why in report.files.values())
+
+    @Property(bool, notify=changed)
+    def needed(self):
+        """PLAY reads UPDATE: the client is behind, or being updated."""
+        return self.service.state == cs.INSTALLING or self.service.state in (cs.AVAILABLE, cs.ERROR) and self._behind()
+
     @Property(str, notify=changed)
     def notice(self):
-        return {cs.AVAILABLE: tr("Game client update available"),
-                cs.INSTALLING: tr("Updating the game client…"),
+        """What is said beside PLAY when PLAY itself does not say it."""
+        return "" if self.needed else {cs.AVAILABLE: tr("Game client update available"),
                 cs.ERROR: tr("Game client update problem")}.get(self.service.state, "")
 
     @Property(str, notify=changed)
@@ -114,11 +125,8 @@ class ClientUpdateBridge(QObject):
 
     def _tell(self, _result=None):
         """A client without the latest files gets the window, once each time the launcher is opened. "Needs checking"
-        alone (a file sharing its checksum with a mod's) is not enough to interrupt anyone."""
-        report = self.service.report
-        if self._told or self.service.state != cs.AVAILABLE or not report:
-            return
-        if any(why in (cu.MISSING, cu.OUTDATED) for why in report.files.values()):
+        alone is not enough to interrupt anyone."""
+        if not self._told and self.service.state == cs.AVAILABLE and self._behind():
             self._told = True
             self.open()
 
