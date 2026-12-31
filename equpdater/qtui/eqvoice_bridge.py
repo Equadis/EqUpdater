@@ -42,7 +42,8 @@ class EqVoiceBridge(QObject):
         if s.error:
             lines.append(tr(s.error))
         if s.installed:
-            lines.append(tr("Proximity voice chat enabled - type /vc in-game to open the UI."))
+            lines.append(tr("Proximity voice chat enabled"))
+            lines.append(tr("Type /vc in-game to open the UI."))
         else:
             lines.append(tr("Proximity voice chat disabled - EqVoice is not installed. Click to download and install."))
         return "\n".join(lines)

@@ -75,9 +75,11 @@ class TestTheMicrophone(Footer):
         self.finish(True)
         self.assertEqual(self.started, [["C:\\P\\EqVoice.exe"]])
         self.assertEqual((mic.property("faded"), mic.property("busy"), mic.property("alert"), self.said), (False, False, False, []))
+        self.assertTrue(mic.property("ok") and mic.property("inert"))     # a green tick, and nothing left to click
+        self.assertEqual(mic.property("tip"), "Proximity voice chat enabled\nType /vc in-game to open the UI.")
         self.assertIn("EqVoice is installed", self.p["app"].statusText)
-        self.click(mic)                                                   # from now on a click starts it
-        self.assertEqual((self.installs, len(self.started)), (["EqVoice"], 2))
+        self.click(mic)                                                   # from now on a click does nothing
+        self.assertEqual((self.installs, len(self.started)), (["EqVoice"], 1))
 
     def test_a_failure_says_why_and_the_next_click_tries_again(self):
         self.begin()
