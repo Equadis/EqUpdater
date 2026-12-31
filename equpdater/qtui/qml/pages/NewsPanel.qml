@@ -92,15 +92,28 @@ SkinPanel {
                         x: 4; y: 11
                         width: parent.width - 34
                         spacing: 4
-                        Flow {
+                        // The link and the NEW mark follow the last word of the title. The title keeps room for the link on every
+                        // line, so opening a post never re-wraps it or pushes the link to a line of its own.
+                        Item {
+                            id: titleRow
+                            readonly property real linkRoom: model.url !== "" ? open.implicitWidth + 8 : 0
+                            readonly property real linkAt: heading.lastEnd + 8
+                            readonly property real markAt: linkAt + (slot.shown > 0 ? slot.width + 8 * slot.shown : 0)
+                            // decided with the link fully out, so the mark does not change lines while it slides
+                            readonly property bool markBelow: model.isNew && heading.lastEnd + 8 + (model.expanded ? linkRoom : 0) + mark.width > width
                             width: parent.width
-                            spacing: 8
+                            height: markBelow ? heading.height + 4 + mark.height : Math.max(heading.height, heading.lastY + 20)
                             SkinText {
+                                id: heading
+                                objectName: "postTitle"
+                                property real lastEnd: 0            // where the last line ends, and where it starts
+                                property real lastY: 0
                                 kind: "text.heading"
                                 text: model.title
-                                width: Math.min(implicitWidth, titleCol.width)
+                                width: titleRow.width - titleRow.linkRoom
                                 wrapMode: Text.Wrap
                                 color: tp.hovered ? Qt.lighter(Style.accent, 1.15) : Style.accent
+                                onLineLaidOut: function (line) { lastEnd = line.implicitWidth; lastY = line.y }
                             }
                             // opening the post slides the button out from the title's right edge; closing slides it back
                             Item {
@@ -108,6 +121,8 @@ SkinPanel {
                                 property real shown: model.expanded && model.url !== "" ? 1 : 0
                                 Behavior on shown { NumberAnimation { duration: Style.reveal; easing.type: Easing.OutCubic } }
                                 visible: shown > 0
+                                x: titleRow.linkAt
+                                y: heading.lastY
                                 width: open.width * shown
                                 height: 20
                                 clip: true
@@ -126,7 +141,10 @@ SkinPanel {
                                 }
                             }
                             Rectangle {
+                                id: mark
                                 visible: model.isNew
+                                x: titleRow.markBelow ? 0 : titleRow.markAt
+                                y: titleRow.markBelow ? heading.height + 4 : heading.lastY
                                 width: newText.implicitWidth + 14; height: 19; radius: height / 2
                                 color: "#e5484d"                    // a mark, not a button: the bright red
                                 SkinText { id: newText; anchors.centerIn: parent; text: app.t("NEW!"); font.weight: Font.DemiBold; font.pixelSize: 11; color: "#ffffff" }

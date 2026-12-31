@@ -65,6 +65,18 @@ class TestNewsHeader(UI):
             self.assertTrue(any(0 < w < full for w in seen), seen)
             self.assertEqual(seen[-1], end)
 
+    def test_the_link_stays_beside_the_last_word_of_a_title_that_wraps(self):
+        self.news()
+        link, title = self.items("openPost")[0], self.items("postTitle")[0]
+        words = "2026-12-31 Forever Client Hotfix"
+        for extra in range(0, 9):                      # every place the last line can end
+            title.setProperty("text", words + " and more" * extra)
+            pump(400)
+            top = title.mapToScene(QPointF(0, 0))
+            at = link.mapToScene(QPointF(0, link.height() / 2))
+            self.assertTrue(top.y() <= at.y() <= top.y() + title.height(), (title.property("text"), at.y() - top.y(), title.height()))
+            self.assertLessEqual(at.x() + link.width(), top.x() + title.parentItem().width() + 1)
+
     def test_a_post_slides_open_and_shut_instead_of_appearing(self):
         p = self.news()
         p["app"].setProperty("motion", True) if p["app"].property("motion") is False else None
