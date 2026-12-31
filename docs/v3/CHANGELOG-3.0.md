@@ -37,7 +37,6 @@
 
 ### Changed
 
-* **PLAY** no longer stops at VanillaFixes' "will load additional DLLs" question. Started without EqUpdater, VanillaFixes still asks after the list changed.
 * **Fewer requests:** the player count refreshes every 3 minutes, when you return to EqUpdater and when you open it. Friends' pictures are kept on your computer.
 
 ### Fixed

@@ -1194,37 +1194,16 @@ def _sorted_dll_lines(lines: list) -> list:
 
 
 def _invalidate_dll_cache(client_dir: str):
-    """Drop dlls.txt.cache: the list of DLLs (absolute paths) the player last
-    agreed to. VanillaFixes only compares it with dlls.txt, and asks again when
-    they differ; what it loads always comes from dlls.txt. PLAY writes it
-    again (accept_dll_list)."""
+    """VanillaFixes caches dlls.txt as *absolute* paths in dlls.txt.cache.
+    Those paths go stale the moment the game folder is moved or renamed, and a
+    stale cache means the mods silently never load. Drop it whenever dlls.txt
+    is rewritten so the loader rebuilds it against the current folder."""
     cache = _dlls_txt_path(client_dir) + ".cache"
     try:
         if os.path.exists(cache):
             os.remove(cache)
     except OSError:
         pass
-
-
-def accept_dll_list(client_dir: str) -> bool:
-    """Tell VanillaFixes that the DLLs in dlls.txt are agreed to, so it does
-    not stop a launch from EqUpdater with "VanillaFixes will load additional
-    DLLs". That question has no switch of its own; this writes the same record
-    VanillaFixes writes after OK, in the form its loader.c compares (1.5.3):
-    the full path of each listed file that exists, in order. Started any other
-    way, VanillaFixes still asks after a later change. True when written."""
-    path = _dlls_txt_path(client_dir)
-    if not platforms.WINDOWS or not os.path.exists(path):
-        return False
-    base = os.path.abspath(client_dir)
-    with open(path, encoding="utf-8", errors="replace") as f:
-        lines = [l.strip(" \r\n") for l in f.read().split("\n") if l.strip("\r\n") and not l.startswith("#")]
-    found = [p for p in (os.path.normpath(os.path.join(base, l)) for l in lines) if os.path.isfile(p)]
-    if not found:
-        return False
-    with atomic.replacing(path + ".cache", "wb") as f:
-        f.write("\r\n".join(found).encode("utf-8"))
-    return True
 
 
 def _write_dlls_txt(client_dir: str, lines: list):
@@ -1254,7 +1233,8 @@ def add_dll(client_dir: str, name: str):
 def ensure_dll(client_dir: str, name: str) -> bool:
     """add_dll, but only when the entry is genuinely absent.
 
-    Every write drops dlls.txt.cache, so a mod that is already registered must not be rewritten just
+    Every write drops dlls.txt.cache and makes VanillaFixes rebuild it on the
+    next launch, so a mod that is already registered must not be rewritten just
     to confirm it. Returns True when something was actually repaired."""
     path  = _dlls_txt_path(client_dir)
     lines = _read_lines(path) if os.path.exists(path) else []

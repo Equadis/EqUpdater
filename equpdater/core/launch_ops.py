@@ -305,11 +305,6 @@ class LaunchOps:
                                                attempt.folder() or APP_DATA_DIR)
             plan.env = {**(plan.env or platforms.child_env()), **extra}
             attempt.route(plan, exe, exe_lbl)
-        if exe_lbl.lower() == platforms.LOADER_EXE.lower():       # last: everything above may have changed dlls.txt
-            try:
-                accept_dll_list(client_dir)
-            except OSError as e:
-                self._log_line(f"VanillaFixes may ask about its DLL list: {e}\n", "err")
         try:
             proc = platforms.spawn_detached(plan.argv, cwd=plan.cwd,
                                             env=plan.env, output=output,
