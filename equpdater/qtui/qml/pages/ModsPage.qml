@@ -47,6 +47,7 @@ SkinPanel {
                         visible: model.manageAll > 0
                         kind: "button.small"
                         glyph: "check"
+                        ownTap: true
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                         text: app.t("Manage all ({count})").replace("{count}", model.manageAll)
                         onClicked: mods.manageAll()

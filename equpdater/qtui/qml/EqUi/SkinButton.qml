@@ -22,6 +22,7 @@ Item {
     readonly property bool hovered: hover.hovered
     readonly property bool pressed: tap.pressed
     readonly property string vstate: Style.stateOf(enabled, pressed, selected, hovered)
+    property bool ownTap: false            // inside something clickable: a click here is not a click on that too
     signal clicked()
 
     implicitWidth: iconOnly ? implicitHeight : row.implicitWidth + spec.padding[0] + spec.padding[2]
@@ -100,7 +101,7 @@ Item {
         }
     }
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor; enabled: root.enabled }
-    TapHandler { id: tap; enabled: root.enabled; onTapped: { root.clicked(); if (root.glyph === "refresh") spin.start() } }
+    TapHandler { id: tap; enabled: root.enabled; gesturePolicy: root.ownTap ? TapHandler.ReleaseWithinBounds : TapHandler.DragThreshold; onTapped: { root.clicked(); if (root.glyph === "refresh") spin.start() } }
     SkinToolTipArea { visible: root.iconOnly; tip: root.iconOnly ? root.text : "" }
     // a refresh arrow answers a click with one full turn, so the click is seen to do something
     NumberAnimation { id: spin; objectName: "iconSpin"; target: mark; property: "rotation"; from: 0; to: 360; duration: 700; easing.type: Easing.InOutQuad

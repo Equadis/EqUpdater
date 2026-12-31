@@ -9,8 +9,17 @@ Rectangle {
     signal dismissed()
     anchors.fill: parent
     color: Style.pick(Style.theme.components["scrim"].colors, "normal", "#99000000")
-    // Nothing under the layer is clicked, hovered or scrolled. It takes an item that accepts the event to stop it: a pointer
-    // handler (a TapHandler, in the window or here) lets it go on to whatever lies behind.
+    // Nothing under the layer is clicked, hovered or scrolled. Two ways in, two locks:
+    //  - a press on an empty part of the window reaches the MouseArea, which accepts it, and it ends there;
+    //  - a press on a button of the window is taken by the button's TapHandler. Qt then skips the MouseArea and goes on to
+    //    every other *handler* under the pointer: the tab or friend straight behind the button was clicked as well. The
+    //    TapHandler here comes before those and takes the press for itself alone (ReleaseWithinBounds), so they never get
+    //    it; the button keeps its own. It never takes a press from an item (a text field, a scroll bar).
+    TapHandler {
+        acceptedButtons: Qt.AllButtons
+        gesturePolicy: TapHandler.ReleaseWithinBounds
+        grabPermissions: PointerHandler.ApprovesTakeOverByAnything
+    }
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons

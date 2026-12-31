@@ -13,7 +13,7 @@
   installs after you close the game if it was running.
 * **Look:** a canary yellow, deeper red buttons that light up under the pointer (Delete from cloud is one), a cube for Mods
   and a file for MPQ, and the server count, Discord and Ko-fi level with PLAY.
-* **Windows:** a click or scroll on an open window no longer reaches the tabs and buttons behind it.
+* **Windows:** a click or scroll on an open window no longer reaches what is behind it. That now includes the window's own buttons: *Yes* in a question could also open the chat of the friend behind it.
 * **Tweaks:** a star on the tab marks changes that are not applied yet.
 * **Scrolling:** the scroll bar stays in view while Ctrl + wheel moves a list.
 * **Tweaks:** "Applying tweaks…" no longer stays on screen after they are applied.
