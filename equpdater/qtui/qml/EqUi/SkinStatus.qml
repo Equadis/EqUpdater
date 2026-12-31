@@ -12,6 +12,7 @@ Item {
                                  : tone === "body" ? "text.body" : "text.dim"
     readonly property var glyphs: ({ ok: "check-circle", err: "error", warn: "alert", dim: "info", body: "info" })
     visible: text !== ""
+    SkinAppear { watch: root.text }
     implicitWidth: label.x + probe.implicitWidth
     implicitHeight: text === "" ? 0 : Math.max(label.implicitHeight, mark.height)
     SkinText { id: probe; visible: false; kind: root.kind; text: root.text; font.weight: label.font.weight; font.pixelSize: label.font.pixelSize }

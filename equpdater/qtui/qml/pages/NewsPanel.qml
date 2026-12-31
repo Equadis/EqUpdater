@@ -272,6 +272,7 @@ SkinPanel {
     SkinText {
         anchors.centerIn: list
         visible: list.count === 0
+        SkinAppear {}
         kind: root.section.error !== "" ? "text.error" : "text.dim"
         text: root.section.loading ? (root.section.id === "changelog" ? app.t("Loading changelog…") : app.t("Loading announcements…"))
                                    : ""

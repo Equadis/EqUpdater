@@ -844,13 +844,11 @@ class ServerBridge(QObject):
         word = {"online": tr("Server online"), "offline": tr("Server offline"),
                 "degraded": tr("Server partly available"), "unknown": tr("Server status unknown")}
         head = word[v["state"]] if not v["status_stale"] else tr("Server status unknown")
-        if v["total"] is not None:
-            head += " · " + tr("{count} players online", count=f"{v['total']:,}")
-        return head
+        return head                                      # the number of players is the first line under it
 
     @Property("QVariantList", notify=changed)
     def lines(self):
-        """Rows of the popover: [{label, value, tone}]. A stale value says so beside itself."""
+        """Rows of the popover: [{label, value, tone}]. A stale value says so beside itself. ``rule``: a line above the row."""
         v = self._view()
         if not v["has_data"]:
             return [{"label": tr("Waiting for the first update."), "value": "", "tone": "dim"}]
@@ -871,6 +869,8 @@ class ServerBridge(QObject):
                 value = tr("no data")
             rows.append({"label": r["name"], "value": value,
                          "tone": "dim" if (r["online"] is None and not r["state"]) or (st_old and not r["online"]) else "body"})
+            if len(rows) == 2 and v["total"] is not None:            # the first realm: set apart from the total
+                rows[-1]["rule"] = True
         if v["website"]:
             rows.append({"label": tr("Website"),
                          "value": (tr("available") if v["website"] == "available" else tr("unavailable")) + st_old,

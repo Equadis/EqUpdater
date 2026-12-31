@@ -80,7 +80,7 @@ class TestChatWindow(Social):
         tabs = [i for i in walk(find(self.win, "navRow")) if i.property("selected") is not None]
         self.assertEqual((len(tabs), [t for t in tabs if t.property("selected")]), (5, []))
         QMetaObject.invokeMethod(find(self.win, "chatClose"), "clicked")
-        pump(200)
+        pump(500)                                               # it fades out first
         self.assertIsNone(find(self.win, "chatPanel"))
         self.assertEqual(p["app"].property("tab"), "mods")
         self.assertEqual([t.property("text") for t in tabs if t.property("selected")], ["Mods"])
@@ -94,6 +94,22 @@ class TestChatWindow(Social):
         p["app"].setProperty("tab", "news")
         pump(150)
         self.assertFalse(p["chat"].open)
+        self.assertEqual(self.qml_errors(), [])
+
+    def test_the_conversation_fades_in_and_out(self):
+        p = self.ready()
+        p["chat"].openChat(self.fid(p, "Jaina"))
+        pump(40)
+        box = find(self.win, "conversation")
+        self.assertTrue(0 < box.property("opacity") < 1, box.property("opacity"))
+        pump(400)
+        self.assertEqual(box.property("opacity"), 1)
+        p["chat"].close()
+        pump(40)
+        self.assertIsNotNone(find(self.win, "chatPanel"))      # still there while it fades
+        self.assertTrue(0 < box.property("opacity") < 1, box.property("opacity"))
+        pump(400)
+        self.assertIsNone(find(self.win, "chatPanel"))
         self.assertEqual(self.qml_errors(), [])
 
     def test_sending_times_and_the_12_hour_setting(self):

@@ -61,7 +61,8 @@ Item {
         }
         SkinText { kind: "text.dim"; text: server.chipText; anchors.verticalCenter: parent.verticalCenter
                    font.pixelSize: Math.round(Style.theme.fonts.dim.size * 1.2)
-                   objectName: "serverChipText" }
+                   objectName: "serverChipText"
+                   SkinAppear { watch: server.chipText } }
     }
     SkinToolTipArea { tip: pop.showing ? "" : app.t("Server Population") }
     HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -103,12 +104,17 @@ Item {
                 SkinHeading { labelName: "serverSummary"; width: parent.width; glyph: "globe"; text: server.summary }
                 Repeater {
                     model: server.lines
-                    Row {
+                    Column {
+                        width: col.width
+                        spacing: col.spacing
+                        SkinDivider { objectName: "serverRule"; visible: modelData.rule === true; width: parent.width }
+                      Row {
                         width: col.width
                         SkinText { objectName: "serverLabel"; width: parent.width * (modelData.value ? 0.55 : 1); kind: modelData.tone === "dim" ? "text.dim" : "text.body"
                                    wrapMode: Text.Wrap; text: modelData.label }
                         SkinText { objectName: "serverValue"; visible: text !== ""; width: parent.width * 0.45; kind: modelData.tone === "dim" ? "text.dim" : "text.body"
                                    elide: Text.ElideRight; horizontalAlignment: Text.AlignRight; text: modelData.value }
+                      }
                     }
                 }
                 SkinText {

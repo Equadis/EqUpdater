@@ -23,6 +23,7 @@ Item {
         anchors.fill: parent
         renderTarget: Canvas.Image
         visible: root.ready
+        SkinAppear {}                             // the picture comes in over the letter
         property url shown: ""                        // the address last drawn
         function load() {
             root.ready = false

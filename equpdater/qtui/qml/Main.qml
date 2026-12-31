@@ -280,8 +280,13 @@ Window {
             }
         }
         Loader {                                      // a conversation with a friend takes the whole page area
+            id: conversation
+            objectName: "conversation"
             anchors.fill: parent
-            active: chat.open
+            active: chat.open || opacity > 0          // it stays while it fades out, and takes no input meanwhile
+            enabled: chat.open
+            opacity: chat.open ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: chat.open ? Style.move : Style.quick; easing.type: Easing.OutCubic } }
             source: "ChatPanel.qml"
         }
     }
@@ -304,6 +309,7 @@ Window {
                 font.weight: Font.DemiBold
                 font.underline: app.statusPage !== ""              // a warning with somewhere to go reads as a link
                 text: app.statusText
+                SkinAppear { watch: app.statusText }
                 // A warning with somewhere to go is a link: the whole line is the target (Mod errors, Addon errors).
                 MouseArea {
                     anchors.fill: parent
@@ -327,6 +333,8 @@ Window {
                 }
                 SkinProgressBar {
                     objectName: "batchProgress"
+                    opacity: visible ? 1 : 0                  // comes in softly
+                    Behavior on opacity { NumberAnimation { duration: Style.move; easing.type: Easing.OutCubic } }
                     visible: app.busy
                     width: 200
                     anchors.verticalCenter: parent.verticalCenter
@@ -335,6 +343,8 @@ Window {
                 }
                 SkinText {
                     objectName: "batchProgressText"
+                    opacity: visible ? 1 : 0                  // comes in softly
+                    Behavior on opacity { NumberAnimation { duration: Style.move; easing.type: Easing.OutCubic } }
                     visible: app.busy && app.progressActive
                     anchors.verticalCenter: parent.verticalCenter
                     kind: "text.dim"
@@ -342,6 +352,8 @@ Window {
                 }
                 SkinButton {
                     objectName: "clientUpdateNotice"
+                    opacity: visible ? 1 : 0                  // comes in softly
+                    Behavior on opacity { NumberAnimation { duration: Style.move; easing.type: Easing.OutCubic } }
                     visible: clientUpdate.notice !== ""
                     anchors.verticalCenter: parent.verticalCenter
                     kind: "button.notice"
@@ -372,12 +384,16 @@ Window {
             Item {
                 id: updateAllSlot
                 objectName: "updateAllSlot"
+                opacity: visible ? 1 : 0                  // comes in softly
+                Behavior on opacity { NumberAnimation { duration: Style.move; easing.type: Easing.OutCubic } }
                 width: 32; height: 32
                 visible: (app.updateAllCount > 0 && !app.busy) || app.updateAllRunning
                 anchors.verticalCenter: parent.verticalCenter
                 SkinIconButton {
                     objectName: "updateAllButton"
                     visible: !app.updateAllRunning
+                    opacity: visible ? 1 : 0                  // comes in softly
+                    Behavior on opacity { NumberAnimation { duration: Style.move; easing.type: Easing.OutCubic } }
                     anchors.centerIn: parent
                     kind: "icon.update"
                     filled: true
@@ -390,6 +406,8 @@ Window {
                 SkinGlyph {
                     id: updateAllSpinner
                     objectName: "updateAllSpinner"
+                    opacity: visible ? 1 : 0                  // comes in softly
+                    Behavior on opacity { NumberAnimation { duration: Style.move; easing.type: Easing.OutCubic } }
                     visible: app.updateAllRunning
                     kind: "refresh"; size: 20                       // the same icon the rows use for "check again"
                     color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff")
@@ -402,6 +420,8 @@ Window {
             }
             SkinButton {
                 objectName: "launcherUpdate"
+                opacity: visible ? 1 : 0                  // comes in softly
+                Behavior on opacity { NumberAnimation { duration: Style.move; easing.type: Easing.OutCubic } }
                 visible: app.updateVersion !== ""
                 anchors.verticalCenter: parent.verticalCenter
                 kind: "button.notice"

@@ -12,7 +12,7 @@ Item {
     Component.onCompleted: { focusLine(); view.toEnd() }
     Connections {
         target: chat
-        function onChanged() { if (root.peer !== chat.name) { root.peer = chat.name; line.clearText(); root.focusLine() } }
+        function onChanged() { if (chat.open && root.peer !== chat.name) { root.peer = chat.name; line.clearText(); root.focusLine() } }
     }
     property string peer: chat ? chat.name || "" : ""          // `chat` is gone first when the window is torn down
     readonly property string statusText: chat ? chat.statusLine || "" : ""
@@ -21,6 +21,7 @@ Item {
     SkinPanel {
         anchors.fill: parent
         kind: "panel"
+        SkinAppear { watch: root.peer }                    // another friend's conversation fades in
 
         Item {
             anchors.fill: parent
@@ -128,6 +129,7 @@ Item {
             SkinText {
                 objectName: "chatEmpty"
                 visible: view.count === 0
+                SkinAppear {}
                 anchors.centerIn: view
                 kind: "text.dim"
                 text: app.t("No messages yet.")

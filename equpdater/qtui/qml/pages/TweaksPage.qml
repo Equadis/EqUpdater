@@ -138,6 +138,7 @@ SkinPanel {
             width: parent.width
             height: applyButton.implicitHeight
             visible: !root.confirmReset
+            SkinAppear {}
             Row {
                 spacing: 12
                 anchors { left: parent.left; right: resetButton.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
@@ -172,6 +173,7 @@ SkinPanel {
             width: parent.width
             spacing: 10
             visible: root.confirmReset
+            SkinAppear {}
             SkinText {
                 width: parent.width
                 kind: "text.body"

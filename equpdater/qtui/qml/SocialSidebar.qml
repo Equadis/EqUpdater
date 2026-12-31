@@ -196,6 +196,7 @@ Item {
                                 id: unreadBadge
                                 objectName: "unreadBadge"
                                 visible: model.unread > 0
+                                SkinAppear {}
                                 anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter }
                                 width: Math.max(18, unreadText.implicitWidth + 10); height: 18; radius: 9
                                 color: "#ed4245"
@@ -223,6 +224,7 @@ Item {
             SkinText {
                 objectName: "verifyNote"
                 visible: social.needsVerification
+                SkinAppear {}
                 anchors { left: parent.left; right: parent.right; top: search.bottom; topMargin: 24 }
                 kind: "text.error"; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter
                 text: app.t("Verify your email address to use friends. Check your inbox.")
@@ -230,6 +232,7 @@ Item {
             SkinText {
                 objectName: "noFriendsNote"
                 visible: social.friendCount === 0 && !social.needsVerification && list.count === 0     // never over a request
+                SkinAppear {}
                 anchors { left: parent.left; right: parent.right; top: search.bottom; topMargin: 24 }
                 kind: "text.dim"; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter
                 text: app.t("No friends yet.")

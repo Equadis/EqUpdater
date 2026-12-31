@@ -121,6 +121,15 @@ class TestServerDropdown(TestServerChip):
             self.assertEqual(self.qml_errors(), [], sid)
             self.stop()
 
+    def test_the_heading_has_no_count_and_a_line_sets_the_realms_apart(self):
+        p = self.ready("bubbles")
+        self.click(self.chip())
+        server = p["server"]
+        self.assertEqual(server.summary, "Server online")
+        self.assertEqual([r["label"] for r in server.lines if r.get("rule")], ["N'Zoth"])
+        rules = [t for t in walk(self.popup()) if t.objectName() == "serverRule" and t.isVisible()]
+        self.assertEqual((len(rules), rules[0].height()), (1, 1))
+
     # -- the first opening is laid out like every later one --------------------------------------------------------------------------------
     @staticmethod
     def frame(item):
