@@ -516,6 +516,7 @@ class TestModsPage(Base):
         self.assertFalse(d.open)
 
 
+@unittest.skipUnless(os.name == "nt", "EqVoice is a Windows program")
 class TestProgramModByLink(Base):
     def test_a_pasted_eqvoice_address_runs_its_setup_from_either_dialog(self):
         p = self.start()

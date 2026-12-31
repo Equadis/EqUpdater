@@ -1009,6 +1009,12 @@ class TestDiagnosticsService(unittest.TestCase):
 
     def test_export_previews_what_goes_in_and_writes_a_zip_without_the_user_name(self):
         import zipfile
+        from unittest import mock
+        # A user name no report uses as a word: CI's is "runner", which the Linux report says of Wine and Proton.
+        who = mock.patch.dict(os.environ, {"USERNAME": "zq-tester", "USER": "zq-tester", "HOME": "/home/zq-tester",
+                                           "USERPROFILE": "C:\\Users\\zq-tester"})
+        who.start()
+        self.addCleanup(who.stop)
         a = self.record()
         text, plan = self.svc.export_preview(a.id)
         self.assertIn("This report will contain", text)
@@ -1018,10 +1024,9 @@ class TestDiagnosticsService(unittest.TestCase):
         self.svc.export(plan, dest, lambda: done.append(1))
         self.pump.drain(self.tasks)
         self.assertTrue(done and zipfile.is_zipfile(dest))
-        user = os.environ.get("USERNAME") or os.environ.get("USER") or "zzzz-none"
         with zipfile.ZipFile(dest) as z:
             blob = b"".join(z.read(n) for n in z.namelist())
-        self.assertNotIn(user.encode(), blob.replace(b"zzzz-none", b"").replace(b"runner-output", b""))   # "runner-output.txt" is a file of the report itself
+        self.assertNotIn(b"zq-tester", blob)
 
     def test_doctor_runs_local_then_network_and_never_logs_in(self):
         changed = []
