@@ -11,7 +11,7 @@ Item {
     property string tip: ""
     property bool faded: false
     property bool busy: false
-    property bool failed: false
+    property bool alert: false               // a red "!": something here needs the player
     property int badge: 0
     property real size: 42
     property int glyphSize: Math.round(size * 0.52)
@@ -63,18 +63,18 @@ Item {
     }
     Rectangle {
         objectName: "roundBadge"
-        visible: (root.badge > 0 || root.failed) && !root.busy
+        visible: (root.badge > 0 || root.alert) && !root.busy
         SkinAppear {}
         anchors { right: parent.right; top: parent.top; rightMargin: -5; topMargin: -4 }
         width: Math.max(18, number.implicitWidth + 10); height: 18; radius: 9
-        color: root.failed ? "#ed4245" : Style.pick(Style.theme.components["badge"].colors, "normal", "#fa0")
+        color: root.alert ? "#ed4245" : Style.pick(Style.theme.components["badge"].colors, "normal", "#fa0")
         border.width: 1
         border.color: Style.pick(Style.theme.components["window"].colors, "normal", "#000")
         Text {
             id: number
             anchors.centerIn: parent
-            text: root.failed ? "!" : Math.min(99, root.badge)
-            color: root.failed ? "#ffffff" : Style.on(parent.color)
+            text: root.alert ? "!" : Math.min(99, root.badge)
+            color: root.alert ? "#ffffff" : Style.on(parent.color)
             font.pixelSize: 11
             font.weight: Font.DemiBold
         }

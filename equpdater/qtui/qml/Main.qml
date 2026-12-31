@@ -344,7 +344,7 @@ Window {
                     size: play.height
                     glyph: "mic"
                     faded: !voice.installed
-                    failed: voice.failed
+                    alert: !voice.installed || voice.failed
                     busy: voice.installing
                     tip: voiceMenu.showing ? "" : voice.tip
                     enabled: !app.busy || voice.installing

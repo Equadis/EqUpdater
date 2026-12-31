@@ -66,7 +66,7 @@ class TestTheMicrophone(Footer):
     def test_faded_until_a_click_installs_it_and_then_it_is_started(self):
         self.begin()
         mic = self.named("voiceButton")
-        self.assertTrue(mic.property("visible") and mic.property("faded"))
+        self.assertTrue(mic.property("visible") and mic.property("faded") and mic.property("alert"))      # "!" until installed
         self.click(mic)
         self.assertEqual((self.installs, self.started), (["EqVoice"], []))
         self.assertTrue(mic.property("busy"))
@@ -74,7 +74,7 @@ class TestTheMicrophone(Footer):
         self.assertEqual(self.installs, ["EqVoice"])
         self.finish(True)
         self.assertEqual(self.started, [["C:\\P\\EqVoice.exe"]])
-        self.assertEqual((mic.property("faded"), mic.property("busy"), self.said), (False, False, []))
+        self.assertEqual((mic.property("faded"), mic.property("busy"), mic.property("alert"), self.said), (False, False, False, []))
         self.assertIn("EqVoice is installed", self.p["app"].statusText)
         self.click(mic)                                                   # from now on a click starts it
         self.assertEqual((self.installs, len(self.started)), (["EqVoice"], 2))
@@ -85,7 +85,7 @@ class TestTheMicrophone(Footer):
         self.click(mic)
         self.finish(False, "Close the game first.")
         self.assertEqual((self.said, self.started), (["Close the game first."], []))
-        self.assertTrue(mic.property("failed") and mic.property("faded"))
+        self.assertTrue(mic.property("alert") and mic.property("faded"))
         self.assertIn("Close the game first.", mic.property("tip"))
         self.click(mic)
         self.assertEqual(self.installs, ["EqVoice", "EqVoice"])
