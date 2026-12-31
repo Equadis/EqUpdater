@@ -36,7 +36,7 @@ from ..gitcompare import (GIT_HOSTS, Ancestry, ancestry, canonical_repo_url,
 from ..hashing import files_hash, folder_hash
 from ..planner import CAUSE_LOOKUP, Component, plan, skipped_notably, updatable
 from ..states import Action, Plan, Status
-from . import atomic, fileops
+from . import atomic, fileops, program_mod
 from . import oplock
 from .logsink import log
 from .net import ALLOWED_DOWNLOAD_HOSTS, secure_urlopen
@@ -279,7 +279,32 @@ MODS_REGISTRY = [
         "register_dll":    "mods/OctoLogin.dll",
         "installed_files": ["mods/OctoLogin.dll"],
     },
+    {
+        "id":          "EqVoice",
+        "essential": True,
+        "name":        "EqVoice",
+        "description": N_("Adds proximity voice chat into the open world - use your mic to talk to other nearby players."),
+        "repo_url":    "https://github.com/Equadis/EqVoice",
+        "source": {
+            "kind":          "github_release",
+            "owner":         "Equadis",
+            "repo":          "EqVoice",
+            "asset_pattern": "EqVoice-Setup.exe",
+            "prefer_no":     None,
+            "extract_map":   None,
+            # Its own setup, run silently (core/program_mod.py). Older setups ask questions and do not start and stop
+            # with the game, so none of them is offered.
+            "program":       "EqVoice",
+            "min_version":   "1.1.0",
+        },
+        # What it cannot work without: the loader, and the two mods that give its addon files and name lookups.
+        "needs":           ["VanillaFixes", "nampower", "ClassicAPI"],
+        "register_dll":    "EqVoice.dll",
+        "installed_files": ["EqVoice.dll"],
+    },
 ]
+if not platforms.WINDOWS:                 # a Windows program: not offered where it cannot run
+    MODS_REGISTRY[:] = [m for m in MODS_REGISTRY if not m["source"].get("program")]
 
 
 GITHUB_API = "https://api.github.com"
@@ -520,7 +545,8 @@ def _slim_release(rel: dict) -> dict:
 #: tooltip and the log: {mod_id: {"outcome", "reason", "tag", "at"}}.
 #: Outcomes: "cached" (a recent enough answer was reused), "fetched",
 #: "failed" (the source could not be asked; `reason` says why), "no-asset" (a
-#: release exists but carries no file this mod installs) and "pinned" (a
+#: release exists but carries no file this mod installs), "too-old" (the
+#: newest release is older than the mod's `min_version`) and "pinned" (a
 #: fixed download, no release feed to ask).
 MOD_LOOKUPS: dict = {}
 
@@ -616,6 +642,10 @@ def _fetch_release_cached(mod: dict, force: bool = False,
                      tr("its latest release ({tag}) has no file matching "
                         "{pattern}", tag=tag, pattern=src.get("asset_pattern")),
                      tag)
+        return None
+    early = program_mod.not_released(mod, rel)
+    if early:
+        _note_lookup(mid, "too-old", early, tag)
         return None
     _note_lookup(mid, outcome, tag=tag)
     return rel
@@ -733,6 +763,8 @@ def identify_installed_release(mod: dict, files: list, client_dir: str,
     asset = release_asset(mod, rel) if rel else None
     if src["kind"] in RELEASE_KINDS and asset is None:
         return False
+    if src.get("program"):                # its setup cannot be run into a scratch folder to compare
+        return program_mod.is_release(mod, client_dir, rel)
     digest = (asset or {}).get("digest") or ""
     if (asset and len(files) == 1 and src.get("extract_map") is None
             and not src.get("extract_all") and digest.startswith("sha256:")
@@ -834,6 +866,9 @@ def _write_whole(dest: str, data: bytes):
 def install_mod(mod: dict, client_dir: str, release: dict | None = None) -> list:
     src     = mod["source"]
     written = []
+
+    if src.get("program"):
+        return program_mod.install(mod, client_dir, release)
 
     if src["kind"] in ("codeberg_release", "gitea_release"):
         rel = release if release is not None else \
@@ -1056,6 +1091,8 @@ def install_mod(mod: dict, client_dir: str, release: dict | None = None) -> list
 
 @oplock.guarded(1, "removing a mod")
 def uninstall_mod(mod: dict, client_dir: str):
+    if mod.get("source", {}).get("program"):
+        return program_mod.uninstall(mod, client_dir)
     cfg   = load_config()
     state = cfg.get("mods", {}).get(mod["id"], {})
     files = state.get("installed_files", mod.get("installed_files", []))
@@ -1106,6 +1143,7 @@ DLL_LOAD_ORDER = [
     "SuperWoWhook.dll",
     "nampower.dll",
     "ClassicAPI.dll",
+    "EqVoice.dll",
     "AuctionQueryThrottle.dll",
     "UnitXP_SP3.dll",
     # Hooks only the client's connect import, and leaves it alone if anything

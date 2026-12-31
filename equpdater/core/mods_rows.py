@@ -36,7 +36,7 @@ from .tweaks import *            # noqa: F401,F403  (constants and functions)
 from .errors import *            # noqa: F401,F403
 from .mods import *              # noqa: F401,F403
 from .addons import *            # noqa: F401,F403
-from . import tweaks as _tw, errors as _er, mods as _md, addons as _ad
+from . import program_mod, tweaks as _tw, errors as _er, mods as _md, addons as _ad
 
 # names starting with an underscore are not carried by import *
 globals().update({k: v for m in (_tw, _er, _md, _ad)
@@ -304,12 +304,27 @@ class ModsRows:
             self._log_line("Another install is still running; try again when it finishes.\n", "err")
             self._status_var.set(tr("Another install is still running."))
             return
+        mod = next((m for m in MODS_REGISTRY if m["id"] == mod_id), {})
+        early = program_mod.waiting_for_release(mod) if mod else ""
+        if early:
+            self._show_info(mod["name"], tr("{name} cannot be installed yet: {reason}.", name=mod["name"], reason=early))
+            return
         var = self._new_bool_var(True)
         self._toggle_mod(mod_id, var)
         if not var.get() or not self._mod_pending_state.get(
                 mod_id, {}).get("enabled"):
             return                              # backed out of a question
+        for need in self._mods_needed_by(mod):
+            self._mod_pending_state.setdefault(need["id"], {})["enabled"] = True
+            self._log_line(f"{mod['name']} needs {need['name']}, which is installed with it.\n", "acct")
         self._apply_mods()
+
+    def _mods_needed_by(self, mod: dict) -> list:
+        """The mods ``mod`` cannot work without that are not in the game folder, in any build."""
+        client = self._game_path.get().strip()
+        return [m for m in MODS_REGISTRY if m["id"] in (mod.get("needs") or ())
+                and not mod_files_on_disk(m, client)
+                and not any(self._mod_is_on(t) for t in mod_twins(m["id"]))]
 
     def _mod_icon_state(self, mod: dict, state: dict) -> tuple:
         """What decides a mod row's icons: whether its files are here, and
@@ -341,10 +356,12 @@ class ModsRows:
         client = self._game_path.get().strip()
         if mod is None or not client or self._btn_mode == "busy":
             return
-        if not self._ask_yes_no(
-                tr("Uninstall {name}?", name=mod["name"]),
+        what = (tr("The {name} program, its addon and its game file are removed from this computer. Your {name} settings "
+                   "are kept.", name=mod["name"]) if mod["source"].get("program") else
                 tr("{name}'s files are deleted from the game folder and it is "
-                   "taken out of dlls.txt.", name=mod["name"])):
+                   "taken out of dlls.txt.", name=mod["name"]))
+        if not self._ask_yes_no(
+                tr("Uninstall {name}?", name=mod["name"]), what):
             return
         state = load_config().get("mods", {}).get(mod_id, {})
         try:
@@ -357,8 +374,9 @@ class ModsRows:
             uninstall_mod(mod, client)
             if mod.get("register_dll"):
                 remove_dll(client, mod["register_dll"])
-        except OSError as e:
+        except (OSError, RuntimeError) as e:
             self._log_line(f"Could not uninstall {mod['name']}: {e}\n", "err")
+            self._show_error(tr("Uninstall {name}?", name=mod["name"]), describe_install_error(e))
             return
 
         def _merge(c):

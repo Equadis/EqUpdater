@@ -463,7 +463,7 @@ class TestModsPage(Base):
         lm = p["mods"].model
         kinds = [lm.index(i).data(Qt.ItemDataRole.UserRole + 2) for i in range(lm.rowCount())]
         self.assertEqual(kinds.count("header"), 3)
-        self.assertEqual(kinds.count("mod"), 11)                  # the display-compat component is not a catalogue entry
+        self.assertEqual(kinds.count("mod"), 12 if os.name == "nt" else 11)       # (EqVoice is a Windows program) the display-compat component is not a catalogue entry
         for sid in p["manager"].skins:
             p["settings_bridge"].setSkin(sid)
             pump(200)

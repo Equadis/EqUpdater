@@ -371,7 +371,8 @@ class OpsHost(AntivirusOps, LaunchOps, SettingsOps, MpqPageOps, ModsRows, Addons
     def _ask_essential_mods(self, mods) -> bool:
         """The one-time first-run question (2.x wording). Records that it was
         asked and the answer, so it is never asked again."""
-        names = "\n".join("    • %s" % m["name"] for m in mods)
+        names = "\n".join("    • %s" % (tr("{name} (with its own program, which runs only while the game does)", name=m["name"])
+                                      if (m.get("source") or {}).get("program") else m["name"]) for m in mods)
         yes = bool(self.dialogs.ask_yes_no(
             tr("Install essential mods?"),
             tr("{app} can install these client mods:\n\n{mods}\n\n"
