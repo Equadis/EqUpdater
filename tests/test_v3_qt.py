@@ -1030,6 +1030,7 @@ class TestVersionBesideTitle(Base):
     """The version label is part of the heading: beside the title, smaller, on its baseline, clear of the tabs, not in the footer."""
 
     def test_in_every_skin_even_for_a_long_version_at_the_smallest_window(self):
+        from PySide6.QtGui import QFontMetricsF
         from PySide6.QtCore import QObject
         p = self.start()
         self.win.setProperty("width", 860)
@@ -1054,6 +1055,10 @@ class TestVersionBesideTitle(Base):
             self.assertGreater(label.property("x"), heading.property("x") + heading.property("width"), sid)    # right of the title
             logo_right = self.win.findChild(QObject, "headerArea").childItems()[0].property("x") +                 self.win.findChild(QObject, "headerArea").childItems()[0].property("width")
             self.assertLess(logo_right, nav.property("x"), sid)                  # the tabs are not pushed over or overlapped
+            logo = self.win.findChild(QObject, "headerLogo")                     # centred on the capitals, not on "p" and "d"
+            metrics = QFontMetricsF(title.property("font"))
+            capitals = heading.property("y") + title.property("y") + title.property("baselineOffset") + metrics.tightBoundingRect("E").center().y()
+            self.assertAlmostEqual(logo.property("y") + logo.property("height") / 2, capitals, delta=1.5, msg=sid)
             self.assertLessEqual(nav.property("x") + nav.property("width"), self.win.property("width"), sid)
             self.win.setProperty("width", 860)
             pump(60)

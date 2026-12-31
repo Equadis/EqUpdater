@@ -69,6 +69,7 @@ Window {
             font.family: header.titleFont.family; font.weight: header.titleFont.bold ? Font.DemiBold : Font.Normal; font.pixelSize: 100
             text: "EqUpdater"
         }
+        TextMetrics { id: capInk; font: titleInk.font; text: "E" }     // the capitals: what the eye reads as the title's middle
         // In a small window with a long account name or long tab names it is as large as fits beside them.
         readonly property real controlsW: accountChip.implicitWidth + 12 + (friendsButton.visible ? 32 + 4 : 0) + 32 + 4 + 32
         readonly property real titleRoom: width - Math.max(win.layout.navRight + nav.plainWidth, win.margin + controlsW)
@@ -84,8 +85,10 @@ Window {
             id: logoRow
             anchors { left: parent.left; leftMargin: win.margin; top: parent.top; topMargin: header.topGap }
             spacing: 14
-            SkinIcon { kind: "icon.logo"; size: win.layout.logoSize
-                       y: Math.round((header.blockHeight - height) / 2) }
+            SkinIcon { objectName: "headerLogo"; kind: "icon.logo"; size: win.layout.logoSize
+                       // its middle on the middle of the capitals, not of the box that "p" and "d" stretch
+                       y: Math.round(header.titlePad + titleBox.ascent
+                                     + (capInk.tightBoundingRect.y + capInk.tightBoundingRect.height / 2) * header.titleSize / 100 - height / 2) }
             Item {                                   // the title and, on its baseline, the version: they read as one heading
                 id: heading
                 width: wordmark.width + (versionLabel.visible ? 6 + versionLabel.width : 0)
