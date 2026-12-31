@@ -17,6 +17,7 @@ from PySide6.QtCore import (QCoreApplication, QEventLoop, QObject, QThread, QTim
 from ..core.addons_service import AddonsService
 from ..core.mods_service import ModsService
 from ..core.diagnostics_service import DiagnosticsService, scan_details, scan_lines
+from ..core import repo_lookup
 from ..core.custom_service import CustomSourceService
 from .. import gamepaths, platforms
 from ..core import clients, install as I
@@ -1008,11 +1009,12 @@ class CustomBridge(QObject):
     player has confirmed the warning (a blocking question on the GUI thread)."""
     changed = Signal()
     openChanged = Signal()
+    addressFound = Signal(str)                 # the full address of the owner/name that was typed
 
     def __init__(self, service: CustomSourceService, host: OpsHost):
         super().__init__()
         self.service, self.host = service, host
-        self._open, self._kind, self._choice, self._addon_msg = False, "mod", "", ("", "dim")
+        self._open, self._kind, self._choice = False, "mod", ""
         service.on_change = self.changed.emit
 
     @Property(bool, notify=openChanged)
@@ -1025,11 +1027,22 @@ class CustomBridge(QObject):
 
     @Property(str, notify=changed)
     def statusText(self):
-        return self.service.status[0] if self._kind == "mod" else self._addon_msg[0]
+        return self.service.status[0]
 
     @Property(str, notify=changed)
     def statusTone(self):
-        return self.service.status[1] if self._kind == "mod" else self._addon_msg[1]
+        return self.service.status[1]
+
+    @Property(str, notify=changed)
+    def uncheckedText(self):
+        return self.service.unchecked
+
+    @Property("QVariantList", notify=changed)
+    def repos(self):
+        return [{"url": r.ref.url, "host": r.ref.forge.name, "name": r.name, "description": r.description,
+                 "details": "  ·  ".join(t for t in (r.updated and tr("Updated {date}", date=r.updated),
+                                                     r.fork_of and tr("Fork of {name}", name=r.fork_of)) if t)}
+                for r in self.service.repos]
 
     @Property("QStringList", notify=changed)
     def choices(self):
@@ -1054,23 +1067,20 @@ class CustomBridge(QObject):
     @Slot(str)
     def open(self, kind):
         self.service.reset()
-        self._kind, self._choice, self._addon_msg, self._open = kind, "", ("", "dim"), True
+        self._kind, self._choice, self._open = kind, "", True
         self.openChanged.emit()
         self.changed.emit()
 
     @Slot()
     def close(self):
+        self.service.reset()                   # a lookup still running must not install anything later
         self._open = False
         self.openChanged.emit()
 
     @Slot(str)
     def linkChanged(self, text):
-        if self._kind == "addon":
-            self._addon_msg = self.service.check_addon(text)
-        else:
-            self._choice = ""
-            self.service.link_changed()
-        self.changed.emit()
+        self._choice = ""
+        self.service.link_changed(text, self._kind)
 
     @Slot(str)
     def choose(self, name):
@@ -1080,19 +1090,27 @@ class CustomBridge(QObject):
     @Slot(str)
     def submit(self, link):
         """The one button (Add Mod): look the link up, then add the file. A release with several files waits for
-        the player to choose one and press it again."""
-        if self._kind == "addon":
+        the player to choose one and press it again. ``owner/name`` is turned into a full address first."""
+        name = repo_lookup.shorthand(link)
+        if name:
+            self.service.look_up(name, self._kind, then=self.useRepo)
+        elif self._kind == "addon":
             err = self.service.install_addon(link)
             if err:
-                self._addon_msg = (err, "err")
+                self.service.status = (err, "err")
                 self.changed.emit()
             else:
                 self.close()
-            return
-        if not self.service.src:
+        elif not self.service.src:
             self.service.find(link, then=self._add_chosen)
-            return
-        self._add_chosen()
+        else:
+            self._add_chosen()
+
+    @Slot(str)
+    def useRepo(self, url):
+        """The repository owner/name stands for: from here on its address was typed."""
+        self.addressFound.emit(url)
+        self.submit(url)
 
     def _add_chosen(self):
         name = self._choice or (self.service.choices[0] if self.service.choices else "")
@@ -1101,7 +1119,7 @@ class CustomBridge(QObject):
     def _confirm(self, warning, plan):
         if not self.host.dialogs.ask_yes_no(tr("Install {name}?", name=plan["name"]), warning):
             return
-        if self.service.add(plan):
+        if self._open and self.service.add(plan):          # (closed while the question was up: nothing is added)
             self.close()
 
     @Slot(str)

@@ -18,8 +18,9 @@ import zipfile
 
 from .. import branding
 from ..config import load_config
+from ..gitcompare import GIT_HOSTS
 from ..i18n import N_, tr
-from . import addon_releases, mods as M
+from . import addon_releases, mods as M, repo_lookup
 from .addons import ADDON_GIT_HOSTS, check_custom_addon_url
 from .net import ALLOWED_DOWNLOAD_HOSTS, secure_urlopen
 from .ops_host import OpsHost
@@ -63,16 +64,21 @@ def dll_mod_warning(src: dict, dll: str) -> str:
 
 class CustomSourceService:
     """State of the 'add custom mod' dialog. ``status`` is (text, tone) with
-    tone one of ``dim``/``ok``/``err``; ``choices`` the release's files."""
+    tone one of ``dim``/``ok``/``err``; ``choices`` the release's files;
+    ``repos`` the repositories (repo_lookup.Found) the player has to choose
+    between, and ``unchecked`` why a host's are not among them."""
 
     def __init__(self, host: OpsHost, tasks, release=None, download=None):
         self.host, self.tasks = host, tasks
         self._release = release or (lambda src: M._release_latest(src, raise_errors=True))
         self._download = download or self._fetch_zip
         self.on_change = lambda: None
+        self._turn = 0
         self.reset()
 
     def reset(self):
+        self._turn += 1                  # the answer to anything asked before now is dropped
+        self.repos, self.unchecked = [], ""
         self.src, self.release, self.choices = None, None, []
         self.status, self.busy = ("", "dim"), False
 
@@ -80,12 +86,59 @@ class CustomSourceService:
         self.status = (text, tone)
         self.on_change()
 
-    # -- mods ----------------------------------------------------------------
-    def link_changed(self):
+    # -- owner/name ------------------------------------------------------------
+    @staticmethod
+    def repo_hosts(kind: str) -> tuple:
+        """The hosts a mod or an addon can come from."""
+        return tuple(h for h in GIT_HOSTS if kind == "addon" or h.label in M.CUSTOM_MOD_HOSTS)
+
+    def look_up(self, name: str, kind: str, then) -> bool:
+        """Find ``owner/name`` on every host. ``then(url)`` runs when there is nothing to decide: one repository, under
+        that name, and every host answered. Otherwise the player chooses from ``repos``."""
+        if self.busy:
+            return False
+        self.reset()
+        hosts, turn = self.repo_hosts(kind), self._turn
+        self.busy = True
+        self._say(tr("Looking for {name} on {hosts}…", name=name, hosts=", ".join(h.name for h in hosts)))
+
+        def done(result):
+            if turn != self._turn:
+                return
+            self.busy = False
+            found = result.found
+            if len(found) == 1 and not found[0].renamed and not result.unchecked:
+                then(found[0].ref.url)
+                return
+            self.repos = found
+            if result.unchecked:
+                self.unchecked = "\n".join([tr("Not every host could be checked:"), *result.unchecked])
+            if len(found) > 1:
+                self._say(tr("{name} was found in {count} places, which can belong to different people. "
+                             "Choose the one you trust:", name=name, count=len(found)), "ok")
+            elif found:
+                self._say(tr("One match for {name}. Check that it is the one you want:", name=name), "ok")
+            elif result.absent:
+                self._say(tr("There is no {name} on {hosts}. Check the spelling, or paste the full address.",
+                             name=name, hosts=", ".join(h.name for h in result.absent)), "err")
+            else:
+                self._say(tr("{name} could not be looked up. Try again later, or paste the full address.",
+                             name=name), "err")
+
+        return bool(self.tasks.submit(f"repo-lookup:{kind}:{name.lower()}",
+                                      lambda: repo_lookup.search(name, hosts), on_done=done))
+
+    def link_changed(self, link: str = "", kind: str = "mod"):
         """Typing a new link forgets the previous lookup."""
         self.reset()
+        if repo_lookup.shorthand(link):
+            self.status = (tr("This will be looked up on {hosts}.",
+                              hosts=", ".join(h.name for h in self.repo_hosts(kind))), "dim")
+        elif kind == "addon":
+            self.status = self.check_addon(link)
         self.on_change()
 
+    # -- mods ----------------------------------------------------------------
     def find(self, link: str, then=None) -> bool:
         """Look the link up. ``then()`` runs when exactly one file can be installed, so one press adds it."""
         if self.busy:
@@ -95,7 +148,7 @@ class CustomSourceService:
         except ValueError as e:
             self._say(tr(str(e)), "err")
             return False
-        self.busy = True
+        self.busy, turn = True, self._turn
         self._say(tr("Looking up the latest release…"), "dim")
 
         def work():
@@ -105,6 +158,8 @@ class CustomSourceService:
                 return None, str(e)
 
         def done(res):
+            if turn != self._turn:
+                return
             rel, err = res
             self.busy = False
             if err == "repository or branch not found":
@@ -123,12 +178,13 @@ class CustomSourceService:
                           "err")
                 return
             self.src, self.release, self.choices = src, rel, files
+            self.repos, self.unchecked = [], ""
             self._say(tr("Latest release: {tag}. Choose the file to install:",
                          tag=(rel or {}).get("tag_name") or "?"), "ok")
             if then is not None and len(files) == 1:
                 then()
 
-        return bool(self.tasks.submit("custom-find", work, on_done=done))
+        return bool(self.tasks.submit(f"custom-find:{link}", work, on_done=done))
 
     def _fetch_zip(self, url: str) -> list:
         req = urllib.request.Request(url, headers={"User-Agent": M.UA})
@@ -151,7 +207,7 @@ class CustomSourceService:
             if asset is None:
                 self._say(tr("Could not read {name}: {error}", name=name, error="?"), "err")
                 return False
-            self.busy = True
+            self.busy, turn = True, self._turn
             self._say(tr("Looking inside {name}…", name=name), "dim")
 
             def work():
@@ -163,6 +219,8 @@ class CustomSourceService:
                     return None, tr("Could not read {name}: {error}", name=name, error=e)
 
             def got(res):
+                if turn != self._turn:
+                    return
                 files, err = res
                 self.busy = False
                 if err:
