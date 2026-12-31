@@ -282,6 +282,8 @@ STRINGS = {
     "Game launcher…": "Inicialização do jogo…",
     "Picks the OctoWoW login server that answers first and the world server with the lowest ping. Its settings and log are in the mods folder.":
         "Escolhe o servidor de login do OctoWoW que responde primeiro e o servidor de mundo com o menor ping. As configurações e o registro ficam na pasta mods.",
+    "Saves your accounts on the login screen and switches between them. Passwords are encrypted for this computer only. Needs nampower.":
+        "Salva suas contas na tela de login e alterna entre elas. As senhas são criptografadas apenas para este computador. Requer nampower.",
     "Sound Channels":
         "Canais de som",
     "How many sounds can play at once. More keeps sounds from cutting out in busy fights. [12–64]": "Quantos sons podem tocar ao mesmo tempo. Mais evita que os sons sejam cortados em lutas intensas. [12 – 64]",
