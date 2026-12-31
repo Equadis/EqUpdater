@@ -316,7 +316,6 @@ STRINGS = {
         "Dos versiones de un mismo mod",
     "{dll} from {source} and {dll} from {other} are two builds of the same mod. Only one can be loaded.\n\nTurn off the one from {other} and use {source}?":
         "{dll} de {source} y {dll} de {other} son dos versiones del mismo mod. Solo se puede cargar una.\n\n¿Desactivar la de {other} y usar {source}?",
-    "Load more": "Cargar más",
     "Loading…": "Cargando…",
     "Open in Browser": "Abrir en el navegador",
     "Verify game files": "Verificar archivos del juego",
@@ -1008,7 +1007,7 @@ STRINGS = {
     "A username is 3 to 20 letters, numbers, dashes or underscores.": "Un nombre de usuario tiene de 3 a 20 letras, números, guiones o guiones bajos.",
     "In-game": "En el juego",
     "No user has that name.": "Ningún usuario tiene ese nombre.",
-    "Sign in to add friends.": "Inicia sesión para añadir amigos.",
+    "You must sign in to add friends": "Debes iniciar sesión para añadir amigos",
     "Sign in to change your friends.": "Inicia sesión para cambiar tus amigos.",
     "The account service answered unexpectedly ({status}).": "El servicio de cuentas respondió de forma inesperada ({status}).",
     "The account service could not be reached.": "No se pudo contactar con el servicio de cuentas.",

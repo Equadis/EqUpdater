@@ -21,7 +21,7 @@ Window {
 
     readonly property var layout: Style.theme.layout
     // One set of spacing constants for the whole shell (the skin's own numbers, read once here):
-    // `gap` separates the navigation tabs, the two News panels and the pages from the friends list;
+    // `gap` separates the two News panels and the pages from the friends list;
     // `margin` is the outer margin on both sides, so Announcements and Friends sit the same
     // distance from the window's left and right edges.
     readonly property real gap: layout.panelGap
@@ -137,7 +137,7 @@ Window {
             objectName: "navRow"
             x: parent.width - width - win.layout.navRight
             y: header.topGap + gear.height + header.rowGap
-            spacing: win.gap                       // the same gap as between the News panels
+            spacing: 2                             // each tab's own padding does the rest
             // long translations in a small window: the tabs shrink towards their right edge rather than cover the title
             readonly property real room: x + width - (logoRow.x + win.layout.logoSize + logoRow.spacing + wordmark.width + 10)
             // the tabs have their icons when those fit beside the title and its version

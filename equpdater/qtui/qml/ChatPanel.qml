@@ -15,6 +15,7 @@ Item {
         function onChanged() { if (chat.open && root.peer !== chat.name) { root.peer = chat.name; line.clearText(); root.focusLine() } }
     }
     property string peer: chat ? chat.name || "" : ""          // `chat` is gone first when the window is torn down
+    readonly property string title: chat ? chat.shownName || "" : ""          // what the player calls them
     readonly property string statusText: chat ? chat.statusLine || "" : ""
     readonly property color dotColour: chat && chat.dot ? chat.dot : "transparent"
 
@@ -35,12 +36,19 @@ Item {
                     id: headName
                     objectName: "chatName"
                     anchors { left: headDot.right; leftMargin: 8; verticalCenter: parent.verticalCenter }
-                    kind: "panel.header"; text: root.peer
+                    kind: "panel.header"; text: root.title
                     width: Math.min(implicitWidth, parent.width * 0.4); elide: Text.ElideRight
+                }
+                SkinText {                           // the friends list's mark for a nickname
+                    id: headMark
+                    objectName: "chatRenamedMark"
+                    visible: chat ? chat.renamed === true : false
+                    anchors { left: headName.right; leftMargin: 3; top: headName.top }
+                    kind: "text.dim"; text: "*"
                 }
                 SkinText {
                     objectName: "chatStatus"
-                    anchors { left: headName.right; leftMargin: 10; right: muteButton.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                    anchors { left: headMark.visible ? headMark.right : headName.right; leftMargin: 10; right: muteButton.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                     kind: "text.dim"; text: root.statusText; color: Style.ink(root.dotColour, Qt.color(Style.theme.palette.panel)); elide: Text.ElideRight
                 }
                 SkinIconButton {                     // a speaker, with a slash through it while muted
@@ -96,7 +104,7 @@ Item {
                                text: entry.isDay ? "" : "[" + modelData.time + "]" }
                     SkinText { id: who; visible: !entry.isDay; x: stamp.width + 6; font.weight: Font.DemiBold
                                kind: !entry.isDay && modelData.mine ? "text.link" : "text.body"
-                               text: entry.isDay ? "" : (modelData.mine ? account.username : root.peer) + ":" }
+                               text: entry.isDay ? "" : (modelData.mine ? account.username : root.title) + ":" }
                     TextEdit {                                   // plain text, selectable for copying
                         id: body
                         objectName: "chatText"
@@ -142,7 +150,7 @@ Item {
                            tone: chat.error !== "" ? "err" : "dim"
                            text: chat.error !== "" ? chat.error
                                  : !chat.available ? app.t("Messages are not available right now.")
-                                 : chat.offline ? app.t("{name} is offline and will get your message later.").replace("{name}", root.peer) : "" }
+                                 : chat.offline ? app.t("{name} is offline and will get your message later.").replace("{name}", root.title) : "" }
             }
             Item {
                 id: inputRow
@@ -153,7 +161,7 @@ Item {
                     objectName: "chatInput"
                     anchors { left: parent.left; right: sendButton.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                     maximumLength: 500
-                    placeholder: app.t("Message {name}").replace("{name}", root.peer)
+                    placeholder: app.t("Message {name}").replace("{name}", root.title)
                     onAccepted: sendButton.send()
                 }
                 SkinButton {

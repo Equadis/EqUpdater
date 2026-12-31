@@ -546,11 +546,11 @@ class TestShellLayout(UI):
                     problems.append(f"{where}: left {left} right {right} margin {margin}")
                 if abs((side[0] - area[2]) - gap) > 0.5:
                     problems.append(f"{where}: gap {side[0] - area[2]} != {gap}")
-                if nav.property("spacing") != gap:
-                    problems.append(f"{where}: navigation spacing {nav.property('spacing')} != panel gap {gap}")
+                if nav.property("spacing") != 2:                    # tabs sit close: their own padding parts them
+                    problems.append(f"{where}: navigation spacing {nav.property('spacing')} != 2")
         self.assertEqual(problems, [], "; ".join(problems[:12]))
 
-    def test_the_news_panels_are_one_gap_apart_and_so_are_the_tabs(self):
+    def test_the_news_panels_are_one_gap_apart(self):
         p = self.start()
         pump(300)
         for sid in SKIN_IDS:
@@ -561,11 +561,6 @@ class TestShellLayout(UI):
                             key=lambda r: r[0])
             self.assertEqual(len(panels), 2, sid)
             self.assertAlmostEqual(panels[1][0] - panels[0][2], gap, delta=0.5)
-            tabs = sorted((rect(i) for i in walk(find(self.win, "navRow")) if i.metaObject().className().endswith("SkinNavTab") or
-                           (i.property("text") in ("NEWS", "TWEAKS", "ADDONS", "MODS", "MPQ") and i.property("badge") is not None)),
-                          key=lambda r: r[0])
-            for a, b in zip(tabs, tabs[1:]):
-                self.assertAlmostEqual(b[0] - a[2], gap, delta=0.5, msg=sid)
 
     def test_the_sidebar_is_in_its_own_layout_space_and_settings_is_drawn_above_it(self):
         p = self.start()
@@ -585,7 +580,6 @@ class TestShellLayout(UI):
         self.assertIn("readonly property real margin: layout.contentMargin", main)
         self.assertNotIn("rightMargin: 14", main)
         self.assertNotIn("sidebar.width + 10", main)
-        self.assertIn("spacing: win.gap", main)
 
 
 class TestSharedRowActions(UI):

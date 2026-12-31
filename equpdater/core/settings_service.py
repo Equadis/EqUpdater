@@ -115,6 +115,14 @@ class GeneralService:
             return msg
         host = self.host
         if kind == "mods":
+            question = (tr("Install essential mods"),
+                        tr("Installs the essential mods that are missing, once. Mods you removed yourself are left out."))
+        else:
+            question = (tr("Install recommended addons"),
+                        tr("Installs the recommended addons that are missing, once. Addons you removed yourself are left out."))
+        if not host.dialogs.ask_ok_cancel(*question):
+            return ""
+        if kind == "mods":
             todo, removed = host._essential_mods_to_install(out)
             what, start = tr("essential mods"), host._install_missing_essential_mods
             left = lambda: host._essential_mods_to_install(out)[0]                  # noqa: E731

@@ -28,7 +28,6 @@ SkinPanel {
     height: Math.min(wanted, maxHeight, parent.height - 40)
     anchors.centerIn: parent
     scale: parent && parent.rise !== undefined ? parent.rise : 1          // (SkinOverlay)
-    TapHandler { }                                                // a click in the window is not a click on what lies behind it
 
     SkinWindowHead { id: head; anchors { left: parent.left; right: parent.right; top: parent.top }
                      onCloseRequested: root.closeRequested() }

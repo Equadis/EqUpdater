@@ -619,6 +619,38 @@ class TestTemporaryLoginAndSharedFriends(Social):
         self.assertIn("No user", find(self.win, "addFriendError").property("text"))
         self.assertTrue(find(self.win, "addFriendOverlay").property("visible"))
 
+    def test_a_click_on_a_window_never_reaches_what_is_behind_it(self):
+        from PySide6.QtCore import QPoint, QPointF, Qt
+        from PySide6.QtTest import QTest
+        from tests.test_v3_qt import walk
+        p = self.start()
+        pump(400)
+        tabs = [i for i in walk(find(self.win, "navRow")) if i.property("selected") is not None]
+        over_tab = tabs[1].mapToScene(QPointF(tabs[1].width() / 2, tabs[1].height() / 2))
+        at = QPoint(int(over_tab.x()), int(over_tab.y()))
+        p["app"].setProperty("tab", "news")
+        p["app"].debugAction.emit("settings")
+        pump(900)
+        box = find(self.win, "settingsBox")
+        self.assertTrue(box.contains(box.mapFromScene(QPointF(at))), "the tab is not under the window: the test proves nothing")
+        QTest.mouseClick(self.win, Qt.LeftButton, Qt.NoModifier, at)
+        pump(250)
+        self.assertEqual(p["app"].property("tab"), "news")
+        self.assertTrue(find(self.win, "settingsOverlay").property("shown"))
+
+    def test_the_add_dialog_says_to_sign_in_when_signed_out(self):
+        p = self.start()
+        p["social"].openAdd()
+        pump(250)
+        shown = find(self.win, "addFriendError")
+        self.assertTrue(shown.property("visible"))
+        self.assertEqual(shown.property("text"), "You must sign in to add friends")
+        self.type_into("friendNameField", "da")                  # not even a valid name
+        pump(100)
+        self.assertEqual(shown.property("text"), "You must sign in to add friends")
+        self.assertFalse(find(self.win, "addFriendConfirm").property("enabled"))
+        self.assertEqual(p["social_service"].add_friend("da"), "You must sign in to add friends")
+
     def test_when_the_backend_goes_away_the_launcher_carries_on_and_reconnects(self):
         friend = self.other("Jainaprb")
         p = self.start()

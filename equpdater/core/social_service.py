@@ -269,12 +269,12 @@ class SocialService:
     def add_friend(self, username: str) -> str:
         """"" on success, else the reason. Blocking when the service keeps the list: run it on a worker."""
         if self._held():
+            token = self._token()
+            if not token:                       # first: a good name would not help
+                return tr("You must sign in to add friends")
             name = (username or "").strip()
             if not F.FORUM_RE.match(name):
                 return tr("A forum user name is 3 to 32 letters, numbers, spaces, dots, dashes or underscores.")
-            token = self._token()
-            if not token:
-                return tr("Sign in to add friends.")
             err = self.presence.provider.add_friend(token, name)
             if not err:
                 self.presence.not_before = 0.0

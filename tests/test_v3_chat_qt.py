@@ -96,6 +96,21 @@ class TestChatWindow(Social):
         self.assertFalse(p["chat"].open)
         self.assertEqual(self.qml_errors(), [])
 
+    def test_the_conversation_uses_the_nickname_and_its_mark(self):
+        p = self.ready()
+        p["app"].setProperty("tab", "mods")
+        pump(150)
+        p["chat"].openChat(self.fid(p, "Jaina"))
+        pump(150)
+        self.assertFalse(find(self.win, "chatRenamedMark").property("visible"))
+        self.assertTrue(p["social"].service.book.set_nickname(self.fid(p, "Jaina"), "Proudmoore"))
+        p["social"].changed.emit()
+        pump(150)
+        self.assertEqual(find(self.win, "chatName").property("text"), "Proudmoore")
+        self.assertTrue(find(self.win, "chatRenamedMark").property("visible"))
+        self.assertIn("Proudmoore", find(self.win, "chatInput").property("placeholder"))
+        self.assertEqual(p["chat"].name, "Jaina")               # messages still go to the account
+
     def test_the_conversation_fades_in_and_out(self):
         p = self.ready()
         p["chat"].openChat(self.fid(p, "Jaina"))

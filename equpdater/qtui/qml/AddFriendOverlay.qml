@@ -11,6 +11,7 @@ SkinOverlay {
     property string error: ""
     property string sent: ""
     property bool busy: false
+    readonly property bool signedOut: social.addNeedsAccount && !account.signedIn
     Connections {
         target: social
         function onAddFinished(err) {
@@ -37,13 +38,13 @@ SkinOverlay {
             onEdited: function (t) { root.error = ""; root.sent = "" }
             onAccepted: confirm.clicked()
         }
-        SkinStatus { objectName: "addFriendError"; tone: "err"; width: parent.width; text: root.error }
+        SkinStatus { objectName: "addFriendError"; tone: "err"; width: parent.width; text: root.signedOut ? app.t("You must sign in to add friends") : root.error }
         SkinStatus { objectName: "addFriendSent"; tone: "ok"; width: parent.width; text: root.sent }
         footer: SkinButton {
             id: confirm
             objectName: "addFriendConfirm"
             kind: "button.primary"; glyph: "send"; text: app.t("Send Friend Request")
-            enabled: !root.busy && nameField.text.trim() !== ""
+            enabled: !root.signedOut && !root.busy && nameField.text.trim() !== ""
             onClicked: { if (!enabled) return; root.error = ""; root.sent = ""; root.busy = true; social.addFriendAsync(nameField.text.trim()) }
         }
     }

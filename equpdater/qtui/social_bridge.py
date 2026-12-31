@@ -280,6 +280,15 @@ class ChatBridge(QObject):
         return self._name
 
     @Property(str, notify=changed)
+    def shownName(self):
+        """The player's nickname for them when there is one, as the friends list shows it."""
+        return self._row().get("name", self._name)
+
+    @Property(bool, notify=changed)
+    def renamed(self):
+        return bool(self._row().get("renamed"))
+
+    @Property(str, notify=changed)
     def statusLine(self):
         return self._row().get("statusLine", "")
 
@@ -420,6 +429,11 @@ class SocialBridge(QObject):
 
     # -- actions --------------------------------------------------------------------------------------------
     _add_open = False
+
+    @Property(bool, constant=True)
+    def addNeedsAccount(self):
+        """The service keeps the friends list, so adding one takes a signed-in account."""
+        return bool(self.service._held())
 
     @Property(bool, notify=settingsChanged)
     def addOpen(self):

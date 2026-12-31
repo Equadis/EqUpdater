@@ -316,7 +316,6 @@ STRINGS = {
         "Две сборки одного мода",
     "{dll} from {source} and {dll} from {other} are two builds of the same mod. Only one can be loaded.\n\nTurn off the one from {other} and use {source}?":
         "{dll} из {source} и {dll} из {other} – две сборки одного и того же мода. Загружаться может только одна.\n\nОтключить сборку из {other} и использовать {source}?",
-    "Load more": "Загрузить ещё",
     "Loading…": "Загрузка…",
     "Open in Browser": "Открыть в браузере",
     "Verify game files": "Проверить файлы игры",
@@ -1008,7 +1007,7 @@ STRINGS = {
     "A username is 3 to 20 letters, numbers, dashes or underscores.": "Имя пользователя — от 3 до 20 букв, цифр, дефисов или подчёркиваний.",
     "In-game": "В игре",
     "No user has that name.": "Пользователя с таким именем нет.",
-    "Sign in to add friends.": "Войдите, чтобы добавлять друзей.",
+    "You must sign in to add friends": "Чтобы добавлять друзей, нужно войти",
     "Sign in to change your friends.": "Войдите, чтобы изменять список друзей.",
     "The account service answered unexpectedly ({status}).": "Сервис учётных записей ответил неожиданно ({status}).",
     "The account service could not be reached.": "Не удалось связаться с сервисом учётных записей.",

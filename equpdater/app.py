@@ -3536,7 +3536,7 @@ class EqUpdaterApp(LaunchOps, SettingsOps, MpqPageOps, ModsRows, AddonsOps, Mods
 
     # ── Announcements ────────────────────────────────────────────────────────
 
-    #: Announcements listed at first, and added by each Load more.
+    #: Announcements listed at first, and added by each Show more.
     ANN_PAGE = 10
 
     def _render_featured(self, post, loading=False, error="", note=""):
@@ -3704,7 +3704,7 @@ class EqUpdaterApp(LaunchOps, SettingsOps, MpqPageOps, ModsRows, AddonsOps, Mods
         threading.Thread(target=worker, daemon=True).start()
 
     def _ann_footer(self, inner):
-        """Under the list: Load more, or why the list could not be read."""
+        """Under the list: Show more, or why the list could not be read."""
         st = self._ann()
         if st["loading"]:
             tk.Label(inner, text=tr("Loading announcements…"),
@@ -3723,7 +3723,7 @@ class EqUpdaterApp(LaunchOps, SettingsOps, MpqPageOps, ModsRows, AddonsOps, Mods
                 or st["next"] is not None)
         if not (more or st["error"]):
             return
-        btn = tk.Label(inner, text=tr("Load more"),
+        btn = tk.Label(inner, text=tr("Show more"),
                        font=self._font(10, bold=True), fg=C_TEXT,
                        bg=C_PANEL_BDR, cursor="hand2",
                        padx=self._px(16), pady=self._px(4))

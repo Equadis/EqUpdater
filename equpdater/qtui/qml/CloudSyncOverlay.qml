@@ -17,7 +17,6 @@ SkinOverlay {
         height: Math.min(padTop + padBottom + head.height + about.implicitHeight + foot.height + 42 + list.contentHeight, parent.height - 40)
         anchors.centerIn: parent
         scale: root.rise
-        TapHandler { }
 
         SkinWindowHead {
             id: head

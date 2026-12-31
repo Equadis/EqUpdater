@@ -317,7 +317,6 @@ STRINGS = {
         "同一模组的两个版本",
     "{dll} from {source} and {dll} from {other} are two builds of the same mod. Only one can be loaded.\n\nTurn off the one from {other} and use {source}?":
         "来自 {source} 的 {dll} 和来自 {other} 的 {dll} 是同一模组的两个版本，只能加载其中一个。\n\n关闭来自 {other} 的版本并使用 {source}？",
-    "Load more": "加载更多",
     "Loading…": "正在加载…",
     "Open in Browser": "在浏览器中打开",
     "Verify game files": "校验游戏文件",
@@ -1009,7 +1008,7 @@ STRINGS = {
     "A username is 3 to 20 letters, numbers, dashes or underscores.": "用户名为 3 到 20 个字母、数字、连字符或下划线。",
     "In-game": "游戏中",
     "No user has that name.": "没有该名称的用户。",
-    "Sign in to add friends.": "登录后才能添加好友。",
+    "You must sign in to add friends": "必须登录后才能添加好友",
     "Sign in to change your friends.": "登录后才能修改好友。",
     "The account service answered unexpectedly ({status}).": "账户服务返回了意外的响应（{status}）。",
     "The account service could not be reached.": "无法连接到账户服务。",

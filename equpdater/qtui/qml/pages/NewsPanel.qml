@@ -269,7 +269,7 @@ SkinPanel {
                 anchors.centerIn: parent
                 visible: !root.section.loading
                 glyph: "chevron-down"
-                text: root.section.id === "changelog" ? app.t("Show more") : app.t("Load more")
+                text: app.t("Show more")
                 onClicked: root.section.loadMore()
             }
             SkinText {

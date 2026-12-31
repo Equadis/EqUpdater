@@ -63,7 +63,7 @@ _ROLES = ["id", "title", "author", "dateText", "url", "isNew", "expanded", "full
 class NewsListModel(QAbstractListModel):
     """Rows are post ids; row data is read from the service and cached per id
     until the service says that entry changed. Insertions are reported as
-    insertions (a new post at the top, 'Load more' at the bottom) so the view
+    insertions (a new post at the top, 'Show more' at the bottom) so the view
     keeps its scroll position and no delegate is rebuilt unnecessarily."""
 
     def __init__(self, service: NewsService, key: str):
