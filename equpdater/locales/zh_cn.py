@@ -1538,4 +1538,5 @@ STRINGS = {
     "The mod's uninstaller stopped with code {code}.": "该模组的卸载程序以代码 {code} 停止。",
     "The {name} program, its addon and its game file are removed from this computer. Your {name} settings are kept.": "{name} 程序、其插件及其游戏文件将从此电脑移除。您的 {name} 设置会保留。",
     "{name} (with its own program, which runs only while the game does)": "{name}（带有自己的程序，仅在游戏运行时运行）",
+    "{name} is a program, not only an addon. EqUpdater adds it under Mods and runs its setup now. It then starts with the game.": "{name} 是一个程序，不只是插件。EqUpdater 会将它添加到模组中并立即运行其安装程序。之后它会随游戏启动。",
 }

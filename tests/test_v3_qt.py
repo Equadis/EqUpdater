@@ -516,6 +516,21 @@ class TestModsPage(Base):
         self.assertFalse(d.open)
 
 
+class TestProgramModByLink(Base):
+    def test_a_pasted_eqvoice_address_runs_its_setup_from_either_dialog(self):
+        p = self.start()
+        custom = p["custom"]
+        asked, installed = [], []
+        custom.host.dialogs.ask_yes_no = lambda title, text: asked.append(title) or True
+        custom.host._mod_install = installed.append
+        for kind, link in (("addon", "Equadis/EqVoice"), ("mod", "https://github.com/Equadis/EqVoice")):
+            custom.open(kind)
+            custom.submit(link)
+            self.assertFalse(custom.isOpen, kind)
+        self.assertEqual(installed, ["EqVoice", "EqVoice"])
+        self.assertEqual(asked, ["Install EqVoice?"] * 2)
+
+
 class TestAddonsPage(Base):
     N = 80
 

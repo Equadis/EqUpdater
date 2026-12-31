@@ -1538,4 +1538,5 @@ STRINGS = {
     "The mod's uninstaller stopped with code {code}.": "O desinstalador do mod parou com o código {code}.",
     "The {name} program, its addon and its game file are removed from this computer. Your {name} settings are kept.": "O programa {name}, seu addon e seu arquivo no jogo são removidos deste computador. Suas configurações do {name} são mantidas.",
     "{name} (with its own program, which runs only while the game does)": "{name} (com seu próprio programa, que só funciona enquanto o jogo está aberto)",
+    "{name} is a program, not only an addon. EqUpdater adds it under Mods and runs its setup now. It then starts with the game.": "{name} é um programa, não apenas um addon. O EqUpdater o adiciona em Mods e executa o instalador agora. Depois ele inicia junto com o jogo.",
 }

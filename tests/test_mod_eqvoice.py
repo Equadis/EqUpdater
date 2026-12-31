@@ -110,6 +110,14 @@ class TestEqVoice(unittest.TestCase):
         self.assertEqual(self.seen, SETUP)
         self.assertIsNone(self.pm.test_release(self.mod))                       # without the variable there is no such thing
 
+    def test_its_address_by_any_spelling_means_the_mod(self):
+        for link in ("Equadis/EqVoice", "equadis/eqvoice/", "https://github.com/Equadis/EqVoice",
+                     "https://github.com/Equadis/EqVoice.git",
+                     "https://github.com/Equadis/EqVoice/releases/download/v1.1.0/EqVoice-Setup.exe"):
+            self.assertEqual((self.app._fetch_release_cached.__globals__["program_mod_at"](link) or {}).get("id"), "EqVoice", link)
+        for link in ("Equadis/EqUI", "https://github.com/someone/EqVoice", "EqVoice", ""):
+            self.assertIsNone(self.app._fetch_release_cached.__globals__["program_mod_at"](link), link)
+
     def test_the_setup_runs_silently_for_this_game_from_outside_the_game_folder(self):
         self.assertEqual(self.install(), ["EqVoice.dll"])
         argv = self.ran[0]

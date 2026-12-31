@@ -18,6 +18,7 @@ from ..core.addons_service import AddonsService
 from ..core.mods_service import ModsService
 from ..core.diagnostics_service import DiagnosticsService, scan_details, scan_lines
 from ..core import repo_lookup
+from ..core.mods import program_mod_at
 from ..core.custom_service import CustomSourceService
 from .. import gamepaths, platforms
 from ..core import clients, install as I
@@ -1091,6 +1092,10 @@ class CustomBridge(QObject):
     def submit(self, link):
         """The one button (Add Mod): look the link up, then add the file. A release with several files waits for
         the player to choose one and press it again. ``owner/name`` is turned into a full address first."""
+        program = program_mod_at(link) if clients.active() is clients.CLASSIC else None
+        if program:
+            self._add_program(program)
+            return
         name = repo_lookup.shorthand(link)
         if name:
             self.service.look_up(name, self._kind, then=self.useRepo)
@@ -1105,6 +1110,14 @@ class CustomBridge(QObject):
             self.service.find(link, then=self._add_chosen)
         else:
             self._add_chosen()
+
+    def _add_program(self, mod):
+        """A mod that is a program, added by link in either dialog: run its setup, as the Mods list does."""
+        ask = tr("{name} is a program, not only an addon. EqUpdater adds it under Mods and runs its setup now. It then "
+                 "starts with the game.", name=mod["name"])
+        if self.host.dialogs.ask_yes_no(tr("Install {name}?", name=mod["name"]), ask) and self._open:
+            self.close()
+            self.host._mod_install(mod["id"])
 
     @Slot(str)
     def useRepo(self, url):

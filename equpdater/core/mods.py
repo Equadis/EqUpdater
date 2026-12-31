@@ -656,6 +656,21 @@ def _fetch_release_cached(mod: dict, force: bool = False,
     return rel
 
 
+def program_mod_at(link: str) -> dict | None:
+    """The listed mod with its own setup program that ``link`` (an address, or owner/name) points at, or None. Its files
+    alone do nothing: adding it by any route has to run the setup."""
+    text = (link or "").strip()
+    if "://" not in text:
+        text = "https://github.com/" + text
+    parts = urlsplit(text)
+    path = [x.lower().removesuffix(".git") for x in parts.path.split("/") if x]        # a release download is its repository too
+    if (parts.hostname or "").removeprefix("www.") != "github.com" or len(path) < 2:
+        return None
+    named = (path[0], path[1])
+    return next((m for m in MODS_REGISTRY if m["source"].get("program")
+                 and (m["source"]["owner"].lower(), m["source"]["repo"].lower()) == named), None)
+
+
 def mod_source_label(mod: dict) -> str:
     """Where a mod comes from, for the log: host and owner/repository, or
     the pinned file. Never a URL with anything in it but the path."""
