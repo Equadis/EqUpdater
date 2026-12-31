@@ -129,6 +129,9 @@ class TestServerDropdown(TestServerChip):
         self.assertEqual([r["label"] for r in server.lines if r.get("rule")], ["N'Zoth"])
         rules = [t for t in walk(self.popup()) if t.objectName() == "serverRule" and t.isVisible()]
         self.assertEqual((len(rules), rules[0].height()), (1, 1))
+        heading = next(t for t in walk(self.popup()) if t.objectName() == "serverSummary")
+        self.assertEqual((server.summaryState, heading.property("color").name()), ("online", "#3ddc84"))
+        self.assertEqual({r.get("state", "") for r in server.lines}, {""})           # nothing is down: nothing is coloured
 
     # -- the first opening is laid out like every later one --------------------------------------------------------------------------------
     @staticmethod

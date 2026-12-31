@@ -102,15 +102,28 @@ SkinPanel {
                                 wrapMode: Text.Wrap
                                 color: tp.hovered ? Qt.lighter(Style.accent, 1.15) : Style.accent
                             }
-                            SkinIconButton {
-                                objectName: "openPost"
-                                visible: model.expanded && model.url !== ""
-                                glyphKind: "external"
-                                size: 16
+                            // opening the post slides the button out from the title's right edge; closing slides it back
+                            Item {
+                                id: slot
+                                property real shown: model.expanded && model.url !== "" ? 1 : 0
+                                Behavior on shown { NumberAnimation { duration: Style.reveal; easing.type: Easing.OutCubic } }
+                                visible: shown > 0
+                                width: open.width * shown
                                 height: 20
-                                ownTap: true
-                                tip: app.t("Open in Browser")
-                                onClicked: root.section.openUrl(model.url)
+                                clip: true
+                                SkinIconButton {
+                                    id: open
+                                    objectName: "openPost"
+                                    x: slot.width - width
+                                    opacity: slot.shown
+                                    enabled: model.expanded
+                                    glyphKind: "external"
+                                    size: 16
+                                    height: 20
+                                    ownTap: true
+                                    tip: app.t("Open in Browser")
+                                    onClicked: root.section.openUrl(model.url)
+                                }
                             }
                             Rectangle {
                                 visible: model.isNew

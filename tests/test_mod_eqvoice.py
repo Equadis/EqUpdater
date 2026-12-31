@@ -93,6 +93,23 @@ class TestEqVoice(unittest.TestCase):
         ids = {m["id"] for m in self.app.MODS_REGISTRY}
         self.assertLessEqual(set(self.mod["needs"]), ids)
 
+    def test_an_unpublished_setup_named_by_the_variable_is_offered_and_installed_without_the_network(self):
+        built = os.path.join(self.root, "EqVoice-Setup.exe")
+        with open(built, "wb") as f:
+            f.write(SETUP)
+
+        def offline(*a, **k):
+            raise AssertionError("asked the network")
+
+        with mock.patch.dict(os.environ, {self.pm.TEST_SETUP_ENV: built}), patch_all(self.app, "secure_urlopen", offline), \
+                patch_all(self.app, "_release_latest", offline), mock.patch.object(self.pm, "secure_urlopen", offline):
+            rel = self.app._fetch_release_cached(self.mod, force=True)
+            self.assertEqual(rel["tag_name"], "v1.1.0")
+            self.assertEqual(self.pm.waiting_for_release(self.mod), "")
+            self.assertEqual(self.app.install_mod(self.mod, self.client), ["EqVoice.dll"])
+        self.assertEqual(self.seen, SETUP)
+        self.assertIsNone(self.pm.test_release(self.mod))                       # without the variable there is no such thing
+
     def test_the_setup_runs_silently_for_this_game_from_outside_the_game_folder(self):
         self.assertEqual(self.install(), ["EqVoice.dll"])
         argv = self.ran[0]

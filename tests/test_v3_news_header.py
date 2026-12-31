@@ -49,6 +49,22 @@ class TestNewsHeader(UI):
         self.assertEqual(len(opened), 1)
         self.assertTrue(link.isVisible())            # still there: the click did not close the post
 
+    def test_the_link_slides_out_from_the_title_instead_of_appearing(self):
+        p = self.news()
+        link = self.items("openPost")[0]
+        slot, full = link.parentItem(), link.width()
+        self.assertEqual(slot.width(), full)
+        post = next(i for i in walk(self.win.property("contentItem")) if i.objectName().startswith("post-") and i.isVisible())
+        section, iid = p["news"].announcements, post.objectName()[len("post-"):]
+        for end in (0, full):
+            section.toggle(iid)
+            seen = []
+            for _ in range(12):
+                pump(30)
+                seen.append(slot.width())
+            self.assertTrue(any(0 < w < full for w in seen), seen)
+            self.assertEqual(seen[-1], end)
+
     def test_a_post_slides_open_and_shut_instead_of_appearing(self):
         p = self.news()
         p["app"].setProperty("motion", True) if p["app"].property("motion") is False else None

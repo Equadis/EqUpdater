@@ -12,6 +12,7 @@ What is different from every other mod, and why:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -58,6 +59,25 @@ def waiting_for_release(mod: dict) -> str:
     from .mods import MOD_LOOKUPS
     look = MOD_LOOKUPS.get(mod["id"]) or {}
     return look.get("reason") or "" if look.get("outcome") == "too-old" else ""
+
+
+# ── Trying a setup before it is published ────────────────────────────────────
+
+TEST_SETUP_ENV = "EQUPDATER_TEST_SETUP"   # the full path of a built setup, to install it as if it were released
+
+
+def test_release(mod: dict) -> dict | None:
+    """A stand-in release for the setup named by ``EQUPDATER_TEST_SETUP``, so it can be installed from the Mods list before
+    anyone else can get it. It is never cached: without the variable, only published releases exist."""
+    path = os.environ.get(TEST_SETUP_ENV) or ""
+    name = os.path.basename(path)
+    if name.lower() != mod["source"]["asset_pattern"].lower() or not os.path.isfile(path):
+        return None
+    with open(path, "rb") as f:
+        data = f.read()
+    return {"tag_name": "v" + mod["source"]["min_version"],
+            "assets": [{"name": name, "size": len(data), "digest": "sha256:" + hashlib.sha256(data).hexdigest(),
+                        "browser_download_url": "", "path": path}]}
 
 
 # ── What is installed ────────────────────────────────────────────────────────
@@ -118,6 +138,12 @@ def _download(asset: dict) -> bytes:
     from .mods import DOWNLOAD_TIMEOUT, _check_digest
     if not (asset.get("digest") or "").startswith("sha256:"):
         raise RuntimeError(N_("This release publishes no checksum for its setup, so it was not run."))
+    if asset.get("path"):                               # a test setup, from this computer
+        log(f"  Using the test setup {asset['path']}")
+        with open(asset["path"], "rb") as f:
+            data = f.read()
+        _check_digest(asset, data)
+        return data
     log(f"  Downloading {asset['name']} ({(asset.get('size') or 0) // 1024} KB)...")
     req = urllib.request.Request(asset["browser_download_url"], headers={"User-Agent": branding.USER_AGENT})
     with secure_urlopen(req, timeout=max(120, DOWNLOAD_TIMEOUT), allowed_hosts=ALLOWED_DOWNLOAD_HOSTS) as r:
@@ -134,7 +160,7 @@ def install(mod: dict, client_dir: str, release: dict | None = None) -> list:
         raise RuntimeError(N_("This mod is a Windows program and cannot be installed here."))
     if client_exe_locked(client_dir):
         raise RuntimeError(GAME_OPEN)
-    rel = release if release is not None else _release_latest(mod["source"], raise_errors=True)
+    rel = release if release is not None else test_release(mod) or _release_latest(mod["source"], raise_errors=True)
     if not rel:
         raise RuntimeError(N_("no release found on GitHub"))
     early = not_released(mod, rel)

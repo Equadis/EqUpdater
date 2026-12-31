@@ -846,9 +846,20 @@ class ServerBridge(QObject):
         head = word[v["state"]] if not v["status_stale"] else tr("Server status unknown")
         return head                                      # the number of players is the first line under it
 
+    @Property(str, notify=changed)
+    def summaryState(self):
+        """The colour of the popover's heading: online | offline | degraded, or "" while there is nothing to judge."""
+        v = self._view()
+        if not v["has_data"] or self._waiting(v):
+            return ""
+        if v["status_stale"] or v["state"] not in ("online", "offline"):
+            return "degraded"
+        return v["state"]
+
     @Property("QVariantList", notify=changed)
     def lines(self):
-        """Rows of the popover: [{label, value, tone}]. A stale value says so beside itself. ``rule``: a line above the row."""
+        """Rows of the popover: [{label, value, tone}]. A stale value says so beside itself. ``rule``: a line above the row.
+        ``state``: offline or degraded on a row that is down or in doubt, for its colour."""
         v = self._view()
         if not v["has_data"]:
             return [{"label": tr("Waiting for the first update."), "value": "", "tone": "dim"}]
@@ -868,11 +879,12 @@ class ServerBridge(QObject):
             else:
                 value = tr("no data")
             rows.append({"label": r["name"], "value": value,
+                         "state": "offline" if r["state"] == "offline" else "degraded" if r["online"] is None and not r["state"] else "",
                          "tone": "dim" if (r["online"] is None and not r["state"]) or (st_old and not r["online"]) else "body"})
             if len(rows) == 2 and v["total"] is not None:            # the first realm: set apart from the total
                 rows[-1]["rule"] = True
         if v["website"]:
-            rows.append({"label": tr("Website"),
+            rows.append({"label": tr("Website"), "state": "" if v["website"] == "available" else "offline",
                          "value": (tr("available") if v["website"] == "available" else tr("unavailable")) + st_old,
                          "tone": "dim" if st_old else "body"})
         if v["latency_ms"] is not None:

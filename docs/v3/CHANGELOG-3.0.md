@@ -17,7 +17,7 @@
 * **Tweaks:** a star on the tab marks changes that are not applied yet.
 * **Scrolling:** the scroll bar stays in view while Ctrl + wheel moves a list.
 * **Tweaks:** "Applying tweaks…" no longer stays on screen after they are applied.
-* **Motion:** chat windows fade in and out, and footer notices, status messages, pictures and removed rows fade too.
+* **Motion:** chat windows fade in and out, and footer notices, status messages, pictures and fade too. The server list colours its heading (green, yellow or red) and marks a realm or the website in red when down, and the Open in Browser button slides out from a post's title.
 * **Read more / Show less** now unfold and fold where you can see it; hold **Ctrl** while scrolling to go five times as far.
 * **Changelog scrollbar** no longer grows, shrinks and jumps while you scroll.
 * **Animations**: posts and the friends list slide open and shut, and lists move smoothly when a group is folded or a row is added or removed.

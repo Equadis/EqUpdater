@@ -11,7 +11,6 @@ SkinNavTab 1.0 SkinNavTab.qml
 SkinScrollBar 1.0 SkinScrollBar.qml
 SkinThumb 1.0 SkinThumb.qml
 SkinAppear 1.0 SkinAppear.qml
-SkinLeave 1.0 SkinLeave.qml
 SkinSegments 1.0 SkinSegments.qml
 SkinCheckBox 1.0 SkinCheckBox.qml
 SkinProgressBar 1.0 SkinProgressBar.qml

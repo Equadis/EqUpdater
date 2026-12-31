@@ -46,6 +46,12 @@ Item {
         return state === "online" ? "#3ddc84" : state === "offline" ? "#ef5350" : "#eec626"
     }
 
+    // the same three colours as words: darker on a light skin, so they stay readable
+    function inkColour(state) {
+        var c = Qt.color(dotColour(state))
+        return Qt.color(Style.pick(Style.theme.components["window"].colors, "normal", "#000")).hslLightness > 0.6 ? Qt.darker(c, 1.8) : c
+    }
+
     Row {
         id: row
         anchors.verticalCenter: parent.verticalCenter
@@ -101,7 +107,8 @@ Item {
                 id: col
                 width: parent.width
                 spacing: 6
-                SkinHeading { labelName: "serverSummary"; width: parent.width; glyph: "globe"; text: server.summary }
+                SkinHeading { labelName: "serverSummary"; width: parent.width; glyph: "globe"; text: server.summary
+                              tint: server.summaryState === "" ? "transparent" : root.inkColour(server.summaryState) }
                 Repeater {
                     model: server.lines
                     Column {
@@ -113,7 +120,8 @@ Item {
                         SkinText { objectName: "serverLabel"; width: parent.width * (modelData.value ? 0.55 : 1); kind: modelData.tone === "dim" ? "text.dim" : "text.body"
                                    wrapMode: Text.Wrap; text: modelData.label }
                         SkinText { objectName: "serverValue"; visible: text !== ""; width: parent.width * 0.45; kind: modelData.tone === "dim" ? "text.dim" : "text.body"
-                                   elide: Text.ElideRight; horizontalAlignment: Text.AlignRight; text: modelData.value }
+                                   elide: Text.ElideRight; horizontalAlignment: Text.AlignRight; text: modelData.value
+                                   Binding on color { when: !!modelData.state; value: root.inkColour(modelData.state || "degraded") } }
                       }
                     }
                 }

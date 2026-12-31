@@ -613,6 +613,11 @@ def _fetch_release_cached(mod: dict, force: bool = False,
     if kind not in RELEASE_KINDS:
         return None
     mid = mod["id"]
+    if src.get("program"):
+        test = program_mod.test_release(mod)
+        if test:
+            _note_lookup(mid, "fetched", tag=test["tag_name"])
+            return test
     now = time.time()
     rel, outcome = None, "fetched"
     if not force:
