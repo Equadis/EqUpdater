@@ -1534,10 +1534,6 @@ STRINGS = {
     "The mod's uninstaller stopped with code {code}.": "Программа удаления мода остановилась с кодом {code}.",
     "The {name} program, its addon and its game file are removed from this computer. Your {name} settings are kept.": "Программа {name}, её аддон и её файл в игре удаляются с этого компьютера. Ваши настройки {name} сохраняются.",
     "Addons and mods are up to date. Click to check again.": "Аддоны и моды обновлены. Нажмите, чтобы проверить ещё раз.",
-    "Also installs what it needs: {mods}": "Также установит необходимое: {mods}",
-    "Click to start it now. Right-click for more.": "Нажмите, чтобы запустить сейчас. Правая кнопка — другие действия.",
-    "EqVoice starts and stops with the game.": "EqVoice запускается и закрывается вместе с игрой.",
-    "EqVoice: talk to players near you in the game. Click to install and start it.": "EqVoice: голосовое общение с игроками рядом. Нажмите, чтобы установить и запустить.",
     "It is not installed for this game folder.": "Для этой папки игры он не установлен.",
     "Play without updating": "Играть без обновления",
     "Start": "Запустить",
@@ -1545,4 +1541,6 @@ STRINGS = {
     "Take the new files from OctoLauncher's copy of the game ({folder}), or choose a newer game folder or ZIP yourself.": "Возьмите новые файлы из копии игры OctoLauncher ({folder}) или выберите сами более новую папку игры или ZIP.",
     "{name} is a program, not only an addon. EqUpdater runs its setup now. It then starts with the game, and has its own button beside PLAY.": "{name} — это программа, а не только аддон. EqUpdater сейчас запустит её установщик. Затем она запускается вместе с игрой, а её кнопка находится рядом с «ИГРАТЬ».",
     "{name} is installed. It starts and stops with the game.": "{name} установлен. Он запускается и закрывается вместе с игрой.",
+    "Proximity voice chat enabled - type /vc in-game to open the UI.": "Голосовой чат поблизости включён — введите /vc в игре, чтобы открыть интерфейс.",
+    "Proximity voice chat disabled - EqVoice is not installed. Click to download and install.": "Голосовой чат поблизости выключен — EqVoice не установлен. Нажмите, чтобы скачать и установить.",
 }

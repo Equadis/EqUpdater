@@ -42,11 +42,9 @@ class EqVoiceBridge(QObject):
         if s.error:
             lines.append(tr(s.error))
         if s.installed:
-            lines += [tr("EqVoice starts and stops with the game."), tr("Click to start it now. Right-click for more.")]
+            lines.append(tr("Proximity voice chat enabled - type /vc in-game to open the UI."))
         else:
-            lines.append(tr("EqVoice: talk to players near you in the game. Click to install and start it."))
-            if s.missing:
-                lines.append(tr("Also installs what it needs: {mods}", mods=", ".join(s.missing)))
+            lines.append(tr("Proximity voice chat disabled - EqVoice is not installed. Click to download and install."))
         return "\n".join(lines)
 
     @Property("QVariantList", notify=changed)

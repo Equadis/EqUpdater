@@ -1534,10 +1534,6 @@ STRINGS = {
     "The mod's uninstaller stopped with code {code}.": "Das Deinstallationsprogramm des Mods wurde mit Code {code} beendet.",
     "The {name} program, its addon and its game file are removed from this computer. Your {name} settings are kept.": "Das Programm {name}, sein Addon und seine Datei im Spiel werden von diesem Computer entfernt. Deine Einstellungen für {name} bleiben erhalten.",
     "Addons and mods are up to date. Click to check again.": "Addons und Mods sind aktuell. Klicke, um erneut zu suchen.",
-    "Also installs what it needs: {mods}": "Installiert auch, was es braucht: {mods}",
-    "Click to start it now. Right-click for more.": "Klicke, um es jetzt zu starten. Rechtsklick für mehr.",
-    "EqVoice starts and stops with the game.": "EqVoice startet und endet mit dem Spiel.",
-    "EqVoice: talk to players near you in the game. Click to install and start it.": "EqVoice: Sprich im Spiel mit Spielern in deiner Nähe. Klicke, um es zu installieren und zu starten.",
     "It is not installed for this game folder.": "Es ist für diesen Spielordner nicht installiert.",
     "Play without updating": "Ohne Update spielen",
     "Start": "Starten",
@@ -1545,4 +1541,6 @@ STRINGS = {
     "Take the new files from OctoLauncher's copy of the game ({folder}), or choose a newer game folder or ZIP yourself.": "Übernimm die neuen Dateien aus der Spielkopie von OctoLauncher ({folder}) oder wähle selbst einen neueren Spielordner oder ein ZIP.",
     "{name} is a program, not only an addon. EqUpdater runs its setup now. It then starts with the game, and has its own button beside PLAY.": "{name} ist ein Programm, nicht nur ein Addon. EqUpdater führt jetzt sein Setup aus. Danach startet es mit dem Spiel und hat eine eigene Schaltfläche neben SPIELEN.",
     "{name} is installed. It starts and stops with the game.": "{name} ist installiert. Es startet und endet mit dem Spiel.",
+    "Proximity voice chat enabled - type /vc in-game to open the UI.": "Sprachchat nach Entfernung aktiviert - tippe im Spiel /vc, um die Oberfläche zu öffnen.",
+    "Proximity voice chat disabled - EqVoice is not installed. Click to download and install.": "Sprachchat nach Entfernung deaktiviert - EqVoice ist nicht installiert. Zum Herunterladen und Installieren klicken.",
 }

@@ -1535,10 +1535,6 @@ STRINGS = {
     "The mod's uninstaller stopped with code {code}.": "该模组的卸载程序以代码 {code} 停止。",
     "The {name} program, its addon and its game file are removed from this computer. Your {name} settings are kept.": "{name} 程序、其插件及其游戏文件将从此电脑移除。您的 {name} 设置会保留。",
     "Addons and mods are up to date. Click to check again.": "插件和模组均为最新。点击可再次检查。",
-    "Also installs what it needs: {mods}": "同时安装所需的模组：{mods}",
-    "Click to start it now. Right-click for more.": "点击立即启动。右键点击查看更多。",
-    "EqVoice starts and stops with the game.": "EqVoice 随游戏启动和关闭。",
-    "EqVoice: talk to players near you in the game. Click to install and start it.": "EqVoice：在游戏中与附近的玩家语音交谈。点击安装并启动。",
     "It is not installed for this game folder.": "尚未为此游戏文件夹安装。",
     "Play without updating": "不更新直接开始",
     "Start": "启动",
@@ -1546,4 +1542,6 @@ STRINGS = {
     "Take the new files from OctoLauncher's copy of the game ({folder}), or choose a newer game folder or ZIP yourself.": "从 OctoLauncher 的游戏副本（{folder}）获取新文件，或自行选择较新的游戏文件夹或 ZIP。",
     "{name} is a program, not only an addon. EqUpdater runs its setup now. It then starts with the game, and has its own button beside PLAY.": "{name} 是一个程序，不只是插件。EqUpdater 现在会运行它的安装程序。之后它会随游戏启动，并在“开始游戏”旁边有自己的按钮。",
     "{name} is installed. It starts and stops with the game.": "{name} 已安装。它随游戏启动和关闭。",
+    "Proximity voice chat enabled - type /vc in-game to open the UI.": "就近语音已启用 - 在游戏中输入 /vc 打开界面。",
+    "Proximity voice chat disabled - EqVoice is not installed. Click to download and install.": "就近语音未启用 - 尚未安装 EqVoice。点击下载并安装。",
 }

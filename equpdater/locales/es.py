@@ -1534,10 +1534,6 @@ STRINGS = {
     "The mod's uninstaller stopped with code {code}.": "El desinstalador del mod se detuvo con el código {code}.",
     "The {name} program, its addon and its game file are removed from this computer. Your {name} settings are kept.": "El programa {name}, su addon y su archivo del juego se quitan de este ordenador. Tus ajustes de {name} se conservan.",
     "Addons and mods are up to date. Click to check again.": "Los addons y mods están al día. Haz clic para volver a comprobar.",
-    "Also installs what it needs: {mods}": "También instala lo que necesita: {mods}",
-    "Click to start it now. Right-click for more.": "Haz clic para iniciarlo ahora. Clic derecho para más opciones.",
-    "EqVoice starts and stops with the game.": "EqVoice se inicia y se cierra con el juego.",
-    "EqVoice: talk to players near you in the game. Click to install and start it.": "EqVoice: habla en el juego con los jugadores cercanos. Haz clic para instalarlo e iniciarlo.",
     "It is not installed for this game folder.": "No está instalado para esta carpeta del juego.",
     "Play without updating": "Jugar sin actualizar",
     "Start": "Iniciar",
@@ -1545,4 +1541,6 @@ STRINGS = {
     "Take the new files from OctoLauncher's copy of the game ({folder}), or choose a newer game folder or ZIP yourself.": "Toma los archivos nuevos de la copia del juego de OctoLauncher ({folder}) o elige tú una carpeta o un ZIP más reciente.",
     "{name} is a program, not only an addon. EqUpdater runs its setup now. It then starts with the game, and has its own button beside PLAY.": "{name} es un programa, no solo un addon. EqUpdater ejecuta ahora su instalador. Después se inicia con el juego y tiene su propio botón junto a JUGAR.",
     "{name} is installed. It starts and stops with the game.": "{name} está instalado. Se inicia y se cierra con el juego.",
+    "Proximity voice chat enabled - type /vc in-game to open the UI.": "Chat de voz por proximidad activado: escribe /vc en el juego para abrir la interfaz.",
+    "Proximity voice chat disabled - EqVoice is not installed. Click to download and install.": "Chat de voz por proximidad desactivado: EqVoice no está instalado. Haz clic para descargarlo e instalarlo.",
 }
