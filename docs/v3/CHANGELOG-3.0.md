@@ -4,7 +4,10 @@
 
 ### New
 
-* **EqVoice**, the voice chat, has a microphone button beside PLAY instead of a row in Mods (Windows, 1.12 client). It is faded until EqVoice is installed. A click installs it with the mods it needs and starts it, and says why if that fails. Right-click to update or uninstall it. An EqVoice you installed as a mod is kept.
+* **EqVoice**, the voice chat, has a microphone button beside PLAY instead of a row in Mods (Windows, 1.12 client). It is faded until EqVoice is installed. A click installs it with the mods it needs and starts it, and says why if that fails. Once installed it shows a green tick; in the game, type /vc. Right-click to start, update or uninstall it. An EqVoice you installed as a mod is kept.
+* **EqLogin**, a new essential mod, saves your accounts on the login screen and switches between them. Passwords are encrypted for your computer only.
+* **WoW: Forever** also shows the Mods and MPQ tabs, each saying why that client has none.
+* **VanillaFixes** asks about your mod list only when the list really changes.
 * **Download updates** is a blue button beside the microphone with the number of addon and mod updates. With none, a click checks again.
 * **UPDATE:** when the game client is out of date, PLAY becomes a blue UPDATE button. Take the new files from OctoLauncher's copy of the game or choose a newer folder or ZIP. You can still play without updating.
 * **Footer:** PLAY, EqVoice, updates and the server count stand together on the left. Discord and Ko-fi are filled round buttons on the right.
