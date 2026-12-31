@@ -951,8 +951,6 @@ STRINGS = {
         'sem dados',
     'unavailable':
         'indisponível',
-    '{count} players online':
-        '{count} jogadores online',
     '{n} days ago':
         'há {n} dias',
     '{n} h ago':

@@ -951,8 +951,6 @@ STRINGS = {
         '无数据',
     'unavailable':
         '不可用',
-    '{count} players online':
-        '{count} 名玩家在线',
     '{n} days ago':
         '{n} 天前',
     '{n} h ago':

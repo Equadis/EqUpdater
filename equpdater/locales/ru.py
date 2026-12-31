@@ -950,8 +950,6 @@ STRINGS = {
         'нет данных',
     'unavailable':
         'недоступен',
-    '{count} players online':
-        'Игроков онлайн: {count}',
     '{n} days ago':
         '{n} дн. назад',
     '{n} h ago':
