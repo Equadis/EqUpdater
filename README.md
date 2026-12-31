@@ -191,7 +191,7 @@ On first launch, choose your game folder or let EqUpdater find it. If you used O
 
 **To update EqUpdater,** download the newest file and run it. Your settings are kept, also from EqUpdater 2.x.
 
-**To remove it,** choose **Settings > Uninstall EqUpdater**. Your settings and game files are kept.
+**To remove it** on Windows, choose **Settings > Uninstall EqUpdater**. On Linux, delete the AppImage. Your settings and game files are kept.
 
 The same two files are at the top of this repository, so **Code > Download ZIP** includes them. Older versions are on the [releases page](https://github.com/Equadis/EqUpdater/releases).
 
