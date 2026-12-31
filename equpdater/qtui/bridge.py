@@ -428,6 +428,7 @@ class TweaksBridge(QObject):
         written - offer the restart a new Language needs."""
         self._sync()
         if not self.service.busy:
+            self.app.clearStatus(tr("Applying tweaks…"))
             self.on_applied()
 
     @Slot()
@@ -1172,6 +1173,11 @@ class AppBridge(QObject):
         except OSError:
             return False
         return True
+
+    def clearStatus(self, text):
+        """Take a "working on it" line away when the work is done, unless something else has been said since."""
+        if self._status == text:
+            self.setStatus("")
 
     def setStatus(self, text, error=False, page=""):
         """The footer line. ``page``: where clicking it goes (a tab id), "" for a line that is only text."""
