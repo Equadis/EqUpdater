@@ -1229,8 +1229,15 @@ def accept_dll_list(client_dir: str) -> bool:
 
 def _write_dlls_txt(client_dir: str, lines: list):
     path = _dlls_txt_path(client_dir)
+    text = "\n".join(_sorted_dll_lines(lines)) + "\n"
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            if f.read() == text:                 # nothing changes: keep what VanillaFixes agreed to
+                return
+    except OSError:
+        pass
     with atomic.replacing(path, "w") as f:
-        f.write("\n".join(_sorted_dll_lines(lines)) + "\n")
+        f.write(text)
     _invalidate_dll_cache(client_dir)
 
 

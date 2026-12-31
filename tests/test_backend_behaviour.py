@@ -244,5 +244,21 @@ class TestPlannerDecisions(unittest.TestCase):
             self.assertEqual(backend.CURATED_ADDONS[name], url, name)
 
 
+class TestUnchangedDllList(unittest.TestCase):
+    """Rewriting the same list must not make VanillaFixes ask again."""
+
+    def test_adding_a_listed_dll_keeps_the_agreement_and_a_new_one_drops_it(self):
+        from tests import backend as app
+        with tempfile.TemporaryDirectory() as client:
+            app.add_dll(client, "nampower.dll")
+            cache = os.path.join(client, "dlls.txt.cache")
+            with open(cache, "w") as f:
+                f.write("agreed")
+            app.add_dll(client, "nampower.dll")
+            self.assertTrue(os.path.exists(cache), "nothing changed, yet the agreement was dropped")
+            app.add_dll(client, "ClassicAPI.dll")
+            self.assertFalse(os.path.exists(cache), "a real change must be asked about again")
+
+
 if __name__ == "__main__":
     unittest.main()
