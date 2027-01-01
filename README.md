@@ -128,7 +128,10 @@ Install, update and remove them with one click. A star marks the ones EqUpdater 
 
 ## Voice chat
 
-**EqVoice** is proximity voice chat: talk to the players near you in the open world. It has a microphone button beside PLAY, on Windows with the 1.12 client. The button installs EqVoice together with the mods it needs, and shows a green tick once it is in place. In the game, type `/vc`.
+**EqVoice** is proximity voice chat: talk to the players near you in the open world, everyone in your battleground (both factions), and your group inside a dungeon. It has a microphone button beside PLAY, on Windows with either client. The button installs EqVoice and shows a green tick once it is in place.
+
+- **1.12:** it installs with the mods it needs. In the game, type `/vc`.
+- **Forever:** start the game with PLAY and EqVoice starts with it. Its settings are in EqVoice's own window. In dungeons and battlegrounds you hear players at full volume; elsewhere by distance. Nearby EqVoice users receive your exact position.
 
 ---
 
