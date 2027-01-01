@@ -234,6 +234,7 @@ class OpsHost(AntivirusOps, LaunchOps, SettingsOps, MpqPageOps, ModsRows, Addons
         if self._update_all_chain:
             self.after(0, self._chain_addon_update_all)
         self._refresh_ready_state()
+        self._refresh_update_all_btn()          # a run with no addons to follow ends here
 
     def _set_pending_reconcile(self, mode):
         """2.x's pending client reconcile belongs to the base-client sync,
