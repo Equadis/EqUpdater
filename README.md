@@ -130,8 +130,6 @@ Install, update and remove them with one click. A star marks the ones EqUpdater 
 
 **EqVoice** is proximity voice chat: talk to the players near you in the open world. It has a microphone button beside PLAY, on Windows with the 1.12 client. The button installs EqVoice together with the mods it needs, and shows a green tick once it is in place. In the game, type `/vc`.
 
-> EqUpdater needs EqVoice 1.1.0 or later. While no such version is published, the button stays faded, and a click says why EqVoice cannot be installed yet.
-
 ---
 
 ## Friends and messages
