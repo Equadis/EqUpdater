@@ -49,16 +49,32 @@ class TestForever(unittest.TestCase):
         self.assertTrue(self.voice.installed)
         self.assertEqual(self.voice.mod["needs"], [])
 
-    def test_it_is_started_with_the_game_s_process_id(self):
-        with mock.patch.object(eqvoice, "_forever_game", return_value=4242), mock.patch.object(platforms, "spawn_detached") as spawn:
-            self.voice.run()
-        self.assertEqual(spawn.call_args[0][0][1:], ["--game-pid", "4242"])
+    def test_a_newer_release_than_the_installed_one_is_an_update(self):
+        for latest, expected in (("v1.3.0", True), ("v1.2.0", False), ("v1.1.0", False), (None, False)):
+            with mock.patch.object(eqvoice.M, "fetch_mod_latest_version_cached", return_value=latest), \
+                    mock.patch.object(eqvoice.threading, "Thread", lambda target, **_k: mock.Mock(start=target)):
+                self.voice.check()
+            self.assertEqual(self.voice.update, expected, latest)
 
-    def test_without_a_game_it_is_not_started(self):
-        with mock.patch.object(eqvoice, "_forever_game", return_value=0), mock.patch.object(platforms, "spawn_detached") as spawn:
-            self.voice.run()
+    def watch(self, pid, running=False):
+        with mock.patch.object(eqvoice, "_forever_game", return_value=pid), \
+                mock.patch.object(eqvoice, "_running_for_forever", return_value=running):
+            self.voice.watch()
+
+    def test_a_game_gets_it_once_with_its_process_id(self):
+        with mock.patch.object(platforms, "spawn_detached") as spawn:
+            self.watch(4242)
+            self.watch(4242)
+            self.assertEqual([c[0][0][1:] for c in spawn.call_args_list], [["--game-pid", "4242"]])
+            self.watch(0)
+            self.watch(5000)                                            # the next game gets it again
+            self.assertEqual(spawn.call_args[0][0][1:], ["--game-pid", "5000"])
+
+    def test_no_game_or_a_copy_already_serving_it_starts_nothing(self):
+        with mock.patch.object(platforms, "spawn_detached") as spawn:
+            self.watch(0)
+            self.watch(4242, running=True)
         spawn.assert_not_called()
-        self.assertEqual(self.voice.host.status, [eqvoice.STARTS_WITH_PLAY])
 
 
 if __name__ == "__main__":
