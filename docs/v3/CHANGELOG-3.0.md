@@ -5,12 +5,12 @@
 **Added after the first 3.1.0 download** (download the installer again to get these):
 
 - A spinning ring in place of the dots on loading messages.
-- The microphone button works with the Forever client: it installs EqVoice 1.2.0 there, and PLAY starts it with the game.
+- The microphone button works with the Forever client: it installs EqVoice 1.2.0 there, and it starts with the game while EqUpdater is open.
 - A left or right click on the microphone opens its menu, and a blue download arrow on it means a newer EqVoice is out.
 
 ### New
 
-* **EqVoice**, the voice chat, has a microphone button beside PLAY instead of a row in Mods (Windows, 1.12 client). It is faded until EqVoice is installed. Install, in its menu, installs it with the mods it needs and starts it, and says why if that fails. Once installed it shows a green tick; in the game, type /vc. Click it to start, update or uninstall it. An EqVoice you installed as a mod is kept.
+* **EqVoice**, the voice chat, has a microphone button beside PLAY instead of a row in Mods (Windows, 1.12 client). It is faded until EqVoice is installed. Install, in its menu, installs it with the mods it needs, and says why if that fails. Once installed it shows a green tick; in the game, type /vc. Click it to update or uninstall it. An EqVoice you installed as a mod is kept.
 * **EqLogin**, a new essential mod, saves your accounts on the login screen and switches between them. Passwords are encrypted for your computer only.
 * **WoW: Forever** also shows the Mods and MPQ tabs, each saying why that client has none.
 * **VanillaFixes** asks about your mod list only when the list really changes.

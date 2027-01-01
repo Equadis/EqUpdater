@@ -277,8 +277,10 @@ def build(argv=None):
     from ..core.eqvoice import EqVoice
     from .eqvoice_bridge import EqVoiceBridge
     voice_service = EqVoice(host, forever=not client.has("mods"))
-    if voice_service.forever:
-        host.on_game_started = voice_service.game_started
+    if voice_service.forever:                                   # nothing in that game can start it
+        voice_watch = QTimer(app)
+        voice_watch.timeout.connect(voice_service.watch)
+        voice_watch.start(3000)
     voice_bridge = EqVoiceBridge(voice_service, client.has("mods"), app_bridge)
 
     def on_event(name, kw):
@@ -328,6 +330,7 @@ def build(argv=None):
         elif name == "minimize":
             app_bridge.minimizeRequested.emit()
         elif name == "close_window":
+            voice_service.watch()            # the game is up: its last chance to get EqVoice from here
             app.quit()                       # "Close launcher after starting game": presence goes on in the background
         elif name == "status_error":
             app_bridge.setStatus(kw["text"], True, kw.get("page", ""))

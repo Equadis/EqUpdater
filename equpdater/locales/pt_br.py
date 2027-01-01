@@ -1539,7 +1539,6 @@ STRINGS = {
     "Addons and mods are up to date. Click to check again.": "Os addons e mods estão atualizados. Clique para verificar de novo.",
     "It is not installed for this game folder.": "Não está instalado para esta pasta do jogo.",
     "Play without updating": "Jogar sem atualizar",
-    "Start": "Iniciar",
     "Take from OctoLauncher": "Pegar do OctoLauncher",
     "Take the new files from OctoLauncher's copy of the game ({folder}), or choose a newer game folder or ZIP yourself.": "Pegue os arquivos novos da cópia do jogo do OctoLauncher ({folder}) ou escolha você mesmo uma pasta ou um ZIP mais novo.",
     "{name} is a program, not only an addon. EqUpdater runs its setup now. It then starts with the game, and has its own button beside PLAY.": "{name} é um programa, não só um addon. O EqUpdater executa agora o instalador dele. Depois ele abre com o jogo e tem seu próprio botão ao lado de JOGAR.",
@@ -1550,5 +1549,5 @@ STRINGS = {
     "Proximity voice chat disabled - EqVoice is not installed. Click to download and install.": "Chat de voz por proximidade desativado - o EqVoice não está instalado. Clique para baixar e instalar.",
     "WoW: Forever cannot load mods. The mods of 1.12 are made for the 1.12 program, and there are none for Forever.": "O WoW: Forever não carrega mods. Os mods do 1.12 são feitos para o programa 1.12, e não há nenhum para o Forever.",
     "WoW: Forever does not read MPQ patches. It keeps its game files in another format, so there are none to install.": "O WoW: Forever não lê patches MPQ. Ele guarda os arquivos do jogo em outro formato, então não há nenhum para instalar.",
-    "It starts with the game when you press PLAY.": "Inicia com o jogo quando você aperta JOGAR.",
+    "It starts with the game while EqUpdater is open.": "Ele inicia com o jogo enquanto o EqUpdater está aberto.",
 }

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
-from ..core.eqvoice import STARTS_WITH_PLAY, EqVoice
+from ..core.eqvoice import STARTS_WITH_GAME, EqVoice
 from ..i18n import tr
 
 
@@ -49,7 +49,7 @@ class EqVoiceBridge(QObject):
             if s.update:
                 lines.append(tr("A new version of EqVoice is available."))
             lines.append(tr("Proximity voice chat enabled"))
-            lines.append(tr(STARTS_WITH_PLAY) if s.forever else tr("Type /vc in-game to open the UI."))
+            lines.append(tr(STARTS_WITH_GAME) if s.forever else tr("Type /vc in-game to open the UI."))
         else:
             lines.append(tr("Proximity voice chat disabled - EqVoice is not installed. Click to download and install."))
         return "\n".join(lines)
@@ -60,7 +60,7 @@ class EqVoiceBridge(QObject):
         page = {"id": "page", "glyph": "globe", "label": tr("Project page")}
         if not s.installed:
             return [{"id": "install", "glyph": "download", "label": tr("Install")}, page]
-        out = [{"id": "start", "glyph": "play", "label": tr("Start")}]
+        out = []                                                      # no "Start": it starts with the game
         if s.update:
             out.append({"id": "update", "glyph": "download", "label": tr("Update")})
         elif not s.managed:

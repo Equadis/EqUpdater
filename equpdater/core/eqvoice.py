@@ -9,14 +9,13 @@ from __future__ import annotations
 
 import os
 import threading
-import time
 
 from .. import config, platforms
 from ..i18n import N_, tr
 from . import gamewatch, mods as M, program_mod
 
 MOD_ID = "EqVoice"
-GAME_WAIT_S = 180.0                      # from PLAY until the Forever game is a process
+FOREVER_MUTEX = "Local\\EqVoice-forever"     # held by the copy that serves the Forever game (eqvoice_client/launcher.py)
 
 
 def _forever_game(client: str) -> int:
@@ -28,19 +27,32 @@ def _forever_game(client: str) -> int:
     return 0
 
 
-STARTS_WITH_PLAY = N_("It starts with the game when you press PLAY.")
+def _running_for_forever() -> bool:
+    import ctypes
+    k32 = ctypes.WinDLL("kernel32")
+    k32.OpenMutexW.restype = ctypes.c_void_p
+    k32.OpenMutexW.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_wchar_p]
+    k32.CloseHandle.argtypes = [ctypes.c_void_p]
+    handle = k32.OpenMutexW(0x00100000, 0, os.environ.get("EQVOICE_MUTEX") or FOREVER_MUTEX)      # SYNCHRONIZE
+    if handle:
+        k32.CloseHandle(handle)
+    return bool(handle)
+
+
+STARTS_WITH_GAME = N_("It starts with the game while EqUpdater is open.")
 
 
 class EqVoice:
     def __init__(self, host, forever: bool = False):
         """``forever``: the Forever client, which has no mods and loads no DLL: its setup is run from here, and it is
-        this launcher that starts EqVoice after the game."""
+        this launcher that starts EqVoice after the game (``watch``). For 1.12 the game starts it itself."""
         self.forever = forever
         self.host = host
         self.on_change = lambda: None
         self.installing = False
         self.installed, self.managed, self.update, self.error, self.missing = False, False, False, "", []
         self.latest = ""                                        # Forever only: the newest release, once ``check`` has asked
+        self._served = 0                                        # Forever only: the game process already seen to
 
     @property
     def mod(self) -> dict | None:
@@ -100,9 +112,7 @@ class EqVoice:
     # -- what a click does ----------------------------------------------------------------------------------------
     def click(self):
         self.refresh()
-        if self.installed:
-            self.run()
-        else:
+        if not self.installed:
             self.install()
 
     def install(self):
@@ -123,14 +133,13 @@ class EqVoice:
         self.on_change()
 
     def finished(self):
-        """A batch of mod changes has ended. When it was the one started here: start EqVoice, or say why it is not there."""
+        """A batch of mod changes has ended. When it was the one started here: say it is there, or why not."""
         mine, self.installing = self.installing, False
         self.refresh()
         if not mine:
             return
         if self.installed:
             self.host._status_var.set(tr("{name} is installed. It starts and stops with the game.", name=self.mod["name"]))
-            self.run()
         else:
             early = program_mod.waiting_for_release(self.mod)
             self.host._show_error(self.mod["name"], tr(self.error) if self.error
@@ -158,46 +167,36 @@ class EqVoice:
                 self.host._show_error(mod["name"], tr(why))
             elif self.installed:
                 self.host._status_var.set(tr("{name} is installed. It starts and stops with the game.", name=mod["name"]))
-                if _forever_game(client):
-                    self.run()
+                self._served = 0                                # a game already open gets it at the next look
         threading.Thread(target=work, name="eqvoice-install", daemon=True).start()
 
-    def game_started(self, client: str):
-        """PLAY started the Forever game: nothing in it can start EqVoice, so that is done from here once it runs."""
-        self.refresh()
-        if not self.installed:
+    def watch(self):
+        """Forever, looked at every few seconds: a game that has appeared gets EqVoice, however it was started. Each game
+        once, so one the player closed from its tray icon stays closed. It ends with its game by itself."""
+        pid = _forever_game(self._client()) if self.forever and self._client() else 0
+        if pid == self._served:
             return
+        self._served = pid
+        if not pid:
+            return
+        self.refresh()
+        if self.installed and not _running_for_forever():
+            self.run(pid)
 
-        def work():
-            until = time.monotonic() + GAME_WAIT_S
-            while time.monotonic() < until:
-                if _forever_game(client):
-                    self.host.after(0, self.run)
-                    return
-                time.sleep(1.0)
-        threading.Thread(target=work, name="eqvoice-after-game", daemon=True).start()
-
-    def run(self):
-        """Start the program. It decides for itself what to show: with no game running it says that it starts with the game."""
+    def run(self, pid: int):
+        """Start the program for the Forever game ``pid``."""
         found = program_mod.installed(self.mod, self._client())
         try:
             if not found:
                 raise OSError(tr("It is not installed for this game folder."))
-            args = [found["exe"]]
-            if self.forever:
-                pid = _forever_game(self._client())
-                if not pid:                                     # without the game it would serve the 1.12 client
-                    self.host._status_var.set(tr(STARTS_WITH_PLAY))
-                    return
-                args += ["--game-pid", str(pid)]
-            platforms.spawn_detached(args, cwd=found["dir"], env=platforms.child_env())
+            platforms.spawn_detached([found["exe"], "--game-pid", str(pid)], cwd=found["dir"], env=platforms.child_env())
             self.host._log_line(f"Started {found['exe']}\n", "ok")
         except OSError as e:
             self.host._show_error(self.mod["name"], tr("{program} could not be started: {error}", program=self.mod["name"], error=e.strerror or e))
 
     # -- its menu --------------------------------------------------------------------------------------------------
     def choose(self, action: str):
-        if action in ("install", "start"):
+        if action == "install":
             self.click()
         elif action == "update" and self.forever:
             self._install_forever(self.mod, self._client())

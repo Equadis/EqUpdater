@@ -82,7 +82,7 @@ class TestTheMicrophone(Footer):
         self.click(mic)                                                   # while it installs, a click starts nothing twice
         self.assertEqual(self.installs, ["EqVoice"])
         self.finish(True)
-        self.assertEqual(self.started, [["C:\\P\\EqVoice.exe"]])
+        self.assertEqual(self.started, [])                                # the 1.12 game starts it itself
         self.assertEqual((mic.property("faded"), mic.property("busy"), mic.property("alert"), self.said), (False, False, False, []))
         self.assertTrue(mic.property("ok") and not mic.property("update"))      # a green tick
         self.assertEqual(mic.property("tip"), "Proximity voice chat enabled\nType /vc in-game to open the UI.")
@@ -92,7 +92,7 @@ class TestTheMicrophone(Footer):
             self.assertTrue(self.named("voiceMenu").property("showing"))
             self.named("voiceMenu").close()
             pump(300)
-        self.assertEqual((self.installs, len(self.started)), (["EqVoice"], 1))
+        self.assertEqual((self.installs, self.started), (["EqVoice"], []))
 
     def test_a_newer_release_turns_the_tick_into_a_download_arrow(self):
         self.begin()
@@ -139,7 +139,7 @@ class TestTheMicrophone(Footer):
         self.click(mic, Qt.MouseButton.RightButton)
         self.assertEqual(self.started, [])
         self.assertTrue(self.named("voiceMenu").property("showing"))
-        self.assertEqual([e.get("id") for e in self.p["voice"].entries], ["start", "page", None, "uninstall"])
+        self.assertEqual([e.get("id") for e in self.p["voice"].entries], ["page", None, "uninstall"])
         self.p["voice"].choose("uninstall")
         self.assertEqual(removed, ["EqVoice"])
 

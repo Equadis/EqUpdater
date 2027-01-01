@@ -1539,7 +1539,6 @@ STRINGS = {
     "Addons and mods are up to date. Click to check again.": "插件和模组均为最新。点击可再次检查。",
     "It is not installed for this game folder.": "尚未为此游戏文件夹安装。",
     "Play without updating": "不更新直接开始",
-    "Start": "启动",
     "Take from OctoLauncher": "从 OctoLauncher 获取",
     "Take the new files from OctoLauncher's copy of the game ({folder}), or choose a newer game folder or ZIP yourself.": "从 OctoLauncher 的游戏副本（{folder}）获取新文件，或自行选择较新的游戏文件夹或 ZIP。",
     "{name} is a program, not only an addon. EqUpdater runs its setup now. It then starts with the game, and has its own button beside PLAY.": "{name} 是一个程序，不只是插件。EqUpdater 现在会运行它的安装程序。之后它会随游戏启动，并在“开始游戏”旁边有自己的按钮。",
@@ -1550,5 +1549,5 @@ STRINGS = {
     "Proximity voice chat disabled - EqVoice is not installed. Click to download and install.": "就近语音未启用 - 尚未安装 EqVoice。点击下载并安装。",
     "WoW: Forever cannot load mods. The mods of 1.12 are made for the 1.12 program, and there are none for Forever.": "WoW: Forever 无法加载模组。1.12 的模组是为 1.12 程序制作的，Forever 目前没有模组。",
     "WoW: Forever does not read MPQ patches. It keeps its game files in another format, so there are none to install.": "WoW: Forever 不读取 MPQ 补丁。它以另一种格式保存游戏文件，因此没有可安装的补丁。",
-    "It starts with the game when you press PLAY.": "按下“开始游戏”时随游戏一起启动。",
+    "It starts with the game while EqUpdater is open.": "当 EqUpdater 打开时，它会随游戏启动。",
 }
