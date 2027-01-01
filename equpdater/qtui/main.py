@@ -338,6 +338,7 @@ def build(argv=None):
         if client.has("mods"):
             mods_service.refresh()
         addons_service.verify(True)
+        voice_service.check(force=True)
 
         def look():
             if tasks.running("mods:refresh") or host._addons_busy:
@@ -443,6 +444,7 @@ def build(argv=None):
     marks["objects_ready_ms"] = round((time.perf_counter() - _T0) * 1000)
 
     voice_bridge.refresh()
+    voice_service.check()
     parts = dict(voice=voice_bridge, voice_service=voice_service, pictures=pictures, game_client=client_bridge, cloud_sync=cloud_bridge, cloud_service=cloud_service, uninstalling=uninstalling, discord=discord, social_store=social_store, server_cache=server_cache, account=account_bridge, account_service=account_service, social=social_bridge, social_service=social_service, chat=chat_bridge, chat_service=chat_service, presence_service=presence_service, friend_book=friend_book, realm_list=realm_list, server=server_bridge, server_feed=server_feed, setup=setup_bridge, setup_service=setup_service, custom=custom_bridge, custom_service=custom_service, diag=diag_bridge, diag_service=diag_service, general=general_bridge, general_service=general_service, mpq=mpq_bridge, mpq_service=mpq_service, addons=addons_bridge, addons_service=addons_service,
                  mods=mods_bridge, mods_service=mods_service, host=host,
                  dialog=dialog_bridge, tweaks=tweaks_bridge, settings=settings, tasks=tasks, news=news_bridge,

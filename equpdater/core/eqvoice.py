@@ -40,6 +40,7 @@ class EqVoice:
         self.on_change = lambda: None
         self.installing = False
         self.installed, self.managed, self.update, self.error, self.missing = False, False, False, "", []
+        self.latest = ""                                        # Forever only: the newest release, once ``check`` has asked
 
     @property
     def mod(self) -> dict | None:
@@ -59,7 +60,10 @@ class EqVoice:
         mod, client = self.mod, self._client()
         if self.forever:
             self.installed = bool(mod and client and M.mod_files_on_disk(mod, client) and program_mod.installed(mod, client))
-            self.managed, self.update, self.missing = self.installed, False, []
+            found = program_mod.installed(mod, client) if self.installed else None
+            self.update = bool(found and found["version"] and self.latest
+                               and program_mod.version_key(self.latest) > program_mod.version_key(found["version"]))
+            self.managed, self.missing = self.installed, []
             self.on_change()
             return
         record = config.load_config().get("mods", {}).get(MOD_ID) or {}
@@ -70,6 +74,28 @@ class EqVoice:
         self.update = self.installed and M.mod_plan(mod, record, live, client).will_update
         self.missing = [m["name"] for m in self.host._mods_needed_by(mod)] if mod and client else []
         self.on_change()
+
+    def check(self, force: bool = False):
+        """Forever has no Mods page that looks for new releases, so ask here. For 1.12 the mods' own check does it."""
+        if not self.forever:
+            return
+        self.refresh()
+        if not self.installed:
+            return
+        mod = self.mod
+
+        def work():
+            try:
+                latest = M.fetch_mod_latest_version_cached(mod, force=force, max_age=M._MOD_VERSION_STARTUP_MAX_AGE)
+            except Exception as e:                              # noqa: BLE001 - offline or rate-limited: no arrow
+                self.host.after(0, lambda why=str(e): self.host._log_line(f"EqVoice update check failed: {why}\n", "info"))
+                return
+
+            def done():
+                self.latest = latest or ""
+                self.refresh()
+            self.host.after(0, done)
+        threading.Thread(target=work, name="eqvoice-check", daemon=True).start()
 
     # -- what a click does ----------------------------------------------------------------------------------------
     def click(self):

@@ -49,6 +49,13 @@ class TestForever(unittest.TestCase):
         self.assertTrue(self.voice.installed)
         self.assertEqual(self.voice.mod["needs"], [])
 
+    def test_a_newer_release_than_the_installed_one_is_an_update(self):
+        for latest, expected in (("v1.3.0", True), ("v1.2.0", False), ("v1.1.0", False), (None, False)):
+            with mock.patch.object(eqvoice.M, "fetch_mod_latest_version_cached", return_value=latest), \
+                    mock.patch.object(eqvoice.threading, "Thread", lambda target, **_k: mock.Mock(start=target)):
+                self.voice.check()
+            self.assertEqual(self.voice.update, expected, latest)
+
     def test_it_is_started_with_the_game_s_process_id(self):
         with mock.patch.object(eqvoice, "_forever_game", return_value=4242), mock.patch.object(platforms, "spawn_detached") as spawn:
             self.voice.run()

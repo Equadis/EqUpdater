@@ -63,11 +63,20 @@ class TestTheMicrophone(Footer):
         self.voice.finished()
         pump(80)
 
-    def test_faded_until_a_click_installs_it_and_then_it_is_started(self):
+    def install(self, mic, button=Qt.MouseButton.LeftButton):
+        """A click opens the menu; Install is chosen there."""
+        self.click(mic, button)
+        self.assertTrue(self.named("voiceMenu").property("showing"))
+        self.assertEqual((self.installs[1:], self.started), ([], []))          # the click alone starts nothing
+        self.named("voiceMenu").close()
+        self.p["voice"].choose("install")
+        pump(80)
+
+    def test_faded_until_installed_from_its_menu_and_then_it_is_started(self):
         self.begin()
         mic = self.named("voiceButton")
         self.assertTrue(mic.property("visible") and mic.property("faded") and mic.property("alert"))      # "!" until installed
-        self.click(mic)
+        self.install(mic)
         self.assertEqual((self.installs, self.started), (["EqVoice"], []))
         self.assertTrue(mic.property("busy"))
         self.click(mic)                                                   # while it installs, a click starts nothing twice
@@ -75,28 +84,44 @@ class TestTheMicrophone(Footer):
         self.finish(True)
         self.assertEqual(self.started, [["C:\\P\\EqVoice.exe"]])
         self.assertEqual((mic.property("faded"), mic.property("busy"), mic.property("alert"), self.said), (False, False, False, []))
-        self.assertTrue(mic.property("ok") and mic.property("inert"))     # a green tick, and nothing left to click
+        self.assertTrue(mic.property("ok") and not mic.property("update"))      # a green tick
         self.assertEqual(mic.property("tip"), "Proximity voice chat enabled\nType /vc in-game to open the UI.")
         self.assertIn("EqVoice is installed", self.p["app"].statusText)
-        self.click(mic)                                                   # from now on a click does nothing
+        for button in (Qt.MouseButton.LeftButton, Qt.MouseButton.RightButton):     # either click opens the menu
+            self.click(mic, button)
+            self.assertTrue(self.named("voiceMenu").property("showing"))
+            self.named("voiceMenu").close()
+            pump(300)
         self.assertEqual((self.installs, len(self.started)), (["EqVoice"], 1))
+
+    def test_a_newer_release_turns_the_tick_into_a_download_arrow(self):
+        self.begin()
+        self.finish(True)
+        mic = self.named("voiceButton")
+        self.voice.update = True
+        self.voice.on_change()
+        pump(80)
+        shown = {n: mic.findChild(QObject, n).property("visible") for n in ("updateBadge", "okBadge", "roundBadge")}
+        self.assertEqual(shown, {"updateBadge": True, "okBadge": False, "roundBadge": False})
+        self.assertIn("A new version of EqVoice is available.", mic.property("tip"))
+        self.assertIn("update", [e.get("id") for e in self.p["voice"].entries])
 
     def test_a_failure_says_why_and_the_next_click_tries_again(self):
         self.begin()
         mic = self.named("voiceButton")
-        self.click(mic)
+        self.install(mic)
         self.finish(False, "Close the game first.")
         self.assertEqual((self.said, self.started), (["Close the game first."], []))
         self.assertTrue(mic.property("alert") and mic.property("faded"))
         self.assertIn("Close the game first.", mic.property("tip"))
-        self.click(mic)
+        self.p["voice"].choose("install")
         self.assertEqual(self.installs, ["EqVoice", "EqVoice"])
 
     def test_a_release_that_is_not_out_yet_is_said(self):
         from equpdater.core import program_mod
         self.begin()
         self.patch(program_mod, "waiting_for_release", lambda mod: "version 1.1.0 is not released yet")
-        self.click(self.named("voiceButton"))
+        self.install(self.named("voiceButton"))
         self.finish(False)
         self.assertEqual(self.said, ["EqVoice cannot be installed yet: version 1.1.0 is not released yet."])
 

@@ -26,6 +26,10 @@ class EqVoiceBridge(QObject):
         return self.service.installed
 
     @Property(bool, notify=changed)
+    def update(self):
+        return self.service.update and not self.service.installing
+
+    @Property(bool, notify=changed)
     def installing(self):
         return self.service.installing
 
@@ -42,6 +46,8 @@ class EqVoiceBridge(QObject):
         if s.error:
             lines.append(tr(s.error))
         if s.installed:
+            if s.update:
+                lines.append(tr("A new version of EqVoice is available."))
             lines.append(tr("Proximity voice chat enabled"))
             lines.append(tr(STARTS_WITH_PLAY) if s.forever else tr("Type /vc in-game to open the UI."))
         else:
@@ -55,7 +61,7 @@ class EqVoiceBridge(QObject):
         if not s.installed:
             return [{"id": "install", "glyph": "download", "label": tr("Install")}, page]
         out = [{"id": "start", "glyph": "play", "label": tr("Start")}]
-        if s.update or s.forever:
+        if s.update:
             out.append({"id": "update", "glyph": "download", "label": tr("Update")})
         elif not s.managed:
             out.append({"id": "manage", "glyph": "check", "label": tr("Manage")})
@@ -65,10 +71,6 @@ class EqVoiceBridge(QObject):
     def refresh(self):
         if self.available:
             self.service.refresh()
-
-    @Slot()
-    def click(self):
-        self.service.click()
 
     @Slot(str)
     def choose(self, action):

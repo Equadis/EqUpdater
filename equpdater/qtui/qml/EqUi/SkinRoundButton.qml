@@ -4,7 +4,7 @@ import EqUi
 // A round button of the footer: a filled disc in the colours of PLAY (`kind`: a button component of the skin) and one glyph on it.
 // `faded`: what it stands for is not here yet, or there is nothing to do; it can still be clicked. `badge`: how many.
 // `busy`: the arrow turns while its work goes on, and it takes no click. `ok`: a green disc with a white tick (all is well here).
-// `inert`: a click does nothing and the pointer stays an arrow (the tip and the right-click menu still work).
+// `update`: a blue disc with a download arrow, in place of the "!" or the tick (a newer version is out).
 Item {
     id: root
     property string kind: "button.play"
@@ -14,7 +14,7 @@ Item {
     property bool busy: false
     property bool alert: false               // a red "!": something here needs the player
     property bool ok: false                  // a green tick: it is installed and well
-    property bool inert: false
+    property bool update: false
     property int badge: 0
     property real size: 42
     property int glyphSize: Math.round(size * 0.52)
@@ -32,7 +32,7 @@ Item {
     Keys.onSpacePressed: click()
     Keys.onReturnPressed: click()
     Keys.onMenuPressed: menuRequested()
-    function click() { if (enabled && !busy && !inert) clicked() }
+    function click() { if (enabled && !busy) clicked() }
 
     Item {
         anchors.fill: parent
@@ -66,7 +66,7 @@ Item {
     }
     Rectangle {
         objectName: "roundBadge"
-        visible: (root.badge > 0 || root.alert) && !root.busy
+        visible: (root.badge > 0 || root.alert) && !root.busy && !root.update
         SkinAppear {}
         anchors { right: parent.right; top: parent.top; rightMargin: -5; topMargin: -4 }
         width: Math.max(18, number.implicitWidth + 10); height: 18; radius: 9
@@ -84,7 +84,7 @@ Item {
     }
     Rectangle {
         objectName: "okBadge"
-        visible: root.ok && !root.alert && root.badge === 0 && !root.busy
+        visible: root.ok && !root.alert && !root.update && root.badge === 0 && !root.busy
         SkinAppear {}
         anchors { right: parent.right; top: parent.top; rightMargin: -5; topMargin: -4 }
         width: 18; height: 18; radius: 9
@@ -92,6 +92,17 @@ Item {
         border.width: 1
         border.color: Style.pick(Style.theme.components["window"].colors, "normal", "#000")
         SkinGlyph { anchors.centerIn: parent; kind: "check"; size: 11; color: "#ffffff" }
+    }
+    Rectangle {
+        objectName: "updateBadge"
+        visible: root.update && !root.busy
+        SkinAppear {}
+        anchors { right: parent.right; top: parent.top; rightMargin: -5; topMargin: -4 }
+        width: 18; height: 18; radius: 9
+        color: Style.pick(Style.theme.components["button.update"].colors, "normal", "#5865f2")
+        border.width: 1
+        border.color: Style.pick(Style.theme.components["window"].colors, "normal", "#000")
+        SkinGlyph { anchors.centerIn: parent; kind: "download"; size: 11; color: Style.pick(Style.theme.components["button.update"].textColors, "normal", "#fff") }
     }
     Rectangle {      // focus ring: only while keyboard-focused
         anchors.fill: parent
@@ -102,7 +113,7 @@ Item {
         border.width: 2
         radius: width / 2
     }
-    HoverHandler { id: hover; enabled: root.enabled; cursorShape: root.inert ? Qt.ArrowCursor : Qt.PointingHandCursor }
+    HoverHandler { id: hover; enabled: root.enabled; cursorShape: Qt.PointingHandCursor }
     TapHandler { id: tap; enabled: root.enabled; onTapped: root.click() }
     TapHandler { acceptedButtons: Qt.RightButton; onTapped: root.menuRequested() }
     SkinToolTipArea { tip: root.tip }

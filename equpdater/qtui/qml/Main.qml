@@ -339,7 +339,7 @@ Window {
                     onClicked: { menu.close(); if (update) clientUpdate.open(); else launch.play() }
                     onArrowClicked: menu.toggleFrom(play)
                 }
-                SkinRoundButton {                     // EqVoice: faded until it is installed (a click installs it); then a green tick and a click does nothing
+                SkinRoundButton {                     // EqVoice: faded with a "!" until installed, then a green tick, or a blue arrow when there is a newer one. Either click: its menu
                     id: micButton
                     objectName: "voiceButton"
                     visible: voice.available
@@ -348,11 +348,11 @@ Window {
                     faded: !voice.installed
                     alert: !voice.installed || voice.failed
                     ok: voice.installed && !voice.failed
-                    inert: voice.installed
+                    update: voice.update
                     busy: voice.installing
                     tip: voiceMenu.showing ? "" : voice.tip
                     enabled: !app.busy || voice.installing
-                    onClicked: { voiceMenu.close(); voice.click() }
+                    onClicked: voiceMenu.toggleFrom(micButton)
                     onMenuRequested: voiceMenu.toggleFrom(micButton)
                     SkinActionMenu { id: voiceMenu; objectName: "voiceMenu"; entries: voice.entries; onChosen: function (id) { voice.choose(id) } }
                 }
