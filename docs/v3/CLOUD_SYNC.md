@@ -14,6 +14,7 @@ The copy is one JSON manifest, `format` 1. `equpdater/core/cloudsync.py` builds 
 | `mpqs` | File name, whether EqUpdater manages it, and its source: an entry of EqUpdater's list, or a link and a release file name |
 | `prefs` | Skin, font, animated background, pause on loss of focus, message time format, Discord sharing, what happens after the game starts, clear WDB, ignore speech.mpq, custom load screen art |
 | `tweaks` | Every tweak except Field of View |
+| `game` | 1.12 only. Key bindings, chat settings and CAW DPS Meter's settings of one character and its account, with that character's realm and name. `core/cloudsync_game.py` |
 | `app` | The EqUpdater version that made the copy |
 
 An addon or MPQ that EqUpdater does not manage is stored by name only. The preview can then say why it is not restored.
@@ -21,8 +22,15 @@ An addon or MPQ that EqUpdater does not manage is stored by name only. The previ
 `PREFS` and `TWEAKS` in `cloudsync.py` are allowlists. A new setting stays on its computer until somebody adds it there.
 
 These are never stored: game files, the game folder and other paths, the launch command and environment, the game monitor and
-resolution, Field of View, sign-in tokens, the OctoWoW account name, character names, `WTF` and SavedVariables. A login or a query
+resolution, Field of View, sign-in tokens, the OctoWoW account name, macros, and every other file in `WTF`, CAW's logs and threat data included. A login or a query
 in a link is dropped, both when the copy is made and when it is read.
+
+The `game` files are compressed in the manifest. A restore checks each one: bindings and chat settings against their line
+formats, and CAW's files as Lua data only, so nothing in them can run. It writes only while the game is closed, copies each old
+file to `backups/cloud-restore-game/<time>` first, and replaces what the computer has.
+
+*Settings > Cloud sync > Game settings of* picks the character, from every account on the computer. It starts on the one
+played last. An upload reads that character and a download writes into it, whatever the copy's character was called.
 
 ## What a restore does
 
@@ -35,7 +43,7 @@ An addon counts as listed only when its repository, branch and ref are all the o
 because GitHub serves the commits of every fork under the address of the original repository. The preview shows them next to the
 repository. An unlisted addon starts unticked, and one confirmation names every unlisted addon that the player ticked.
 
-A restore adds what is missing and changes ticked settings. It does not remove, replace or adopt an addon, mod or MPQ that is
+Apart from the `game` files, a restore adds what is missing and changes ticked settings. It does not remove, replace or adopt an addon, mod or MPQ that is
 already on the computer. Mods from EqUpdater's list need one confirmation. It also names `EqLoadingScreens.dll` when the restore
 turns on custom load screen art, because that setting installs it. Each custom mod shows its own warning, as it does when the player
 adds it by hand.

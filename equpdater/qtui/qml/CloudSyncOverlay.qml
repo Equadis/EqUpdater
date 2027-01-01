@@ -31,7 +31,7 @@ SkinOverlay {
             anchors { left: parent.left; right: parent.right; top: head.bottom; topMargin: 12 }
             kind: "text.body"
             wrapMode: Text.Wrap
-            text: app.t("Only ticked items are added. Nothing on this PC is removed or replaced, and your settings are backed up first.")
+            text: app.t("Only ticked items change. Nothing is removed. Game settings replace the ones here, and your settings are backed up first.")
         }
         ListView {
             id: list

@@ -10,12 +10,10 @@ from ..core.fontstore import DOWNLOADS
 from ..i18n import N_, tr
 from .models import KeyedListModel
 
-_QML_TEXT = (N_("CLOUD SYNC"), N_("Use cloud sync"), N_("Upload to cloud"), N_("Download to this PC"), N_("Delete from cloud"),
-             N_("Saves which addons, mods and MPQs you use and where they come from, your preferences and your tweaks to your OctoBot account. "
-                "Never game files, folders, passwords, character names or the saved settings of addons. Nothing is sent until you press a button."),
+_QML_TEXT = (N_("CLOUD SYNC"), N_("Use cloud sync"), N_("Upload to cloud"), N_("Download to this PC"), N_("Delete from cloud"), N_("Game settings of"),
              N_("DOWNLOAD TO THIS PC"), N_("Download"),
-             N_("Only ticked items are added. Nothing on this PC is removed or replaced, and your settings are backed up first."))
-_TITLES = {"addons": N_("Addons"), "mods": N_("Mods"), "mpqs": N_("MPQ"), "prefs": N_("Preferences"), "tweaks": N_("Tweaks")}
+             N_("Only ticked items change. Nothing is removed. Game settings replace the ones here, and your settings are backed up first."))
+_TITLES = {"addons": N_("Addons"), "mods": N_("Mods"), "mpqs": N_("MPQ"), "prefs": N_("Preferences"), "tweaks": N_("Tweaks"), "game": N_("Game settings")}
 _ROLES = ["key", "kind", "title", "name", "detail", "note", "can", "chosen", "state"]
 
 
@@ -80,6 +78,22 @@ class CloudSyncBridge(QObject):
     @enabled.setter
     def enabled(self, on):
         self.service.set_enabled(on)
+
+    @Property("QVariantList", notify=changed)
+    def characters(self):
+        out = []
+        for who in self.service.characters:
+            account, realm, name = who.split("/")
+            out.append({"id": who, "label": f"{name} · {realm} ({account})"})
+        return out
+
+    @Property(str, notify=changed)
+    def character(self):
+        return self.service.character
+
+    @Slot(str)
+    def chooseCharacter(self, who):
+        self.service.set_character(who)
 
     @Property(bool, notify=changed)
     def ready(self):

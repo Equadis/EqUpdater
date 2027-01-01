@@ -7,6 +7,8 @@
 - A spinning ring in place of the dots on loading messages.
 - The microphone button works with the Forever client: it installs EqVoice 1.2.0 there, and it starts with the game while EqUpdater is open.
 - A left or right click on the microphone opens its menu, and a blue download arrow on it means a newer EqVoice is out.
+- Cloud sync also carries one chosen character's key bindings, chat settings and CAW DPS Meter's settings (1.12).
+- "Updating..." no longer stays on screen after an update that only changed mods.
 
 ### New
 
@@ -41,7 +43,7 @@
 * **Addons for Forever:** the Addons page lists 22 addons whose packages support that client, among them Questie, Deadly Boss Mods, BigWigs, RestedXP Guides and Bartender4. EqUpdater installs, updates and removes them from their GitHub releases, and you can still add others from a Git link. An addon folder you put there yourself is replaced only after you say yes, and a copy is kept. 1.12's addons and mods cannot work in Forever.
 * **Custom Git addons and mods:** type just `owner/name`, such as `shagu/pfUI`, and EqUpdater looks for it on GitHub, GitLab, Gitea, Codeberg and OctoWoW Git (mods: GitHub, Codeberg and OctoWoW Git). A single match goes straight on; if several hosts have that name, you choose from a list. A host that could not be checked is named. Full addresses work as before.
 * **Hide the friends list:** the arrow in its header, or *Settings > Appearance > Show friends list*. The pages take the full width. A header button brings it back and counts unread messages and friend requests. Sign-in, chat and presence carry on.
-* **Cloud sync** (optional, *Settings > Cloud sync*): back up which addons, mods and MPQs you use, your preferences and tweaks, and restore them on another computer after reviewing a preview. Game files, paths, passwords and addon saved settings are never uploaded.
+* **Cloud sync** (optional, *Settings > Cloud sync*): back up which addons, mods and MPQs you use, your preferences and tweaks, and restore them on another computer after reviewing a preview. On 1.12 it also carries key bindings, chat settings and CAW DPS Meter's settings. Game files, paths, passwords, your sign-in name and other addons' saved settings are never uploaded.
 * **Linux support report:** the support ZIP now lists likely causes of a failed launch.
 
 ### Changed
