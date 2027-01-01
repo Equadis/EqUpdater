@@ -2,6 +2,11 @@
 
 ## 3.1.0
 
+**Added after the first 3.1.0 download** (download the installer again to get these):
+
+- A spinning ring in place of the dots on loading messages.
+- The microphone button works with the Forever client: it installs EqVoice 1.2.0 there, and PLAY starts it with the game.
+
 ### New
 
 * **EqVoice**, the voice chat, has a microphone button beside PLAY instead of a row in Mods (Windows, 1.12 client). It is faded until EqVoice is installed. A click installs it with the mods it needs and starts it, and says why if that fails. Once installed it shows a green tick; in the game, type /vc. Right-click to start, update or uninstall it. An EqVoice you installed as a mod is kept.

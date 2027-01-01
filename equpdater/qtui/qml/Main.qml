@@ -307,14 +307,14 @@ Window {
             anchors { left: parent.left; leftMargin: win.margin
                       verticalCenter: parent.verticalCenter }
             spacing: 8
-            SkinText {
+            SkinBusyText {
                 objectName: "statusLine"
                 x: Math.max(0, (play.width - width) / 2)          // centred over PLAY
                 kind: app.statusIsError ? "text.error" : "text.body"
                 font.weight: Font.DemiBold
                 font.underline: app.statusPage !== ""              // a warning with somewhere to go reads as a link
                 // (what PLAY says goes first: it is not "ready" while it reads UPDATE)
-                text: clientUpdate.needed && app.statusText === app.t("Ready to play") ? app.t("Game client update available") : app.statusText
+                words: clientUpdate.needed && app.statusText === app.t("Ready to play") ? app.t("Game client update available") : app.statusText
                 SkinAppear { watch: app.statusText }
                 // A warning with somewhere to go is a link: the whole line is the target (Mod errors, Addon errors).
                 MouseArea {
@@ -409,14 +409,14 @@ Window {
                         indeterminate: !app.progressActive
                         value: app.progressValue
                     }
-                    SkinText {
+                    SkinBusyText {
                         objectName: "batchProgressText"
                         opacity: visible ? 1 : 0                  // comes in softly
                         Behavior on opacity { NumberAnimation { duration: Style.move; easing.type: Easing.OutCubic } }
                         visible: app.busy && app.progressActive
                         anchors.verticalCenter: parent.verticalCenter
                         kind: "text.dim"
-                        text: app.progressText
+                        words: app.progressText
                     }
                     SkinButton {
                         objectName: "clientUpdateNotice"

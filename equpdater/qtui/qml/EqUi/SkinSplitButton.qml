@@ -15,6 +15,7 @@ Row {
     spacing: 1
     SkinButton {
         id: main
+        mayLoad: true
         kind: root.update ? "button.update" : "button.play"
         glyph: root.update ? "download" : "play"
         iconSize: 14

@@ -23,6 +23,10 @@ QtObject {
     readonly property int reveal: app.motion ? 260 : 0       // text sliding open or shut
 
     // A window or button is never rounder than a half circle at each end.
+    // A message that ends a word with an ellipsis ("Checking…") is one that is still going on.
+    function isLoading(text) { return /[^\s….](…+|\.\.\.)/.test(text || "") }
+    function withoutDots(text) { return (text || "").replace(/([^\s….])(…+|\.\.\.)/g, "$1") }
+
     function round(radius, width, height) { return Math.min(radius, width / 2, height / 2) }
 
     // The drop-down that is open, if any: opening another closes it (see SkinSelect).

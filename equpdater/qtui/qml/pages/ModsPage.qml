@@ -109,12 +109,12 @@ SkinPanel {
                         anchors.right: parent.right
                         y: (row.lineH - height) / 2
                         spacing: 2
-                        SkinText {                                  // a state to read, not an action (those are icons)
+                        SkinBusyText {                                  // a state to read, not an action (those are icons)
                             visible: model.statusText !== ""
                             anchors.verticalCenter: parent.verticalCenter
                             rightPadding: 6
                             kind: "text.dim"
-                            text: model.statusText
+                            words: model.statusText
                             SkinToolTipArea { tip: model.actionTip }
                         }
                         SkinRowActions {

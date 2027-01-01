@@ -240,10 +240,10 @@ SkinPanel {
                                         cursorShape: edit.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.IBeamCursor
                                     }
                                 }
-                                SkinText {
+                                SkinBusyText {
                                     visible: !model.hasBody && model.error === ""
                                     kind: "text.dim"
-                                    text: app.t("Loading…")
+                                    words: app.t("Loading…")
                                 }
                                 SkinText {
                                     visible: model.error !== ""
@@ -290,22 +290,22 @@ SkinPanel {
                 text: app.t("Show more")
                 onClicked: root.section.loadMore()
             }
-            SkinText {
+            SkinBusyText {
                 anchors.centerIn: parent
                 visible: root.section.loading
                 kind: "text.dim"
-                text: root.section.id === "changelog" ? app.t("Loading changelog…") : app.t("Loading announcements…")
+                words: root.section.id === "changelog" ? app.t("Loading changelog…") : app.t("Loading announcements…")
             }
         }
         }
     }
 
-    SkinText {
+    SkinBusyText {
         anchors.centerIn: list
         visible: list.count === 0
         SkinAppear {}
         kind: root.section.error !== "" ? "text.error" : "text.dim"
-        text: root.section.loading ? (root.section.id === "changelog" ? app.t("Loading changelog…") : app.t("Loading announcements…"))
+        words: root.section.loading ? (root.section.id === "changelog" ? app.t("Loading changelog…") : app.t("Loading announcements…"))
                                    : ""
     }
 }

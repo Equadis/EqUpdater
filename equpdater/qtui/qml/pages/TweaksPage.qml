@@ -144,6 +144,7 @@ SkinPanel {
                 anchors { left: parent.left; right: resetButton.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
                 SkinButton {
                     id: applyButton
+                    mayLoad: true
                     kind: "button.primary"
                     glyph: "check"
                     text: !tweaks.busy ? app.t("Apply") : gameClient.has("game_language") ? app.t("Patching…") : app.t("Applying tweaks…")

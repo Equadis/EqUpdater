@@ -74,16 +74,16 @@ SkinPanel {
                         id: actions
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                         spacing: 4
-                        SkinText { visible: model.busy !== ""; kind: "text.dim"; text: model.busy; anchors.verticalCenter: parent.verticalCenter }
+                        SkinBusyText { visible: model.busy !== ""; kind: "text.dim"; words: model.busy; anchors.verticalCenter: parent.verticalCenter }
                         SkinButton { visible: model.canLink && model.busy === ""; kind: "button.link"; glyph: "link"; iconSize: 12; anchors.verticalCenter: parent.verticalCenter
                                      text: pack.tight ? "" : app.t("Link source"); Accessible.name: app.t("Link source"); onClicked: mpq.openLink(model.file)
                                      SkinToolTipArea { tip: (pack.tight ? app.t("Link source") + "\n" : "") + model.linkTip } }
-                        SkinText {
+                        SkinBusyText {
                             visible: model.busy === "" && model.stateText !== ""
                             anchors.verticalCenter: parent.verticalCenter
                             rightPadding: 4
                             kind: model.stateTone === "warn" ? "text.link" : "text.dim"
-                            text: model.stateText
+                            words: model.stateText
                             SkinToolTipArea { tip: model.stateTip }
                         }
                         SkinRowActions {

@@ -41,8 +41,8 @@ Item {
             Accessible.name: text
         }
         // ── signing in ──
-        SkinText { visible: account.busy; kind: "text.dim"; anchors.verticalCenter: parent.verticalCenter
-                   text: app.t("Waiting for your browser…") }
+        SkinBusyText { visible: account.busy; kind: "text.dim"; anchors.verticalCenter: parent.verticalCenter
+                   words: app.t("Waiting for your browser…") }
         SkinButton { visible: account.busy; kind: "button.small"; height: 32; glyph: "close"; text: app.t("Cancel"); onClicked: account.cancelSignIn() }
         // ── signed in ──
         Item {

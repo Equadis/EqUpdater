@@ -44,13 +44,13 @@ Item {
         anchors.right: parent.right
         y: (row.lineH - height) / 2
         spacing: 2
-        SkinText {
+        SkinBusyText {
             visible: model.statusKind === "busy" || model.statusKind === "info"
             anchors.verticalCenter: parent.verticalCenter
             rightPadding: 6
             kind: model.statusTone === "error" ? "text.error"
                   : model.statusTone === "dim" ? "text.dim" : "text.link"
-            text: model.statusText
+            words: model.statusText
             SkinToolTipArea { tip: model.statusTip }
         }
         SkinIconButton { visible: model.switch; kind: "icon.update"
