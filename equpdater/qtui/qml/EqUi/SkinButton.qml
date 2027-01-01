@@ -22,6 +22,8 @@ Item {
     readonly property bool hovered: hover.hovered
     readonly property bool pressed: tap.pressed
     readonly property string vstate: Style.stateOf(enabled, pressed, selected, hovered)
+    property bool mayLoad: false           // the label can be a loading message: a spinner then stands in for its dots
+    readonly property bool loading: mayLoad && Style.isLoading(text)
     property bool ownTap: false            // inside something clickable: a click here is not a click on that too
     signal clicked()
 
@@ -76,7 +78,7 @@ Item {
         spacing: 8
         SkinGlyph {
             id: mark
-            visible: root.glyph !== ""
+            visible: root.glyph !== "" && !root.loading
             kind: root.glyph === "" ? "folder" : root.glyph
             size: root.iconSize + 2
             color: root.ink
@@ -88,9 +90,10 @@ Item {
             size: root.iconSize
             anchors.verticalCenter: parent.verticalCenter
         }
+        SkinSpinner { visible: root.loading; size: root.spec.font.size + 3; color: root.ink; anchors.verticalCenter: parent.verticalCenter }
         Text {
             visible: root.text !== "" && !root.iconOnly
-            text: root.text
+            text: root.loading ? Style.withoutDots(root.text) : root.text
             color: root.ink
             font.family: root.fontFamily !== "" ? root.fontFamily : root.spec.font.family
             font.pixelSize: root.spec.font.size

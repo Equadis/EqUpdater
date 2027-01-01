@@ -117,8 +117,8 @@ Item {
                         SkinDivider { objectName: "serverRule"; visible: modelData.rule === true; width: parent.width }
                       Row {
                         width: col.width
-                        SkinText { objectName: "serverLabel"; width: parent.width * (modelData.value ? 0.55 : 1); kind: modelData.tone === "dim" ? "text.dim" : "text.body"
-                                   wrapMode: Text.Wrap; text: modelData.label }
+                        SkinBusyText { objectName: "serverLabel"; width: parent.width * (modelData.value ? 0.55 : 1); kind: modelData.tone === "dim" ? "text.dim" : "text.body"
+                                   wrapMode: Text.Wrap; words: modelData.label }
                         SkinText { objectName: "serverValue"; visible: text !== ""; width: parent.width * 0.45; kind: modelData.tone === "dim" ? "text.dim" : "text.body"
                                    elide: Text.ElideRight; horizontalAlignment: Text.AlignRight; text: modelData.value
                                    Binding on color { when: !!modelData.state; value: root.inkColour(modelData.state || "degraded") } }

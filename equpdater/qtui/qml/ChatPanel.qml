@@ -120,7 +120,7 @@ Item {
                         font: stamp.font
                         renderType: Text.QtRendering
                     }
-                    SkinText {
+                    SkinBusyText {
                         id: stateText
                         objectName: "chatState"
                         visible: !entry.isDay && (modelData.state === "sending" || modelData.state === "failed")
@@ -129,7 +129,7 @@ Item {
                         y: Math.max(body.implicitHeight, stamp.implicitHeight)
                         wrapMode: Text.Wrap
                         kind: !entry.isDay && modelData.state === "failed" ? "text.error" : "text.dim"
-                        text: !visible ? "" : modelData.state === "sending" ? app.t("Sending…")
+                        words: !visible ? "" : modelData.state === "sending" ? app.t("Sending…")
                               : app.t("Not sent") + (modelData.why ? ": " + app.t(modelData.why) : "")
                     }
                 }
