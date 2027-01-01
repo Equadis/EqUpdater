@@ -15,6 +15,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from .. import gitcompare, lootgate, mpq
 from ..i18n import N_, tr
+from . import cloudsync_game as G
 from . import launch_behaviour
 from . import mods as M
 from .addons import addon_is_managed, check_custom_addon_url
@@ -28,7 +29,8 @@ MAX_BYTES = 240 * 1024                 # the service refuses more (MAX_SYNC_MANI
 MAX_ENTRIES = 1000                     # read from one list of a manifest
 
 INSTALL, CHANGE, SKIP = "install", "change", "skip"
-SECTIONS = ("addons", "mods", "mpqs", "prefs", "tweaks")
+SECTIONS = ("addons", "mods", "mpqs", "prefs", "tweaks", "game")
+GAME = {"bindings": N_("Key bindings"), "chat": N_("Chat settings"), "caw": N_("CAW settings")}
 
 #: Mods that fix one computer's monitors.
 MONITOR_MODS = ("no1600x1200",)
@@ -68,6 +70,8 @@ class Here:
     listed_addons: dict = field(default_factory=dict)      # folder -> repository, from EqUpdater's own list
     listed_pins: dict = field(default_factory=dict)        # folder -> (branch, ref) that list names; not there: neither
     mods_folder: set = field(default_factory=set)          # file names in mods/, lower case
+    wtf: str = ""                                            # the game's settings folder; "": none travel
+    character: str = ""                                      # "ACCOUNT/Realm/Name" chosen for game settings; "": none
 
 
 @dataclass
@@ -149,7 +153,8 @@ def build(here: Here, app_version: str) -> dict:
     if prefs["font_override"] not in FONT_OVERRIDES:       # a font file of the player's own is on this computer only
         del prefs["font_override"]
     return {"format": FORMAT, "app": app_version, "addons": addons, "mods": mods, "mpqs": mpqs, "prefs": prefs,
-            "tweaks": {k: here.tweaks[k] for k in TWEAKS if k in here.tweaks}}
+            "tweaks": {k: here.tweaks[k] for k in TWEAKS if k in here.tweaks},
+            **({"game": G.read(here.wtf, here.character)} if here.wtf and here.character else {})}
 
 
 def dropped(cloud: dict, new: dict) -> int:
@@ -174,6 +179,8 @@ def read(raw) -> dict:
         out[name] = [e for e in value if isinstance(e, dict)][:MAX_ENTRIES] if isinstance(value, list) else []
     for name in ("prefs", "tweaks"):
         out[name] = raw[name] if isinstance(raw.get(name), dict) else {}
+    if isinstance(raw.get("game"), dict):                  # a copy from before 3.1.0 has none
+        out["game"] = raw["game"]
     return out
 
 
@@ -373,6 +380,27 @@ def _tweaks(tweaks: dict, here: Here) -> list:
     return out
 
 
+def _game(section: dict, here: Here) -> list:
+    if not here.wtf:
+        return []
+    out = []
+    source = _shown(section.get("from", "")).replace("/", " · ")
+    for kind, files in G.checked(section).items():
+        if not files:
+            continue
+        item = Item("game:" + kind, "game", tr(GAME[kind]), CHANGE)
+        if not here.character:
+            item.action, item.note = SKIP, tr("Log in to the game once on this computer, then download again.")
+        else:
+            new = G.differing(here.wtf, here.character, kind, files)
+            if not new:
+                continue
+            item.note = f"{source} → {here.character.replace('/', ' · ')}"
+            item.data = {"kind": kind, "files": new, "to": here.character}
+        out.append(item)
+    return out
+
+
 def plan(manifest: dict, here: Here) -> list:
     """Every item of a manifest ``read`` accepted, with what a restore would do about it. Nothing on this computer is
     removed, replaced or taken over: an item is new here, a changed choice, or skipped with the reason."""
@@ -383,7 +411,7 @@ def plan(manifest: dict, here: Here) -> list:
             if item.key not in seen:
                 seen.add(item.key)
                 out.append(item)
-    out += _prefs(manifest["prefs"], here) + _tweaks(manifest["tweaks"], here)
+    out += _prefs(manifest["prefs"], here) + _tweaks(manifest["tweaks"], here) + _game(manifest.get("game") or {}, here)
     order = {m["id"]: i for i, m in enumerate(M.MODS_REGISTRY)}        # VanillaFixes, which loads the others, comes first
     return sorted(out, key=lambda i: (SECTIONS.index(i.section), i.action == SKIP,
                                       order.get(i.data.get("id"), len(order)) if i.section == "mods" else 0,

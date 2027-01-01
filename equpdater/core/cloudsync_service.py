@@ -15,6 +15,8 @@ import time
 from .. import branding, config, gamepaths, gitcompare
 from ..i18n import tr
 from . import account as A
+from . import clients
+from . import cloudsync_game as G
 from . import cloudsync as S
 from . import loadingscreens
 from . import mods as M
@@ -22,7 +24,7 @@ from . import shared_prefs
 from .addons import CURATED_ADDONS, addon_is_managed, addons_path
 from .custom_service import CustomSourceService
 from .logsink import log
-from .tweaks import load_tweaks_config
+from .tweaks import client_exe_locked, load_tweaks_config
 
 PATH = "/v1/sync"
 STEP_LIMIT_S = 1800
@@ -46,6 +48,19 @@ def _own_settings(settings) -> dict:
     return {k: settings.get(k) for k in S.PREFS if k not in S.CONFIG_PREFS or k == shared_prefs.AFTER_LAUNCH}
 
 
+def _game_characters(game: str) -> list:
+    """The characters game settings can travel from or to (Forever keeps its settings differently: none)."""
+    return G.characters(gamepaths.game_path(game, "WTF")) if game and clients.active().has("mods") else []
+
+
+def _game_settings_here(game: str, settings) -> dict:
+    found = _game_characters(game)
+    if not found:
+        return {}
+    chosen = settings.get("cloud_sync_character")
+    return {"wtf": gamepaths.game_path(game, "WTF"), "character": chosen if chosen in found else found[0]}
+
+
 def look(host, settings, skins) -> S.Here:
     """This computer now (reads the disk: call it on a worker)."""
     cfg = config.load_config()
@@ -64,7 +79,9 @@ def look(host, settings, skins) -> S.Here:
         mods_found={m["id"] for m in M.MODS_REGISTRY if not m.get("custom") and M.mod_files_on_disk(m, game)},
         skins=set(skins()),
         listed_addons={**listed, **CURATED_ADDONS}, listed_pins=pins,
-        mods_folder={n.lower() for n in os.listdir(mods_folder)} if os.path.isdir(mods_folder) else set())
+        mods_folder={n.lower() for n in os.listdir(mods_folder)} if os.path.isdir(mods_folder) else set(),
+        # (Forever keeps its settings differently: none of them travel from or to it)
+        **_game_settings_here(game, settings))
 
 
 class CloudSyncService:
@@ -94,6 +111,20 @@ class CloudSyncService:
     def set_enabled(self, on: bool):
         self.settings.set("cloud_sync", bool(on))
         self._say("")
+
+    # -- the character game settings are read from and written to ---------------
+    @property
+    def characters(self) -> list:
+        return _game_characters(self.host._game_path.get().strip())
+
+    @property
+    def character(self) -> str:
+        return _game_settings_here(self.host._game_path.get().strip(), self.settings).get("character", "")
+
+    def set_character(self, who: str):
+        if who in self.characters:
+            self.settings.set("cloud_sync_character", who)
+            self.on_change()
 
     @property
     def signed_in(self) -> bool:
@@ -195,6 +226,10 @@ class CloudSyncService:
         left = sum(len(manifest[k]) - len(kept[k]) for k in kept)
         text = tr("Uploaded: {addons} addons, {mods} mods, {packs} MPQs and your preferences.",
                   addons=len(kept["addons"]), mods=len(kept["mods"]), packs=len(kept["mpqs"]))
+        game = manifest.get("game", {})
+        if game.get("account") or game.get("character"):
+            text += " " + tr("Key bindings, chat settings and CAW settings of {character} are included.",
+                             character=game["from"].replace("/", " · "))
         if left:
             text += " " + tr("{count} items EqUpdater does not manage cannot be downloaded.", count=left)
         self._say(text, "ok")
@@ -274,6 +309,10 @@ class CloudSyncService:
         if not self._keep_copies():
             self._say(tr("Your current settings could not be copied to a safe place, so nothing was changed."), "err")
             return False
+        game = self.host._game_path.get().strip()
+        if any(i.section == "game" for i in todo) and client_exe_locked(game):
+            self._say(tr("Close the game first. It writes these settings when it closes."), "err")
+            return False
         self.busy = "restore"
         self._say(tr("Downloading…"))
         threading.Thread(target=self._work, args=(todo,), name="cloud-restore", daemon=True).start()
@@ -339,6 +378,8 @@ class CloudSyncService:
                 one(item, self._mpq)
             for item in of["prefs"]:
                 one(item, self._pref)
+            for item in of["game"]:
+                one(item, self._game_settings)
         except Exception as e:                           # noqa: BLE001
             log(f"Cloud sync: {type(e).__name__}: {e}", "err")
         self._change_tweaks(of["tweaks"])
@@ -395,6 +436,11 @@ class CloudSyncService:
                 time.sleep(self.poll_s)
             if not loadingscreens.in_place(self.host._game_path.get().strip()):
                 return tr("Could not set up the splash art. Check your connection and try again.")
+        return ""
+
+    def _game_settings(self, item) -> str:
+        wtf = gamepaths.game_path(self.host._game_path.get().strip(), "WTF")
+        G.write(wtf, item.data["to"], item.data["kind"], item.data["files"])
         return ""
 
     def _listed_mod(self, item) -> str:

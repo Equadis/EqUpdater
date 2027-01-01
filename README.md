@@ -38,11 +38,12 @@ Set up one computer, then get the same setup on the next one. Cloud sync keeps a
 | Saved | Never uploaded |
 |---|---|
 | Which addons, mods and MPQ texture packs you use, and where they come from | Game files, folders and paths |
-| Your tweaks, except Field of View, which depends on the monitor | Passwords, sign-ins, account and character names |
-| Skin, font and other preferences | The settings your addons save (`WTF`) |
+| Your tweaks, except Field of View, which depends on the monitor | Passwords, sign-ins and your account name |
+| Skin, font and other preferences | Macros, and what your other addons save (`WTF`) |
 
+- **Game settings:** key bindings, chat settings and CAW DPS Meter's settings of one character. Pick it under **Game settings of**: upload reads it, download writes into it.
 - **Off until you turn it on.** EqUpdater sends or reads the copy only when you press a button.
-- **Nothing is removed or replaced** by a download. It adds what is missing and changes the settings you ticked. Your settings are backed up first.
+- **Nothing is removed or replaced** by a download. It adds what is missing and changes what you ticked. Ticked game settings replace the ones on that computer. Your settings are backed up first.
 - **Addons from outside EqUpdater's list** start unticked and show their source.
 - **Delete from cloud** removes the copy at once. The service's own backups keep it for up to 30 days.
 - Cloud sync covers the 1.12 client only. [Details](docs/v3/CLOUD_SYNC.md)

@@ -83,6 +83,22 @@ class TestUpdateAllIcon(Base):
         self.assertFalse(p["app"].updateAllFailed)
         self.assertNotIn("did not finish", str(btn.property("tip")))
 
+    def test_a_run_that_updates_only_mods_ends_when_they_do(self):
+        p = self.start()
+        host = p["host"]
+        with mock.patch.object(host, "_maybe_install_default_addons"):
+            p["app"].setModUpdates(1)
+            host._update_all_running, host._update_all_chain = True, False       # no addons follow
+            host._btn_mode = "busy"
+            host._refresh_update_all_btn()
+            pump(120)
+            _slot, _btn, spin = self.things()
+            self.assertTrue(spin.property("visible"))
+            host._mods_finished({})
+            pump(300)
+        self.assertFalse(host._update_all_running)
+        self.assertFalse(spin.property("visible"))
+
     def test_a_success_leaves_no_failure_mark(self):
         p = self.start()
         p["app"].setModUpdates(1)

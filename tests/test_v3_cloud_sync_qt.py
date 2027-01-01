@@ -54,6 +54,42 @@ class TestCloudSyncWindow(Base):
         QMetaObject.invokeMethod(self.win, "openSettings")
         pump(150)
 
+    def test_the_chosen_character_is_uploaded_and_a_download_goes_into_it(self):
+        p = self.start()
+        wtf = os.path.join(p["settings"].get("game_dir"), "WTF", "Account")
+
+        def put(who, text, age=0):
+            path = os.path.join(wtf, *who.split("/"), "chat-cache.txt")
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8", newline="\r\n") as f:
+                f.write(text)
+            for each in (path, os.path.dirname(path)):
+                os.utime(each, (os.path.getmtime(each) - age,) * 2)
+            return path
+        main = put("SIGNIN/Nzoth/Murasaki", "VERSION 2\n\nmine\n", age=1000)
+        other = put("SECOND/Yshaarj/Nue", "VERSION 2\n\nother\n")
+        service = p["cloud_service"]
+        self.open_settings()
+        service.set_enabled(True)
+        pump(50)
+        self.assertEqual(service.character, "SECOND/Yshaarj/Nue")                  # the one played last, until chosen
+        self.lst("cloudCharacterSelect").chosen.emit("SIGNIN/Nzoth/Murasaki")
+        pump(30)
+        self.assertEqual(self.lst("cloudCharacterSelect").property("current"), "SIGNIN/Nzoth/Murasaki")
+        self.click("cloudBackUpButton")
+        self.idle()
+        self.assertIn("Nzoth · Murasaki", service.message)
+        self.lst("cloudCharacterSelect").chosen.emit("SECOND/Yshaarj/Nue")
+        pump(30)
+        self.click("cloudRestoreButton")
+        self.idle()
+        self.assertIn("game:chat", service.chosen)
+        service.restore()
+        self.idle()
+        for path in (main, other):
+            with open(path, encoding="utf-8") as f:
+                self.assertEqual(f.read(), "VERSION 2\n\nmine\n")
+
     def test_the_section_is_off_and_backs_up_only_when_the_button_is_pressed(self):
         self.start()
         self.open_settings()

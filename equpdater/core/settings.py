@@ -34,6 +34,7 @@ DEFAULTS = {
     "custom_splash": False,        # show the season's loading screens (core/loadingscreens.py)
     "cloud_sync": False,           # Settings > Cloud sync is switched on; nothing is sent until a button is pressed
     "cloud_sync_revision": 0,      # the cloud copy this computer made last
+    "cloud_sync_character": "",    # "ACCOUNT/Realm/Name" whose game settings travel; "": the one played last
     "friends_collapsed": [],       # friends-list sections the player has folded away
     "friends_hidden": False,       # the whole friends list is off the window; sign-in, presence and chat go on without it
 }
@@ -83,7 +84,7 @@ class SettingsStore(_store.JsonStore):
     SHARED = {"game_dir": "out_dir", "launch_default": "launch_default",
               "game_launcher": "game_launcher"}
     PER_CLIENT = {**SHARED, **{k: k for k in ("setup_seen", "custom_splash", "display_compat", "game_monitor",
-                                              "game_monitor_adopted", "cloud_sync", "cloud_sync_revision")}}
+                                              "game_monitor_adopted", "cloud_sync", "cloud_sync_revision", "cloud_sync_character")}}
 
     def _elsewhere(self, key) -> bool:
         """Is this setting kept in the active client's own config?"""

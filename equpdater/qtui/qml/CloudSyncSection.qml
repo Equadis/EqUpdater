@@ -8,7 +8,7 @@ SkinSection {
     SkinSwitchRow {
         objectName: "cloudSyncToggle"
         text: app.t("Use cloud sync")
-        info: app.t("Copies your addon, mod and MPQ lists, preferences and tweaks to your OctoBot account. Never game files, folders, passwords, character names or addon settings.")
+        info: app.t("Copies your addon, mod and MPQ lists, preferences, tweaks and one character's key bindings, chat and CAW settings to your OctoBot account. Never game files, folders, passwords or your sign-in name.")
         note: app.t("Upload: this PC to the cloud. Download: the cloud to this PC.")
         checked: cloudSync.enabled
         onToggled: cloudSync.enabled = !cloudSync.enabled
@@ -18,6 +18,18 @@ SkinSection {
         Column {
             width: parent.width
             spacing: 8
+            Row {
+                visible: cloudSync.characters.length > 0
+                spacing: 10
+                SkinText { anchors.verticalCenter: parent.verticalCenter; text: app.t("Game settings of") }
+                SkinSelect {
+                    objectName: "cloudCharacterSelect"
+                    fitContent: true
+                    options: cloudSync.characters
+                    current: cloudSync.character
+                    onChosen: function (id) { cloudSync.chooseCharacter(id) }
+                }
+            }
             Flow {
                 width: parent.width
                 spacing: 10
