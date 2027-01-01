@@ -244,11 +244,15 @@ class ForeverHost(OpsHost):
                     return
                 self._log_line(f"Launched {NAME} through OctoLauncher's connector.\n", "ok")
                 self._after_game_starts(proc, client_dir)
+                self.on_game_started(client_dir)
                 self.after(5000, self._refresh_ready_state)
             self.after(0, done)
         threading.Thread(target=work, name="forever-launch", daemon=True).start()
 
     # -- what this client does not have ----------------------------------------------------------------
+    def on_game_started(self, client_dir: str):
+        """Replaced by whatever starts with the game (``core/eqvoice``)."""
+
     def _new_version_installed(self):
         """The version migrations repair 1.12 installs."""
 

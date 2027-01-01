@@ -1549,4 +1549,5 @@ STRINGS = {
     "Proximity voice chat disabled - EqVoice is not installed. Click to download and install.": "就近语音未启用 - 尚未安装 EqVoice。点击下载并安装。",
     "WoW: Forever cannot load mods. The mods of 1.12 are made for the 1.12 program, and there are none for Forever.": "WoW: Forever 无法加载模组。1.12 的模组是为 1.12 程序制作的，Forever 目前没有模组。",
     "WoW: Forever does not read MPQ patches. It keeps its game files in another format, so there are none to install.": "WoW: Forever 不读取 MPQ 补丁。它以另一种格式保存游戏文件，因此没有可安装的补丁。",
+    "It starts with the game when you press PLAY.": "按下“开始游戏”时随游戏一起启动。",
 }

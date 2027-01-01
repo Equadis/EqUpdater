@@ -1548,4 +1548,5 @@ STRINGS = {
     "Proximity voice chat disabled - EqVoice is not installed. Click to download and install.": "Голосовой чат поблизости выключен — EqVoice не установлен. Нажмите, чтобы скачать и установить.",
     "WoW: Forever cannot load mods. The mods of 1.12 are made for the 1.12 program, and there are none for Forever.": "WoW: Forever не может загружать моды. Моды 1.12 сделаны для программы 1.12, а для Forever их нет.",
     "WoW: Forever does not read MPQ patches. It keeps its game files in another format, so there are none to install.": "WoW: Forever не читает патчи MPQ. Файлы игры хранятся в другом формате, поэтому устанавливать нечего.",
+    "It starts with the game when you press PLAY.": "Запускается вместе с игрой при нажатии ИГРАТЬ.",
 }

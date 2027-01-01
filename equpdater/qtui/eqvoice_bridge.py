@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
-from ..core.eqvoice import EqVoice
+from ..core.eqvoice import STARTS_WITH_PLAY, EqVoice
 from ..i18n import tr
 
 
@@ -18,8 +18,8 @@ class EqVoiceBridge(QObject):
 
     @Property(bool, constant=True)
     def available(self):
-        """Only for the 1.12 client, and only on Windows (elsewhere it is not in the registry)."""
-        return self.classic and self.service.mod is not None
+        """For either client, on Windows (elsewhere it is not in the registry)."""
+        return (self.classic or self.service.forever) and self.service.mod is not None
 
     @Property(bool, notify=changed)
     def installed(self):
@@ -43,7 +43,7 @@ class EqVoiceBridge(QObject):
             lines.append(tr(s.error))
         if s.installed:
             lines.append(tr("Proximity voice chat enabled"))
-            lines.append(tr("Type /vc in-game to open the UI."))
+            lines.append(tr(STARTS_WITH_PLAY) if s.forever else tr("Type /vc in-game to open the UI."))
         else:
             lines.append(tr("Proximity voice chat disabled - EqVoice is not installed. Click to download and install."))
         return "\n".join(lines)
@@ -55,7 +55,7 @@ class EqVoiceBridge(QObject):
         if not s.installed:
             return [{"id": "install", "glyph": "download", "label": tr("Install")}, page]
         out = [{"id": "start", "glyph": "play", "label": tr("Start")}]
-        if s.update:
+        if s.update or s.forever:
             out.append({"id": "update", "glyph": "download", "label": tr("Update")})
         elif not s.managed:
             out.append({"id": "manage", "glyph": "check", "label": tr("Manage")})

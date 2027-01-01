@@ -104,10 +104,11 @@ def installed(mod: dict, client_dir: str) -> dict | None:
     try:
         with open(os.path.join(folder, "install.json"), encoding="utf-8") as f:
             rec = json.load(f)
-        theirs = os.path.normcase(os.path.abspath(rec["wow_dir"]))
-    except (OSError, ValueError, KeyError, TypeError):
+        theirs = [os.path.normcase(os.path.abspath(rec[k])) for k in ("wow_dir", "forever_dir") if rec.get(k)]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
-    if theirs != os.path.normcase(os.path.abspath(client_dir)):
+    here = os.path.normcase(os.path.abspath(client_dir))
+    if here not in theirs and os.path.join(here, "_forever_") not in theirs:
         return None
     return {"dir": folder, "exe": exe, "version": str(rec.get("version") or "")}
 

@@ -276,7 +276,9 @@ def build(argv=None):
 
     from ..core.eqvoice import EqVoice
     from .eqvoice_bridge import EqVoiceBridge
-    voice_service = EqVoice(host)
+    voice_service = EqVoice(host, forever=not client.has("mods"))
+    if voice_service.forever:
+        host.on_game_started = voice_service.game_started
     voice_bridge = EqVoiceBridge(voice_service, client.has("mods"), app_bridge)
 
     def on_event(name, kw):

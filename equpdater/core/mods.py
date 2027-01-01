@@ -301,6 +301,8 @@ MODS_REGISTRY = [
         "needs":           ["VanillaFixes", "nampower", "ClassicAPI"],
         "register_dll":    "EqVoice.dll",
         "installed_files": ["EqVoice.dll"],
+        # The Forever client loads no DLL: its setup puts only an addon into that game (core/eqvoice.py).
+        "forever":         {"min_version": "1.2.0", "installed_files": ["Interface/AddOns/EqVoiceForever/EqVoiceForever.toc"]},
     },
     {
         "id":          "EqLogin",

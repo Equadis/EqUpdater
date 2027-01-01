@@ -189,6 +189,18 @@ def windows_process_in(folder: str, exe: str) -> bool:
     return "" in paths and not _writable(os.path.join(folder, exe))
 
 
+def windows_pid_in(folder: str, exe: str) -> int:
+    """The process id of ``exe`` running from ``folder``, or 0."""
+    try:
+        for pid in _windows_game_pids(exe):
+            path = (_windows_started(pid) or ("", 0))[0]
+            if path and _in_folder(path, folder):
+                return pid
+    except Exception:                                                    # noqa: BLE001 - as windows_process_in
+        pass
+    return 0
+
+
 def _writable(path: str) -> bool:
     try:
         with open(path, "r+b"):                                  # changes nothing
