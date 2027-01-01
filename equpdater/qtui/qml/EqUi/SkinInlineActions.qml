@@ -12,6 +12,7 @@ Row {
     property string primary: ""
     property string primaryDetail: ""
     property bool replaceVisible: false
+    property bool awake: true                     // the pointer is on the row: Replace only shows then
     signal primaryClicked()
     signal replace()
     spacing: 2
@@ -20,12 +21,15 @@ Row {
 
     readonly property var primaryKinds: ({ install: "icon.download", reinstall: "icon.download", update: "icon.up",
                                            manage: "icon.check", retry: "icon.refresh" })
+    readonly property var primaryLines: ({ install: "download", reinstall: "download", update: "arrow-up",
+                                           manage: "manage", retry: "refresh" })
     readonly property var primaryNames: ({ install: app.t("Install"), reinstall: app.t("Reinstall"),
                                            update: app.t("Update"), manage: app.t("Manage"), retry: app.t("Check again") })
 
     SkinIconButton {
         objectName: "actionPrimary"
         visible: root.primary !== ""
+        glyphKind: root.primaryLines[root.primary] || ""
         kind: root.primaryKinds[root.primary] || "icon.download"
         tip: (root.primaryNames[root.primary] || "") + (root.primaryDetail !== "" ? "\n" + root.primaryDetail : "")
         onClicked: root.primaryClicked()
@@ -34,6 +38,8 @@ Row {
         objectName: "actionReplace"
         visible: root.replaceVisible
         kind: "icon.refresh"
+        glyphKind: "replace"
+        opacity: root.awake || activeFocus ? 1 : 0
         tip: app.t("Replace")
         onClicked: root.replace()
     }

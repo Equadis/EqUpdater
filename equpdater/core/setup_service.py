@@ -12,14 +12,14 @@ import threading
 import time
 
 from ..i18n import tr
-from . import install as I
+from . import clients, install as I
 
 
 class SetupService:
     def __init__(self, host, tasks, change_dir, find=None):
         """``change_dir(path) -> "" or reason`` is GeneralService.change_game_dir."""
         self.host, self.tasks, self.change_dir = host, tasks, change_dir
-        self._find = find or I.find_installs
+        self._find = find or clients.active().ops.find_installs
         self.on_change = lambda: None
         self.candidates: list = []
         self.status = ("", "dim")
@@ -47,7 +47,9 @@ class SetupService:
             self.candidates = rows
             usable = [r for r in rows if r["usable"]]
             self.say(tr("Found {count} game folder(s).", count=len(usable)) if usable else
-                     tr("No game was found. Choose the folder, or extract the archive you downloaded."),
+                     tr("No game was found. Choose the folder, or extract the archive you downloaded.")
+                     if clients.active().has("archive") else
+                     tr("No game was found. Install it with OctoLauncher, then look again."),
                      "ok" if usable else "warn")
 
         def failed(exc):
@@ -57,11 +59,12 @@ class SetupService:
 
     def use(self, path: str) -> str:
         """Make ``path`` the game folder. Returns "" or the reason it was refused."""
-        info = I.inspect_folder(path)
+        info = clients.active().ops.inspect_folder(path)
         if not info.usable:
             msg = tr("That folder does not hold the game.")
             self.say(msg, "err")
             return msg
+        path = info.path                              # the game's own folder, where that is not the one that was picked
         busy = I.folder_busy(path)
         if busy:
             self.say(tr(busy), "err")

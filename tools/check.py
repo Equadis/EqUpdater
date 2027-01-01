@@ -35,6 +35,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAX_REPORT_LINES = 250
@@ -44,15 +45,19 @@ _OUTCOME = re.compile(r"\.\.\. (ok|FAIL|ERROR|skipped.*|expected failure|"
                       r"unexpected success)\s*$")
 
 
-#: Seconds before a run that has not finished is called hung. The suite takes
-#: two or three minutes; CI jobs give up at twenty.
-HANG_AFTER = 1080
+#: Seconds before one test module is called hung. The slowest takes a few minutes on a CI machine.
+HANG_AFTER = 900
 
 
-def run_suite(log_path: str | None = None,
-              hang_after: int = HANG_AFTER) -> tuple[bool, str]:
-    """Run the suite; return (passed, short report)."""
-    tests = os.path.join(ROOT, "tests")
+def modules(shard: tuple[int, int] = (1, 1)) -> list:
+    """The test modules of this shard: part ``i`` of ``n``, every n-th module by name."""
+    found = sorted(name[:-3] for name in os.listdir(os.path.join(ROOT, "tests"))
+                   if name.startswith("test") and name.endswith(".py"))
+    index, count = shard
+    return found[index - 1::count]
+
+
+def run_module(name: str, hang_after: int) -> tuple[int, str]:
     # The app's own crash log and a few tests turn faulthandler off or point it at a file, so a native crash used to end the run with no
     # stack at all. The runner below switches it back on to stderr before every test: the log then names the crashing frame.
     lines = ["import faulthandler, sys, unittest",
@@ -61,82 +66,90 @@ def run_suite(log_path: str | None = None,
              "    def startTest(self, test):",
              "        faulthandler.enable(file=sys.__stderr__, all_threads=True)",
              "        super().startTest(test)",
-             "unittest.main(module=None, argv=['unittest', 'discover', '-v', "
-             f"'-s', {tests!r}, '-t', {ROOT!r}], testRunner=unittest.TextTestRunner(resultclass=R, verbosity=2))"]
-    boot = chr(10).join(lines)
-    cmd = [sys.executable, "-X", "faulthandler", "-c", boot]
-    proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True,
-                          encoding="utf-8", errors="replace")
-    output = (proc.stdout or "") + (proc.stderr or "")
+             f"unittest.main(module=None, argv=['unittest', '-v', 'tests.{name}'], "
+             "testRunner=unittest.TextTestRunner(resultclass=R, verbosity=2))"]
+    cmd = [sys.executable, "-X", "faulthandler", "-c", chr(10).join(lines)]
+    try:
+        proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              stdin=subprocess.DEVNULL, timeout=hang_after + 60)
+    except subprocess.TimeoutExpired as e:
+        text = e.stderr or e.stdout or ""
+        return -1, (text.decode("utf-8", "replace") if isinstance(text, bytes) else text) + "\nTimeout ("
+    return proc.returncode, (proc.stdout or "") + (proc.stderr or "")
 
+
+def _failure(name: str, code: int, output: str, hang_after: int) -> list:
+    """What to show for one module that did not pass."""
+    lines = output.splitlines()
+    ran = next((i for i, l in enumerate(lines) if l.startswith("Ran ")), None)
+    if ran is not None:
+        failing = [l for l in lines if l.startswith(("FAIL: ", "ERROR: "))]
+        start = next((i for i, l in enumerate(lines) if l.startswith("=" * 20)), ran)
+        return [f"{name}: {len(failing)} test(s) failed:"] + ["  " + l for l in failing] + [""] + lines[start:ran]
+    # The process died mid-run. The last "test ... " line without an outcome is the test that was running.
+    running = None
+    for line in lines:
+        m = _RESULT.match(line)
+        if m:
+            running = None if _OUTCOME.search(line) else m.group("test")
+    report = [(f"{name}: hung and was stopped after {hang_after} s." if any("Timeout (" in l for l in lines)
+               else f"{name}: the test process crashed (exit code {code}).")]
+    if running:
+        report.append("It was running: " + running)
+    start = next((i for i, l in enumerate(lines) if l.startswith(("Fatal Python error", "Current thread", "Thread 0x"))), None)
+    return report + ([""] + lines[start:start + 80] if start is not None else lines[-20:])
+
+
+def run_suite(log_path: str | None = None, hang_after: int = HANG_AFTER,
+              shard: tuple[int, int] = (1, 1)) -> tuple[bool, str]:
+    """Run the suite, each module in a process of its own; return (passed, short report).
+
+    One process for all of it let what one module left behind break windows tests far later (settings in the environment,
+    Qt objects), and no single module showed it."""
+    log = None
     if log_path:
         os.makedirs(os.path.dirname(os.path.abspath(log_path)), exist_ok=True)
-        with open(log_path, "w", encoding="utf-8") as f:
-            f.write("$ " + " ".join(cmd) + "\n\n" + output)
-
-    lines = output.splitlines()
-    ran = next((l for l in lines if l.startswith("Ran ")), None)
-    finished = ran is not None
-    passed = proc.returncode == 0 and finished and any(
-        l.startswith("OK") for l in lines)
-
-    if passed:
-        return True, "%s -- all passed" % ran.rstrip(".")
-
-    report = []
-    where = f" (full log: {log_path})" if log_path else ""
-    if not finished:
-        # The process died mid-run. The last "test ... " line without an
-        # outcome is the test that was running.
-        running = None
-        for line in lines:
-            m = _RESULT.match(line)
-            if m and not _OUTCOME.search(line):
-                running = m.group("test")
-            elif m:
-                running = None
-        hung = any("Timeout (" in l for l in lines)
-        report.append(("The test run hung and was stopped after %d s%s."
-                       % (hang_after, where)) if hung else
-                      ("The test process crashed (exit code %s)%s."
-                       % (proc.returncode, where)))
-        if running:
-            report.append("It was running: " + running)
-        report.append("")
-        crash = [l for l in lines if "Fatal Python error" in l
-                 or "Tcl_" in l or "fatal exception" in l]
-        report.extend(crash[:10])
-        # faulthandler's per-thread stacks follow the fatal line.
-        start = next((i for i, l in enumerate(lines)
-                      if l.startswith(("Current thread", "Thread 0x"))), None)
-        if start is not None:
-            report.append("")
-            report.extend(lines[start:start + 80])
-    else:
-        failing = [l for l in lines if l.startswith(("FAIL: ", "ERROR: "))]
-        report.append("%d test(s) failed%s:" % (len(failing), where))
-        report.extend("  " + l for l in failing)
-        report.append("")
-        # unittest's failure section: from the first ===== line to "Ran N".
-        start = next((i for i, l in enumerate(lines) if l.startswith("=" * 20)),
-                     None)
-        end = lines.index(ran) if ran in lines else len(lines)
-        if start is not None:
-            report.extend(lines[start:end])
-
+        log = open(log_path, "w", encoding="utf-8")
+    ran, report = 0, []
+    try:
+        for name in modules(shard):
+            started = time.monotonic()
+            code, output = run_module(name, hang_after)
+            count = re.search(r"^Ran (\d+) tests?", output, re.M)
+            ran += int(count.group(1)) if count else 0
+            empty = count is not None and int(count.group(1)) == 0        # (Python 3.12 exits 5 for a module with no tests)
+            passed = empty or (code == 0 and count is not None)
+            if log:
+                log.write(f"=== {name} ({time.monotonic() - started:.0f} s, exit {code})\n{output}\n")
+                log.flush()
+            if not passed:
+                report += _failure(name, code, output, hang_after) + [""]
+    finally:
+        if log:
+            log.close()
+    if not report:
+        return True, f"Ran {ran} tests -- all passed"
+    if log_path:
+        report.insert(0, f"Full log: {log_path}")
     if len(report) > MAX_REPORT_LINES:
-        report = report[:MAX_REPORT_LINES] + [
-            "... (%d more lines in the log)" % (len(report) - MAX_REPORT_LINES)]
+        report = report[:MAX_REPORT_LINES] + ["... (%d more lines in the log)" % (len(report) - MAX_REPORT_LINES)]
     return False, "\n".join(report)
+
+
+def _shard(text: str) -> tuple[int, int]:
+    index, count = (int(part) for part in text.split("/"))
+    if not 1 <= index <= count:
+        raise argparse.ArgumentTypeError("a shard is i/n with 1 <= i <= n")
+    return index, count
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--log", help="write the complete test output here")
-    ap.add_argument("--hang-after", type=int, default=HANG_AFTER,
-                    help="seconds before an unfinished run is stopped as hung")
+    ap.add_argument("--hang-after", type=int, default=HANG_AFTER, help="seconds before one module is called hung")
+    ap.add_argument("--shard", type=_shard, default=(1, 1), help="run part i of n, as i/n")
     args = ap.parse_args()
-    passed, report = run_suite(args.log, args.hang_after)
+    passed, report = run_suite(args.log, args.hang_after, args.shard)
     # A failure's text can hold any character (translations, test data); a
     # console that cannot show one must not turn the report into a crash.
     try:

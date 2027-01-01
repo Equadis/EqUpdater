@@ -20,6 +20,7 @@ import zipfile
 from PIL import Image, ImageFilter, ImageStat
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CURRENT = os.path.join(HERE, "splash", "current.json")
 W, H = 1920, 1080
 SIDE = 960                              # the fill either side of the art: a 32:9 texture for wide screens
 EDGE = 0.45                             # how much of the edge colour is left at the monitor's edge
@@ -82,6 +83,17 @@ def blp(img):
     return head + b"".join(levels)
 
 
+def texture(path):
+    """A picture as one 32:9 client texture, and the colours of its two sides."""
+    art = frame(Image.open(path).convert("RGB"))
+    left, right = edge_colour(art, (0, 0, 40, H)), edge_colour(art, (W - 40, 0, W, H))
+    canvas = Image.new("RGB", (W + 2 * SIDE, H))
+    canvas.paste(side(left, True), (0, 0))
+    canvas.paste(art, (SIDE, 0))
+    canvas.paste(side(right, False), (SIDE + W, 0))
+    return blp(canvas.resize((4096, 2048), Image.LANCZOS)), left, right
+
+
 def main(season):
     folder = os.path.join(HERE, "splash", season)
     pictures = sorted(n for n in os.listdir(folder) if n.lower().endswith((".png", ".jpg", ".jpeg", ".webp")))
@@ -90,21 +102,22 @@ def main(season):
     variants, pack = [], os.path.join(folder, "pack.zip")
     with zipfile.ZipFile(pack, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         for i, name in enumerate(pictures, 1):
-            art = frame(Image.open(os.path.join(folder, name)).convert("RGB"))
-            left, right = edge_colour(art, (0, 0, 40, H)), edge_colour(art, (W - 40, 0, W, H))
-            canvas = Image.new("RGB", (W + 2 * SIDE, H))
-            canvas.paste(side(left, True), (0, 0))
-            canvas.paste(art, (SIDE, 0))
-            canvas.paste(side(right, False), (SIDE + W, 0))
+            data, left, right = texture(os.path.join(folder, name))
             stem = f"splash{i}"
-            zf.writestr(stem + ".blp", blp(canvas.resize((4096, 2048), Image.LANCZOS)))
+            zf.writestr(stem + ".blp", data)
             variants.append({"name": stem, "left": "%02X%02X%02X" % left, "right": "%02X%02X%02X" % right})
             print(name, "->", stem)
     with open(pack, "rb") as f:
         data = f.read()
     info = {"season": season, "pack": season + "/pack.zip", "size": len(data),
             "sha256": hashlib.sha256(data).hexdigest(), "variants": variants}
-    with open(os.path.join(HERE, "splash", "current.json"), "w", encoding="utf-8", newline="\n") as f:
+    locations = None
+    if os.path.isfile(CURRENT):
+        with open(CURRENT, encoding="utf-8") as f:
+            locations = json.load(f).get("locations")
+    if locations:                                           # a new season leaves the locations' pictures as they are
+        info["locations"] = locations
+    with open(CURRENT, "w", encoding="utf-8", newline="\n") as f:
         json.dump(info, f, indent=1)
         f.write("\n")
     print(f"{pack}: {len(data) / 1e6:.1f} MB; splash/current.json now names {season}")

@@ -22,6 +22,8 @@ import shutil
 import subprocess
 import sys
 
+from .. import platforms
+
 CHUNK = 1800            # bytes of UTF-8 per Windows credential (limit 2,560)
 MAX_CHUNKS = 16
 
@@ -195,16 +197,17 @@ class SecretToolStore(CredentialStore):
 
     def set(self, service, account, secret):
         r = self.run([self.exe, "store", f"--label={service} {account}", *self._attrs(service, account)],
-                     input=secret.encode("utf-8"), capture_output=True, timeout=20)
+                     input=secret.encode("utf-8"), capture_output=True, timeout=20, env=platforms.child_env())
         return r.returncode == 0
 
     def get(self, service, account):
-        r = self.run([self.exe, "lookup", *self._attrs(service, account)], capture_output=True, timeout=20)
+        r = self.run([self.exe, "lookup", *self._attrs(service, account)], capture_output=True, timeout=20,
+                     env=platforms.child_env())
         return r.stdout.decode("utf-8") if r.returncode == 0 and r.stdout else None
 
     def delete(self, service, account):
         return self.run([self.exe, "clear", *self._attrs(service, account)], capture_output=True,
-                        timeout=20).returncode == 0
+                        timeout=20, env=platforms.child_env()).returncode == 0
 
 
 def open_store() -> CredentialStore:

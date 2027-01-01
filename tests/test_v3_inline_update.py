@@ -37,10 +37,12 @@ class TestInlineComponent(Components):
                 comp = self.make("EqUi/SkinInlineActions.qml", primary=primary)
                 btn = self.named(comp, "actionPrimary")
                 self.assertTrue(comp.isVisible(), (sid, primary))
+                pump(until=lambda: round(rect(btn)[0] - rect(comp)[0]) == 4, limit=3000)     # the row lays out on a later frame
                 self.assertEqual(round(rect(btn)[0] - rect(comp)[0]), 4, (sid, primary))      # the padding after the name's own spacing
                 widths[primary] = comp.property("width")
             self.assertEqual(len(set(widths.values())), 1, (sid, widths))                    # one size for every action
             both = self.make("EqUi/SkinInlineActions.qml", primary="update", replaceVisible=True)
+            pump(until=lambda: both.property("width") > widths["update"], limit=3000)
             self.assertGreater(both.property("width"), widths["update"])
             self.assertEqual(rect(self.named(both, "actionReplace"))[0] - rect(self.named(both, "actionPrimary"))[2], 2, sid)
 
@@ -86,7 +88,7 @@ class TestPagesPlaceTheIcon(Components):
             self.assertLess(rect(btn)[2], rect(folder)[0], (sid, tab))
             # directly after the name/version group: the gap to the nearest text on its left is small
             texts = [t for t in walk(root) if t.isVisible() and t.property("text")
-                     and abs(rect(t)[1] - y) < 25 and rect(t)[2] <= rect(btn)[0] + 0.5 and rect(t)[0] > rect(btn)[0] - 300]
+                     and abs(rect(t)[1] - y) < 25 and rect(t)[2] <= rect(btn)[0] + 0.5 and rect(t)[0] > rect(btn)[0] - 500]
             self.assertTrue(texts, (sid, tab))
             near = max(rect(t)[2] for t in texts)
             self.assertLessEqual(rect(btn)[0] - near, 14, (sid, tab, "the icon floats away from the name"))
@@ -124,7 +126,7 @@ class TestPagesPlaceTheIcon(Components):
         folders = icons(root, "actionFolder")
         xs = {round(rect(f)[0]) for f in folders if 100 < rect(f)[1] < 640}
         self.assertEqual(len(xs), 1, xs)                                                    # the remaining icons stay aligned
-        descs = [i for i in walk(root) if i.isVisible() and i.property("maximumLineCount") == 3 and 100 < rect(i)[1] < 640]
+        descs = [i for i in walk(root) if i.isVisible() and i.objectName() == "rowDescription" and 100 < rect(i)[1] < 640]
         self.assertEqual(len({round(rect(d)[0]) for d in descs}), 1)                         # and so does the description column
 
     def test_mods_in_every_skin(self):

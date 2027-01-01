@@ -26,6 +26,7 @@ from urllib.parse import urlsplit
 from .. import (branding, gamepaths, gitlocal, i18n, lootgate, mpq,
                 platforms)
 from ..i18n import N_, tr
+from .. import config as _config
 from ..config import (APP_DATA_DIR, BACKUP_DIR, CONFIG_FILE, ensure_dir,
                       load_config, new_addon_record, new_mod_record,
                       update_config)
@@ -35,7 +36,7 @@ from ..gitcompare import (GIT_HOSTS, Ancestry, ancestry, canonical_repo_url,
 from ..hashing import files_hash, folder_hash
 from ..planner import CAUSE_LOOKUP, Component, plan, skipped_notably, updatable
 from ..states import Action, Plan, Status
-from . import atomic, fileops
+from . import atomic, fileops, program_mod
 from . import oplock
 from .logsink import log
 from .net import ALLOWED_DOWNLOAD_HOSTS, secure_urlopen
@@ -279,6 +280,29 @@ MODS_REGISTRY = [
         "installed_files": ["mods/OctoLogin.dll"],
     },
     {
+        "id":          "EqVoice",
+        "own_button":  True,            # the microphone beside PLAY (core/eqvoice.py): not on the Mods page
+        "name":        "EqVoice",
+        "description": N_("Adds proximity voice chat into the open world - use your mic to talk to other nearby players."),
+        "repo_url":    "https://github.com/Equadis/EqVoice",
+        "source": {
+            "kind":          "github_release",
+            "owner":         "Equadis",
+            "repo":          "EqVoice",
+            "asset_pattern": "EqVoice-Setup.exe",
+            "prefer_no":     None,
+            "extract_map":   None,
+            # Its own setup, run silently (core/program_mod.py). Older setups ask questions and do not start and stop
+            # with the game, so none of them is offered.
+            "program":       "EqVoice",
+            "min_version":   "1.1.0",
+        },
+        # What it cannot work without: the loader, and the two mods that give its addon files and name lookups.
+        "needs":           ["VanillaFixes", "nampower", "ClassicAPI"],
+        "register_dll":    "EqVoice.dll",
+        "installed_files": ["EqVoice.dll"],
+    },
+    {
         "id":          "EqLogin",
         "essential": True,
         "name":        "EqLogin",
@@ -296,6 +320,14 @@ MODS_REGISTRY = [
         "installed_files": ["EqLogin.dll", "Data/patch-K.mpq"],
     },
 ]
+
+
+def on_mods_page(mod: dict) -> bool:
+    return not mod.get("internal") and not mod.get("own_button")
+
+
+if not platforms.WINDOWS:                 # a Windows program: not offered where it cannot run
+    MODS_REGISTRY[:] = [m for m in MODS_REGISTRY if not m["source"].get("program")]
 
 
 GITHUB_API = "https://api.github.com"
@@ -536,7 +568,8 @@ def _slim_release(rel: dict) -> dict:
 #: tooltip and the log: {mod_id: {"outcome", "reason", "tag", "at"}}.
 #: Outcomes: "cached" (a recent enough answer was reused), "fetched",
 #: "failed" (the source could not be asked; `reason` says why), "no-asset" (a
-#: release exists but carries no file this mod installs) and "pinned" (a
+#: release exists but carries no file this mod installs), "too-old" (the
+#: newest release is older than the mod's `min_version`) and "pinned" (a
 #: fixed download, no release feed to ask).
 MOD_LOOKUPS: dict = {}
 
@@ -603,6 +636,11 @@ def _fetch_release_cached(mod: dict, force: bool = False,
     if kind not in RELEASE_KINDS:
         return None
     mid = mod["id"]
+    if src.get("program"):
+        test = program_mod.test_release(mod)
+        if test:
+            _note_lookup(mid, "fetched", tag=test["tag_name"])
+            return test
     now = time.time()
     rel, outcome = None, "fetched"
     if not force:
@@ -633,8 +671,27 @@ def _fetch_release_cached(mod: dict, force: bool = False,
                         "{pattern}", tag=tag, pattern=src.get("asset_pattern")),
                      tag)
         return None
+    early = program_mod.not_released(mod, rel)
+    if early:
+        _note_lookup(mid, "too-old", early, tag)
+        return None
     _note_lookup(mid, outcome, tag=tag)
     return rel
+
+
+def program_mod_at(link: str) -> dict | None:
+    """The listed mod with its own setup program that ``link`` (an address, or owner/name) points at, or None. Its files
+    alone do nothing: adding it by any route has to run the setup."""
+    text = (link or "").strip()
+    if "://" not in text:
+        text = "https://github.com/" + text
+    parts = urlsplit(text)
+    path = [x.lower().removesuffix(".git") for x in parts.path.split("/") if x]        # a release download is its repository too
+    if (parts.hostname or "").removeprefix("www.") != "github.com" or len(path) < 2:
+        return None
+    named = (path[0], path[1])
+    return next((m for m in MODS_REGISTRY if m["source"].get("program")
+                 and (m["source"]["owner"].lower(), m["source"]["repo"].lower()) == named), None)
 
 
 def mod_source_label(mod: dict) -> str:
@@ -749,6 +806,8 @@ def identify_installed_release(mod: dict, files: list, client_dir: str,
     asset = release_asset(mod, rel) if rel else None
     if src["kind"] in RELEASE_KINDS and asset is None:
         return False
+    if src.get("program"):                # its setup cannot be run into a scratch folder to compare
+        return program_mod.is_release(mod, client_dir, rel)
     digest = (asset or {}).get("digest") or ""
     if (asset and len(files) == 1 and src.get("extract_map") is None
             and not src.get("extract_all") and digest.startswith("sha256:")
@@ -850,6 +909,9 @@ def _write_whole(dest: str, data: bytes):
 def install_mod(mod: dict, client_dir: str, release: dict | None = None) -> list:
     src     = mod["source"]
     written = []
+
+    if src.get("program"):
+        return program_mod.install(mod, client_dir, release)
 
     if src["kind"] in ("codeberg_release", "gitea_release"):
         rel = release if release is not None else \
@@ -1072,6 +1134,8 @@ def install_mod(mod: dict, client_dir: str, release: dict | None = None) -> list
 
 @oplock.guarded(1, "removing a mod")
 def uninstall_mod(mod: dict, client_dir: str):
+    if mod.get("source", {}).get("program"):
+        return program_mod.uninstall(mod, client_dir)
     cfg   = load_config()
     state = cfg.get("mods", {}).get(mod["id"], {})
     files = state.get("installed_files", mod.get("installed_files", []))
@@ -1105,7 +1169,7 @@ def _read_lines(path: str) -> list:
 
 
 def _dlls_txt_path(client_dir: str) -> str:
-    return os.path.join(client_dir, "dlls.txt")
+    return gamepaths.game_path(client_dir, "dlls.txt")
 
 
 # VanillaFixes injects the DLLs listed in dlls.txt from top to bottom, and
@@ -1122,6 +1186,7 @@ DLL_LOAD_ORDER = [
     "SuperWoWhook.dll",
     "nampower.dll",
     "ClassicAPI.dll",
+    "EqVoice.dll",
     "AuctionQueryThrottle.dll",
     "UnitXP_SP3.dll",
     # Hooks only the client's connect import, and leaves it alone if anything
@@ -1160,8 +1225,15 @@ def _invalidate_dll_cache(client_dir: str):
 
 def _write_dlls_txt(client_dir: str, lines: list):
     path = _dlls_txt_path(client_dir)
+    text = "\n".join(_sorted_dll_lines(lines)) + "\n"
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            if f.read() == text:                 # nothing changes: keep what VanillaFixes agreed to
+                return
+    except OSError:
+        pass
     with atomic.replacing(path, "w") as f:
-        f.write("\n".join(_sorted_dll_lines(lines)) + "\n")
+        f.write(text)
     _invalidate_dll_cache(client_dir)
 
 
@@ -1639,7 +1711,7 @@ def backup_component(path: str, label: str) -> str | None:
     if not path or not os.path.exists(path):
         return None
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    dest_dir = os.path.join(BACKUP_DIR, label, stamp)
+    dest_dir = os.path.join(_config.BACKUP_DIR, label, stamp)
     try:
         ensure_dir(dest_dir)
         dest = os.path.join(dest_dir, os.path.basename(path.rstrip("/\\")))

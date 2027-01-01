@@ -136,9 +136,7 @@ class TestTheComponentIsManaged(Folder):
         from equpdater.core import mods
         entry = next(m for m in mods.MODS_REGISTRY if m["id"] == "VanillaMultiMonitorFix")
         self.assertTrue(entry["internal"])
-        import inspect
-        from equpdater.core import mods_service
-        self.assertIn('m.get("internal")', inspect.getsource(mods_service.ModsService.build_items))
+        self.assertFalse(mods.on_mods_page(entry))
 
 
 class TestWindowsRenumbersDisplays(Folder):

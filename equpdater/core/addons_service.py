@@ -16,7 +16,7 @@ import html
 
 from ..gitcompare import same_repo, short as short_sha
 from ..i18n import tr
-from . import addons as A
+from . import addons as A, clients
 from .ops_host import OpsHost
 
 SECTIONS = ("MANAGED", "INSTALLED LOCALLY", "AVAILABLE")
@@ -46,13 +46,14 @@ def matches(rec: dict, flt: str) -> bool:
 def warnings_for(rec: dict, installed: bool, known: set) -> list:
     toc = rec.get("toc") or {}
     out = []
-    if toc.get("Interface") and toc["Interface"] != "11200":
+    interface = clients.active().interface
+    if interface and toc.get("Interface") and toc["Interface"] != interface:
         out.append(tr("Made for client {version}", version=toc["Interface"]))
     if installed and rec["folder"] != "pfUI":
         deps = [d.strip() for d in
                 (toc.get("Dependencies") or "").replace(";", ",").split(",")
                 if d.strip()]
-        missing = [d for d in deps if d not in known]
+        missing = [d for d in deps if d not in known and not d.startswith("Blizzard_")]      # those come with the game
         if missing:
             out.append(tr("Missing dependencies: {names}", names=", ".join(missing)))
     return out
@@ -73,6 +74,10 @@ def status_for(rec: dict, installed: bool, warnings: list, states: dict) -> dict
         return {**none, "kind": "info", "text": "⛔ " + tr("Addon error"),
                 "tone": "error"}
     if status == "unmanaged":
+        if rec.get("release"):
+            return {"kind": "button", "text": tr("Manage"), "action": "manage", "tone": "ok",
+                    "tip": tr("Replace this copy with the latest release from {source} and keep it up to date. You are asked first.",
+                              source=rec["release"].url)}
         if rec.get("suggested_git") or rec.get("git"):
             return {"kind": "button", "text": tr("Manage"), "action": "manage",
                     "tone": "ok",
@@ -84,8 +89,9 @@ def status_for(rec: dict, installed: bool, warnings: list, states: dict) -> dict
     if status == "updateAvailable" and installed:
         tip = ""
         if rec.get("installed_sha") and rec.get("remote_sha"):
-            tip = "%s → %s" % (short_sha(rec["installed_sha"]),
-                               short_sha(rec["remote_sha"]))
+            show = str if rec.get("release") else short_sha
+            tip = "%s → %s" % (show(rec["installed_sha"]),
+                               show(rec["remote_sha"]))
         return {"kind": "button", "text": tr("Update"), "action": "update",
                 "tone": "act", "tip": tip}
     if warnings:
@@ -120,7 +126,7 @@ class AddonsService:
         flt = flt.strip().lower()
         addons, avail = snap["addons"], snap["available"]
         states = type(self.host)._ADDON_STATES
-        known = set(addons)
+        known = set(addons).union(*(r.get("folders") or () for r in addons.values()))
 
         def keep(rows):
             return [r for r in sorted(rows, key=lambda r: r["folder"].lower())
@@ -129,10 +135,13 @@ class AddonsService:
         managed = [r for r in every if r.get("status") != "unmanaged"]
         local = [r for r in every if r.get("status") == "unmanaged"]
         available = keep(a for a in avail if a["folder"] not in addons)
-        available.sort(key=lambda a: (a["folder"] not in A.RECOMMENDED_ADDONS,
+        recommended = A.RECOMMENDED_ADDONS if clients.active().has("addon_catalogue") else {}
+        available.sort(key=lambda a: (a["folder"] not in recommended,
                                       a["folder"].lower()))
         out = []
         for title, rows in zip(SECTIONS, (managed, local, available)):
+            if title == "AVAILABLE" and not rows and not clients.active().has("addon_catalogue"):
+                continue                                                  # no list to choose from: only a failed install shows here
             is_open = open_sections.get(title, True)
             out.append({"key": "h:" + title, "kind": "header", "title": title,
                         "count": len(rows), "open": is_open})
@@ -173,7 +182,7 @@ class AddonsService:
             "section": section, "titleHtml": title_html(toc.get("Title"), folder),
             "description": A.strip_wow_colors(toc.get("Notes")
                                               or rec.get("description") or ""),
-            "recommended": folder in A.RECOMMENDED_ADDONS,
+            "recommended": folder in A.RECOMMENDED_ADDONS and clients.active().has("addon_catalogue"),
             "installed": installed,
             "canRelease": bool(installed and rec.get("status") not in
                                ("unmanaged", "available", None)),
@@ -243,6 +252,8 @@ class AddonsService:
             return
         if action == "update":
             self.host._addon_apply([rec])
+        elif action == "manage" and rec.get("release"):
+            self.host._addon_apply([rec], force=True)            # asks before it replaces anything
         elif action == "manage":
             self.host._addon_adopt(rec)
         elif action == "retry":

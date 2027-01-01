@@ -38,6 +38,28 @@ from pathlib import Path
 #: refused with a clear message; lower ones are read as far as they go.
 SKIN_API = 1
 
+#: A skin whose font family is "default" is drawn in the first of these the player's computer has (all of them have Latin
+#: and Cyrillic; Chinese comes from CHINESE_FONTS). Inter is not shipped: to ship it, put its files and licence in fonts/ and
+#: add "inter" to BUNDLED_FONT_PREFIXES below.
+DEFAULT_FONTS = ("Inter", "Segoe UI", "Open Sans", "Noto Sans", "DejaVu Sans")
+CHINESE_FONTS = ("Microsoft YaHei UI", "Noto Sans CJK SC", "Noto Sans SC")
+#: the font files in fonts/ that ship with EqUpdater and are read from there (tools/build_v3.py packages the same ones)
+BUNDLED_FONT_PREFIXES = ("opendyslexic",)
+_default_font = "Segoe UI"
+
+
+def choose_default_font(installed) -> str:
+    """Settle what "default" means on this computer, before the first skin is read."""
+    global _default_font
+    have = set(installed)
+    _default_font = next((f for f in DEFAULT_FONTS if f in have), _default_font)
+    return _default_font
+
+
+def _family(name) -> str:
+    return _default_font if name in (None, "", "default") else str(name)
+
+
 MAX_JSON = 256 * 1024
 MAX_IMAGE = 12 * 1024 * 1024
 MAX_FONT = 6 * 1024 * 1024
@@ -51,15 +73,19 @@ _COLOR = re.compile(r"^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 _MAGIC = {b"\x89PNG\r\n\x1a\n": ".png", b"\xff\xd8\xff": ".jpg",
           b"RIFF": ".webp", b"GIF8": ".gif"}
 
+#: Every skin has the same layout, sizes, shapes and fonts: these come from the built-in theme alone, and a skin that names
+#: them is read for its colours and pictures only.
+SHAPE = ("radius", "borderWidth", "padding", "minHeight", "font", "fontScale")
+
 #: Button-like states a component may give a texture / colour for.
 STATES = ("normal", "hover", "pressed", "disabled", "selected")
 
 #: The stable component ids. Documented in docs/v3/SKINNING.md. A skin may
 #: define any subset; every id always resolves (to the built-in theme at worst).
 COMPONENTS = (
-    "window", "panel", "dialog", "sidebar", "panel.header", "divider", "scrim",
-    "button", "button.primary", "button.play", "button.small", "button.link",
-    "splitbutton.arrow",
+    "window", "panel", "dialog", "sidebar", "card", "panel.header", "divider", "scrim",
+    "button", "button.primary", "button.play", "button.update", "button.small", "button.link", "button.notice",
+    "splitbutton.arrow", "splitbutton.update",
     "nav.tab", "checkbox", "input", "menu", "menu.item", "progress", "scrollbar",
     "badge", "tooltip", "statusdot",
     "text.body", "text.dim", "text.heading", "text.title", "text.link",
@@ -73,9 +99,12 @@ COMPONENTS = (
 
 #: Implicit parents (``extends`` in a theme overrides these).
 PARENT = {"panel.header": "panel", "dialog": "panel", "sidebar": "panel", "button.primary": "button",
-          "button.play": "button.primary", "button.small": "button",
-          "button.link": "button", "menu.item": "button",
-          "splitbutton.arrow": "button.play"}
+          "button.play": "button.primary", "button.update": "button.play", "button.small": "button",
+          "button.link": "button", "button.notice": "button", "menu.item": "button",
+          "splitbutton.arrow": "button.play", "splitbutton.update": "button.update"}
+
+#: A radius that is always more than half the height: flat top and bottom, half circles at the ends.
+PILL = 999
 
 BUILTIN_THEME = {
     "palette": {
@@ -86,25 +115,27 @@ BUILTIN_THEME = {
         "buttonFace": "#2a2e35", "buttonHover": "#343942",
         "buttonPressed": "#23262c", "buttonDisabled": "#202328",
         "primary": "#2f6f3a", "primaryHover": "#3a8647",
-        "primaryPressed": "#275c30",
+        "primaryPressed": "#275c30", "primaryText": "#ffffff",
     },
     "fonts": {
-        "body": {"family": "Segoe UI", "size": 13},
-        "dim": {"family": "Segoe UI", "size": 12},
-        "heading": {"family": "Segoe UI", "size": 15, "bold": True},
-        "title": {"family": "Segoe UI", "size": 22, "bold": True},
-        "button": {"family": "Segoe UI", "size": 13, "bold": True},
-        "nav": {"family": "Segoe UI", "size": 14, "bold": True},
+        "body": {"family": "default", "size": 15},
+        "dim": {"family": "default", "size": 13},
+        "heading": {"family": "default", "size": 17, "bold": True},
+        "title": {"family": "default", "size": 30, "bold": True},
+        "button": {"family": "default", "size": 15, "bold": True},
+        "nav": {"family": "default", "size": 14, "bold": True},
     },
-    "metrics": {"radius": 3, "spacing": 8, "panelPadding": 14,
-                "borderWidth": 1, "scrollbarWidth": 8, "animationMs": 120},
+    "metrics": {"radius": 16, "spacing": 8, "panelPadding": 14,
+                "borderWidth": 1, "scrollbarWidth": 6, "animationMs": 120},
     "components": {
         "window": {"colors": {"normal": "$bg"}},
         "panel": {"colors": {"normal": "$panel"}, "borderColors":
-                  {"normal": "$panelBorder"}, "borderWidth": 1, "radius": 3,
-                  "padding": [14, 12, 14, 12]},
-        "dialog": {"colors": {"normal": "$dialog"}},
-        "panel.header": {"textColors": {"normal": "$accent"}, "font": "heading"},
+                  {"normal": "$panelBorder"}, "borderWidth": 1, "radius": 16,
+                  "padding": [18, 14, 14, 12]},
+        "dialog": {"colors": {"normal": "$dialog"}, "radius": 22, "padding": [24, 18, 24, 22]},
+        "card": {"colors": {"normal": "$buttonDisabled"}, "borderColors": {"normal": "$panelBorder"},
+                 "borderWidth": 1, "radius": 16, "padding": [16, 14, 16, 14]},
+        "panel.header": {"textColors": {"normal": "$text"}, "font": "heading"},
         "divider": {"colors": {"normal": "$panelBorder"}},
         "scrim": {"colors": {"normal": "$scrim"}},
         "button": {"colors": {"normal": "$buttonFace", "hover": "$buttonHover",
@@ -115,31 +146,45 @@ BUILTIN_THEME = {
                                     "hover": "$accent"},
                    "textColors": {"normal": "$text", "hover": "$accentLight",
                                   "disabled": "$textDim"},
-                   "borderWidth": 1, "radius": 3, "padding": [14, 6, 14, 6],
-                   "minHeight": 30, "font": "button"},
+                   "borderWidth": 1, "radius": PILL, "padding": [20, 8, 20, 8],
+                   "minHeight": 40, "font": "button"},
         "button.primary": {"colors": {"normal": "$primary",
                                       "hover": "$primaryHover",
-                                      "pressed": "$primaryPressed",
+                                      "pressed": "$primaryPressed", "selected": "$primaryHover",
                                       "disabled": "$buttonDisabled"},
-                           "textColors": {"normal": "#ffffff",
-                                          "hover": "#ffffff",
+                           "borderColors": {"normal": "$primaryHover", "hover": "#ffffff", "disabled": "$panelBorder"},
+                           "textColors": {"normal": "$primaryText",
+                                          "hover": "$primaryText",
+                                          "pressed": "$primaryText",
                                           "disabled": "$textDim"}},
-        "button.play": {"minHeight": 44, "padding": [28, 8, 28, 8]},
-        "button.small": {"minHeight": 24, "padding": [10, 3, 10, 3]},
+        "button.play": {"minHeight": 42, "padding": [24, 6, 24, 6]},
+        # PLAY while the game client has to be updated, and "download updates": blue in every skin
+        "button.update": {"textures": None,
+                          "colors": {"normal": "#1677e0", "hover": "#2f90fa", "pressed": "#115fb5", "selected": "#2f90fa", "disabled": "$buttonDisabled"},
+                          "borderColors": {"normal": "#4ea3ff", "hover": "#ffffff", "disabled": "$panelBorder"},
+                          "textColors": {"normal": "#ffffff", "hover": "#ffffff", "pressed": "#ffffff", "disabled": "$textDim"}},
+        "button.small": {"minHeight": 36, "padding": [16, 6, 16, 6]},
         "button.link": {"textures": None,
                         "colors": {"normal": "#00000000", "hover": "#00000000",
                                    "pressed": "#00000000"},
-                        "borderWidth": 0, "padding": [0, 4, 0, 4], "minHeight": 0,
+                        "borderWidth": 0, "radius": 6, "padding": [0, 4, 0, 4], "minHeight": 0,
                         "textColors": {"normal": "$accent",
                                        "hover": "$accentLight"}},
-        "splitbutton.arrow": {"padding": [8, 8, 8, 8]},
+        "splitbutton.arrow": {"padding": [10, 6, 11, 6]},
+        "splitbutton.update": {"padding": [10, 6, 11, 6]},
+        # "something newer is out", in the footer: a slim outline in the accent colour, quiet beside PLAY
+        "button.notice": {"textures": None, "font": "dim", "minHeight": 28, "padding": [12, 4, 12, 4],
+                          "colors": {"normal": "#33000000", "hover": "$buttonHover", "pressed": "$buttonPressed"},
+                          "borderColors": {"normal": "$accent", "hover": "$accentLight"},
+                          "textColors": {"normal": "$accent", "hover": "$accentLight"}},
         "nav.tab": {"colors": {"normal": "#00000000", "hover": "#00000000",
-                               "selected": "#00000000"},
-                    "borderWidth": 0,
+                               "selected": "$primary"},
+                    "borderWidth": 0, "radius": PILL,
                     "textColors": {"normal": "$text", "hover": "$accentLight",
-                                   "selected": "$accent"},
-                    "font": "nav", "padding": [4, 4, 4, 4]},
-        "checkbox": {"colors": {"normal": "$buttonFace", "selected": "$accent"},
+                                   "selected": "$primaryText"},
+                    "font": "nav", "padding": [12, 7, 12, 7]},
+        "checkbox": {"radius": 6, "borderWidth": 1,
+                     "colors": {"normal": "$buttonFace", "selected": "$accent"},
                      "borderColors": {"normal": "$panelBorder"},
                      "textColors": {"normal": "$text", "hover": "$accentLight"}},
         "input": {"colors": {"normal": "$buttonPressed", "hover": "$buttonPressed",
@@ -147,17 +192,17 @@ BUILTIN_THEME = {
                   "borderColors": {"normal": "$panelBorder", "hover": "$accent",
                                    "selected": "$accent"},
                   "textColors": {"normal": "$text", "disabled": "$textDim"},
-                  "borderWidth": 1, "radius": 3, "padding": [8, 4, 8, 4],
-                  "minHeight": 28, "font": "body"},
+                  "borderWidth": 1, "radius": PILL, "padding": [16, 6, 12, 6],
+                  "minHeight": 38, "font": "body"},
         "menu": {"colors": {"normal": "$dialog"},
                  "borderColors": {"normal": "$panelBorder"}, "borderWidth": 1,
-                 "padding": [4, 4, 4, 4]},
+                 "radius": 14, "padding": [6, 6, 6, 6]},
         "menu.item": {"textures": None,
                       "colors": {"normal": "#00000000", "hover": "$buttonHover"},
-                      "borderWidth": 0, "minHeight": 28,
+                      "borderWidth": 0, "minHeight": 34, "radius": 9,
                       "padding": [10, 4, 10, 4]},
         "progress": {"colors": {"normal": "$buttonFace", "selected": "$accent"},
-                     "borderColors": {"normal": "$panelBorder"}, "radius": 3},
+                     "borderColors": {"normal": "$panelBorder"}, "radius": PILL},
         "scrollbar": {"colors": {"normal": "#00000000", "hover": "$accent",
                                  "pressed": "$accentLight",
                                  "selected": "$panelBorder"}, "radius": 4},
@@ -170,7 +215,7 @@ BUILTIN_THEME = {
                                  "disabled": "$danger", "hover": "$accent"}},
         "text.body": {"textColors": {"normal": "$text"}, "font": "body"},
         "text.dim": {"textColors": {"normal": "$textDim"}, "font": "dim"},
-        "text.heading": {"textColors": {"normal": "$accent"}, "font": "heading"},
+        "text.heading": {"textColors": {"normal": "$text"}, "font": "heading"},
         "text.title": {"textColors": {"normal": "$text"}, "font": "title"},
         "text.link": {"textColors": {"normal": "$accent",
                                      "hover": "$accentLight"}},
@@ -179,8 +224,8 @@ BUILTIN_THEME = {
         "text.ok": {"textColors": {"normal": "$ok"}},
     },
     "background": {"darken": 1.0, "fillMode": "cover"},
-    "layout": {"headerHeight": 96, "logoSize": 46, "navSpacing": 28,
-               "contentMargin": 48, "panelGap": 14, "footerHeight": 96,
+    "layout": {"headerHeight": 108, "logoSize": 51, "navSpacing": 28,
+               "contentMargin": 64, "panelGap": 14, "footerHeight": 112,
                "navRight": 48},
 }
 
@@ -324,13 +369,11 @@ def load_skin(folder: str, *, official: bool = False) -> Skin | None:
                     problems=problems, official=official)
     root = Path(folder)
     theme_raw = _read_json(root / "theme.json", problems, "theme.json") or {}
-    layout_raw = _read_json(root / "layout.json", problems, "layout.json") or {}
-    if layout_raw:
-        theme_raw = _merge(theme_raw, {"layout": layout_raw})
-    merged = _merge(BUILTIN_THEME, {k: v for k, v in theme_raw.items()
-                                    if k in ("palette", "fonts", "fontFiles", "metrics",
-                                             "components", "background",
-                                             "layout")})
+    looks = {k: v for k, v in theme_raw.items() if k in ("palette", "components", "background")}
+    if isinstance(looks.get("components"), dict):
+        looks["components"] = {cid: {k: v for k, v in spec.items() if k not in SHAPE} if isinstance(spec, dict) else spec
+                               for cid, spec in looks["components"].items()}
+    merged = _merge(BUILTIN_THEME, looks)
     skin = Skin(id=man["id"], name=str(man.get("name") or man["id"])[:60],
                 root=folder, version=str(man.get("version", ""))[:20],
                 author=str(man.get("author", ""))[:80],
@@ -364,7 +407,7 @@ def _resolve(theme: dict, root: Path, problems: list):
     fonts, font_files = {}, []
     for name, spec in (theme.get("fonts") or {}).items():
         if isinstance(spec, dict):
-            fonts[name] = {"family": str(spec.get("family", "Segoe UI")),
+            fonts[name] = {"family": _family(spec.get("family")),
                            "size": max(6, min(72, int(spec.get("size", 13)))),
                            "bold": bool(spec.get("bold", False)),
                            "italic": bool(spec.get("italic", False))}
@@ -398,7 +441,7 @@ def _resolve(theme: dict, root: Path, problems: list):
 def _finish_component(cid, spec, palette, fonts, root, problems, memo) -> dict:
     where = f"components.{cid}"
     out = {"id": cid}
-    for key in ("colors", "borderColors", "textColors"):
+    for key in ("colors", "bottomColors", "borderColors", "textColors"):
         out[key] = {s: _color(spec.get(key, {}).get(s), palette, problems,
                               f"{where}.{key}.{s}",
                               "" if key != "textColors" else "")
@@ -429,6 +472,9 @@ def _finish_component(cid, spec, palette, fonts, root, problems, memo) -> dict:
     out["font"] = dict(fonts.get(font, fonts.get("body", {}))) \
         if isinstance(font, str) else (font if isinstance(font, dict) else
                                        dict(fonts.get("body", {})))
+    scale = spec.get("fontScale", 1.0)
+    if isinstance(scale, (int, float)) and 0.5 <= scale <= 3 and out["font"].get("size"):
+        out["font"]["size"] = round(out["font"]["size"] * scale)
     icon = spec.get("icon")
     if icon:
         f = _sf(memo, root, icon, IMAGE_EXT, MAX_IMAGE, problems, f"{where}.icon")
@@ -446,6 +492,7 @@ def _resolve_background(bg: dict, palette, root, problems) -> dict:
                            palette.get("bg", "#000000")),
            "overlay": _color(bg.get("overlay"), palette, problems,
                              "background.overlay", "#00000000"),
+           "bubbles": _color(bg.get("bubbles"), palette, problems, "background.bubbles", ""),
            "fadeTop": int(bg.get("fadeTop", 0) or 0),
            "fadeBottom": int(bg.get("fadeBottom", 0) or 0)}
     s = safe_file(root, bg.get("static"), IMAGE_EXT, MAX_IMAGE, problems,

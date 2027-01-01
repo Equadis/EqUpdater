@@ -8,7 +8,7 @@ import EqUi
 // Behaves as the one shared drop-down (SkinSelect, SkinActionMenu): toggleFrom(button) opens it, the same button closes it, a press
 // anywhere else, Escape or a choice closes it. The popup is a child of the button and closes on a press outside *that button*, so the
 // press that starts a click on the button never closes the menu before the click toggles it (it used to: close, then re-open).
-C.Popup {
+SkinPopup {
     id: root
     property string heading: ""
     property var entries: []
@@ -21,13 +21,13 @@ C.Popup {
     modal: false
     focus: true
     function toggleFrom(item) {
-        if (opened && anchorItem === item) { close(); return }
+        if (showing && anchorItem === item) { close(); return }
         if (Style.openSelect && Style.openSelect !== root) Style.openSelect.close()
         anchorItem = item
         parent = item
         open()
     }
-    onOpened: Style.openSelect = root
+    onShowingChanged: if (showing) Style.openSelect = root
     onClosed: if (Style.openSelect === root) Style.openSelect = null
     background: Rectangle {
         color: Style.pick(root.spec.colors, "normal", "#222")
@@ -59,6 +59,7 @@ C.Popup {
                     anchors.fill: parent
                     color: Style.pick(Style.theme.components["menu.item"].colors,
                                       ma.containsMouse ? "hover" : "normal", "transparent")
+                    radius: Style.theme.components["menu.item"].radius
                 }
                 SkinCheckBox {
                     id: cb

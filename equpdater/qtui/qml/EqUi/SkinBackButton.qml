@@ -8,8 +8,8 @@ Item {
     objectName: "backButton"
     property string tip: app.t("Back")
     signal clicked()
-    width: 28
-    height: 28
+    width: 36
+    height: 36
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: tip
@@ -17,17 +17,17 @@ Item {
     Keys.onReturnPressed: clicked()
     SkinGlyph {
         kind: "arrow-left"
-        size: 16
+        size: 22
         anchors.centerIn: parent
         color: Style.pick(Style.theme.components["text.body"].textColors, "normal", "#fff")
-        opacity: hover.hovered ? 1.0 : 0.72
     }
+    Rectangle { anchors.fill: parent; radius: width / 2; visible: hover.hovered; color: Style.pick(Style.theme.components["text.body"].textColors, "normal", "#fff"); opacity: 0.14 }
     Rectangle {
         anchors.fill: parent
-        visible: root.activeFocus && root.focusReason === Qt.TabFocusReason
+        visible: root.activeFocus          // a click does not give focus: only the keyboard does
         color: "transparent"
         border.color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fff")
-        radius: 3
+        radius: width / 2
     }
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
     TapHandler { onTapped: root.clicked() }

@@ -71,4 +71,5 @@ These are small absolute numbers; the point is the **shape**: A grows with users
 
 ## 8. Snapshot patch (beta prep, 2026-11-25)
 Approved and written, **not deployed**. OctoBot draft PR 77 (branch `feat/launcher-snapshot`) adds an additive `GET /api/snapshot` to the existing population Worker: one small JSON document (population plus status), with ETag/304 and an in-memory memo, reading the D1 rows the Worker already keeps. No new bucket, cron, binding or paid product; existing routes and consumers are unchanged (tests in the PR). The owner must review, merge and deploy it.
+**Cadence since 3.1.0:** every 3 minutes in front, every 10 minutes behind another window, and once when the window gets the focus back or the popover opens. Costs: `SOCIAL_COSTS.md`.
 **Client:** snapshot first; on a 404 or any failure it falls back to the two static files and retries the snapshot after 24 h, so the beta works before and after the deploy. Checked over the real network today: the endpoint is not deployed, the client fell back to the static feed, and showed that data (about 2 h old) as stale.

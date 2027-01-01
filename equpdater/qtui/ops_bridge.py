@@ -11,21 +11,23 @@ from __future__ import annotations
 import os
 import threading
 
-from PySide6.QtGui import QDesktopServices
 from PySide6.QtCore import (QCoreApplication, QEventLoop, QObject, QThread, QTimer, QUrl,
                             Property, Signal, Slot)
 
 from ..core.addons_service import AddonsService
 from ..core.mods_service import ModsService
 from ..core.diagnostics_service import DiagnosticsService, scan_details, scan_lines
+from ..core import repo_lookup
+from ..core.mods import program_mod_at
 from ..core.custom_service import CustomSourceService
-from .. import platforms
-from ..core import install as I
+from .. import gamepaths, platforms
+from ..core import clients, install as I
 from ..core.setup_service import SetupService
 from ..core.mpq_service import MpqService
 from ..core.settings_service import OWN_FONT, GeneralService
 from ..core.ops_host import OpsHost
 from ..i18n import N_, tr
+from . import desktop
 from .models import KeyedListModel
 
 
@@ -40,6 +42,7 @@ class DialogBridge(QObject):
         self._open = False
         self._title = self._body = ""
         self._kind = "yes_no"
+        self._action = ""
         self._loop = None
         self._result = False
         self.auto = None            # tests: a callable(kind, title, body) -> bool
@@ -60,7 +63,12 @@ class DialogBridge(QObject):
     def kind(self):
         return self._kind
 
-    def ask(self, kind: str, title: str, body: str):
+    @Property(str, notify=changed)
+    def action(self):
+        """The words on the button that does it ("" = OK or Yes)."""
+        return self._action
+
+    def ask(self, kind: str, title: str, body: str, action: str = ""):
         """Ask on the GUI thread (a worker thread posts the question there
         and waits for the answer), blocking the caller until it is answered."""
         if QThread.currentThread() is not self._gui and self.dispatcher is not None:
@@ -68,18 +76,18 @@ class DialogBridge(QObject):
 
             def run():
                 try:
-                    box.append(self._ask_here(kind, title, body))
+                    box.append(self._ask_here(kind, title, body, action))
                 finally:
                     done.set()
             self.dispatcher.post(run)
             done.wait()
             return box[0] if box else False
-        return self._ask_here(kind, title, body)
+        return self._ask_here(kind, title, body, action)
 
-    def _ask_here(self, kind: str, title: str, body: str):
+    def _ask_here(self, kind: str, title: str, body: str, action: str = ""):
         if self.auto is not None:
             return self.auto(kind, title, body)
-        self._kind, self._title, self._body, self._open = kind, title, body, True
+        self._kind, self._title, self._body, self._action, self._open = kind, title, body, action, True
         self.changed.emit()
         loop = self._loop = QEventLoop()
         loop.exec()
@@ -403,7 +411,7 @@ class MpqBridge(QObject):
 
     @Slot(str)
     def openFolder(self, file):
-        self.app.openFolder(os.path.join(self.host._game_path.get(), "Data"))
+        self.app.openFolder(gamepaths.game_path(self.host._game_path.get(), "Data"))
 
     @Slot(str)
     def openLink(self, file):
@@ -465,19 +473,9 @@ class MpqBridge(QObject):
 
 
 _FONT_DOWNLOAD_WORD = N_("download")        # shown in Settings > Font as "Friz Quadrata (download)": SettingsOverlay.qml
-# Text used by QML (SettingsOverlay.qml, TroubleshootingOverlay.qml, EqUi/SkinCloseButton.qml): registered so it is translated
-_QML_TEXT = (N_("Rename"), N_("RENAME FRIEND"), N_("Game monitor"), N_("Add custom MPQ"), N_("ADD CUSTOM MPQ"), N_("Save as (optional)"), N_("Add"), N_("A GitHub, Codeberg or OctoWoW Git repository or release download, or a dl.octowow.st link. The game only loads files named patch-A.mpq to patch-Z.mpq. Only add packs from people you trust."), N_("Main display (automatic)"), N_("Off (do not manage)"),
-             N_("Which monitor's resolutions the game offers. EqUpdater keeps this right when Windows renumbers your monitors."), N_("Updating…"), N_("The last update did not finish. See the log."), N_("Sign in with your OctoBot account in your browser. Optional: nothing needs it."), N_("Manage account"),
-             N_("Verify your email address to use friends. Check your inbox."), N_("Accept"), N_("Decline"), N_("Withdraw request"), N_("Send Friend Request"), N_("Friend request sent."),
-             N_("Favorite"), N_("Unfavorite"), N_("Install"), N_("Reinstall"), N_("Update"), N_("Manage"), N_("Check again"), N_("Scan details"), N_("Replace"), N_("Modified locally"),
-             N_("Username"), N_("Sign in"), N_("Link source"), N_("Back"), N_("Launch history"), N_("Uninstall EqUpdater"), N_("Remove EqUpdater from this computer?\n\nYour settings and your game files are kept."), N_("EqUpdater is still working in the background. Try again in a few seconds."), N_("Message"), N_("Message time format"), N_("24-hour"), N_("12-hour"), N_("Mute"), N_("Unmute"), N_("Open fonts folder"), N_("Send"), N_("Message {name}"), N_("No messages yet."), N_("Messages are not available right now."), N_("{name} is offline and will get your message later."), N_("Sending…"), N_("Not sent"), N_("A message is 1 to 500 characters."), N_("You are sending messages too fast. Wait a moment."), N_("You can only message friends."), N_("This friend has too many messages waiting."), N_("Share Discord Status"), N_("Display your OctoWoW activity on your Discord profile while playing."), N_("After starting game"), N_("Keep launcher open"), N_("Minimise launcher"), N_("Close launcher"), N_("What the launcher does once the game is really running. Friends and presence keep working in the background if it closes."), N_("Pause animation on loss of focus"), N_("QUICK INSTALL"), N_("Installs the essential mods that are missing, once. Mods you removed yourself are left out."), N_("Installs the recommended addons that are missing, once. Addons you removed yourself are left out."), N_("Find game"), N_("Type or paste the path to your game folder, then press Enter to use it."), N_("Troubleshooting"), N_("Troubleshooter"), N_("Server Population"), N_("Donate through Ko-fi"), N_("Close"), N_("Browse"), N_("Find"), N_("Login Doctor"), N_("Open logs folder"),
-             N_("Compares each game file with the client manifest. It only reads: nothing is changed or downloaded."),
-             N_("Checks for common login problems. It changes nothing unless you press Repair and confirm."),
-             N_("Shows what happened on recent launches and can export a support report. It changes nothing."),
-             N_("Opens the folder where EqUpdater saves error reports. Nothing is changed or sent."),
-             N_("Shows what EqUpdater has done since it started. It is read-only."),
-             N_("GAME CLIENT UPDATE"), N_("Import local archive…"), N_("Import updated client folder…"), N_("Retry"), N_("Game client update"),
-             N_("This is the game itself, not EqUpdater, addons or mods. EqUpdater does not download game files: choose a ZIP or a client folder you already have. Only files that need it are replaced, after they are verified."))
+# Shown by QML through a variable (ChatPanel.qml), so not found as app.t("…") by tests/test_i18n.py
+_QML_TEXT = (N_("A message is 1 to 500 characters."), N_("You are sending messages too fast. Wait a moment."), N_("You can only message friends."),
+             N_("This friend has too many messages waiting."))
 
 
 class GeneralBridge(QObject):
@@ -701,6 +699,7 @@ class GeneralBridge(QObject):
         out = self.service.font_choices()
         for c in out:
             c["installed"] = bool(c["installed"] or c["family"] in have)
+        out = [c for c in out if c["id"] != "arialrounded" or c["installed"] and c["family"] in have]      # never downloaded
         listed = {c["family"] for c in out}
         locked = any(c["locked"] for c in out)
         out += [{"id": OWN_FONT + f, "family": f, "locked": locked, "download": False, "installed": True}
@@ -734,7 +733,7 @@ class GeneralBridge(QObject):
         from ..core import fontstore
         folder = fontstore.fonts_dir(self.service.data_dir())
         os.makedirs(folder, exist_ok=True)
-        QDesktopServices.openUrl(QUrl.fromLocalFile(folder))
+        desktop.open_url(QUrl.fromLocalFile(folder))
 
     @Property(str, notify=fontsChanged)
     def fontBusy(self):
@@ -1011,11 +1010,13 @@ class CustomBridge(QObject):
     player has confirmed the warning (a blocking question on the GUI thread)."""
     changed = Signal()
     openChanged = Signal()
+    addressFound = Signal(str)                 # the full address of the owner/name that was typed
 
     def __init__(self, service: CustomSourceService, host: OpsHost):
         super().__init__()
         self.service, self.host = service, host
-        self._open, self._kind, self._choice, self._addon_msg = False, "mod", "", ("", "dim")
+        self._open, self._kind, self._choice = False, "mod", ""
+        self.install_program = lambda: None    # set by the shell: what a click on EqVoice's button does
         service.on_change = self.changed.emit
 
     @Property(bool, notify=openChanged)
@@ -1028,11 +1029,22 @@ class CustomBridge(QObject):
 
     @Property(str, notify=changed)
     def statusText(self):
-        return self.service.status[0] if self._kind == "mod" else self._addon_msg[0]
+        return self.service.status[0]
 
     @Property(str, notify=changed)
     def statusTone(self):
-        return self.service.status[1] if self._kind == "mod" else self._addon_msg[1]
+        return self.service.status[1]
+
+    @Property(str, notify=changed)
+    def uncheckedText(self):
+        return self.service.unchecked
+
+    @Property("QVariantList", notify=changed)
+    def repos(self):
+        return [{"url": r.ref.url, "host": r.ref.forge.name, "name": r.name, "description": r.description,
+                 "details": "  ·  ".join(t for t in (r.updated and tr("Updated {date}", date=r.updated),
+                                                     r.fork_of and tr("Fork of {name}", name=r.fork_of)) if t)}
+                for r in self.service.repos]
 
     @Property("QStringList", notify=changed)
     def choices(self):
@@ -1057,23 +1069,20 @@ class CustomBridge(QObject):
     @Slot(str)
     def open(self, kind):
         self.service.reset()
-        self._kind, self._choice, self._addon_msg, self._open = kind, "", ("", "dim"), True
+        self._kind, self._choice, self._open = kind, "", True
         self.openChanged.emit()
         self.changed.emit()
 
     @Slot()
     def close(self):
+        self.service.reset()                   # a lookup still running must not install anything later
         self._open = False
         self.openChanged.emit()
 
     @Slot(str)
     def linkChanged(self, text):
-        if self._kind == "addon":
-            self._addon_msg = self.service.check_addon(text)
-        else:
-            self._choice = ""
-            self.service.link_changed()
-        self.changed.emit()
+        self._choice = ""
+        self.service.link_changed(text, self._kind)
 
     @Slot(str)
     def choose(self, name):
@@ -1083,19 +1092,39 @@ class CustomBridge(QObject):
     @Slot(str)
     def submit(self, link):
         """The one button (Add Mod): look the link up, then add the file. A release with several files waits for
-        the player to choose one and press it again."""
-        if self._kind == "addon":
+        the player to choose one and press it again. ``owner/name`` is turned into a full address first."""
+        program = program_mod_at(link) if clients.active().has("mods") else None
+        if program:
+            self._add_program(program)
+            return
+        name = repo_lookup.shorthand(link)
+        if name:
+            self.service.look_up(name, self._kind, then=self.useRepo)
+        elif self._kind == "addon":
             err = self.service.install_addon(link)
             if err:
-                self._addon_msg = (err, "err")
+                self.service.status = (err, "err")
                 self.changed.emit()
             else:
                 self.close()
-            return
-        if not self.service.src:
+        elif not self.service.src:
             self.service.find(link, then=self._add_chosen)
-            return
-        self._add_chosen()
+        else:
+            self._add_chosen()
+
+    def _add_program(self, mod):
+        """EqVoice, added by link in either dialog: the same as its button beside PLAY."""
+        ask = tr("{name} is a program, not only an addon. EqUpdater runs its setup now. It then starts with the game, and has "
+                 "its own button beside PLAY.", name=mod["name"])
+        if self.host.dialogs.ask_yes_no(tr("Install {name}?", name=mod["name"]), ask) and self._open:
+            self.close()
+            self.install_program()
+
+    @Slot(str)
+    def useRepo(self, url):
+        """The repository owner/name stands for: from here on its address was typed."""
+        self.addressFound.emit(url)
+        self.submit(url)
 
     def _add_chosen(self):
         name = self._choice or (self.service.choices[0] if self.service.choices else "")
@@ -1104,7 +1133,7 @@ class CustomBridge(QObject):
     def _confirm(self, warning, plan):
         if not self.host.dialogs.ask_yes_no(tr("Install {name}?", name=plan["name"]), warning):
             return
-        if self.service.add(plan):
+        if self._open and self.service.add(plan):          # (closed while the question was up: nothing is added)
             self.close()
 
     @Slot(str)
@@ -1132,8 +1161,9 @@ class SetupBridge(QObject):
 
     @Property("QVariantList", notify=changed)
     def candidates(self):
+        states = clients.active().ops.STATE_NAMES
         return [{**c, "sourceText": tr(I.SOURCE_NAMES.get(c["source"], c["source"])),
-                 "stateText": tr(I.STATE_NAMES.get(c["state"], c["state"])),
+                 "stateText": tr(states.get(c["state"], c["state"])),
                  "evidenceText": "; ".join(c["evidence"])}
                 for c in self.service.candidates]
 
@@ -1237,7 +1267,7 @@ def make_host(settings, dialogs_bridge: DialogBridge, app_bridge, dispatcher):
         else:
             dispatcher.post(lambda: h(name, kw))
 
-    host = OpsHost(settings, schedule=schedule, events=events,
+    host = clients.active().ops.host_class()(settings, schedule=schedule, events=events,
                    dialogs=QtDialogs(dialogs_bridge))
     def set_status(v):
         if QThread.currentThread() is gui:

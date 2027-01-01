@@ -2,51 +2,24 @@
   "palette": {
     "bg": "#121316",
     "panel": "#1a1c20",
-    "panelBorder": "#2c2f36",
+    "panelBorder": "#3a3f49",
     "text": "#e6e8eb",
-    "textDim": "#8f96a1",
+    "textDim": "#a5acb8",
     "accent": "#7aa2f7",
     "accentLight": "#a9c1fb",
     "link": "#7aa2f7",
     "danger": "#f07178",
     "ok": "#7bd88f",
     "new": "#f07178",
-    "buttonFace": "#24272d",
-    "buttonHover": "#2e323a",
+    "buttonFace": "#2f343d",
+    "buttonHover": "#3d444f",
     "buttonPressed": "#1d1f24",
     "primary": "#3b6fd4",
     "primaryHover": "#4a80e8",
-    "primaryPressed": "#325fba"
-  },
-  "fonts": {
-    "body": {
-      "family": "Segoe UI",
-      "size": 13
-    },
-    "dim": {
-      "family": "Segoe UI",
-      "size": 12
-    },
-    "heading": {
-      "family": "Segoe UI",
-      "size": 15,
-      "bold": true
-    },
-    "title": {
-      "family": "Segoe UI",
-      "size": 24,
-      "bold": true
-    },
-    "button": {
-      "family": "Segoe UI",
-      "size": 13,
-      "bold": true
-    },
-    "nav": {
-      "family": "Segoe UI",
-      "size": 13,
-      "bold": true
-    }
+    "primaryPressed": "#325fba",
+    "dialog": "#1f2228",
+    "buttonDisabled": "#262a31",
+    "primaryText": "#ffffff"
   },
   "background": {
     "color": "$bg"
@@ -117,6 +90,11 @@
     },
     "icon.add": {
       "icon": "icons/add.png"
+    },
+    "checkbox": {
+      "borderColors": {
+        "normal": "#6b7380"
+      }
     }
   }
 }

@@ -45,11 +45,14 @@ class TestFontOrder(T):
         self.open_settings()
         opts = self.options("fontSelect")
         # no separate "Skin default" word: the skin's own font is shown by name, and left out when another entry already is that font
-        self.assertEqual([o["id"] for o in opts], ["arial", "friz", "objectsans", "opendyslexic"])
-        self.assertEqual([o["label"] for o in opts], ["Arial", "Friz Quadrata (download)",
-                                                      "Object Sans (download)", "OpenDyslexic"])
-        self.assertEqual([c["id"] for c in as_list(p["general"].property("fontChoices"))],
-                         ["", "arial", "friz", "objectsans", "opendyslexic"])
+        from PySide6.QtGui import QFontDatabase
+        from equpdater.core import skin
+        rounded = "Arial Rounded MT Bold" in QFontDatabase.families()      # offered only on a PC that has it
+        choices = ["", "arial", *["arialrounded"] * rounded, "friz", "objectsans", "opendyslexic"]
+        self.assertEqual([o["id"] for o in opts], choices)
+        self.assertEqual([o["label"] for o in opts], [skin.choose_default_font(()), "Arial", *["Arial Rounded MT Bold"] * rounded,
+                                                      "Friz Quadrata (download)", "Object Sans (download)", "OpenDyslexic"])
+        self.assertEqual([c["id"] for c in as_list(p["general"].property("fontChoices"))], choices)
 
 
 class TestSettingsLabels(T):
@@ -59,7 +62,7 @@ class TestSettingsLabels(T):
         texts = [i.property("text") for i in walk(self.overlay) if isinstance(i.property("text"), str)]
         self.assertNotIn("Browse", texts)
         glass = next(i for i in walk(self.overlay) if i.objectName() == "findGameButton")
-        self.assertEqual(glass.property("kind"), "icon.search")
+        self.assertEqual((glass.property("glyph"), glass.property("text")), ("search", "Find game"))
         self.click(glass, scroll=False)                       # still opens "find your game"
         self.assertTrue(p["setup"].property("isOpen"))
         self.assertFalse(self.visible("settingsOverlay"))
@@ -79,7 +82,7 @@ class TestCloseButtons(T):
         """Open each overlay in turn and yield its name."""
         self.open_settings()
         yield "settingsOverlay"
-        self.overlay.setProperty("visible", False)
+        self.overlay.setProperty("shown", False)
         self.open_trouble()
         yield "troubleshootingOverlay"
         p["diag"].openView("attempt")                          # a tool inside the same window: still one X
@@ -100,12 +103,13 @@ class TestCloseButtons(T):
         sizes = set()
         for name in self.open_all(p):
             ov = find(self.win, name)
+            self.wait_open(ov)
             self.assertTrue(ov.property("visible"), name)
             xs = [i for i in walk(ov) if i.objectName() == "closeButton" and i.isVisible()]
             self.assertEqual(len(xs), 1, name)
             x = xs[0]
             sizes.add((x.width(), x.height()))
-            panel = next(i for i in walk(ov) if i.metaObject().className().startswith("SkinPanel") or
+            panel = next(i for i in walk(ov) if i.metaObject().className().startswith(("SkinPanel", "SkinWindow_")) or
                          (i.objectName() == "" and i.width() > 300 and i.height() > 200 and i is not ov
                           and rect(i)[0] > 0))
             r, pr = rect(x), rect(panel)
@@ -114,7 +118,7 @@ class TestCloseButtons(T):
             self.assertLess(r[1] - pr[1], 40, name)                                # and at its top
             texts = [i.property("text") for i in walk(ov) if i.isVisible() and isinstance(i.property("text"), str)]
             self.assertNotIn("Close", texts, name)
-        self.assertEqual(sizes, {(28.0, 28.0)})                                    # one size everywhere
+        self.assertEqual(sizes, {(36.0, 36.0)})                                    # one size everywhere
 
     def test_the_x_closes_each_window_and_escape_does_too(self):
         p = self.start()
@@ -142,7 +146,7 @@ class TestCloseButtons(T):
                 self.assertNotIn('app.t("Cancel")', src, qml)
             elif qml == "AddFriendOverlay.qml":                        # Add Friend: Username, one button, and the standard X
                 self.assertNotIn('app.t("Cancel")', src, qml)
-                self.assertIn("SkinCloseButton", src, qml)
+                self.assertIn('closeName: "addFriendClose"', src, qml)
             elif qml != "DialogHost.qml":
                 self.assertIn('app.t("Cancel")', src, qml)
             if qml != "AddFriendOverlay.qml":
@@ -185,61 +189,25 @@ class TestWrench(T):
         self.assertEqual(shown, [])
         self.assertEqual(w.property("Accessible.name") if False else None, None)
 
-    def test_every_skin_has_its_own_wrench_in_its_own_colour(self):
-        import json
-        from PIL import Image
-        for sid in SKIN_IDS:
-            theme = json.load(open(os.path.join(ROOT, "skins", sid, "theme.json"), encoding="utf-8"))
-            icon = theme["components"]["icon.wrench"]["icon"]
-            img = Image.open(os.path.join(ROOT, "skins", sid, icon)).convert("RGBA")
-            self.assertEqual(img.size, (64, 64), sid)
-            gear = Image.open(os.path.join(ROOT, "skins", sid, "icons", "settings.png")).convert("RGBA")
-
-            def colour(im):
-                from collections import Counter
-                c = Counter(px for px in im.getdata() if px[3] == 255)
-                return c.most_common(1)[0][0]
-            self.assertEqual(colour(img), colour(gear), sid)                         # same colour as the skin's gear
-            self.assertGreater(sum(1 for px in img.getdata() if px[3] > 0), 300, sid)  # something is drawn
-
-    def test_the_wrench_shows_in_every_skin_and_a_click_opens_the_panel(self):
+    def test_a_button_and_the_window_it_opens_show_the_same_icon_in_every_skin(self):
         p = self.start()
+
+        def drawn(item):
+            return [i.property("kind") for i in walk(item) if i.metaObject().className().startswith("SkinGlyph") and i.isVisible()]
         for sid in SKIN_IDS:
             p["settings_bridge"].setSkin(sid)
             pump(250)
-            w = find(self.win, "troubleshootingWrench")
-            self.assertTrue(w.property("skinned"), sid)
-            self.assertTrue(any(isinstance(i.property("source"), QUrl) and i.isVisible() and i.width() == 18 and i.property("source").toString().endswith("wrench.png")
-                                for i in walk(w)), sid)
-            self.click_at(w)
-            self.assertTrue(self.visible("troubleshootingOverlay"), sid)
-            self.key(Qt.Key_Escape)
-            self.assertFalse(self.visible("troubleshootingOverlay"), sid)
-
-    def test_a_skin_without_the_wrench_gets_the_built_in_one(self):
-        import shutil
-        import tempfile
-        data = tempfile.mkdtemp(prefix="equ-oldskin-")
-        self.addCleanup(shutil.rmtree, data, True)
-        src = os.path.join(ROOT, "skins", "minimal-dark")
-        dest = os.path.join(data, "skins", "oldskin")
-        shutil.copytree(src, dest)
-        import json
-        tp = os.path.join(dest, "theme.json")
-        t = json.load(open(tp, encoding="utf-8"))
-        del t["components"]["icon.wrench"]
-        json.dump(t, open(tp, "w", encoding="utf-8"))
-        m = json.load(open(os.path.join(dest, "manifest.json"), encoding="utf-8"))
-        m["id"], m["name"] = "oldskin", "Old skin"
-        json.dump(m, open(os.path.join(dest, "manifest.json"), "w", encoding="utf-8"))
-        p = self.start(data_dir=data)
-        p["settings_bridge"].setSkin("oldskin")
-        pump(300)
-        self.assertEqual(p["manager"].current.id, "oldskin")
-        w = find(self.win, "troubleshootingWrench")
-        self.assertFalse(w.property("skinned"))
-        self.assertTrue(any(isinstance(i.property("source"), QUrl) and i.isVisible() and
-                            i.property("source").toString().endswith("wrench-default.png") for i in walk(w)))
+            for button, window, icon in (("troubleshootingWrench", "troubleshootingOverlay", "wrench"),
+                                         ("settingsGear", "settingsOverlay", "settings")):
+                b = find(self.win, button)
+                self.assertEqual(drawn(b), [icon], (sid, button))
+                self.click_at(b)
+                pump(250)
+                self.assertTrue(self.visible(window), (sid, window))
+                self.assertIn(icon, drawn(find(self.win, window)), (sid, window))
+                self.key(Qt.Key_Escape)
+                pump(400)
+                self.assertFalse(self.visible(window), (sid, window))
 
 
 class TestTroubleshootingPanel(T):
@@ -280,9 +248,9 @@ class TestTroubleshootingPanel(T):
                 self.assertEqual(len(widths), 1, widths)                                     # one button width
                 pitch = {round(b[1] - a[1]) for a, b in zip(rows, rows[1:])}
                 self.assertEqual(len(pitch), 1)
-                self.assertLessEqual(pitch.pop(), 42)                                        # tight rows
+                self.assertLessEqual(pitch.pop(), 52)                                        # tight rows
                 box = rect(find(self.win, "troubleshootingBox"))
-                self.assertLessEqual(box[3] - box[1], 340, "the overview must not be a tall, empty window")
+                self.assertLessEqual(box[3] - box[1], 360, "the overview must not be a tall, empty window")
                 for a in ACTIONS:
                     desc = find(self.win, "troubleDesc_" + a)
                     self.assertLessEqual(desc.property("lineCount"), 1, a)
@@ -486,7 +454,7 @@ class TestModal(T):
 
 
 class TestRefreshButtons(T):
-    def test_both_are_icon_only_as_tall_as_their_neighbours_and_work_by_keyboard(self):
+    def test_both_are_round_icons_as_tall_as_their_neighbours_and_work_by_keyboard(self):
         p = self.start()
         p["diag_service"]._fetch = lambda url, timeout: 200
         ran = []
@@ -500,12 +468,9 @@ class TestRefreshButtons(T):
             pump(300)
             del ran[:]
             button = find(self.win, name)
-            self.assertIsNone(button.property("text"))                    # an icon with no box and no label
-            self.assertEqual(button.property("kind"), "icon.refresh")
-            self.assertEqual((button.width(), button.height()), (32, 32))
+            self.assertEqual((button.property("glyph"), button.property("text")), ("refresh", label))
             self.assertEqual(button.height(), find(self.win, neighbour).height())
-            tips = [i.property("tip") for i in walk(button) if i.property("tip") is not None]
-            self.assertEqual(tips, [label])
+            self.assertEqual(button.width(), button.height(), "just the icon; the words are its tooltip")
             button.setProperty("enabled", True)
             button.forceActiveFocus()
             self.key(Qt.Key_Space)

@@ -108,6 +108,11 @@ def _self_test(out_path: str, gui: bool) -> int:
             problems.append(f"the window shows {report['version_label']!r}, not v{APP_VERSION_V3}")
         report["pages_opened"] = True
         report["skins_switched"] = sorted(p["manager"].skins)
+    if sys.platform.startswith("linux"):         # what PLAY would hand Wine, and whose libraries are loaded here
+        from equpdater import linuxdiag
+        libraries = linuxdiag.loaded_libraries()
+        report["system_libraries"] = [p for p in libraries if os.path.basename(p) in linuxdiag.SYSTEM_LIBRARIES]
+        problems += linuxdiag.package_findings(dict(os.environ), libraries)
     report["problems"] = problems
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=1)
@@ -140,8 +145,8 @@ def _uninstall(silent: bool) -> int:
 
 if __name__ == "__main__":
     if "--presence-daemon" in sys.argv[1:]:          # the small background process behind "In-game" after the window closes
-        from equpdater.core.presence_daemon import run as _presence_run
-        sys.exit(_presence_run(os.environ.get("EQU3_DATA_DIR") or None))        # the folder the launcher named, as the module itself does
+        from equpdater.core.presence_daemon import main as _presence_main
+        sys.exit(_presence_main())                     # the folder and the client the launcher named
     if "--uninstall" in sys.argv[1:]:
         sys.exit(_uninstall("--silent" in sys.argv[1:]))
     for arg in sys.argv[1:]:

@@ -20,7 +20,9 @@ Item {
             objectName: "signInButton"
             visible: !account.signedIn && !account.busy
             kind: "button.small"
-            text: app.t("Sign In")
+            height: 32
+            glyph: "user"
+            text: app.t("Sign in")
             onClicked: account.signIn()
             SkinToolTipArea { tip: account.usernameLogin ? app.t("Choose a username (test login)")
                                                      : account.available ? app.t("Sign in with your OctoBot account in your browser. Optional: nothing needs it.")
@@ -41,7 +43,7 @@ Item {
         // ── signing in ──
         SkinText { visible: account.busy; kind: "text.dim"; anchors.verticalCenter: parent.verticalCenter
                    text: app.t("Waiting for your browser…") }
-        SkinButton { visible: account.busy; kind: "button.small"; text: app.t("Cancel"); onClicked: account.cancelSignIn() }
+        SkinButton { visible: account.busy; kind: "button.small"; height: 32; glyph: "close"; text: app.t("Cancel"); onClicked: account.cancelSignIn() }
         // ── signed in ──
         Item {
             id: me
@@ -70,9 +72,9 @@ Item {
                         border.color: Style.pick(Style.theme.components["window"].colors, "normal", "#111")
                     }
                 }
-                SkinText { anchors.verticalCenter: parent.verticalCenter; kind: "text.body"; font.bold: true
+                SkinText { anchors.verticalCenter: parent.verticalCenter; kind: "text.body"; font.weight: Font.DemiBold
                            text: account.username; elide: Text.ElideRight; width: Math.min(implicitWidth, 150) }
-                SkinText { anchors.verticalCenter: parent.verticalCenter; kind: "text.dim"; text: "▾" }
+                SkinGlyph { anchors.verticalCenter: parent.verticalCenter; kind: "chevron-down"; size: 14; color: Style.pick(Style.theme.components["text.dim"].textColors, "normal", "#888") }
             }
             HoverHandler { cursorShape: Qt.PointingHandCursor }
             TapHandler {
@@ -102,12 +104,12 @@ Item {
         objectName: "accountMenu"
         alignRight: true
         entries: account.usernameLogin
-                 ? [ { id: "switch", label: app.t("Switch account") },
+                 ? [ { id: "switch", glyph: "friends", label: app.t("Switch account") },
                      { separator: true },
-                     { id: "signout", label: app.t("Sign Out"), tone: "danger" } ]
-                 : [ { id: "profile", label: app.t("Manage account") },
+                     { id: "signout", glyph: "export", label: app.t("Sign out"), tone: "danger" } ]
+                 : [ { id: "profile", glyph: "user", label: app.t("Manage account") },
                      { separator: true },
-                     { id: "signout", label: app.t("Sign Out"), tone: "danger" } ]
+                     { id: "signout", glyph: "export", label: app.t("Sign out"), tone: "danger" } ]
         onChosen: function (id) {
             if (id === "profile") account.viewProfile()
             else if (id === "switch") account.openLogin()

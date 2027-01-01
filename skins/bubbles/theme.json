@@ -1,52 +1,26 @@
 {
   "palette": {
     "bg": "#06132d",
-    "panel": "#e6081a35",
-    "dialog": "#ff0a1f3d",
-    "panelBorder": "#18385f",
-    "text": "#eee9dc",
-    "textDim": "#91a3bd",
-    "accent": "#c99a3d",
-    "accentLight": "#e4bd67",
-    "link": "#e4bd67",
-    "danger": "#d17a7a",
-    "ok": "#79bf73",
+    "panel": "#e60b2550",
+    "dialog": "#ff10478c",
+    "panelBorder": "#3f6ea8",
+    "text": "#f6f3ea",
+    "textDim": "#b7cae6",
+    "accent": "#eec626",
+    "accentLight": "#f6db6a",
+    "link": "#eec626",
+    "danger": "#ff9d92",
+    "ok": "#7ce69a",
     "new": "#ff3b3b",
-    "scrim": "#a0020a1a"
-  },
-  "fonts": {
-    "body": {
-      "family": "Arial",
-      "size": 13
-    },
-    "dim": {
-      "family": "Arial",
-      "size": 12
-    },
-    "heading": {
-      "family": "Arial",
-      "size": 15,
-      "bold": true
-    },
-    "title": {
-      "family": "Arial",
-      "size": 30,
-      "bold": true
-    },
-    "button": {
-      "family": "Arial",
-      "size": 14,
-      "bold": true
-    },
-    "nav": {
-      "family": "Arial",
-      "size": 14,
-      "bold": true
-    }
-  },
-  "metrics": {
-    "radius": 1.5,
-    "scrollbarWidth": 6
+    "scrim": "#a8020a1a",
+    "buttonFace": "#1f66bd",
+    "buttonHover": "#2f82e0",
+    "buttonPressed": "#0d2a55",
+    "buttonDisabled": "#16386b",
+    "primary": "#eec626",
+    "primaryHover": "#f5d650",
+    "primaryPressed": "#cfa915",
+    "primaryText": "#1d1400"
   },
   "background": {
     "color": "$bg",
@@ -54,83 +28,31 @@
     "animation": "backgrounds/ocean.webp",
     "darken": 0.92,
     "fadeTop": 120,
-    "fadeBottom": 200
+    "fadeBottom": 200,
+    "bubbles": "#8fc4ee"
   },
   "components": {
-    "panel": {
-      "radius": 1.5,
-      "padding": [
-        18,
-        14,
-        14,
-        10
-      ]
-    },
     "button": {
-      "textures": {
-        "normal": "buttons/normal-normal.png",
-        "hover": "buttons/normal-hover.png",
-        "pressed": "buttons/normal-pressed.png",
-        "disabled": "buttons/normal-disabled.png",
-        "selected": "buttons/normal-hover.png"
+      "borderColors": {
+        "normal": "#5fa4ee",
+        "hover": "#a9d2ff",
+        "disabled": "#28508a"
       },
-      "slice": [
-        4,
-        4,
-        4,
-        4
-      ],
-      "textColors": {
-        "normal": "$text",
-        "hover": "$accentLight",
-        "disabled": "$textDim"
-      }
-    },
-    "button.play": {
-      "textures": {
-        "normal": "buttons/play-normal.png",
-        "hover": "buttons/play-hover.png",
-        "pressed": "buttons/play-pressed.png",
-        "disabled": "buttons/play-disabled.png",
-        "selected": "buttons/play-hover.png"
-      },
-      "slice": [
-        4,
-        4,
-        4,
-        4
-      ],
       "textColors": {
         "normal": "#ffffff",
         "hover": "#ffffff",
-        "disabled": "$textDim"
-      },
-      "minHeight": 40,
-      "padding": [
-        34,
-        8,
-        34,
-        8
-      ]
-    },
-    "splitbutton.arrow": {
-      "padding": [
-        9,
-        8,
-        9,
-        8
-      ]
+        "disabled": "#8ea9cf"
+      }
     },
     "nav.tab": {
       "textColors": {
         "normal": "$text",
-        "hover": "$accentLight",
-        "selected": "$accent"
+        "hover": "$accentLight"
       }
     },
     "scrollbar": {
       "colors": {
-        "selected": "#3a5f8a",
+        "selected": "#5b93d6",
         "hover": "$accent",
         "pressed": "$accentLight"
       }
@@ -200,6 +122,59 @@
     },
     "icon.add": {
       "icon": "icons/add.png"
+    },
+    "dialog": {
+      "bottomColors": {
+        "normal": "#ff081a35"
+      },
+      "borderColors": {
+        "normal": "#5b93d6"
+      }
+    },
+    "card": {
+      "colors": {
+        "normal": "#990a2147"
+      },
+      "borderColors": {
+        "normal": "#3f6ea8"
+      }
+    },
+    "input": {
+      "colors": {
+        "normal": "#ff0b2146",
+        "hover": "#ff0b2146",
+        "pressed": "#ff0b2146",
+        "disabled": "$buttonDisabled",
+        "selected": "#ff0b2146"
+      }
+    },
+    "menu": {
+      "colors": {
+        "normal": "#ff0d2f63"
+      }
+    },
+    "checkbox": {
+      "colors": {
+        "normal": "#ff0b2146",
+        "selected": "$accent"
+      },
+      "borderColors": {
+        "normal": "#5b93d6"
+      }
+    },
+    "progress": {
+      "colors": {
+        "normal": "#0d2a55",
+        "selected": "$accent"
+      },
+      "borderColors": {
+        "normal": "#3f6ea8"
+      }
+    },
+    "tooltip": {
+      "colors": {
+        "normal": "#ff0d2f63"
+      }
     }
   }
 }

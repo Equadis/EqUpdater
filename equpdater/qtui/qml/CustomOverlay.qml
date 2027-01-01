@@ -4,97 +4,95 @@ import EqUi
 
 // Add a mod or addon EqUpdater does not list. Nothing is installed until the
 // warning that follows has been confirmed.
-Item {
+SkinOverlay {
     id: root
     objectName: "customOverlay"
-    visible: customSrc.isOpen
-    focus: visible
-    onVisibleChanged: if (visible) forceActiveFocus()          // so Escape reaches this window
+    shown: customSrc.isOpen
     Keys.onEscapePressed: customSrc.close()
     readonly property bool isMod: customSrc.kind === "mod"
-    function tone(t) { return t === "err" ? "text.error" : t === "ok" ? "text.ok" : "text.dim" }
 
-    Rectangle {
-        anchors.fill: parent
-        color: Style.pick(Style.theme.components["scrim"].colors, "normal", "#99000000")
-        HoverHandler { cursorShape: Qt.ArrowCursor }          // not the hand of whatever lies under the dim layer
-        TapHandler { onTapped: customSrc.close() }
-    }
-    SkinPanel {
+    SkinScrim { box: panel; onDismissed: customSrc.close() }
+    SkinWindow {
         id: panel
         objectName: "customPanel"
-        kind: "dialog"
-        width: Math.min(580, parent.width - 40)
-        // As tall as its content (a status line or the file choices make it grow), never taller than the window.
-        height: Math.min(padTop + padBottom + head.height + 10 + body.implicitHeight, parent.height - 40)
-        anchors.centerIn: parent
-        TapHandler { }
+        maxWidth: 600
+        glyph: "plus"
+        title: root.isMod ? app.t("Add custom git mod") : app.t("Add custom git addon")
+        onCloseRequested: customSrc.close()
 
-        Item {
-            id: head
-            anchors { left: parent.left; right: parent.right; top: parent.top }
-            height: 30
-            SkinText { kind: "panel.header"; anchors.verticalCenter: parent.verticalCenter
-                       text: root.isMod ? app.t("ADD CUSTOM GIT MOD") : app.t("ADD CUSTOM GIT ADDON") }
-            SkinCloseButton { anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                              onClicked: customSrc.close() }
+        SkinHeading { width: parent.width; glyph: "link"; text: root.isMod ? app.t("Release link") : app.t("Repository address")
+                      info: root.isMod ? app.t("A GitHub, Codeberg or OctoWoW Git repository, or one of its release downloads.") : customSrc.hosts }
+        SkinSearchField {
+            id: link
+            objectName: "customLink"
+            width: parent.width
+            placeholder: app.t("owner/name, or the full address")
+            onEdited: function (t) { customSrc.linkChanged(t) }
+            Connections {
+                target: customSrc
+                function onOpenChanged() { if (customSrc.isOpen) link.text = "" }
+                function onAddressFound(url) { link.editText(url) }
+            }
         }
-        Flickable {                                              // scrolls only when the content cannot fit the window
-            id: scroller
-            anchors { left: parent.left; right: parent.right; top: head.bottom; topMargin: 10; bottom: parent.bottom }
-            contentWidth: width
-            contentHeight: body.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-        Column {
-            id: body
-            width: scroller.width
-            spacing: 8
-            SkinText { kind: "text.heading"; text: root.isMod ? app.t("RELEASE LINK") : app.t("REPOSITORY URL") }
-            SkinSearchField {
-                id: link
-                objectName: "customLink"
+        SkinStatus {
+            visible: root.isMod
+            width: parent.width; tone: "warn"
+            text: app.t("A mod runs code inside the game. Only add mods you trust.")
+        }
+        SkinStatus { objectName: "customStatus"; width: parent.width; tone: customSrc.statusTone; text: customSrc.statusText }
+        Repeater {
+            model: customSrc.repos
+            SkinPanel {
+                id: card
+                objectName: "repoCard"
+                kind: "card"
                 width: parent.width
-                placeholder: root.isMod ? "https://github.com/owner/repo" : "https://github.com/owner/addon"
-                onEdited: function (t) { customSrc.linkChanged(t) }
-                Connections { target: customSrc; function onOpenChanged() { if (customSrc.isOpen) link.text = "" } }
-            }
-            SkinText {
-                width: parent.width; kind: "text.dim"; wrapMode: Text.Wrap
-                text: root.isMod ? app.t("A GitHub, Codeberg or OctoWoW Git repository, or one of its release downloads.")
-                                 : customSrc.hosts
-            }
-            SkinText {
-                visible: root.isMod
-                width: parent.width; kind: "text.link"; wrapMode: Text.Wrap
-                text: "⚠  " + app.t("A mod runs code inside the game. Only add mods you trust.")
-            }
-            SkinText {
-                objectName: "customStatus"
-                width: parent.width; wrapMode: Text.Wrap
-                kind: root.tone(customSrc.statusTone); text: customSrc.statusText
-            }
-            Column {
-                visible: root.isMod && customSrc.found
-                width: parent.width
-                spacing: 4
-                Repeater {
-                    model: customSrc.choices
-                    SkinCheckBox {
-                        text: modelData
-                        checked: (customSrc.choice || customSrc.choices[0]) === modelData
-                        onToggled: customSrc.choose(modelData)
-                    }
+                height: padTop + padBottom + Math.max(about.implicitHeight, pick.height)
+                Column {
+                    id: about
+                    spacing: 3
+                    width: parent.width - pick.width - 14
+                    SkinText { width: parent.width; kind: "text.heading"; font.pixelSize: Style.theme.fonts.body.size + 1; text: modelData.host }
+                    SkinText { width: parent.width; wrapMode: Text.WrapAnywhere; text: modelData.name }
+                    SkinText { width: parent.width; kind: "text.dim"; visible: text !== ""; wrapMode: Text.Wrap; maximumLineCount: 2
+                               elide: Text.ElideRight; text: modelData.description }
+                    SkinText { width: parent.width; kind: "text.dim"; visible: text !== ""; wrapMode: Text.Wrap; text: modelData.details }
+                }
+                SkinButton {
+                    id: pick
+                    objectName: "useRepo"
+                    glyph: root.isMod ? "plus" : "download"
+                    x: parent.width - width
+                    y: Math.max(0, (parent.height - height) / 2)
+                    enabled: !customSrc.busy
+                    text: root.isMod ? app.t("Add Mod") : app.t("Install")
+                    onClicked: customSrc.useRepo(modelData.url)
                 }
             }
-            SkinButton {
-                objectName: "customSubmit"
-                kind: "button.primary"
-                enabled: !customSrc.busy
-                text: root.isMod ? app.t("Add Mod") : app.t("Install")
-                onClicked: customSrc.submit(link.text)
+        }
+        SkinProgressBar { objectName: "customProgress"; visible: customSrc.busy; width: parent.width; indeterminate: customSrc.busy }
+        SkinStatus { objectName: "customUnchecked"; width: parent.width; tone: "warn"; text: customSrc.uncheckedText }
+        Column {
+            visible: root.isMod && customSrc.found
+            width: parent.width
+            spacing: 6
+            Repeater {
+                model: customSrc.choices
+                SkinCheckBox {
+                    text: modelData
+                    checked: (customSrc.choice || customSrc.choices[0]) === modelData
+                    onToggled: customSrc.choose(modelData)
+                }
             }
         }
+        footer: SkinButton {
+            objectName: "customSubmit"
+            visible: customSrc.repos.length === 0              // each repository in the list has its own
+            kind: "button.primary"
+            glyph: root.isMod ? "plus" : "download"
+            enabled: !customSrc.busy
+            text: root.isMod ? app.t("Add Mod") : app.t("Install")
+            onClicked: customSrc.submit(link.text)
         }
     }
 }

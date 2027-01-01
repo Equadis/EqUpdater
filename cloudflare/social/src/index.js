@@ -6,7 +6,7 @@
 // thread and must not spend hundreds of milliseconds on one person's sign-in. The object receives only the hash (or, for a
 // sign-in, a statement that the password was right) over a call only this Worker can make (the `x-int` secret).
 import { SocialHub } from "./hub.js";
-import { MAX_AVATAR_BODY, MAX_BODY, json } from "./logic.js";
+import { MAX_AVATAR_BODY, MAX_BODY, MAX_SYNC_BODY, json } from "./logic.js";
 import { dummyHash, hashPassword, passwordProblem, verifyPassword } from "./passwords.js";
 import { ACCOUNT_SITE, authorizePage, resetPage } from "./pages.js";
 import { adminRoute, runBackup } from "./backup.js";
@@ -16,6 +16,12 @@ export { SocialHub };
 const METHODS = new Set(["GET", "POST", "PUT", "DELETE"]);
 const NO_TOKEN = new Set(["/v1/info", "/v1/register", "/v1/admin/metrics", "/v1/admin/outbox", "/v1/admin/mail", "/v1/auth/register", "/v1/auth/login",
   "/v1/auth/forgot", "/v1/auth/reset", "/verify", "/oauth/token", "/oauth/revoke", "/oauth/login"]);
+// Every one of these costs a password hash (about 0.3 s of billed CPU time) whether or not the password is right.
+const HASHES = new Set(["POST /v1/auth/register", "POST /v1/auth/reset", "POST /v1/auth/login", "POST /oauth/login",
+  "PUT /v1/account/password", "PUT /v1/account/email", "DELETE /v1/account"]);
+// The object answers "paused" for the rest of the day once the daily request limit is reached, and every such answer would be a billed
+// request to it. After the first one, this copy of the Worker answers by itself.
+let paused = { until: 0, body: "" };
 const PAGES = { "/account/reset": resetPage, "/oauth/authorize": authorizePage };
 
 // The public account page is a website (equadis.dev/account) that calls this API from the browser. Only the site's own origins may do so,
@@ -63,12 +69,12 @@ async function handle(request, env) {
     const path = url.pathname, method = request.method;
     if ((method === "GET" || method === "HEAD") && path === "/account") return Response.redirect((env.ACCOUNT_PAGE || ACCOUNT_SITE) + url.search, 301);   // the old page moved
     if (method === "GET" && PAGES[path]) return PAGES[path]();
-    if (method === "GET" && path.startsWith("/avatars/") && env.ASSETS) return env.ASSETS.fetch(request);
+    if (method === "GET" && (path.startsWith("/avatars/") || path.startsWith("/theme/")) && env.ASSETS) return env.ASSETS.fetch(request);
     if (path.startsWith("/_int/") || (!path.startsWith("/v1/") && !path.startsWith("/oauth/") && path !== "/verify")) return json(404, { error: "not found" });
     if (!METHODS.has(method)) return json(405, { error: "method not allowed" });
     const admin = await adminRoute(request, env, path, method);          // backup, restore, remove an account: admin key only
     if (admin) return admin;
-    const limit = path === "/v1/account/avatar" ? MAX_AVATAR_BODY : MAX_BODY;
+    const limit = path === "/v1/account/avatar" ? MAX_AVATAR_BODY : path === "/v1/sync" ? MAX_SYNC_BODY : MAX_BODY;
     if (Number(request.headers.get("content-length") || 0) > limit) return json(413, { error: "too large" });
     const isWs = (request.headers.get("upgrade") || "").toLowerCase() === "websocket";
     if (path === "/v1/ws" && !isWs) return json(426, { error: "a WebSocket connection is required" });
@@ -83,13 +89,45 @@ async function handle(request, env) {
       const { success } = await limiter.limit({ key: request.headers.get("cf-connecting-ip") || "unknown" });
       if (!success) return json(429, { error: "Too many requests. Slow down." }, { "retry-after": "30" });
     }
-    const stub = env.HUB.get(env.HUB.idFromName("hub"));
-    if (!env.INTERNAL_KEY) return stub.fetch(request);                 // an old-style deployment without accounts
-    const headers = new Headers(request.headers);
-    headers.delete("x-pw-ok");
-    headers.set("x-int", env.INTERNAL_KEY);
-    return passwords(request, env, stub, headers, path, method);
+    if (env.PASSWORD_LIMIT && env.EDGE_LIMITS_OFF !== "1" && HASHES.has(method + " " + path)) {
+      const { success } = await env.PASSWORD_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") || "unknown" });
+      if (!success) return json(429, { error: "Too many attempts. Try again in a minute." }, { "retry-after": "60" });
+    }
+    if (Date.now() < paused.until && path !== "/v1/admin/metrics") {
+      return new Response(paused.body, { status: 503, headers: { "content-type": "application/json", "cache-control": "no-store", "retry-after": String(Math.ceil((paused.until - Date.now()) / 1000)) } });
+    }
+    const res = await toObject(request, env, path, method);
+    if (res.status === 503 && res.headers.get("x-paused")) {
+      paused = { until: Date.now() + Number(res.headers.get("retry-after")) * 1000, body: await res.clone().text() };
+    }
+    return res;
   }
+}
+
+async function toObject(request, env, path, method) {
+  const stub = env.HUB.get(env.HUB.idFromName("hub"));
+  if (path === "/v1/sync") {
+    const body = method === "PUT" ? await readUpTo(request, MAX_SYNC_BODY) : undefined;
+    if (body === null) return json(413, { error: "too large" });
+    return stub.fetch(new Request(request.url, { method, headers: request.headers, body }));
+  }
+  if (!env.INTERNAL_KEY) return stub.fetch(request);                 // an old-style deployment without accounts
+  const headers = new Headers(request.headers);
+  headers.delete("x-pw-ok");
+  headers.set("x-int", env.INTERNAL_KEY);
+  return passwords(request, env, stub, headers, path, method);
+}
+
+/** The request's body, or null as soon as it passes `limit` bytes (a chunked request states no length). */
+async function readUpTo(request, limit) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request.body || []) {
+    size += chunk.byteLength;
+    if (size > limit) return null;
+    chunks.push(chunk);
+  }
+  return new Blob(chunks);
 }
 
 async function cred(stub, env, query) {

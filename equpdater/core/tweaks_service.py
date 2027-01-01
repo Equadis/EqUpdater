@@ -11,11 +11,33 @@ from __future__ import annotations
 
 import os
 
+from .. import gamepaths
 from ..i18n import N_
-from . import tweaks as T
+from . import shared_prefs, tweaks as T
+
+
+def clean_value(tid: str, raw):
+    """``raw`` as a value the tweak ``tid`` can have: of its type, and inside its limits."""
+    default = T.TWEAKS_DEFAULTS[tid]
+    if isinstance(default, bool):
+        return bool(raw)
+    if isinstance(default, str):
+        return raw if raw in T.LOCALES else T.DEFAULT_LOCALE
+    try:
+        v = int(float(raw))
+    except (TypeError, ValueError, OverflowError):
+        v = default
+    lo, hi = T.TWEAKS_LIMITS.get(tid, (None, None))
+    if lo is not None:
+        v = max(lo, v)
+    if hi is not None:
+        v = min(hi, v)
+    return v
 
 
 class TweaksService:
+    missing_text = N_("WoW.exe not found – run Update first.")  # why nothing can be written, under the Apply button
+
     def __init__(self, settings, tasks, *, load=None, save=None, patch=None,
                  wtf=None):
         self.settings, self.tasks = settings, tasks
@@ -56,7 +78,7 @@ class TweaksService:
 
     def has_game(self) -> bool:
         d = self.game_dir()
-        return bool(d) and os.path.exists(os.path.join(d, "WoW.exe"))
+        return bool(d) and os.path.exists(gamepaths.game_path(d, "WoW.exe"))
 
     def dirty(self) -> bool:
         return self.values != self.saved
@@ -73,25 +95,10 @@ class TweaksService:
     def set_value(self, tid: str, raw):
         """Store ``raw`` for ``tid``, clamped; returns the stored value (the
         page shows it back, so an out-of-range entry never stays on screen)."""
-        default = T.TWEAKS_DEFAULTS.get(tid)
         if tid not in T.TWEAKS_DEFAULTS:
             return None
-        if isinstance(default, bool):
-            v = bool(raw)
-        elif isinstance(default, str):
-            v = raw if raw in T.LOCALES else T.DEFAULT_LOCALE
-        else:
-            try:
-                v = int(float(raw))
-            except (TypeError, ValueError):
-                v = default
-            lo, hi = T.TWEAKS_LIMITS.get(tid, (None, None))
-            if lo is not None:
-                v = max(lo, v)
-            if hi is not None:
-                v = min(hi, v)
-        self.values[tid] = v
-        return v
+        self.values[tid] = clean_value(tid, raw)
+        return self.values[tid]
 
     def fov_hint(self) -> int:
         try:
@@ -110,21 +117,30 @@ class TweaksService:
     def set_language(self, code: str, on_done=None):
         """The Language setting (Settings page): the stored game language, applied exactly as
         the Language tweak was: saved, then WoW.exe patched and Config.wtf updated. Other edits
-        waiting unsaved on the Tweaks page are neither applied nor lost."""
-        if code not in T.LOCALES or self.busy:
+        waiting unsaved on the Tweaks page are neither applied nor lost.
+
+        While another client is in use it is EqUpdater's own language only: no game file is touched."""
+        if code in T.LOCALES and not shared_prefs.owns_records():
+            self.settings.set(shared_prefs.LOCALE, code)
+            if on_done:
+                on_done()
+            return True
+        return code in T.LOCALES and self.change({"locale": code}, "language", on_done)
+
+    def change(self, changes: dict, why: str, on_done=None):
+        """Store and apply ``changes`` over the saved values, leaving edits that wait unsaved on the page as they are."""
+        if self.busy:
             return False
         pending = {k: v for k, v in self.values.items() if v != self.saved.get(k)}
 
-        def values():
-            vals = dict(self._load())
-            vals["locale"] = code
-            return vals
+        if "locale" in changes:
+            shared_prefs.settled(self.settings, shared_prefs.LOCALE)
 
         def finished():
-            self.values.update({k: v for k, v in pending.items() if k != "locale"})
+            self.values.update({k: v for k, v in pending.items() if k not in changes})
             if on_done:
                 on_done()
-        return self._run(values, "language", finished)
+        return self._run(lambda: {**self._load(), **changes}, why, finished)
 
     def _run(self, values, why: str, on_done):
         if self.busy:

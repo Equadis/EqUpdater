@@ -1,5 +1,5 @@
-"""The footer's Update All button: the Update All icon while idle, a turning circular refresh arrow while it runs, the Update All
-icon again afterwards (success or failure), one fixed slot so nothing beside it moves, and never two runs at once. Real
+"""The footer's "download updates" button: blue with the number of updates, faded (and still a way to look again) when there are none, a
+turning arrow while it runs, itself again afterwards (success or failure), never moving what is beside it, and never two runs at once. Real
 QML in every skin (offscreen Qt); the update itself is the host's own _update_all with its plans faked."""
 
 import unittest
@@ -16,10 +16,11 @@ if HAVE_QT:
 class TestUpdateAllIcon(Base):
     def things(self):
         w = self.win
-        return (w.findChild(QObject, "updateAllSlot"), w.findChild(QObject, "updateAllButton"), w.findChild(QObject, "updateAllSpinner"))
+        btn = w.findChild(QObject, "updateAllButton")
+        return (w.findChild(QObject, "updateAllSlot"), btn, btn.findChild(QObject, "turning"))
 
     def neighbours(self):
-        return [round(rect(w.findChild(QObject, n))[0], 1) for n in ("serverChip",) for w in [self.win]]
+        return [round(rect(w.findChild(QObject, n))[0], 1) for n in ("voiceButton", "serverChip") for w in [self.win]]
 
     def set_running(self, p, on):
         p["host"]._update_all_running = on
@@ -43,14 +44,11 @@ class TestUpdateAllIcon(Base):
             pump(150)
             slot, btn, spin = self.things()
             self.assertTrue(slot.property("visible"), sid)
-            self.assertTrue(btn.property("visible"), sid)
             self.assertFalse(spin.property("visible"), sid)
-            self.assertEqual(btn.property("kind"), "icon.update", sid)                      # the existing Update All icon
+            self.assertEqual((btn.property("glyph"), btn.property("badge"), btn.property("faded")), ("download", 3, False), sid)
             idle = (rect(slot), self.neighbours())
             self.set_running(p, True)
             self.assertTrue(spin.property("visible"), sid)
-            self.assertFalse(btn.property("visible"), sid)
-            self.assertEqual(spin.property("kind"), "icon.refresh", sid)                    # the circular refresh arrow
             first = spin.property("rotation")
             pump(400)
             second = spin.property("rotation")
@@ -59,11 +57,8 @@ class TestUpdateAllIcon(Base):
             self.assertNotEqual(second, spin.property("rotation"), sid)
             running = (rect(slot), self.neighbours())
             self.assertEqual(idle, running, sid)                                             # same slot, same neighbours: nothing shifted
-            self.assertEqual(spin.property("size"), btn.property("size"), sid)               # and the icon does not change size
             self.set_running(p, False)
             self.assertFalse(spin.property("visible"), sid)
-            self.assertTrue(btn.property("visible"), sid)
-            self.assertEqual(btn.property("kind"), "icon.update", sid)                      # the original icon is back
             self.assertEqual(spin.property("rotation"), 0, sid)
             self.assertEqual((rect(slot), self.neighbours()), idle, sid)
             self.assertEqual(self.qml_errors(), [], sid)
@@ -79,8 +74,7 @@ class TestUpdateAllIcon(Base):
         self.assertTrue(spin.property("visible"))
         self.set_running(p, False)                                                         # ended, with an error left behind
         self.assertTrue(p["app"].updateAllFailed)
-        self.assertTrue(btn.property("visible"))
-        self.assertEqual(btn.property("kind"), "icon.update")
+        self.assertFalse(spin.property("visible"))
         self.assertIn("did not finish", str(btn.property("tip")))
         self.set_running(p, True)                                                          # the next run forgets the old failure
         self.assertFalse(p["app"].updateAllFailed)
@@ -96,6 +90,25 @@ class TestUpdateAllIcon(Base):
         self.set_running(p, True)
         self.set_running(p, False)
         self.assertFalse(p["app"].updateAllFailed)
+
+    def test_with_nothing_to_update_a_click_looks_again_and_says_the_result(self):
+        p = self.start()
+        looked = []
+        p["app"].setStatus("Ready to play", False)
+        p["host"]._addons_busy = True
+        with mock.patch.object(p["mods_service"], "refresh", lambda: looked.append("mods")), \
+                mock.patch.object(p["addons_service"], "verify", lambda force: looked.append("addons")):
+            _slot, btn, spin = self.things()
+            self.assertTrue(btn.property("faded"))
+            btn.clicked.emit()
+            btn.clicked.emit()                                                             # (the second one is not a second look)
+            pump(250)
+        self.assertEqual(looked, ["mods", "addons"])
+        self.assertTrue(spin.property("visible"))
+        p["host"]._addons_busy = False
+        pump(500)
+        self.assertFalse(spin.property("visible"))
+        self.assertEqual(p["app"].statusText, "Everything up to date!")
 
     def test_a_second_click_while_it_runs_starts_nothing(self):
         p = self.start()

@@ -159,11 +159,11 @@ class TestNothingElseCanOpenAConsole(unittest.TestCase):
         except ImportError:
             self.skipTest("no PySide6")
         got = {}
-        with mock.patch("subprocess.Popen", lambda cmd, **kw: got.update(kw) or mock.Mock()), \
-                mock.patch.object(qmain, "QGuiApplication", mock.Mock()):
-            qmain.restart_app()
+        with mock.patch("subprocess.Popen", lambda cmd, **kw: got.update(kw) or mock.Mock()):
+            self.assertTrue(qmain.start_again())
         self.assertTrue(got["creationflags"] & NO_WINDOW)
         self.assertFalse(got["creationflags"] & DETACHED)
+        self.assertNotIn("startupinfo", got)                  # "start hidden" would hide the new EqUpdater's own window
 
 
 if __name__ == "__main__":

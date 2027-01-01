@@ -171,6 +171,24 @@ class TestInstall(Tmp):
         self.assertEqual(self.read(self.dest, self.m.EXE), "v1")
         self.assertEqual(sorted(os.listdir(os.path.dirname(self.dest))), ["EqUpdater3"])
 
+    def test_progress_only_goes_forward_and_ends_at_the_end(self):
+        seen = []
+        self.go(progress=lambda fraction, text, waiting=False: seen.append(fraction))
+        self.assertEqual(seen, sorted(seen))
+        self.assertEqual(seen[-1], 1.0)
+        self.assertTrue(any(0 < f < 0.6 for f in seen) or 0.6 in seen)
+
+    def test_the_bar_is_a_stadium_and_never_claims_more_than_is_done(self):
+        from equpdater.installer_window import eased, pill
+        self.assertEqual(pill(60, 420, 26), (73, 407))          # round caps of half the height at each end
+        self.assertEqual(pill(60, 62, 26), (73, 73))            # hardly anything done: a dot, not a bar past itself
+        shown = 0.86
+        for _ in range(1000):
+            shown = eased(shown, 0.86, waiting=True)
+        self.assertAlmostEqual(shown, 0.97, places=2)           # creeps while waiting, never to 100%
+        self.assertEqual(eased(0.5, 0.5, waiting=False), 0.5)
+        self.assertEqual(eased(0.999, 1.0, waiting=False), 1.0)
+
     def test_the_cache_is_warmed_after_the_swap_and_a_failure_to_warm_is_harmless(self):
         seen = []
         self.go(warm=lambda exe: seen.append((exe, os.path.isfile(exe))))

@@ -101,23 +101,23 @@ class TestToggle(D):
         self.win.setProperty("height", 1200)                                  # room below the last selector: its list opens downwards
         pump(250)
         self.open_settings()
-        self.scroll_to("languageSelect", "bottom")
-        self.tap(find(self.win, "languageSelect"))
-        self.assertTrue(self.opened("languageSelect"))
+        self.scroll_to("fontSelect", "bottom")
+        self.tap(find(self.win, "fontSelect"))
+        self.assertTrue(self.opened("fontSelect"))
         lr = rect(self.open_lists()[0])
-        for other in ("skinSelect", "fontSelect"):                            # both lie above that list, uncovered
+        for other in ("languageSelect", "skinSelect"):                            # both lie above that list, uncovered
             r = rect(find(self.win, other))
             self.assertLess(r[3], lr[1], other)
             self.tap(find(self.win, other))                                   # one click on another selector
-            self.assertFalse(self.opened("languageSelect"), other)
+            self.assertFalse(self.opened("fontSelect"), other)
             self.assertTrue(self.opened(other), other)
             self.assertEqual(len(self.open_lists()), 1, other)
             self.key(Qt.Key_Escape)
             self.assertFalse(self.opened(other), other)
-            self.tap(find(self.win, "languageSelect"))                        # and the first one opens again
-            self.assertTrue(self.opened("languageSelect"))
+            self.tap(find(self.win, "fontSelect"))                            # and the first one opens again
+            self.assertTrue(self.opened("fontSelect"))
         self.key(Qt.Key_Escape)
-        self.assertFalse(self.opened("languageSelect"))
+        self.assertFalse(self.opened("fontSelect"))
 
 
 class TestOverflow(D):
@@ -160,13 +160,13 @@ class TestOverflow(D):
         self.win.setProperty("height", 600)
         pump(150)
         self.open_settings()
-        self.scroll_to("languageSelect", "bottom")
-        sel = find(self.win, "languageSelect")
+        self.scroll_to("fontSelect", "bottom")
+        sel = find(self.win, "fontSelect")
         self.tap(sel)
         lst = self.open_lists()[0]
         sr, lr = rect(sel), rect(lst)
         self.assertLessEqual(lr[3], sr[1] + 0.5)                                 # above the selector
-        self.assertTrue(find(self.win, "languageSelect").property("openUp"))
+        self.assertTrue(sel.property("openUp"))
         self.key(Qt.Key_Escape)
         self.key(Qt.Key_Escape)
         self.win.setProperty("height", 900)                                     # room below the skin selector
@@ -214,7 +214,7 @@ class TestOverflow(D):
         self.win.setProperty("height", 760)
         pump(150)
         self.open_settings()
-        self.scroll_to("languageSelect", "bottom")
+        self.scroll_to("fontSelect", "bottom")
         sel = find(self.win, "languageSelect")
         self.tap(sel)
         self.assertEqual(len(self.open_lists()), 1)
@@ -422,16 +422,14 @@ class TestGameDiagnosticsLayout(Diag):
         pump(100)
         self.assertEqual(det.property("contentY"), 80)
 
-    def test_the_actions_are_one_row_launch_with_a_play_icon_then_two_plain_icons(self):
+    def test_the_actions_are_one_row_each_with_its_icon_and_its_name(self):
         p = self.start()
         self.open_diag(p, n=3)
         exp, again, launch = (find(self.win, n) for n in ("exportZip", "recheckButton", "launchDiagButton"))
         self.assertEqual(launch.property("glyph"), "play")                        # the right-pointing triangle
         self.assertEqual(launch.property("text"), "Launch with diagnostics")
-        self.assertEqual(exp.property("glyphKind"), "export")
-        self.assertEqual(exp.property("tip"), "Export support ZIP")               # no text, no box: the tooltip names it
-        self.assertEqual(again.property("tip"), "Check again")
-        self.assertIsNone(exp.property("text"))
+        self.assertEqual((exp.property("glyph"), exp.property("text")), ("export", "Export support ZIP"))
+        self.assertEqual((again.property("glyph"), again.property("text")), ("refresh", "Check again"))
         self.assertTrue(exp.property("enabled"))
         rows = [rect(i) for i in (launch, again, exp)]
         self.assertEqual({round(r[1]) for r in rows}, {round(rows[0][1])})        # one row, one height

@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import os
+
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 
+from .. import gamepaths, octolauncher
 from ..core import clientupdate as cu
 from ..core import clientupdate_service as cs
 from ..i18n import tr
@@ -19,6 +22,7 @@ class ClientUpdateBridge(QObject):
         self.confirm, self.running = confirm, running
         self._open, self._last = False, ""
         self._told = False                              # the window has opened by itself this launch
+        self._launcher, self._shared = "", False        # OctoLauncher's own copy of the game, when the window opens
         service.on_change = self.changed.emit          # (from the worker: Qt queues it)
 
     # -- what QML shows ----------------------------------------------------------------------------------------------
@@ -26,10 +30,21 @@ class ClientUpdateBridge(QObject):
     def state(self):
         return self.service.state
 
+    def _behind(self) -> bool:
+        """Files of the official client are missing or out of date. "Needs checking" alone (a file sharing its checksum with a mod's)
+        is not that."""
+        report = self.service.report
+        return bool(report) and any(why in (cu.MISSING, cu.OUTDATED) for why in report.files.values())
+
+    @Property(bool, notify=changed)
+    def needed(self):
+        """PLAY reads UPDATE: the client is behind, or being updated."""
+        return self.service.state == cs.INSTALLING or self.service.state in (cs.AVAILABLE, cs.ERROR) and self._behind()
+
     @Property(str, notify=changed)
     def notice(self):
-        return {cs.AVAILABLE: tr("Game client update available"),
-                cs.INSTALLING: tr("Updating the game client…"),
+        """What is said beside PLAY when PLAY itself does not say it."""
+        return "" if self.needed else {cs.AVAILABLE: tr("Game client update available"),
                 cs.ERROR: tr("Game client update problem")}.get(self.service.state, "")
 
     @Property(str, notify=changed)
@@ -54,9 +69,32 @@ class ClientUpdateBridge(QObject):
     def isOpen(self):
         return self._open
 
+    @Property(str, notify=openChanged)
+    def launcherFolder(self):
+        """A copy of the game OctoLauncher keeps somewhere else, to install from with one click."""
+        return self._launcher
+
+    @Property(bool, notify=openChanged)
+    def sharedWithLauncher(self):
+        return self._shared
+
+    def _look_at_launcher(self):
+        game = getattr(self.service, "game_dir", lambda: "")() or ""
+        found = octolauncher.read_settings() or {}
+        self._launcher, self._shared = "", False
+        for key in ("activeClientDir", "clientDir"):
+            folder = found.get(key)
+            if not isinstance(folder, str) or not game:
+                continue
+            if os.path.normcase(os.path.abspath(folder)) == os.path.normcase(os.path.abspath(game)):
+                self._shared = True
+            elif not self._launcher and os.path.isfile(gamepaths.game_path(folder, cu.GAME_EXE)):
+                self._launcher = folder
+
     # -- actions -------------------------------------------------------------------------------------------------------
     @Slot()
     def open(self):
+        self._look_at_launcher()
         self._open = True
         self.openChanged.emit()
 
@@ -87,11 +125,8 @@ class ClientUpdateBridge(QObject):
 
     def _tell(self, _result=None):
         """A client without the latest files gets the window, once each time the launcher is opened. "Needs checking"
-        alone (a file sharing its checksum with a mod's) is not enough to interrupt anyone."""
-        report = self.service.report
-        if self._told or self.service.state != cs.AVAILABLE or not report:
-            return
-        if any(why in (cu.MISSING, cu.OUTDATED) for why in report.files.values()):
+        alone is not enough to interrupt anyone."""
+        if not self._told and self.service.state == cs.AVAILABLE and self._behind():
             self._told = True
             self.open()
 
@@ -103,6 +138,11 @@ class ClientUpdateBridge(QObject):
             return
         self._last = path
         self.tasks.submit("client:install", lambda: self.service.install(path, self.confirm))
+
+    @Slot()
+    def importFromLauncher(self):
+        if self._launcher:
+            self.importFrom(QUrl.fromLocalFile(self._launcher))
 
     @Slot()
     def retry(self):

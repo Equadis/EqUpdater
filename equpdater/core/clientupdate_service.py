@@ -10,9 +10,11 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import struct
 import threading
 import time
 
+from .. import gamepaths
 from ..i18n import tr
 from . import atomic, clientupdate as cu, manifest as manifest_mod, oplock
 from . import tweaks as T
@@ -77,7 +79,27 @@ class ClientUpdateService:
         appdata = os.environ.get("APPDATA")
         if appdata:                                   # OctoLauncher's clean copy: read and verified, never trusted
             out.append(os.path.join(appdata, "octo-launcher", "base-WoW.exe"))
-        return out
+        rebuilt = self._rebuilt_base()
+        return out + [rebuilt] if rebuilt else out
+
+    def _rebuilt_base(self) -> str:
+        """The installed WoW.exe with its tweaks taken out again, for a player who has no clean copy: without one a
+        tweaked game always read as out of date. Like every candidate it counts only if it verifies."""
+        folder = (self.game_dir() or "").strip()
+        if not folder:
+            return ""
+        try:
+            with open(gamepaths.game_path(folder, cu.GAME_EXE), "rb") as f:
+                installed = f.read()
+            data = T.stock_exe(installed)
+            if data == installed:
+                return ""
+            path = os.path.join(self.data_dir, "client-update", "rebuilt-WoW.exe")
+            if cu._stat(path) is None or open(path, "rb").read() != data:      # left alone when the same: it is hashed once
+                atomic.write_bytes(path, data)
+            return path
+        except (OSError, struct.error):
+            return ""
 
     def _file(self, name: str) -> str:
         key = __import__("hashlib").sha1(_key(self.game_dir()).encode("utf-8", "replace")).hexdigest()[:12]
@@ -121,7 +143,7 @@ class ClientUpdateService:
     def check(self, refresh: bool = False):
         """Compare the client with the manifest. Returns at once if a check or installation is already running."""
         folder = (self.game_dir() or "").strip()
-        if not folder or not os.path.isfile(os.path.join(folder, cu.GAME_EXE)):
+        if not folder or not os.path.isfile(gamepaths.game_path(folder, cu.GAME_EXE)):
             self.report, self._stamp = None, None
             self._set(UNKNOWN, "")
             return None
@@ -296,7 +318,7 @@ class ClientUpdateService:
         if cu.GAME_EXE not in staged.files:
             return []
         try:
-            with open(os.path.join(folder, cu.GAME_EXE), "rb") as f:
+            with open(gamepaths.game_path(folder, cu.GAME_EXE), "rb") as f:
                 atomic.write_bytes(self._base_path(), f.read())
             skipped = T.patch_exe(folder) or []
         except Exception as exc:                      # noqa: BLE001 - the update itself is in place
@@ -304,7 +326,7 @@ class ClientUpdateService:
             return [tr("Your tweaks could not be reapplied: {error}", error=exc)]
         from .. import autodismount
         cfg = T.load_tweaks_config()
-        if cfg.get("autoDismount") and autodismount.exe_state(os.path.join(folder, cu.GAME_EXE)) is not True:
+        if cfg.get("autoDismount") and autodismount.exe_state(gamepaths.game_path(folder, cu.GAME_EXE)) is not True:
             skipped.append("autoDismount")
         return [tr("These tweaks do not fit the new game version and were left out: {names}",
                    names=", ".join(skipped))] if skipped else []

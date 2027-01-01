@@ -25,6 +25,7 @@ from urllib.parse import urlsplit
 from .. import (branding, gamepaths, gitlocal, i18n, lootgate, mpq,
                 platforms)
 from ..i18n import N_, tr
+from . import clients
 from ..config import (APP_DATA_DIR, BACKUP_DIR, CONFIG_FILE, ensure_dir,
                       load_config, new_addon_record, new_mod_record,
                       update_config)
@@ -181,15 +182,22 @@ def addon_is_managed(saved: dict | None) -> bool:
 
 
 def find_toc(folder_path: str, name: str) -> str | None:
-    """The addon's ``<name>.toc``, whatever its capital letters (the game does not mind them; Linux does), or None."""
+    """The addon's ``<name>.toc``, whatever its capital letters (the game does not mind them; Linux does), or None.
+
+    A modern client also loads ``<name>_Mainline.toc`` and its like, one for each version of the game, with or without a
+    plain one beside them. The plain one is preferred: all that is read from it is the title and the dependencies."""
     exact = os.path.join(folder_path, f"{name}.toc")
     if os.path.isfile(exact):
         return exact
     wanted = f"{name}.toc".lower()
     try:
-        match = next((f for f in sorted(os.listdir(folder_path)) if f.lower() == wanted), None)
+        files = sorted(os.listdir(folder_path))
     except OSError:
         return None
+    match = next((f for f in files if f.lower() == wanted), None)
+    if not match and clients.active().toc_flavours:
+        flavour = re.compile(re.escape(name) + r"[-_][a-z]+\.toc", re.I)
+        match = next((f for f in files if flavour.fullmatch(f)), None)
     return os.path.join(folder_path, match) if match else None
 
 
@@ -594,7 +602,20 @@ ADDON_FAILURES = {
     "antivirus": N_("Windows Defender recorded a detection for these files and removed them. Open Settings (⚙) → 'Exclude from Defender', then retry."),
     "write": N_("Could not write the addon files ({error})."),
     "unknown": N_("Unexpected error ({error})."),
+    # packages from a release (core/addon_releases.py)
+    "unsupported": N_("Its latest release has no version for this game client."),
+    "backup": N_("No copy of {name} could be saved, so nothing was replaced."),
+    "older": N_("The installed copy is NEWER than the source's. "
+                "Replacing it is a downgrade."),
 }
+
+
+class AddonProblem(RuntimeError):
+    """A failure that already knows its ADDON_FAILURES category."""
+
+    def __init__(self, category: str, **values):
+        super().__init__(tr(ADDON_FAILURES[category], **values))
+        self.category, self.values = category, values
 
 
 def addon_failure(e: BaseException, url: str | None = None) -> tuple:
@@ -625,6 +646,8 @@ def addon_failure(e: BaseException, url: str | None = None) -> tuple:
         return category, ADDON_FAILURES[category], dict(host=host, **values)
 
     for x in chain:
+        if isinstance(x, AddonProblem):
+            return out(x.category, **x.values)
         if isinstance(x, gamepaths.AddonDirConflict):
             return out("conflict")
         if isinstance(x, DdosCheckError):

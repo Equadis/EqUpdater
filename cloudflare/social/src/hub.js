@@ -12,13 +12,15 @@
 import { DurableObject } from "cloudflare:workers";
 import { installAccounts } from "./accounts.js";
 import { installBackup } from "./backup.js";
+import { installSync } from "./sync.js";
 import {
   Limiter, INBOX_BATCH, MAX_BODY, MAX_FRAME, MAX_FRIENDS, MAX_REQUESTS, MAX_STATE, MAX_TEXT, MAX_WAITING, MESSAGE_DAYS, NAME_RE,
-  bucket, cleanState, estimate, json, randomToken, sha256hex, shown, timingSafeEqual,
+  bucket, cleanState, estimate, json, randomToken, sha256hex, shown, skeleton, timingSafeEqual,
 } from "./logic.js";
 
 const DAY = 86400000;
 const KEEP_DAYS = 35;
+const REPAIRED = 1;                     // raise this when a one-time repair is added to repair()
 
 export class SocialHub extends DurableObject {
   constructor(ctx, env) {
@@ -68,12 +70,22 @@ export class SocialHub extends DurableObject {
       `CREATE TABLE IF NOT EXISTS daily (day INTEGER PRIMARY KEY, http INTEGER, errors INTEGER, ws_connects INTEGER,
          ws_in INTEGER, ws_out INTEGER, alarms INTEGER, rows_read INTEGER, rows_written INTEGER, peak_conn INTEGER, peak_game INTEGER)`,
     ]) this.sql.exec(s);
+    this.sql.exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v INTEGER NOT NULL)");
     this.accountsMigrate();
+    this.repair();
+  }
+
+  /** Fixes for rows written by earlier versions. They read whole tables and the object starts again after every pause in traffic
+   *  (up to thousands of times a day), so they run once, and again only after a restore (which can put old rows back). */
+  repair() {
+    if ((this.sql.exec("SELECT v FROM meta WHERE k = 'repaired'").toArray()[0] || {}).v === REPAIRED) return;
+    this.accountsRepair();
     // Protocol v4: a friendship is mutual. A one-way row from an earlier test version is not one: it becomes a pending
     // request from its owner, which the other side may accept.
     this.sql.exec(`INSERT OR IGNORE INTO requests (from_id, to_id, created) SELECT owner, friend, ? FROM friends f
                    WHERE NOT EXISTS (SELECT 1 FROM friends g WHERE g.owner = f.friend AND g.friend = f.owner)`, Date.now());
     this.sql.exec(`DELETE FROM friends WHERE NOT EXISTS (SELECT 1 FROM friends g WHERE g.owner = friends.friend AND g.friend = friends.owner)`);
+    this.sql.exec("INSERT OR REPLACE INTO meta (k, v) VALUES ('repaired', ?)", REPAIRED);
   }
 
   /** Run SQL, count the rows it touched (the unit of storage billing), return the rows. */
@@ -148,13 +160,15 @@ export class SocialHub extends DurableObject {
     if (internal) return internal;
     if (this.paused()) {
       const wait = Math.ceil((DAY - (Date.now() % DAY)) / 1000);
-      return json(503, { error: "The account service has reached its daily limit. It resumes at 00:00 UTC.", reason: "daily_requests" }, { "retry-after": String(wait) });
+      return json(503, { error: "The account service has reached its daily limit. It resumes at 00:00 UTC.", reason: "daily_requests" }, { "retry-after": String(wait), "x-paused": "1" });
     }
     if (method === "GET" && path === "/v1/info") return json(200, { protocol: 4, accounts: this.env.LEGACY_REGISTER !== "1" });
     if (path === "/v1/admin/outbox" && method === "GET") return this.adminOutbox(request);
     if (path === "/v1/admin/mail" && method === "GET") return this.adminMail(request);
     const handled = await this.routeAccounts(request, path, method, ip);
     if (handled) return handled;
+    const synced = await this.routeSync(request, path, method);
+    if (synced) return synced;
     let body = {};
     if (method === "POST" || method === "PUT") {
       try { body = await this.body(request); } catch { return json(400, { error: "bad request" }); }
@@ -194,8 +208,8 @@ export class SocialHub extends DurableObject {
     const key = name.toLowerCase();                                       // names are unique ignoring case
     if (this.q("SELECT 1 FROM accounts WHERE key = ?", key).length) return json(409, { error: "That username is taken." });
     const token = randomToken(32);                                        // the one secret: kept by the launcher, stored here only as a hash
-    this.q("INSERT INTO accounts (id, name, key, session_hash, recovery_hash, created, last_day) VALUES (?,?,?,?,'',?,?)", crypto.randomUUID(), name, key,
-      await sha256hex(token), Date.now(), this.today());
+    this.q("INSERT INTO accounts (id, name, key, session_hash, recovery_hash, created, last_day, pid, skel) VALUES (?,?,?,?,'',?,?,?,?)", crypto.randomUUID(), name, key,
+      await sha256hex(token), Date.now(), this.today(), randomToken(9), skeleton(name));
     return json(200, { username: name, token });
   }
 
@@ -383,7 +397,8 @@ export class SocialHub extends DurableObject {
   async websocket(me, origin) {
     // Only live connections of *other* accounts count. A socket that has been replaced or has closed can stay listed for a
     // while, and this account's own connection is about to be replaced: counting either turned players away from a free service.
-    const others = this.ctx.getWebSockets().filter((w) => { const x = w.deserializeAttachment() || {}; return !x.gone && x.a !== me.id; }).length;
+    const all = this.ctx.getWebSockets();
+    const others = all.length < this.cfg.conns ? 0 : all.filter((w) => { const x = w.deserializeAttachment() || {}; return !x.gone && x.a !== me.id; }).length;
     if (others >= this.cfg.conns) {
       console.log(JSON.stringify({ limit: "connections", max: this.cfg.conns }));
       return json(503, { error: "The friends service is full right now. Try again in a few minutes.", reason: "connections_full" }, { "retry-after": "120" });
@@ -406,7 +421,7 @@ export class SocialHub extends DurableObject {
     // whether that player chose Invisible (pend 1: hidden; pend 2: inherited).
     const start = prev ? { st: prev.st, ac: prev.ac, rm: prev.rm, pend: 2 } : { st: "invisible", ac: "launcher", rm: "", pend: 1 };
     server.serializeAttachment({ a: me.id, n: me.name, s: me.sid, ...start, t: Date.now() });
-    this.c.peak_conn = Math.max(this.c.peak_conn, this.ctx.getWebSockets().length);
+    this.c.peak_conn = Math.max(this.c.peak_conn, all.length + 1);
     this.dirty += 1;
     this.send(server, { t: "friends", friends: this.friendsView(me.id) });    // restored on every (re)connect
     this.send(server, { t: "requests", ...this.requestsView(me.id) });
@@ -440,8 +455,6 @@ export class SocialHub extends DurableObject {
       if (!att.pend && s.st === att.st && s.ac === att.ac && s.rm === att.rm) return;
       if (s.st === "invisible" && att.st !== "invisible") this.markSeen(att.a);          // friends see them vanish now
       ws.serializeAttachment({ ...att, ...s, pend: 0, t: Date.now() });
-      const socks = this.ctx.getWebSockets();
-      this.c.peak_game = Math.max(this.c.peak_game, socks.filter((w) => { const x = w.deserializeAttachment() || {}; return x.ac === "in_game" && x.st !== "invisible" && !x.gone; }).length);
       this.broadcast(att.a);
     } else if (msg.t === "sync") {
       this.pushFriends(att.a);
@@ -471,7 +484,7 @@ export class SocialHub extends DurableObject {
     this.roll();
     this.count("alarms");
     const now = Date.now();
-    let remaining = 0;
+    let remaining = 0, playing = 0;
     for (const ws of this.ctx.getWebSockets()) {
       const att = ws.deserializeAttachment() || {};
       if (att.gone) continue;
@@ -480,8 +493,12 @@ export class SocialHub extends DurableObject {
       if (now - last > this.cfg.ttl) {
         this.send(ws, { t: "bye", reason: "no heartbeat" });
         this.dropped(ws);
-      } else remaining += 1;
+      } else {
+        remaining += 1;
+        if (att.ac === "in_game" && att.st !== "invisible") playing += 1;
+      }
     }
+    this.c.peak_game = Math.max(this.c.peak_game, playing);
     this.flush();
     if (remaining > 0) await this.ctx.storage.setAlarm(now + this.cfg.alarm);   // no sockets: no alarm, the object can sleep
   }
@@ -518,3 +535,4 @@ export class SocialHub extends DurableObject {
 
 installAccounts(SocialHub);
 installBackup(SocialHub);
+installSync(SocialHub);

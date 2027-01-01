@@ -1,5 +1,54 @@
 # EqUpdater 3.0: what changed from 2.1.4
 
+## 3.1.0
+
+### New
+
+* **EqVoice**, the voice chat, has a microphone button beside PLAY instead of a row in Mods (Windows, 1.12 client). It is faded until EqVoice is installed. A click installs it with the mods it needs and starts it, and says why if that fails. Once installed it shows a green tick; in the game, type /vc. Right-click to start, update or uninstall it. An EqVoice you installed as a mod is kept.
+* **EqLogin**, a new essential mod, saves your accounts on the login screen and switches between them. Passwords are encrypted for your computer only.
+* **WoW: Forever** also shows the Mods and MPQ tabs, each saying why that client has none.
+* **VanillaFixes** asks about your mod list only when the list really changes.
+* **Download updates** is a blue button beside the microphone with the number of addon and mod updates. With none, a click checks again.
+* **UPDATE:** when the game client is out of date, PLAY becomes a blue UPDATE button. Take the new files from OctoLauncher's copy of the game or choose a newer folder or ZIP. You can still play without updating.
+* **Footer:** PLAY, EqVoice, updates and the server count stand together on the left. Discord and Ko-fi are filled round buttons on the right.
+* **Themes** now share one layout, the same buttons and the same font. They differ in colours and pictures only.
+* **Game client update** no longer reports your tweaked `WoW.exe` as out of date.
+* **Header:** there is a gap above the account and settings buttons, and a much larger EqUpdater title sits beside those and the tabs.
+* **WoW: Forever has a Tweaks page**: frame rate limits, ground clutter, glow, death effect, camera distance and background
+  sound. It changes only the game's own settings file, and Reset puts your settings back.
+* **Load screens:** fixed the green static beside the game's own loading screens on wide monitors, and a new season now
+  installs after you close the game if it was running.
+* **Look:** a canary yellow, deeper red buttons that light up under the pointer (Delete from cloud is one), a cube for Mods
+  and a file for MPQ, and the server count, Discord and Ko-fi level with PLAY.
+* **Windows:** a click or scroll on an open window no longer reaches what is behind it. That now includes the window's own buttons: *Yes* in a question could also open the chat of the friend behind it.
+* **Tweaks:** a star on the tab marks changes that are not applied yet.
+* **Scrolling:** the scroll bar stays in view while Ctrl + wheel moves a list.
+* **Tweaks:** "Applying tweaks…" no longer stays on screen after they are applied.
+* **Motion:** chat windows fade in and out, and footer notices, status messages and pictures fade too. The server list colours its heading (green, yellow or red) and marks a realm or the website in red when down, and the Open in Browser button slides out from a post's title.
+* **Read more / Show less** now unfold and fold where you can see it; hold **Ctrl** while scrolling to go five times as far.
+* **Changelog scrollbar** no longer grows, shrinks and jumps while you scroll.
+* **Animations**: posts and the friends list slide open and shut, and lists move smoothly when a group is folded or a row is added or removed.
+* **Auto Dismount** also gets you off your mount when you attack.
+* **Arial Rounded:** *Arial Rounded MT Bold* is in Settings > Font on a PC that has it.
+* **Use Custom Load Screen Art:** the Christmas pictures are gone. The continent screens now rotate the two classic pictures, and Scarlet Monastery, Scholomance, Shadowfang Keep, Gilneas City, Karazhan Crypt, Emerald Dream and the Blade's Edge arena get a different picture, with coloured sides.
+* **WoW: Forever support:** a *1.12 | Forever* switch under PLAY restarts EqUpdater into the other client. Each keeps its own game folder, addons and records; your account, friends, skin and preferences are shared. For Forever, EqUpdater starts the game (Windows only for now) and manages its addons. OctoLauncher still installs and updates that game.
+* **Addons for Forever:** the Addons page lists 22 addons whose packages support that client, among them Questie, Deadly Boss Mods, BigWigs, RestedXP Guides and Bartender4. EqUpdater installs, updates and removes them from their GitHub releases, and you can still add others from a Git link. An addon folder you put there yourself is replaced only after you say yes, and a copy is kept. 1.12's addons and mods cannot work in Forever.
+* **Custom Git addons and mods:** type just `owner/name`, such as `shagu/pfUI`, and EqUpdater looks for it on GitHub, GitLab, Gitea, Codeberg and OctoWoW Git (mods: GitHub, Codeberg and OctoWoW Git). A single match goes straight on; if several hosts have that name, you choose from a list. A host that could not be checked is named. Full addresses work as before.
+* **Hide the friends list:** the arrow in its header, or *Settings > Appearance > Show friends list*. The pages take the full width. A header button brings it back and counts unread messages and friend requests. Sign-in, chat and presence carry on.
+* **Cloud sync** (optional, *Settings > Cloud sync*): back up which addons, mods and MPQs you use, your preferences and tweaks, and restore them on another computer after reviewing a preview. Game files, paths, passwords and addon saved settings are never uploaded.
+* **Linux support report:** the support ZIP now lists likely causes of a failed launch.
+
+### Changed
+
+* **Fewer requests:** the player count refreshes every 3 minutes, when you return to EqUpdater and when you open it. Friends' pictures are kept on your computer.
+
+### Fixed
+
+* **Two computers, one account:** when both had the game open, they no longer take the friends connection from each other every few seconds.
+* **Linux:** Wine, Proton and UMU no longer receive the AppImage's own library and Qt folders.
+* **Linux:** `WoW.exe`, `Data` and `dlls.txt` are found however they are capitalised.
+* **Linux:** restarting after a language change restarts the AppImage.
+
 ## 3.0.5
 
 * **Linux:** the AppImage starts again on current distributions (Ubuntu 24.04 and ZorinOS 18, Debian 13, Fedora, Arch, openSUSE). It used to abort on start with `undefined symbol` messages about GLib. It now uses the system's own C++ and GLib libraries, and every release is test-started on seven distributions first.

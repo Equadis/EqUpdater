@@ -121,6 +121,18 @@ class TestServerDropdown(TestServerChip):
             self.assertEqual(self.qml_errors(), [], sid)
             self.stop()
 
+    def test_the_heading_has_no_count_and_a_line_sets_the_realms_apart(self):
+        p = self.ready("bubbles")
+        self.click(self.chip())
+        server = p["server"]
+        self.assertEqual(server.summary, "Server online")
+        self.assertEqual([r["label"] for r in server.lines if r.get("rule")], ["N'Zoth"])
+        rules = [t for t in walk(self.popup()) if t.objectName() == "serverRule" and t.isVisible()]
+        self.assertEqual((len(rules), rules[0].height()), (1, 1))
+        heading = next(t for t in walk(self.popup()) if t.objectName() == "serverSummary")
+        self.assertEqual((server.summaryState, heading.property("color").name()), ("online", "#3ddc84"))
+        self.assertEqual({r.get("state", "") for r in server.lines}, {""})           # nothing is down: nothing is coloured
+
     # -- the first opening is laid out like every later one --------------------------------------------------------------------------------
     @staticmethod
     def frame(item):
@@ -133,7 +145,8 @@ class TestServerDropdown(TestServerChip):
         pop = self.win.findChild(QObject, "serverPopover")
         box = self.frame(pop)
         problems = []
-        texts = [t for t in walk(pop) if isinstance(t.property("text"), str) and t.property("text") and t.isVisible()]
+        texts = [t for t in walk(pop) if isinstance(t.property("text"), str) and t.property("text") and t.isVisible()
+                 and t.property("font") is not None]                       # drawn text, not a component that passes text on
         for t in texts:
             r = self.frame(t)
             if r[0] < box[0] - 0.5 or r[2] > box[2] + 0.5 or r[1] < box[1] - 0.5 or r[3] > box[3] + 0.5:

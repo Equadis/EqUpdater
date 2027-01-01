@@ -30,7 +30,7 @@ from ..gitcompare import (GIT_HOSTS, Ancestry, ancestry, canonical_repo_url,
 from ..hashing import files_hash, folder_hash
 from ..planner import CAUSE_LOOKUP, Component, plan, skipped_notably, updatable
 from ..states import Action, Plan, Status
-from . import atomic
+from . import atomic, program_mod
 from .launch_funcs import remove_wdb
 from .logsink import log
 from .net import ALLOWED_DOWNLOAD_HOSTS, secure_urlopen
@@ -56,8 +56,8 @@ class SettingsOps:
         """EqUpdater's text is drawn once, so a new Language shows in
         EqUpdater after a restart. Offered, never forced, and asked in the
         language just chosen -- the one the player can read."""
-        wanted = i18n.ui_language(
-            load_tweaks_config().get("locale", DEFAULT_LOCALE))
+        from . import shared_prefs
+        wanted = i18n.ui_language(shared_prefs.locale(getattr(self, "settings", None)))
         current = i18n.language()
         if wanted == current:
             return
@@ -74,7 +74,7 @@ class SettingsOps:
         config (mods/addons install records) and session TTLs/badges – and
         point everything at new_val. Called from _close_settings when the user
         has switched to a different folder."""
-        if os.path.exists(os.path.join(new_val, "WoW.exe")):
+        if os.path.exists(gamepaths.game_path(new_val, "WoW.exe")):
             remove_wdb(new_val)
 
         # Wipe folder-scoped config and set the new path in one atomic merge.
@@ -167,7 +167,7 @@ class SettingsOps:
         if self._running:
             return False
         out = self._game_path.get().strip()
-        if not out or not os.path.exists(os.path.join(out, "WoW.exe")):
+        if not out or not os.path.exists(gamepaths.game_path(out, "WoW.exe")):
             return False
         todo, _removed = self._essential_mods_to_install(out)
         if not todo:
@@ -186,7 +186,7 @@ class SettingsOps:
         if self._addons_busy:
             return False
         out = self._game_path.get().strip()
-        if not out or not os.path.exists(os.path.join(out, "WoW.exe")):
+        if not out or not os.path.exists(gamepaths.game_path(out, "WoW.exe")):
             return False
         recs, _removed = self._recommended_addons_to_install(out)
         if not recs:
@@ -238,7 +238,7 @@ class SettingsOps:
             save_tweaks_config(stored)
             self._log_line(
                 "Ground clutter distance raised to 120 (new default).\n", "acct")
-            if out and os.path.exists(os.path.join(out, "WoW.exe")):
+            if out and os.path.exists(gamepaths.game_path(out, "WoW.exe")):
                 self._log_line("Re-patching WoW.exe for v1.3…\n", "acct")
                 self._apply_tweaks_worker(out, load_tweaks_config())
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Limiter, NAME_RE, bucket, cleanState, estimate, randomToken, sha256hex, shown, timingSafeEqual } from "../src/logic.js";
+import { Limiter, MAX_SYNC_MANIFEST, NAME_RE, bucket, cleanState, estimate, parseSyncUpload, randomToken, sha256hex, shown, timingSafeEqual } from "../src/logic.js";
 
 test("names", () => {
   for (const ok of ["Thrall", "a_b-c", "abc", "x".repeat(20)]) assert.ok(NAME_RE.test(ok), ok);
@@ -53,4 +53,21 @@ test("the estimate counts incoming messages 20:1 and bounds duration", () => {
   const e = estimate({ http: 10, ws_connects: 2, alarms: 3, ws_in: 40 }, 0);
   assert.equal(e.do_requests, 10 + 2 + 3 + 2);
   assert.equal(e.duration_gb_s_upper_bound, 10800);
+});
+
+test("a cloud copy upload is checked before it is stored", () => {
+  const manifest = { format: 1, addons: [{ folder: "pfUI" }] };
+  assert.deepEqual(parseSyncUpload(JSON.stringify({ revision: 0, manifest })), { revision: 0, body: JSON.stringify(manifest) });
+  for (const bad of ["", "[]", "null", "{", '{"revision":0}', '{"manifest":{"format":1}}', '{"revision":-1,"manifest":{"format":1}}',
+    '{"revision":"1","manifest":{"format":1}}', '{"revision":0,"manifest":[]}', '{"revision":0,"manifest":{"format":0}}', '{"revision":0,"manifest":{}}']) {
+    assert.equal(parseSyncUpload(bad).status, 400, bad);
+  }
+});
+
+test("the size of a cloud copy is counted in bytes, not characters", () => {
+  const of = (chars, fill) => JSON.stringify({ revision: 0, manifest: { format: 1, x: fill.repeat(chars) } });
+  const room = MAX_SYNC_MANIFEST - '{"format":1,"x":""}'.length;
+  assert.equal(parseSyncUpload(of(room, "a")).status, undefined);
+  assert.equal(parseSyncUpload(of(room + 1, "a")).status, 413);
+  assert.equal(parseSyncUpload(of(Math.floor(room / 3) + 1, "\u6f22")).status, 413);
 });

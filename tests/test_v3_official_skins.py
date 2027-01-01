@@ -94,7 +94,7 @@ class TestOfficialSkins(unittest.TestCase):
             self.assertGreaterEqual(contrast(p["accent"], panel), 3.0, f"{sid} accent")
             self.assertGreaterEqual(contrast(p["text"], p["bg"]), 7.0, f"{sid} text on window")
             self.assertGreaterEqual(contrast(p["text"], p["buttonFace"]), 4.5, f"{sid} button text")
-            self.assertGreaterEqual(contrast("#ffffff", p["primary"]), 4.5, f"{sid} play button")
+            self.assertGreaterEqual(contrast(p["primaryText"], p["primary"]), 4.5, f"{sid} play button")
 
     def test_turtle_and_battlenet_text_is_readable_on_their_panels_and_buttons(self):
         for sid in ("turtle-wow", "battle-net"):
@@ -102,23 +102,25 @@ class TestOfficialSkins(unittest.TestCase):
             self.assertGreaterEqual(contrast(p["text"], p["panel"]), 7.0, f"{sid} body")
             self.assertGreaterEqual(contrast(p["textDim"], p["panel"]), 4.5, f"{sid} dim")
             self.assertGreaterEqual(contrast(p["accent"], p["panel"]), 4.5, f"{sid} accent")
-            self.assertGreaterEqual(contrast("#ffffff", p["primary"]), 3.0, f"{sid} play")
+            self.assertGreaterEqual(contrast(p["primaryText"], p["primary"]), 3.0, f"{sid} play")
 
     def test_turtle_and_battlenet_are_full_skins_not_palettes(self):
         for sid in ("turtle-wow", "battle-net"):
             c = self.skins[sid].theme["components"]
-            for cid in ("panel", "dialog", "sidebar", "button", "button.play"):
-                self.assertTrue(c[cid].get("textures"), f"{sid}: {cid} has no texture")
             self.assertTrue(self.skins[sid].theme["background"].get("static"), sid)
             for cid in ("input", "menu", "tooltip", "progress", "scrollbar", "checkbox", "nav.tab"):
                 self.assertNotEqual(c[cid], self.skins["minimal-dark"].theme["components"][cid], f"{sid}: {cid}")
-        tw, bn = (self.skins[s].theme for s in ("turtle-wow", "battle-net"))
-        self.assertEqual(tw["fonts"]["body"]["family"], "Friz Quadrata")
-        self.assertLess(tw["layout"]["headerHeight"], 96)                       # compact
-        self.assertEqual(bn["layout"]["navAlign"], "left")
-        self.assertEqual(bn["layout"]["sidebarDefault"], "expanded")
-        self.assertGreaterEqual(bn["components"]["button.play"]["minHeight"], 50)  # prominent
+        bn = self.skins["battle-net"].theme
         self.assertTrue(bn["palette"]["accent"].lower() in ("#148eff", "#0e86ff", "#00aeff"))
+
+    def test_every_skin_has_the_same_layout_shapes_and_fonts(self):
+        def shape(skin):
+            t = skin.theme
+            return (t["layout"], t["metrics"], t["fonts"],
+                    {cid: {k: c.get(k) for k in S.SHAPE} for cid, c in t["components"].items()})
+        first = shape(self.skins["bubbles"])
+        for sid, s in self.skins.items():
+            self.assertEqual(shape(s), first, sid)
 
     def test_light_is_light_and_dark_is_dark(self):
         self.assertGreater(lum(self.skins["minimal-light"].theme["palette"]["bg"]), 0.6)
@@ -128,44 +130,37 @@ class TestOfficialSkins(unittest.TestCase):
     def test_classic_gold_text_reads_on_its_dark_frame_and_buttons(self):
         c = self.skins["classic-2004"].theme["components"]
         dark_fill = "#0a1018"
-        self.assertGreaterEqual(contrast(c["button"]["textColors"]["normal"], "#2c3440"), 4.5)
+        self.assertGreaterEqual(contrast(c["button"]["textColors"]["normal"], c["button"]["colors"]["normal"]), 4.5)
         self.assertGreaterEqual(contrast("#f0e6c8", dark_fill), 7.0)
         self.assertGreaterEqual(contrast(c["text.heading"]["textColors"]["normal"], dark_fill), 7.0)
 
-    def test_the_classic_frame_is_a_valid_nine_slice(self):
-        from PIL import Image
-        c = self.skins["classic-2004"].theme["components"]
-        for cid in ("panel", "dialog", "button", "button.play"):
-            slc = c[cid]["slice"]
-            tex = c[cid]["textures"]["normal"]
-            path = tex if os.path.isabs(tex) else None
-            self.assertTrue(any(slc), cid)
-            # the loader returns file URLs; check the source files directly
-        frame = Image.open(os.path.join(SKINS, "classic-2004", "panels", "frame.png"))
-        self.assertGreater(frame.width, 2 * 56 + 8)
-        self.assertGreater(frame.height, 2 * 56 + 8)
-        centre = frame.getpixel((frame.width // 2, frame.height // 2))
-        self.assertLess(centre[3], 255)                     # the middle is a translucent fill
-        btn = Image.open(os.path.join(SKINS, "classic-2004", "buttons", "normal-normal.png"))
-        self.assertGreater(btn.width, 2 * 10 + 4)
-        self.assertGreater(btn.height, 2 * 10 + 4)
+    def test_every_skin_draws_pill_buttons_and_bars_and_round_windows(self):
+        for sid, s in self.skins.items():
+            c = s.theme["components"]
+            for cid in ("button", "button.primary", "button.play", "button.small", "splitbutton.arrow", "progress", "input"):
+                self.assertGreaterEqual(c[cid]["radius"], 100, f"{sid}: {cid}")
+                self.assertFalse(c[cid]["textures"], f"{sid}: {cid}")
+            for cid in ("panel", "dialog", "sidebar", "card", "menu"):
+                self.assertGreaterEqual(c[cid]["radius"], 12, f"{sid}: {cid}")
+                self.assertFalse(c[cid]["textures"], f"{sid}: {cid}")
 
-    def test_every_button_state_exists_for_the_classic_skin(self):
-        for state in ("normal", "hover", "pressed", "disabled"):
-            self.assertTrue(os.path.isfile(os.path.join(SKINS, "classic-2004", "buttons", f"normal-{state}.png")))
+    def test_every_skin_has_the_same_large_sizes(self):
+        for sid, s in self.skins.items():
+            c = s.theme["components"]
+            self.assertGreaterEqual(c["button"]["minHeight"], 40, sid)
+            self.assertGreaterEqual(c["button.play"]["minHeight"], 42, sid)
+            for cid, size in (("text.body", 15), ("text.dim", 13), ("button", 15), ("text.heading", 17)):
+                self.assertGreaterEqual(c[cid]["font"]["size"], size, f"{sid}: {cid}")
 
-    def test_the_classic_play_button_uses_the_same_texture_as_the_other_classic_buttons(self):
-        c = self.skins["classic-2004"].theme["components"]
-        self.assertEqual(c["button.play"]["textures"], c["button"]["textures"])
-        self.assertEqual(c["button.play"]["slice"], c["button"]["slice"])             # the same borders, so nothing is stretched
-        self.assertEqual(c["button.play"]["minHeight"], 40)                           # PLAY keeps its size
-        self.assertEqual(c["button.play"]["padding"], [34, 8, 34, 8])
-        for state in ("normal", "hover", "pressed", "disabled"):
-            self.assertIn("buttons/normal-" + state + ".png", c["button.play"]["textures"][state])
-        left = [f for f in os.listdir(os.path.join(SKINS, "classic-2004", "buttons")) if f.startswith("play-")]
-        self.assertEqual(left, [])                                                     # no separate green PLAY art left
-        for other in ("bubbles", "turtle-wow", "battle-net", "minimal-dark"):         # only Classic changed
-            self.assertTrue(self.skins[other].theme["components"]["button.play"])
+    def test_button_and_status_text_can_be_read_in_every_skin(self):
+        for sid, s in self.skins.items():
+            c = s.theme["components"]
+            for cid in ("button", "button.primary", "button.play"):
+                for state in ("normal", "hover"):
+                    self.assertGreaterEqual(contrast(c[cid]["textColors"][state], c[cid]["colors"][state]), 3.0, f"{sid}: {cid} {state}")
+            for cid in ("text.body", "text.dim", "text.ok", "text.error", "text.link"):
+                for on in ("dialog", "card"):
+                    self.assertGreaterEqual(contrast(c[cid]["textColors"]["normal"], c[on]["colors"]["normal"]), 3.0, f"{sid}: {cid} on {on}")
 
     def test_total_weight_of_the_official_skins_stays_modest(self):
         total = sum(os.path.getsize(os.path.join(d, f)) for d, _s, fs in os.walk(SKINS) for f in fs)

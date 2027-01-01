@@ -241,7 +241,7 @@ class FriendScenarios(Scenarios):
         a, b = self.pair()[:2]
         a.logout()
         self.assertEqual(a.svc.rows(), [])
-        self.assertIn("Sign in", a.svc.add_friend("someone"))
+        self.assertEqual(a.svc.add_friend("someone"), "You must sign in to add friends")
 
 
 class PresenceScenarios(Scenarios):

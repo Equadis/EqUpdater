@@ -81,7 +81,16 @@ class UI(Base):
         QMetaObject.invokeMethod(self.win, "openSettings")
         pump(250)
         self.overlay = find(self.win, "settingsOverlay")
+        self.wait_open(self.overlay)
         self.flick = next(i for i in walk(self.overlay) if i.metaObject().className() == "QQuickFlickable")
+
+    def wait_open(self, overlay):
+        """Wait for a window's opening animation: late in a long run it is not over after a fixed time, and positions are still scaled."""
+        self.assertTrue(pump(until=lambda: overlay.property("at") == 1, limit=5000), overlay.objectName())
+
+    def headings(self):
+        """The section headings of Settings, top to bottom."""
+        return [i.property("text") for i in walk(self.overlay) if i.metaObject().className().startswith("SkinHeading")]
 
     def click(self, item, scroll=True):
         if scroll:
@@ -166,16 +175,14 @@ class TestSkinList(UI):
         m = SkinManager(official, tempfile.mkdtemp(prefix="equ-us-"), S())
         self.assertEqual((m.current.id, store["skin"]), ("minimal-dark", "minimal-dark"))
 
-    def test_the_classic_play_button_renders_with_the_shared_texture(self):
-        p = self.start(skin="classic-2004")
-        comp = p["skin"].theme["components"]
-        self.assertEqual(comp["button.play"]["textures"]["normal"], comp["button"]["textures"]["normal"])
+    def test_play_is_a_drawn_pill_with_its_icon(self):
+        self.start(skin="classic-2004")
         pump(200)
         play = find(self.win, "playButton")
         self.assertIsNotNone(play)
         main = next(i for i in walk(play) if i.property("kind") == "button.play")
-        self.assertIn("buttons/normal-", main.property("tex"))                 # the shared Classic texture, in every state
-        self.assertNotIn("play-", main.property("tex"))
+        self.assertEqual((main.property("tex"), main.property("glyph")), ("", "play"))
+        self.assertAlmostEqual(main.height(), 42, delta=1)
         self.assertEqual(self.qml_errors(), [])
 
 
@@ -184,7 +191,7 @@ class TestAppearanceAndLanguage(UI):
         p = self.start()
         self.open_settings()
         texts = [str(i.property("text")) for i in walk(self.overlay) if i.property("text")]
-        self.assertEqual(texts.count("APPEARANCE"), 1)
+        self.assertEqual(self.headings().count("Appearance"), 1)
         skin_sel, font_sel = find(self.win, "skinSelect"), find(self.win, "fontSelect")
         skin_lab = item_with_text(self.overlay, "Skin")
         font_lab = item_with_text(self.overlay, "Font")
@@ -249,7 +256,7 @@ class TestAppearanceAndLanguage(UI):
         self.assertNotIn("Language", texts)
         self.open_settings()
         self.assertEqual(len([i for i in walk(self.overlay) if i.objectName() == "languageSelect"]), 1)
-        self.assertEqual(len([i for i in walk(self.overlay) if i.property("text") == "LANGUAGE"]), 1)
+        self.assertEqual(len([i for i in walk(self.overlay) if i.isVisible() and i.property("text") == "Language"]), 1)
 
     def test_the_stored_language_value_is_unchanged_by_the_move(self):
         from equpdater.core import tweaks as T
@@ -390,7 +397,7 @@ class TestSettingsStaysOpen(UI):
 
 
 class TestFonts(UI):
-    FAMILIES = {"arial": "Arial", "friz": "Friz Quadrata", "objectsans": "Object Sans", "opendyslexic": "OpenDyslexic"}
+    FAMILIES = {"arial": "Arial", "arialrounded": "Arial Rounded MT Bold", "friz": "Friz Quadrata", "objectsans": "Object Sans", "opendyslexic": "OpenDyslexic"}
 
     def fake_archive(self, prefix="FrizQuadrata"):
         return font_zip(prefix)
@@ -409,7 +416,9 @@ class TestFonts(UI):
 
         def faces():
             opts = self.options("fontSelect")
-            self.assertEqual([o["id"] for o in opts], list(self.FAMILIES))
+            from PySide6.QtGui import QFontDatabase                                # (Arial Rounded: only on a PC that has it)
+            here = [f for f in self.FAMILIES if f != "arialrounded" or "Arial Rounded MT Bold" in QFontDatabase.families()]
+            self.assertEqual([o["id"] for o in opts], ["", *here])                 # first the skin's own font, by its name
             sel = find(self.win, "fontSelect")
             self.click(sel)
             rows = {r.property("text"): r.property("font").family() for r in self.popup_rows("fontSelect")}
@@ -417,7 +426,7 @@ class TestFonts(UI):
             return {o["id"]: (rows.get(o["label"]), o["family"]) for o in opts}
         first = faces()
         for fid, fam in self.FAMILIES.items():
-            if fam:
+            if fam and fid in first:
                 self.assertEqual(first[fid], (fam, fam), fid)                           # the label is drawn in that family
         for choice in ("arial", "opendyslexic", ""):
             p["general"].setFontOverride(choice)
@@ -537,11 +546,11 @@ class TestShellLayout(UI):
                     problems.append(f"{where}: left {left} right {right} margin {margin}")
                 if abs((side[0] - area[2]) - gap) > 0.5:
                     problems.append(f"{where}: gap {side[0] - area[2]} != {gap}")
-                if nav.property("spacing") != gap:
-                    problems.append(f"{where}: navigation spacing {nav.property('spacing')} != panel gap {gap}")
+                if nav.property("spacing") != 2:                    # tabs sit close: their own padding parts them
+                    problems.append(f"{where}: navigation spacing {nav.property('spacing')} != 2")
         self.assertEqual(problems, [], "; ".join(problems[:12]))
 
-    def test_the_news_panels_are_one_gap_apart_and_so_are_the_tabs(self):
+    def test_the_news_panels_are_one_gap_apart(self):
         p = self.start()
         pump(300)
         for sid in SKIN_IDS:
@@ -552,11 +561,6 @@ class TestShellLayout(UI):
                             key=lambda r: r[0])
             self.assertEqual(len(panels), 2, sid)
             self.assertAlmostEqual(panels[1][0] - panels[0][2], gap, delta=0.5)
-            tabs = sorted((rect(i) for i in walk(find(self.win, "navRow")) if i.metaObject().className().endswith("SkinNavTab") or
-                           (i.property("text") in ("NEWS", "TWEAKS", "ADDONS", "MODS", "MPQ") and i.property("badge") is not None)),
-                          key=lambda r: r[0])
-            for a, b in zip(tabs, tabs[1:]):
-                self.assertAlmostEqual(b[0] - a[2], gap, delta=0.5, msg=sid)
 
     def test_the_sidebar_is_in_its_own_layout_space_and_settings_is_drawn_above_it(self):
         p = self.start()
@@ -576,7 +580,6 @@ class TestShellLayout(UI):
         self.assertIn("readonly property real margin: layout.contentMargin", main)
         self.assertNotIn("rightMargin: 14", main)
         self.assertNotIn("sidebar.width + 10", main)
-        self.assertIn("spacing: win.gap", main)
 
 
 class TestSharedRowActions(UI):

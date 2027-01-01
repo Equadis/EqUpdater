@@ -29,6 +29,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 
 from equpdater import branding  # noqa: E402
+from equpdater.core.skin import BUNDLED_FONT_PREFIXES  # noqa: E402
 from equpdater.qtui.bridge import APP_VERSION_V3  # noqa: E402
 
 NAME = "EqUpdater3"
@@ -63,9 +64,10 @@ def run(cmd: list) -> None:
         raise SystemExit("build failed")
 
 
-#: The only fonts packaged: OpenDyslexic (SIL Open Font Licence) with its licence text, and the README. Friz Quadrata and
+#: The only fonts packaged (core/skin.py names them): OpenDyslexic (SIL Open Font Licence) with its licence text, and the README.
+#: Friz Quadrata and
 #: Object Sans are not redistributed: Settings > Font downloads them into the player's fonts folder (core/fontstore.py).
-BUNDLED_FONTS = ("opendyslexic", "readme")
+BUNDLED_FONTS = BUNDLED_FONT_PREFIXES + ("readme",)
 
 
 def stage_fonts(dest: str) -> list:
@@ -242,6 +244,17 @@ def self_test(exe: str, gui: bool = True) -> dict:
     return report
 
 
+def setup_background() -> str:
+    """The installer window's picture: the Bubbles sea, cut to the window's size (Tk reads PNG, not WebP)."""
+    from PIL import Image, ImageOps
+    from equpdater import installer_window as iw
+    os.makedirs(WORK, exist_ok=True)
+    out = os.path.join(WORK, iw.BACKGROUND)
+    with Image.open(os.path.join(HERE, "skins", "bubbles", "backgrounds", "ocean-still.png")) as art:
+        ImageOps.fit(art.convert("RGB"), (iw.WIDTH, iw.HEIGHT), Image.LANCZOS).save(out)
+    return out
+
+
 def build_setup(app_folder: str) -> str:
     """Windows: pack the folder build into the one-file beta installer."""
     import zipfile
@@ -258,6 +271,7 @@ def build_setup(app_folder: str) -> str:
            "--name", name, "--distpath", DIST, "--workpath", os.path.join(WORK, "setup"),
            "--specpath", WORK, "--add-data", payload + os.pathsep + ".",
            "--add-data", ICON_PNG + os.pathsep + ".",
+           "--add-data", setup_background() + os.pathsep + ".",
            "--exclude-module", "PySide6", "--exclude-module", "PIL"]
     if os.path.exists(ICON):
         cmd += ["--icon", ICON]

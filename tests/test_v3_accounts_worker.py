@@ -200,6 +200,10 @@ def put_object(case, key, text):
                     "--persist-to", os.path.join(case.tmp, "state")], cwd=WORKER_DIR, check=True, capture_output=True)
 
 
+def sync(method, token, body=None, **kw):
+    return call(method, "/v1/sync", body, headers={"authorization": "Bearer " + token}, **kw)
+
+
 def _up():
     try:
         return call("GET", "/v1/info").status == 200
@@ -287,6 +291,28 @@ class TestBackupAndOperatorTools(Base):
         put_object(self, stored, json.dumps({"format": 1, "tables": {"accounts": [row]}}))
         r = self.admin("/v1/admin/restore", {"key": stored})
         self.assertEqual(r.j["restored"]["accounts"], 1, r.text)
+
+    def test_a_line_by_line_backup_from_before_cloud_sync_still_restores(self):
+        name = uniq("pre")
+        row = {"id": name, "name": name, "key": name.lower(), "session_hash": "", "created": 1, "last_day": 1, "verified": 1}
+        stored = "backups/accounts-2026-01-03T000000000Z-manual.ndjson"
+        put_object(self, stored, '{"format":2}\n{"t":"accounts","r":' + json.dumps(row) + '}\n'
+                   '{"end":true,"counts":{"accounts":1,"friends":0,"requests":0,"avatars":0}}\n')
+        r = self.admin("/v1/admin/restore", {"key": stored})
+        self.assertEqual(r.status, 200, r.text)
+        self.assertEqual(r.j["restored"]["accounts"], 1)
+
+    def test_a_cloud_copy_goes_with_the_account_and_comes_back_with_it(self):
+        name, _, _ = self.account()
+        up = sync("PUT", self.token_for(name)["access_token"], {"revision": 0, "manifest": {"format": 1, "prefs": {"skin": "bubbles"}}})
+        self.assertEqual(up.status, 200, up.text)
+        backup = self.admin("/v1/admin/backup").j
+        self.assertGreaterEqual(backup["counts"]["cloud_sync"], 1)
+        self.admin("/v1/admin/account", {"name": name})
+        self.assertEqual(self.admin("/v1/admin/backup").j["counts"]["cloud_sync"], backup["counts"]["cloud_sync"] - 1)
+        self.assertEqual(self.admin("/v1/admin/restore", {"key": backup["key"]}).status, 200)
+        got = sync("GET", self.token_for(name)["access_token"])
+        self.assertEqual((got.j["revision"], got.j["manifest"]["prefs"]), (up.j["revision"], {"skin": "bubbles"}))
 
     def test_a_cut_off_backup_is_refused_before_anything_is_written(self):
         name = uniq("cut")
@@ -552,6 +578,168 @@ class TestUnverifiedAndSocial(Base):
         self.verify(ea)
         r = call("POST", "/v1/friends", {"username": b}, headers={"authorization": "Bearer " + ta})
         self.assertEqual(r.status, 200, r.text)
+
+
+class TestCloudSyncBetweenComputers(Base):
+    """The launcher's own client code on two computers, signed in to one account of the real service."""
+
+    def setUp(self):
+        from equpdater.core import devsocial
+        from tests.test_v3_cloud_sync import Devices
+        self.lab = Devices()
+        self.addCleanup(self.lab.doCleanups)
+        self.lab.setUp()
+        self.lab.cloud.call = devsocial.Backend("http://127.0.0.1:%d" % PORT).call
+
+    def test_a_backs_up_b_restores_and_both_see_the_same_copy(self):
+        name, _, _ = self.account()
+        a = self.lab.furnished(token=self.token_for(name)["access_token"])
+        a.back_up()
+        self.assertEqual(a.sync.tone, "ok", a.sync.message)
+        b = self.lab.computer("B", token=self.token_for(name)["access_token"])
+        b.has_addon("Special")                                           # by hand: kept
+        b.has_addon("OnlyHere", "https://github.com/x/OnlyHere")
+        before = b.files()
+        items = b.preview()
+        self.assertEqual(b.files(), before)
+        self.assertEqual({k for k, i in items.items() if i.section == "addons" and i.data}, {"addons:pfui", "addons:shagudps"})
+        b.tick_all()
+        b.restore()
+        self.assertEqual([v for v in b.sync.results.values() if v], [])
+        self.assertEqual(b.sync.tone, "ok", b.sync.message)
+        after = b.files()
+        self.assertEqual({k: after[k] for k in before if not k.endswith("Config.wtf")}, {k: v for k, v in before.items() if not k.endswith("Config.wtf")})
+        for path in ("Interface/AddOns/pfUI/pfUI.toc", "AuctionQueryThrottle.dll", "mods/Cool.dll", "Data/patch-O.mpq"):
+            self.assertIn(path, after)
+        self.assertEqual(b.settings.get("time_format"), "12")
+
+    def test_a_copy_from_the_other_computer_is_replaced_only_when_the_player_says_so(self):
+        name, _, _ = self.account()
+        a = self.lab.furnished(token=self.token_for(name)["access_token"])
+        a.back_up()
+        b = self.lab.computer("B", token=self.token_for(name)["access_token"])
+        b.answers.no = {"Replace the cloud copy?"}
+        b.back_up()
+        self.assertIn("addons:pfui", b.preview())
+        b.sync.close()
+        b.answers.no = set()
+        b.back_up()
+        self.assertEqual(b.sync.tone, "ok", b.sync.message)
+        a.preview()
+        self.assertNotIn("addons:pfui", {i.key for i in a.sync.items})
+        a.sync.close()
+        a.sync.delete()
+        a.run()
+        a.preview()
+        self.assertIn("Nothing in the cloud yet", a.sync.message)
+
+    def test_an_expired_session_and_an_unverified_account_are_told_why(self):
+        a = self.lab.computer("A", token="not-a-token")
+        self.assertIn("expired", a.back_up())
+        name, _ = self.register()
+        a = self.lab.computer("A2", token=self.token_for(name)["access_token"])
+        self.assertIn("Verify your email", a.back_up())
+
+
+class TestCloudSync(Base):
+    MANIFEST = {"format": 1, "addons": [{"folder": "pfUI", "git": "https://github.com/shagu/pfUI"}]}
+
+    def put(self, token, revision, manifest=None):
+        return sync("PUT", token, {"revision": revision, "manifest": manifest or self.MANIFEST})
+
+    def test_a_copy_is_stored_read_replaced_and_deleted(self):
+        token = self.token_for(self.account()[0])["access_token"]
+        self.assertEqual(sync("GET", token).j, {"revision": 0, "manifest": None})
+        first = self.put(token, 0)
+        self.assertEqual(first.status, 200, first.text)
+        self.assertEqual(sync("GET", token).j, {"revision": first.j["revision"], "updated": first.j["updated"], "manifest": self.MANIFEST})
+        second = self.put(token, first.j["revision"], {"format": 1, "prefs": {}})
+        self.assertGreater(second.j["revision"], first.j["revision"])
+        self.assertEqual(sync("GET", token).j["manifest"], {"format": 1, "prefs": {}})
+        self.assertEqual(sync("DELETE", token).status, 204)
+        self.assertEqual(sync("DELETE", token).status, 204)
+        self.assertEqual(sync("GET", token).j["revision"], 0)
+
+    def test_an_upload_from_an_old_revision_is_refused_and_changes_nothing(self):
+        token = self.token_for(self.account()[0])["access_token"]
+        first = self.put(token, 0).j["revision"]
+        second = self.put(token, first, {"format": 1, "prefs": {"skin": "b"}}).j["revision"]
+        for stale in (0, first, second + 1):
+            r = self.put(token, stale)
+            self.assertEqual((r.status, r.j.get("revision")), (409, second), stale)
+        self.assertEqual(sync("GET", token).j["manifest"], {"format": 1, "prefs": {"skin": "b"}})
+
+    def test_a_deleted_and_remade_copy_does_not_accept_the_old_revision(self):
+        token = self.token_for(self.account()[0])["access_token"]
+        first = self.put(token, 0).j["revision"]
+        sync("DELETE", token)
+        self.assertEqual(self.put(token, first).status, 409)
+        self.assertGreater(self.put(token, 0).j["revision"], first)
+
+    def test_one_player_never_sees_another_players_copy(self):
+        a, b = (self.token_for(self.account()[0])["access_token"] for _ in range(2))
+        self.put(a, 0)
+        self.assertIsNone(sync("GET", b).j["manifest"])
+        sync("DELETE", b)
+        self.assertEqual(sync("GET", a).j["manifest"], self.MANIFEST)
+
+    def test_only_a_verified_launcher_session_gets_in(self):
+        name, email = self.register()
+        token = self.token_for(name)["access_token"]
+        for method, body in (("GET", None), ("PUT", {"revision": 0, "manifest": self.MANIFEST}), ("DELETE", None)):
+            self.assertEqual(sync(method, token, body).status, 403)
+            self.assertEqual(sync(method, "nonsense", body).status, 401)
+            self.assertEqual(call(method, "/v1/sync", body).status, 401)
+        self.verify(email)
+        self.assertEqual(sync("GET", token).status, 200)
+        _, _, web = self.account()                                       # a browser: a session cookie, and no CORS for the account site
+        self.assertEqual(web.go("GET", "/v1/account").status, 200)
+        self.assertEqual(web.go("GET", "/v1/sync").status, 401)
+        r = call("OPTIONS", "/v1/sync", headers={"origin": "https://equadis.dev"})
+        self.assertNotIn("Access-Control-Allow-Origin", r.headers)
+
+    def test_the_size_limits_hold_with_and_without_a_stated_length(self):
+        import http.client
+        token = self.token_for(self.account()[0])["access_token"]
+        room = 240 * 1024 - len('{"format":1,"x":""}')
+        self.assertEqual(self.put(token, 0, {"format": 1, "x": "a" * room}).status, 200)
+        got = sync("GET", token)
+        self.assertLess(len(got.raw), 256 * 1024)                        # what EqUpdater reads of an answer
+        revision = got.j["revision"]
+        self.assertEqual(self.put(token, revision, {"format": 1, "x": "a" * (room + 1)}).status, 413)
+        self.assertEqual(self.put(token, revision, {"format": 1, "x": "a" * 300000}).status, 413)
+        con = http.client.HTTPConnection("127.0.0.1", PORT, timeout=30)
+        self.addCleanup(con.close)
+        try:
+            con.request("PUT", "/v1/sync", body=iter([b"a" * 65536] * 5), headers={"authorization": "Bearer " + token}, encode_chunked=True)
+            status = con.getresponse().status
+        except ConnectionError:                                          # cut off while still sending
+            status = 413
+        self.assertEqual(status, 413)
+        self.assertEqual(sync("GET", token).j["revision"], revision)
+
+    def test_a_body_that_is_not_a_manifest_is_refused(self):
+        token = self.token_for(self.account()[0])["access_token"]
+        for raw in (b"", b"{", b"[]", b'{"revision":0}', b'{"revision":0,"manifest":[]}', b'{"revision":0,"manifest":{}}'):
+            self.assertEqual(sync("PUT", token, raw=raw, ctype="application/json").status, 400, raw)
+        self.assertEqual(sync("POST", token, {}).status, 405)
+
+    def test_each_account_has_its_own_limit(self):
+        busy, other = (self.token_for(self.account()[0])["access_token"] for _ in range(2))
+        seen = [sync("DELETE", busy).status for _ in range(31)]
+        self.assertEqual((set(seen[:30]), seen[30]), ({204}, 429))
+        self.assertEqual(self.put(other, 0).status, 200)
+
+    def test_deleting_the_account_deletes_the_copy(self):
+        def stored():
+            return call("POST", "/v1/admin/backup", {}, headers={"authorization": "Bearer " + ADMIN}).j["counts"]["cloud_sync"]
+        name, email, web = self.account()
+        token = self.token_for(name)["access_token"]
+        self.put(token, 0)
+        before = stored()
+        self.assertEqual(web.go("DELETE", "/v1/account", {"password": PASSWORD}).status, 204)
+        self.assertEqual(sync("GET", token).status, 401)
+        self.assertEqual(stored(), before - 1)
 
 
 class TestOAuthPkce(Base):

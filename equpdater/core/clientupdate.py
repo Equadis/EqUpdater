@@ -33,6 +33,7 @@ import time
 import zipfile
 from dataclasses import dataclass, field
 
+from .. import gamepaths
 from . import atomic
 from .manifest import _bdecode, _is_torrent_excluded
 
@@ -125,7 +126,7 @@ def judged(e: Entry) -> bool:
 
 
 def _path(root: str, rel: str) -> str:
-    return os.path.join(root, *rel.split("/"))
+    return gamepaths.game_path(root, *rel.split("/"))
 
 
 def _stat(path: str):

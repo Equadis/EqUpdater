@@ -4,10 +4,12 @@ Turning it on downloads the current season's pack into ``<game>/EqLoadingScreens
 archive of our own, makes sure the EqLoadingScreens mod (bundled, ``data/loadingscreens``) is there and listed in
 ``dlls.txt``, and names the season's pictures in ``runtime_assets.txt``, the list the mod picks from. The same archive
 holds the side fills that colour the game's other loading screens on a wide monitor (``fillart``), named in
-``fills.txt``. Turning it off empties that and puts the player's own pictures back on the list (none: the game's loading
-screens). The mod reads it all when the game starts.
+``fills.txt``, and, when the season list names a location pack, wide pictures for single dungeons, raids and
+battlegrounds, named in ``locations.txt``. Turning it off empties those and puts the player's own pictures back on the
+list (none: the game's loading screens). The mod reads it all when the game starts.
 
-A new season is a new ``splash/current.json`` on main (``tools/build_splash.py``)."""
+A new season is a new ``splash/current.json`` on main (``tools/build_splash.py``); ``tools/build_locations.py`` adds the
+location pack to it: ``"locations": {"pack", "sha256", "screens": {screen name as in fills.json: texture in the pack}}``."""
 
 from __future__ import annotations
 
@@ -18,8 +20,10 @@ import json
 import os
 import re
 import shutil
+import urllib.error
 import zipfile
 
+from .. import gamepaths
 from . import atomic, fillart, mpqwrite, net
 
 BASE_URL = "https://raw.githubusercontent.com/Equadis/EqUpdater/main/splash/"
@@ -31,12 +35,22 @@ _TEXTURES = "Interface\\Glues\\LoadingScreens\\EqLoadingScreens\\"
 _BUNDLED = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "loadingscreens", _DLL)
 _LETTERS = "EFGHIJK"
 _STEM = re.compile(r"^splash\d{1,2}$")
+_LOCATION_STEM = re.compile(r"^loc\d{1,3}$")
+_PACK = re.compile(r"^[\w-]+/pack\.zip$")
 _COLOUR = re.compile(r"^[0-9A-Fa-f]{6}$")
 _CONFIG = "[general]\nenabled=1\nultrawide_fill=gradient\nlog=0\n\n[variants]\n"
 
 
+#: The task that sets it up: the key a view starts it under.
+TASK = "splash:sync"
+
+
 class SplashError(Exception):
     pass
+
+
+class NoArt(SplashError):
+    """No season is published."""
 
 
 def _fills_id() -> str:
@@ -61,11 +75,17 @@ def installed(game: str) -> dict:
     """What this module last installed: {} when nothing, or when its archive has gone."""
     try:
         info = json.loads(_read(_path(game, "splash", "installed.json")))
-        if os.path.isfile(os.path.join(game, "Data", info["archive"])) and info["stems"]:
+        if os.path.isfile(gamepaths.game_path(game, "Data", info["archive"])) and info["stems"]:
             return info
     except (ValueError, KeyError, TypeError):
         pass
     return {}
+
+
+def in_place(game: str) -> bool:
+    """Whether the art is set up: the archive, the mod that shows it, and the list ``apply`` writes last."""
+    have = installed(game)
+    return bool(have) and os.path.isfile(os.path.join(game, _DLL)) and _read(_path(game, "runtime_assets.txt")).split() == have["stems"]
 
 
 def _web(name: str) -> bytes:
@@ -81,14 +101,32 @@ def _season(fetch) -> dict:
     variants = info["variants"]
     if not variants or not all(_STEM.match(v["name"]) and _COLOUR.match(v["left"]) and _COLOUR.match(v["right"]) for v in variants):
         raise SplashError("the season list is not one this version understands")
-    if not re.match(r"^[\w-]+/pack\.zip$", info["pack"]):
+    if not _PACK.match(info["pack"]):
         raise SplashError("the season list is not one this version understands")
+    locations = info.setdefault("locations", {})           # none published: every location keeps the game's screen
+    if locations and not (_PACK.match(locations["pack"]) and set(locations["screens"]) <= set(fillart.colours())
+                          and all(_LOCATION_STEM.match(stem) for stem in locations["screens"].values())):
+        raise SplashError("the location list is not one this version understands")
     return info
+
+
+def _pack(fetch, wanted: dict, kept: str) -> bytes:
+    """The pack ``wanted`` names: the copy kept from last time when it is still the same one, else a checked download."""
+    try:
+        with open(kept, "rb") as f:
+            data = f.read()
+    except OSError:
+        data = b""
+    if hashlib.sha256(data).hexdigest() != wanted["sha256"]:
+        data = fetch(wanted["pack"])
+        if hashlib.sha256(data).hexdigest() != wanted["sha256"]:
+            raise SplashError("the download does not match its checksum")
+    return data
 
 
 def _free_archive(game: str, ours: str) -> str:
     """Our archive's name: the one we used before, else the first patch letter nobody has."""
-    data = os.path.join(game, "Data")
+    data = gamepaths.game_path(game, "Data")
     if ours:
         return ours
     taken = {n.lower() for n in os.listdir(data)}
@@ -102,14 +140,17 @@ def _free_archive(game: str, ours: str) -> str:
 def update(game: str, fetch=_web) -> str:
     """Bring the installed pictures up to the current season; returns its name. Nothing is replaced until all of it is
     downloaded and checked."""
-    info = _season(fetch)
+    try:
+        info = _season(fetch)
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+        raise NoArt("there is no splash art at the moment") from e
     have = installed(game)
-    fills = _fills_id()
-    if have.get("sha256") == info["sha256"] and have.get("fills") == fills:
+    fills, locations = _fills_id(), info["locations"]
+    if have.get("sha256") == info["sha256"] and have.get("fills") == fills and have.get("locations", {}) == locations:
         return info["season"]
-    pack = fetch(info["pack"])
-    if hashlib.sha256(pack).hexdigest() != info["sha256"]:
-        raise SplashError("the download does not match its checksum")
+    pack = _pack(fetch, info, _path(game, "splash", "pack.zip"))
     files = {}
     with zipfile.ZipFile(io.BytesIO(pack)) as zf:
         for v in info["variants"]:
@@ -117,12 +158,18 @@ def update(game: str, fetch=_web) -> str:
             files[_TEXTURES + v["name"] + "_g.blp"] = texture
             files[_TEXTURES + v["name"] + ".blp"] = texture      # for a config that asks for the flat fill
     files.update(fillart.textures(_TEXTURES))
+    if locations:
+        location_pack = _pack(fetch, locations, _path(game, "splash", "locations.zip"))
+        with zipfile.ZipFile(io.BytesIO(location_pack)) as zf:
+            files.update({_TEXTURES + stem + ".blp": zf.read(stem + ".blp") for stem in locations["screens"].values()})
     archive = _free_archive(game, have.get("archive", ""))
-    atomic.write_bytes(os.path.join(game, "Data", archive), mpqwrite.build(files))
+    atomic.write_bytes(gamepaths.game_path(game, "Data", archive), mpqwrite.build(files))
     atomic.write_bytes(_path(game, "splash", "pack.zip"), pack)
+    if locations:
+        atomic.write_bytes(_path(game, "splash", "locations.zip"), location_pack)
     atomic.write_text(_path(game, "splash", "installed.json"), json.dumps(
         {"season": info["season"], "sha256": info["sha256"], "archive": archive, "stems": [v["name"] for v in info["variants"]],
-         "fills": fills}))
+         "fills": fills, "locations": locations}))
     _write_config(game, info["variants"])
     return info["season"]
 
@@ -157,7 +204,7 @@ def _ensure_mod(game: str) -> None:
             shutil.copyfile(_BUNDLED, dll)
         except PermissionError:
             pass                                           # the game holds it: the next run replaces it
-    listing = os.path.join(game, "dlls.txt")
+    listing = gamepaths.game_path(game, "dlls.txt")
     try:
         with open(listing, "rb") as f:
             data = f.read()
@@ -171,22 +218,30 @@ def _ensure_mod(game: str) -> None:
     atomic.write_bytes(listing, data + _DLL.encode() + nl)
 
 
+def _write_list(path: str, lines: list) -> None:
+    """A list the mod reads: no file when there is nothing to list."""
+    text = "".join(line + "\n" for line in lines)
+    if text and _read(path) != text:
+        atomic.write_text(path, text)
+    elif not text and os.path.isfile(path):
+        os.remove(path)
+
+
 def apply(game: str, on: bool) -> None:
     """List the season's pictures, or the player's own, for the next game start."""
     have = installed(game)
-    fills = _path(game, "fills.txt")
+    fills, locations = _path(game, "fills.txt"), _path(game, "locations.txt")
     if on:
         if not have:
             raise SplashError("the splash art has not been downloaded")
         _ensure_mod(game)
         stems = have["stems"]
         # only what the archive holds: one the game kept open may predate the fills
-        names = sorted(fillart.colours()) if have.get("fills") == _fills_id() else []
-        if _read(fills).split() != names:
-            atomic.write_text(fills, "".join(n + "\n" for n in names))
+        _write_list(fills, sorted(fillart.colours()) if have.get("fills") == _fills_id() else [])
+        _write_list(locations, [f"{screen} {stem}" for screen, stem in have.get("locations", {}).get("screens", {}).items()])
     else:
-        if os.path.isfile(fills):
-            os.remove(fills)
+        _write_list(fills, [])
+        _write_list(locations, [])
         if not os.path.isfile(_path(game, "runtime_assets.txt")):
             return                                         # never set up: nothing to put back
         stems = _own_pictures(game)

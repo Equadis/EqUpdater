@@ -10,12 +10,12 @@ thread: sign-in, session restore and presence polls run through the task manager
 from __future__ import annotations
 
 from PySide6.QtCore import Property, QObject, QTimer, QUrl, Signal, Slot
-from PySide6.QtGui import QDesktopServices
 
 from ..core import account as A
 from ..core import presence as P
 from ..core.social_service import SocialService
 from ..i18n import tr
+from . import desktop
 from .models import KeyedListModel
 
 _ROLES = ["key", "kind", "group", "title", "count", "id", "name", "favourite", "state", "stale", "dot", "statusLine", "statusName", "status", "suffix", "realm", "direction", "avatarUrl", "unread", "muted", "collapsed", "renamed"]
@@ -24,7 +24,7 @@ _ROLES = ["key", "kind", "group", "title", "count", "id", "name", "favourite", "
 def _open_url(url: str) -> bool:
     from ..core.news_service import safe_url
     if safe_url(url):
-        QDesktopServices.openUrl(QUrl(url))
+        desktop.open_url(QUrl(url))
         return True
     return False
 
@@ -280,6 +280,15 @@ class ChatBridge(QObject):
         return self._name
 
     @Property(str, notify=changed)
+    def shownName(self):
+        """The player's nickname for them when there is one, as the friends list shows it."""
+        return self._row().get("name", self._name)
+
+    @Property(bool, notify=changed)
+    def renamed(self):
+        return bool(self._row().get("renamed"))
+
+    @Property(str, notify=changed)
     def statusLine(self):
         return self._row().get("statusLine", "")
 
@@ -421,6 +430,11 @@ class SocialBridge(QObject):
     # -- actions --------------------------------------------------------------------------------------------
     _add_open = False
 
+    @Property(bool, constant=True)
+    def addNeedsAccount(self):
+        """The service keeps the friends list, so adding one takes a signed-in account."""
+        return bool(self.service._held())
+
     @Property(bool, notify=settingsChanged)
     def addOpen(self):
         return self._add_open
@@ -529,6 +543,10 @@ class SocialBridge(QObject):
     def requestCount(self):
         return self.service.request_count()
 
+    @Property(int, notify=changed)
+    def attentionCount(self):
+        return self.service.attention_count()
+
     @Slot(str, result=str)
     def copyText(self, friend_id):
         f = self.service.book.get(friend_id)
@@ -582,6 +600,8 @@ class SocialBridge(QObject):
         pres.minimized = minimized
         if not self._started:
             return
+        if active and self.service.needs_verification:
+            pres.provider.retry_verification()
         if minimized:
             self._timer.stop()
         elif was:

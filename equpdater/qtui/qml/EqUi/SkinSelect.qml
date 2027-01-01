@@ -22,10 +22,10 @@ Item {
         for (var i = 0; i < options.length; i++) if (options[i].id === current) return options[i]
         return options.length ? options[0] : ({ label: "" })
     }
-    readonly property bool opened: pop.opened
+    readonly property bool opened: pop.showing
     readonly property bool openUp: pop.y < 0
     function toggle() {
-        if (pop.opened) root.close()
+        if (opened) root.close()
         else root.open()
     }
     function open() {
@@ -51,12 +51,12 @@ Item {
     }
     Connections {
         target: C.Overlay.overlay
-        enabled: pop.opened
+        enabled: root.opened
         function onHeightChanged() { Qt.callLater(root.place) }      // after the window has laid itself out again
         function onWidthChanged() { Qt.callLater(root.place) }
     }
     // While open, keep the placement right when the button moves (a resize, a scrolled page).
-    Timer { interval: 100; repeat: true; running: pop.opened; onTriggered: root.place() }
+    Timer { interval: 100; repeat: true; running: root.opened; onTriggered: root.place() }
     Component.onCompleted: Style.selects = Style.selects.concat([root])
     Component.onDestruction: Style.selects = Style.selects.filter(function (s) { return s !== root })
     // The widest label, measured in the button's own font (a hidden Text per option).
@@ -84,11 +84,11 @@ Item {
         onCountChanged: Qt.callLater(root.measure)
     }
     readonly property bool flagged: options.some(function (o) { return !!o.flag })
-    readonly property real wantedWidth: fitContent ? Math.ceil(widest) + 8 + 6 + 10 + 8 + 4 + (flagged ? 32 : 0) : controlWidth      // padding, gap, arrow, flag
+    readonly property real wantedWidth: fitContent ? Math.ceil(widest) + 16 + 8 + 14 + 14 + 4 + (flagged ? 32 : 0) : controlWidth      // padding, gap, arrow, flag
     implicitWidth: wantedWidth
-    implicitHeight: 28
+    implicitHeight: 38
     width: wantedWidth
-    height: 28
+    height: implicitHeight
 
     SkinButton {
         id: button
@@ -98,7 +98,7 @@ Item {
         text: ""
         // the label row is drawn here so a flag and a typeface can sit in it
         Row {
-            anchors { left: parent.left; leftMargin: 8; right: arrow.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
+            anchors { left: parent.left; leftMargin: 16; right: arrow.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
             spacing: 8
             Image {
                 visible: !!root.currentOption.flag
@@ -118,11 +118,11 @@ Item {
                 renderType: Text.QtRendering
             }
         }
-        SkinIcon { id: arrow; kind: "icon.arrow-down"; size: 10
-                   anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } }
+        SkinGlyph { id: arrow; kind: "chevron-down"; size: 14; color: Style.pick(button.spec.textColors, button.vstate, "#fff")
+                   anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } }
     }
 
-    C.Popup {
+    SkinPopup {
         id: pop
         parent: button
         y: button.height + 2
@@ -160,6 +160,7 @@ Item {
                     anchors.fill: parent
                     color: Style.pick(Style.theme.components["menu.item"].colors,
                                       ma.containsMouse && parent.usable ? "hover" : "normal", "transparent")
+                    radius: Style.theme.components["menu.item"].radius
                 }
                 Row {
                     x: 10; anchors.verticalCenter: parent.verticalCenter
@@ -179,7 +180,7 @@ Item {
                                           Style.pick(Style.theme.components["text.body"].textColors, "normal", "#fff"))
                         font.family: modelData.family ? modelData.family : Style.theme.fonts.body.family
                         font.pixelSize: Style.theme.fonts.body.size
-                        font.bold: !root.fitContent && modelData.id === root.current
+                        font.weight: !root.fitContent && modelData.id === root.current ? Font.DemiBold : Font.Normal
                         renderType: Text.QtRendering
                     }
                 }

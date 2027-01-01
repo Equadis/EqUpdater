@@ -21,6 +21,7 @@ from urllib.parse import urlsplit
 from .. import (branding, gamepaths, gitlocal, i18n, lootgate, mpq, platforms,
                 diagnostics)
 from ..i18n import N_, tr
+from .. import config as _config
 from ..config import (APP_DATA_DIR, BACKUP_DIR, CONFIG_FILE, ensure_dir,
                       load_config, new_addon_record, new_mod_record,
                       update_config)
@@ -53,8 +54,9 @@ class LaunchOps:
     widget and dialog goes through a hook method the host implements."""
 
     def _mods_have_errors(self) -> bool:
-        return any(bool(s.get("error"))
-                   for s in load_config().get("mods", {}).values())
+        """An error the Mods page shows (one with a button of its own says it there)."""
+        elsewhere = {m["id"] for m in MODS_REGISTRY if m.get("own_button")}
+        return any(bool(s.get("error")) for mid, s in load_config().get("mods", {}).items() if mid not in elsewhere)
 
     def _refresh_ready_state(self):
         """Recompute the footer status/button after an operation finishes.
@@ -97,7 +99,7 @@ class LaunchOps:
         store = getattr(self, "_diag_store_obj", None)
         if store is None:
             store = self._diag_store_obj = diagnostics.Store(
-                os.path.join(APP_DATA_DIR, "diagnostics"))
+                os.path.join(_config.STATE_DIR, "diagnostics"))
         return store
 
     def _diag_probe(self):
@@ -206,8 +208,8 @@ class LaunchOps:
         # what starts.
         exe_lbl = self._launch_target(client_dir) or platforms.GAME_EXE
         exe     = os.path.join(client_dir, exe_lbl)
-        vf_installed = os.path.exists(os.path.join(client_dir,
-                                                   platforms.LOADER_EXE))
+        vf_installed = os.path.exists(gamepaths.game_path(client_dir,
+                                                          platforms.LOADER_EXE))
         try:                                           # which monitor's resolutions the game will offer (several monitors)
             from . import display_compat
             for note in display_compat.ensure(client_dir, getattr(self, "settings", None), loader=(exe_lbl == platforms.LOADER_EXE)):
@@ -372,8 +374,8 @@ class LaunchOps:
         (core/closeafter.py), then minimise or close the window as chosen (core/launch_behaviour.py). EqUpdater's
         background presence takes over while the launcher is closed (core/presence_daemon.py). A launch that failed or
         a game that never appeared leaves the window exactly as it was."""
-        from . import closeafter, launch_behaviour as lb
-        mode = lb.current(load_config())
+        from . import closeafter, launch_behaviour as lb, shared_prefs
+        mode = shared_prefs.after_launch(getattr(self, "settings", None), load_config())
         if mode == lb.KEEP:
             return
 

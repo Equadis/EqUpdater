@@ -28,7 +28,7 @@ import tarfile
 import zipfile
 from dataclasses import dataclass, field
 
-from .. import config, octolauncher, platforms
+from .. import config, gamepaths, octolauncher, platforms
 from ..i18n import N_, tr
 
 GAME_EXE = "WoW.exe"
@@ -96,11 +96,11 @@ def _is_exe(path: str) -> bool:
 def inspect_folder(path: str, source: str = "scan") -> Candidate:
     """What is in ``path``, without changing it."""
     ev: list = []
-    exe = os.path.join(path, GAME_EXE)
+    exe = gamepaths.game_path(path, GAME_EXE)
     have_exe = os.path.isfile(exe)
     good_exe = have_exe and _is_exe(exe)
     mpqs = 0
-    data = os.path.join(path, "Data")
+    data = gamepaths.game_path(path, "Data")
     try:
         for name in os.listdir(data) if os.path.isdir(data) else []:
             if name.lower().endswith(".mpq"):
@@ -124,7 +124,8 @@ def inspect_folder(path: str, source: str = "scan") -> Candidate:
     ev.append(tr("{count} game data archives in Data", count=mpqs))
     if partial:
         ev.append(tr("{count} unfinished download files", count=len(partial)))
-    if good_exe and mpqs >= MIN_MPQ_FILES:
+    from . import forever                 # its program is Wow.exe too; forever.py imports this module
+    if good_exe and mpqs >= MIN_MPQ_FILES and not forever.recognises(path):
         state = "unfinished" if partial else "complete"
     else:
         state = "incomplete"
@@ -194,7 +195,7 @@ def installed_2x_running(install_dir: str | None = None) -> bool:
 
 def folder_busy(path: str) -> str:
     """"" when ``path`` can be changed, else why not (an N_ message)."""
-    if os.path.isfile(os.path.join(path, GAME_EXE)) and platforms.client_in_use(path):
+    if os.path.isfile(gamepaths.game_path(path, GAME_EXE)) and platforms.client_in_use(path):
         return N_("The game is running from that folder. Close it first.")
     return ""
 
@@ -353,7 +354,7 @@ def extract_archive(path: str, dest: str, progress=None, cancel=None,
                     done += len(chunk)
                     if progress:
                         progress(done, plan.total)
-        if not _is_exe(os.path.join(stage, GAME_EXE)):
+        if not _is_exe(gamepaths.game_path(stage, GAME_EXE)):
             raise InstallError(N_("The WoW.exe in that archive is not a game program."))
         if os.path.isdir(dest):
             os.rmdir(dest)

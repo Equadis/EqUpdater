@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic as C
 import EqUi
 
-// The footer chip: a status dot and the number of players online. Click for the
+// The footer chip, right of the round buttons: a status dot and the number of players online. Click for the
 // per-realm status. Green: every realm confirmed online. Red: every realm confirmed
 // offline. Yellow: anything else, including old, missing or unknown data (EqUpdater
 // never reports an outage because it could not fetch an update).
@@ -21,10 +21,10 @@ Item {
     // The same drop-down behaviour as the Font and Skin selectors: this button opens it and closes it, a press anywhere
     // else or Escape closes it, opening another drop-down closes this one, and it stays inside the window.
     function toggle() {
-        if (pop.opened) { pop.close(); return }
+        if (pop.showing) { pop.close(); return }
         if (Style.openSelect && Style.openSelect !== pop) Style.openSelect.close()
         server.refresh()
-        pop.open()                           // (placed in onOpened and whenever the content changes size: its real size is only known once it is open)
+        pop.open()                           // (placed as it opens and whenever the content changes size: its real size is only known once it is open)
     }
     function place() {
         var ov = C.Overlay.overlay
@@ -43,7 +43,13 @@ Item {
 
     function dotColour(state) {
         var c = Style.theme.components
-        return state === "online" ? "#3ddc84" : state === "offline" ? "#ef5350" : "#f2c744"
+        return state === "online" ? "#3ddc84" : state === "offline" ? "#ef5350" : "#eec626"
+    }
+
+    // the same three colours as words: darker on a light skin, so they stay readable
+    function inkColour(state) {
+        var c = Qt.color(dotColour(state))
+        return Qt.color(Style.pick(Style.theme.components["window"].colors, "normal", "#000")).hslLightness > 0.6 ? Qt.darker(c, 1.8) : c
     }
 
     Row {
@@ -61,13 +67,14 @@ Item {
         }
         SkinText { kind: "text.dim"; text: server.chipText; anchors.verticalCenter: parent.verticalCenter
                    font.pixelSize: Math.round(Style.theme.fonts.dim.size * 1.2)
-                   objectName: "serverChipText" }
+                   objectName: "serverChipText"
+                   SkinAppear { watch: server.chipText } }
     }
-    SkinToolTipArea { tip: pop.opened ? "" : app.t("Server Population") }
+    SkinToolTipArea { tip: pop.showing ? "" : app.t("Server Population") }
     HoverHandler { cursorShape: Qt.PointingHandCursor }
     TapHandler { onTapped: root.toggle() }
 
-    C.Popup {
+    SkinPopup {
         id: pop
         parent: root                         // a press on the chip is not "outside": the click that follows toggles it
         modal: false
@@ -76,17 +83,18 @@ Item {
         closePolicy: C.Popup.CloseOnEscape | C.Popup.CloseOnPressOutsideParent
         background: Item {}
         width: 320
-        onOpened: { Style.openSelect = pop; root.place(); Qt.callLater(root.place) }
+        onShowingChanged: if (showing) { Style.openSelect = pop; Qt.callLater(root.place) }
+        onOpened: root.place()
         onClosed: if (Style.openSelect === pop) Style.openSelect = null
         // The size depends on what the panel holds: data arriving while it is open, or the first layout of the wrapped heading, must resize it.
         Connections {
             target: panel
-            enabled: pop.opened
+            enabled: pop.showing
             function onImplicitHeightChanged() { Qt.callLater(root.place) }
         }
         Connections {
             target: C.Overlay.overlay
-            enabled: pop.opened
+            enabled: pop.showing
             function onHeightChanged() { Qt.callLater(root.place) }
             function onWidthChanged() { Qt.callLater(root.place) }
         }
@@ -99,15 +107,22 @@ Item {
                 id: col
                 width: parent.width
                 spacing: 6
-                SkinText { objectName: "serverSummary"; width: parent.width; kind: "text.heading"; wrapMode: Text.Wrap; text: server.summary }
+                SkinHeading { labelName: "serverSummary"; width: parent.width; glyph: "globe"; text: server.summary
+                              tint: server.summaryState === "" ? "transparent" : root.inkColour(server.summaryState) }
                 Repeater {
                     model: server.lines
-                    Row {
+                    Column {
                         width: col.width
-                        SkinText { objectName: "serverLabel"; width: parent.width * 0.55; kind: modelData.tone === "dim" ? "text.dim" : "text.body"
-                                   elide: Text.ElideRight; text: modelData.label }
-                        SkinText { objectName: "serverValue"; width: parent.width * 0.45; kind: modelData.tone === "dim" ? "text.dim" : "text.body"
-                                   elide: Text.ElideRight; horizontalAlignment: Text.AlignRight; text: modelData.value }
+                        spacing: col.spacing
+                        SkinDivider { objectName: "serverRule"; visible: modelData.rule === true; width: parent.width }
+                      Row {
+                        width: col.width
+                        SkinText { objectName: "serverLabel"; width: parent.width * (modelData.value ? 0.55 : 1); kind: modelData.tone === "dim" ? "text.dim" : "text.body"
+                                   wrapMode: Text.Wrap; text: modelData.label }
+                        SkinText { objectName: "serverValue"; visible: text !== ""; width: parent.width * 0.45; kind: modelData.tone === "dim" ? "text.dim" : "text.body"
+                                   elide: Text.ElideRight; horizontalAlignment: Text.AlignRight; text: modelData.value
+                                   Binding on color { when: !!modelData.state; value: root.inkColour(modelData.state || "degraded") } }
+                      }
                     }
                 }
                 SkinText {

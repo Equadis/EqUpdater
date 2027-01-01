@@ -56,4 +56,4 @@ def build(files: dict) -> bytes:
     table = _encrypt(t, b"".join(struct.pack("<IIII", *b) for b in blocks), _hash(t, "(block table)", 3))
     at = 32 + len(body)
     head = struct.pack("<4sIIHHIIII", b"MPQ\x1a", 32, at + len(hashes) + len(table), 0, 3, at, at + len(hashes), size, len(files))
-    return head + bytes(body) + hashes + table
+    return b"".join((head, body, hashes, table))

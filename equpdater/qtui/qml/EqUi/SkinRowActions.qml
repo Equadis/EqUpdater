@@ -29,9 +29,16 @@ Row {
     signal uninstall()
     signal release()
     spacing: 2
+    property bool awake: true                     // the pointer is on the row: until then its icons stay in the background
+    component Quiet: SkinIconButton {
+        opacity: root.awake || activeFocus ? 1 : 0.6
+        Behavior on opacity { NumberAnimation { duration: Style.quick } }
+    }
 
     readonly property var primaryKinds: ({ install: "icon.download", reinstall: "icon.download", update: "icon.up",
                                            manage: "icon.check", retry: "icon.refresh" })
+    readonly property var primaryLines: ({ install: "download", reinstall: "download", update: "arrow-up",
+                                           manage: "manage", retry: "refresh" })
     readonly property var primaryNames: ({ install: app.t("Install"), reinstall: app.t("Reinstall"),
                                            update: app.t("Update"), manage: app.t("Manage"), retry: app.t("Check again") })
 
@@ -41,6 +48,7 @@ Row {
         SkinIconButton {
             objectName: "actionPrimary"
             visible: root.primary !== ""
+            glyphKind: root.primaryLines[root.primary] || ""
             anchors.centerIn: parent
             kind: root.primaryKinds[root.primary] || "icon.download"
             tip: (root.primaryNames[root.primary] || "") + (root.primaryDetail !== "" ? "\n" + root.primaryDetail : "")
@@ -55,16 +63,17 @@ Row {
             visible: root.replaceVisible
             anchors.centerIn: parent
             kind: "icon.refresh"
+            glyphKind: "replace"
             tip: app.t("Replace")
             onClicked: root.replace()
         }
     }
-    SkinIconButton { objectName: "actionFolder"; kind: "icon.folder"; tip: app.t("Open folder")
+    Quiet { objectName: "actionFolder"; kind: "icon.folder"; tip: app.t("Open folder")
                      enabled: root.folderEnabled; onClicked: root.folder() }
-    SkinIconButton { objectName: "actionLink"; kind: "icon.link"; tip: app.t("Open repository")
+    Quiet { objectName: "actionLink"; kind: "icon.link"; tip: app.t("Open repository")
                      enabled: root.linkEnabled; onClicked: root.link() }
-    SkinIconButton { objectName: "actionUninstall"; kind: "icon.remove"; tip: app.t("Uninstall")
+    Quiet { objectName: "actionUninstall"; kind: "icon.remove"; glyphKind: "trash"; danger: true; tip: app.t("Uninstall")
                      enabled: root.uninstallEnabled; onClicked: root.uninstall() }
-    SkinIconButton { objectName: "actionRelease"; kind: "icon.close"; tip: root.releaseTip
+    Quiet { objectName: "actionRelease"; kind: "icon.close"; tip: root.releaseTip
                      enabled: root.releaseEnabled; onClicked: root.release() }
 }

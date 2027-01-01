@@ -21,9 +21,10 @@ import time
 
 from PySide6.QtCore import (QAbstractListModel, QByteArray, QModelIndex, QObject,
                             QTimer, QUrl, Property, Qt, Signal, Slot)
-from PySide6.QtGui import QDesktopServices, QFontDatabase
+from PySide6.QtGui import QFontDatabase
 
 from .. import branding
+from . import desktop
 from ..core import settings as core_settings
 from ..core import skin as core_skin
 from ..core import loadingscreens
@@ -62,7 +63,7 @@ _ROLES = ["id", "title", "author", "dateText", "url", "isNew", "expanded", "full
 class NewsListModel(QAbstractListModel):
     """Rows are post ids; row data is read from the service and cached per id
     until the service says that entry changed. Insertions are reported as
-    insertions (a new post at the top, 'Load more' at the bottom) so the view
+    insertions (a new post at the top, 'Show more' at the bottom) so the view
     keeps its scroll position and no delegate is rebuilt unnecessarily."""
 
     def __init__(self, service: NewsService, key: str):
@@ -180,7 +181,7 @@ class NewsSectionBridge(QObject):
     @Slot(str)
     def openUrl(self, url):
         if safe_url(url):
-            QDesktopServices.openUrl(QUrl(url))
+            desktop.open_url(QUrl(url))
 
 
 
@@ -307,7 +308,7 @@ class LaunchBridge(QObject):
 # ── tweaks ───────────────────────────────────────────────────────────────────
 
 _TW_ROLES = ["id", "label", "kind", "tip", "value", "min", "max", "step",
-             "default", "changed", "choices"]
+             "default", "changed", "choices", "first", "last"]
 
 
 class TweaksModel(QAbstractListModel):
@@ -325,7 +326,11 @@ class TweaksModel(QAbstractListModel):
     def data(self, index, role):
         if not index.isValid():
             return None
-        return self._rows[index.row()].get(_TW_ROLES[role - Qt.ItemDataRole.UserRole - 1])
+        i, name = index.row(), _TW_ROLES[role - Qt.ItemDataRole.UserRole - 1]
+        if name in ("first", "last"):                       # of its group: the page draws each group as one card
+            j = i - 1 if name == "first" else i + 1
+            return not 0 <= j < len(self._rows) or self._rows[j]["kind"] == "section"
+        return self._rows[i].get(name)
 
     def reload(self):
         new = self.service.rows()
@@ -371,6 +376,10 @@ class TweaksBridge(QObject):
     def message(self):
         return tr(self.service.message) if self.service.message else ""
 
+    @Property(str, notify=changed)
+    def missingText(self):
+        return tr(self.service.missing_text)
+
     @Property(bool, notify=changed)
     def messageIsError(self):
         return self.service.message_error
@@ -387,17 +396,27 @@ class TweaksBridge(QObject):
 
     @Property("QVariantList", notify=changed)
     def languageChoices(self):
-        from ..core.tweaks import DEFAULT_LOCALE, LOCALES
-        from ..config import load_config
-        current = (load_config().get("tweaks") or {}).get("locale", DEFAULT_LOCALE)
+        from ..core import shared_prefs
+        from ..core.tweaks import LOCALES
+        current = shared_prefs.locale(self.service.settings)
         return [{"code": c, "id": c, "label": self.LANGUAGES.get(c, (label, ""))[0],
                  "flag": self.LANGUAGES.get(c, (label, ""))[1], "current": c == current}
                 for c, (_i, label) in LOCALES.items()]
 
+    def change(self, changes, done) -> bool:
+        """Apply ``changes`` over the stored tweaks (a cloud restore); ``done(why not, or "")`` runs before any restart is offered."""
+        def finished():
+            done(self.message if self.service.message_error else "")
+            self._applied()
+        started = self.service.change(changes, "restore", finished)
+        self._sync()
+        return started
+
     @Slot(str)
     def setLanguage(self, code):
         if self.service.set_language(code, self._applied):
-            self.app.setStatus(tr("Applying tweaks…"), False)
+            if self.service.busy:
+                self.app.setStatus(tr("Applying tweaks…"), False)
             self._sync()
 
     def _sync(self):
@@ -409,6 +428,7 @@ class TweaksBridge(QObject):
         written - offer the restart a new Language needs."""
         self._sync()
         if not self.service.busy:
+            self.app.clearStatus(tr("Applying tweaks…"))
             self.on_applied()
 
     @Slot()
@@ -448,6 +468,13 @@ class SplashBridge(QObject):
         self.s, self.tasks, self.running = settings, tasks, game_running
         self.fetch = fetch
         self._busy, self._message = False, ""
+        self._retry_due = False
+
+    retry_ms = 30_000
+
+    def _retry(self):
+        self._retry_due = False
+        self.sync()
 
     @Property(bool, notify=changed)
     def on(self):
@@ -477,27 +504,37 @@ class SplashBridge(QObject):
         self._busy, self._message = True, ""
         self.changed.emit()
 
+        waiting = []
+
         def work():
+            from ..core.logsink import log
             have = loadingscreens.installed(game)
-            if on and not (have and self.running(game)):          # never replace an archive the game holds open
+            if on and have and self.running(game):                # never replace an archive the game holds open
+                waiting.append(True)
+            elif on:
                 try:
                     loadingscreens.update(game, **({"fetch": self.fetch} if self.fetch else {}))
-                except Exception:
+                except Exception as e:
                     if not have:
                         raise                                     # offline with art already there is fine
+                    log(f"Custom splash art not updated: {e!r}")
             loadingscreens.apply(game, on)
 
         def done(_result):
             self._busy = False
+            if waiting and not self._retry_due:                   # a new season waits for the game to close
+                self._retry_due = True
+                QTimer.singleShot(self.retry_ms, self._retry)
             self.changed.emit()
 
         def failed(exc):
             from ..core.logsink import log
             log(f"Custom splash art: {exc!r}")
-            self._busy, self._message = False, tr("Could not set up the splash art. Check your connection and try again.")
+            self._busy, self._message = False, (tr("There is no splash art at the moment.") if isinstance(exc, loadingscreens.NoArt)
+                                               else tr("Could not set up the splash art. Check your connection and try again."))
             self.changed.emit()
 
-        self.tasks.submit("splash:sync", work, on_done=done, on_error=failed)
+        self.tasks.submit(loadingscreens.TASK, work, on_done=done, on_error=failed)
 
 
 # ── skins ────────────────────────────────────────────────────────────────────
@@ -634,6 +671,15 @@ class SettingsBridge(QObject):
         self.optionsChanged.emit()
         self.app.animationChanged.emit()
 
+    @Property(bool, notify=optionsChanged)
+    def friendsHidden(self):
+        return bool(self.s.get("friends_hidden"))
+
+    @friendsHidden.setter
+    def friendsHidden(self, v):
+        self.s.set("friends_hidden", bool(v))
+        self.optionsChanged.emit()
+
     @Slot(str)
     def setSkin(self, sid):
         t0 = time.perf_counter()
@@ -672,7 +718,7 @@ class SettingsBridge(QObject):
     @Slot()
     def openSkinsFolder(self):
         os.makedirs(self.manager.user_dir, exist_ok=True)
-        QDesktopServices.openUrl(QUrl.fromLocalFile(self.manager.user_dir))
+        desktop.open_url(QUrl.fromLocalFile(self.manager.user_dir))
 
 
 # ── shell ────────────────────────────────────────────────────────────────────
@@ -733,15 +779,15 @@ class ServerBridge(QObject):
                           on_error=lambda e: done(False))
 
     def window_state(self, minimized: bool, active: bool):
-        was_min = self.feed.minimized
+        back = self.feed.minimized or (active and not self.feed.focused)
         self.feed.minimized, self.feed.focused = minimized, active
         if not self._started:
             return
         if minimized:
             self._timer.stop()
-        elif was_min and self.feed.wants_refresh_on_return():
+        elif back and self.feed.wants_refresh_on_return():
             self._schedule(0.5)                        # back: one refresh now
-        elif was_min or not self._timer.isActive():
+        elif back or not self._timer.isActive():
             self._schedule()
 
     # -- state for the view ---------------------------------------------------------------
@@ -798,13 +844,22 @@ class ServerBridge(QObject):
         word = {"online": tr("Server online"), "offline": tr("Server offline"),
                 "degraded": tr("Server partly available"), "unknown": tr("Server status unknown")}
         head = word[v["state"]] if not v["status_stale"] else tr("Server status unknown")
-        if v["total"] is not None:
-            head += " · " + tr("{count} players online", count=f"{v['total']:,}")
-        return head
+        return head                                      # the number of players is the first line under it
+
+    @Property(str, notify=changed)
+    def summaryState(self):
+        """The colour of the popover's heading: online | offline | degraded, or "" while there is nothing to judge."""
+        v = self._view()
+        if not v["has_data"] or self._waiting(v):
+            return ""
+        if v["status_stale"] or v["state"] not in ("online", "offline"):
+            return "degraded"
+        return v["state"]
 
     @Property("QVariantList", notify=changed)
     def lines(self):
-        """Rows of the popover: [{label, value, tone}]. A stale value says so beside itself."""
+        """Rows of the popover: [{label, value, tone}]. A stale value says so beside itself. ``rule``: a line above the row.
+        ``state``: offline or degraded on a row that is down or in doubt, for its colour."""
         v = self._view()
         if not v["has_data"]:
             return [{"label": tr("Waiting for the first update."), "value": "", "tone": "dim"}]
@@ -824,9 +879,12 @@ class ServerBridge(QObject):
             else:
                 value = tr("no data")
             rows.append({"label": r["name"], "value": value,
+                         "state": "offline" if r["state"] == "offline" else "degraded" if r["online"] is None and not r["state"] else "",
                          "tone": "dim" if (r["online"] is None and not r["state"]) or (st_old and not r["online"]) else "body"})
+            if len(rows) == 2 and v["total"] is not None:            # the first realm: set apart from the total
+                rows[-1]["rule"] = True
         if v["website"]:
-            rows.append({"label": tr("Website"),
+            rows.append({"label": tr("Website"), "state": "" if v["website"] == "available" else "offline",
                          "value": (tr("available") if v["website"] == "available" else tr("unavailable")) + st_old,
                          "tone": "dim" if st_old else "body"})
         if v["latency_ms"] is not None:
@@ -941,6 +999,7 @@ class AppBridge(QObject):
     busyChanged = Signal()
     _busy = False
     _mod_updates = 0
+    _own_updates = 0                        # of those, the ones with a button of their own, not on the Mods page
 
     @Property(bool, notify=busyChanged)
     def busy(self):
@@ -953,11 +1012,12 @@ class AppBridge(QObject):
 
     @Property(int, notify=countsChanged)
     def modUpdates(self):
-        return self._mod_updates
+        """The number on the Mods tab."""
+        return self._mod_updates - self._own_updates
 
-    def setModUpdates(self, n: int):
-        if n != self._mod_updates:
-            self._mod_updates = n
+    def setModUpdates(self, n: int, own: int = 0):
+        if (n, own) != (self._mod_updates, self._own_updates):
+            self._mod_updates, self._own_updates = n, own
             self.countsChanged.emit()
 
     _addon_updates = 0
@@ -1016,6 +1076,23 @@ class AppBridge(QObject):
             self.update_all_hook()
             self.busyChanged.emit()
 
+    check_updates_hook = None               # set by the shell: asks every source again
+    _checking = False
+
+    @Property(bool, notify=busyChanged)
+    def checkingUpdates(self):
+        return self._checking
+
+    def setChecking(self, on: bool):
+        self._checking = on
+        self.busyChanged.emit()
+
+    @Slot()
+    def checkUpdates(self):
+        if self.check_updates_hook and not self._checking:
+            self.setChecking(True)
+            self.check_updates_hook()
+
     @Property(int, notify=countsChanged)
     def mpqUpdates(self):
         return self._mpq_updates
@@ -1050,6 +1127,44 @@ class AppBridge(QObject):
             return False
         return self._active or not self.s.get("pause_when_unfocused")
 
+    @Property(bool, notify=animationChanged)
+    def motion(self):
+        """Do menus, windows and switches slide and fade? Off with the player's "Animated background" switch, when the system asks
+        for less movement, and while nobody can see it. Then everything changes at once."""
+        return bool(self.s.get("animated_background")) and not self._minimized and not self.calm
+
+    calm = False                          # the system's "reduce motion"
+
+    def follow_system_motion(self, app):
+        hints = self._hints = app.styleHints()                  # (kept: the accessibility object belongs to it)
+        wishes = self._wishes = hints.accessibility()
+
+        def read(*_):
+            self.calm = wishes.motionPreference() == Qt.MotionPreference.ReducedMotion
+            self.animationChanged.emit()
+        wishes.motionPreferenceChanged.connect(read)
+        read()
+
+    # -- the cover: one plain surface over the whole window while this EqUpdater ends and the next one starts ------------------
+    coverChanged = Signal()
+    _covered, _cover_text = False, ""
+
+    @Property(bool, notify=coverChanged)
+    def covered(self):
+        return self._covered
+
+    @Property(str, notify=coverChanged)
+    def coverText(self):
+        return self._cover_text
+
+    def cover(self, text):
+        self._covered, self._cover_text = True, text
+        self.coverChanged.emit()
+
+    def uncover(self):
+        self._covered = False                                   # (the words stay while it fades)
+        self.coverChanged.emit()
+
     # -- slots ----------------------------------------------------------
     @Slot(bool, bool)
     def setWindowState(self, minimized, active):
@@ -1074,7 +1189,7 @@ class AppBridge(QObject):
     @Slot(str)
     def openUrl(self, url):
         if safe_url(url):
-            QDesktopServices.openUrl(QUrl(url))
+            desktop.open_url(QUrl(url))
 
     @Slot(str, result=bool)
     def openFolder(self, path):
@@ -1089,6 +1204,11 @@ class AppBridge(QObject):
         except OSError:
             return False
         return True
+
+    def clearStatus(self, text):
+        """Take a "working on it" line away when the work is done, unless something else has been said since."""
+        if self._status == text:
+            self.setStatus("")
 
     def setStatus(self, text, error=False, page=""):
         """The footer line. ``page``: where clicking it goes (a tab id), "" for a line that is only text."""

@@ -80,20 +80,51 @@ class TestChatWindow(Social):
         tabs = [i for i in walk(find(self.win, "navRow")) if i.property("selected") is not None]
         self.assertEqual((len(tabs), [t for t in tabs if t.property("selected")]), (5, []))
         QMetaObject.invokeMethod(find(self.win, "chatClose"), "clicked")
-        pump(200)
+        pump(500)                                               # it fades out first
         self.assertIsNone(find(self.win, "chatPanel"))
         self.assertEqual(p["app"].property("tab"), "mods")
-        self.assertEqual([t.property("text") for t in tabs if t.property("selected")], ["MODS"])
+        self.assertEqual([t.property("text") for t in tabs if t.property("selected")], ["Mods"])
         # a tab click (even the one that was open) and a page change both leave the conversation
         p["chat"].openChat(self.fid(p, "Jaina"))
         pump(150)
-        QMetaObject.invokeMethod(next(t for t in tabs if t.property("text") == "MODS"), "clicked")
+        QMetaObject.invokeMethod(next(t for t in tabs if t.property("text") == "Mods"), "clicked")
         pump(150)
         self.assertFalse(p["chat"].open)
         p["chat"].openChat(self.fid(p, "Jaina"))
         p["app"].setProperty("tab", "news")
         pump(150)
         self.assertFalse(p["chat"].open)
+        self.assertEqual(self.qml_errors(), [])
+
+    def test_the_conversation_uses_the_nickname_and_its_mark(self):
+        p = self.ready()
+        p["app"].setProperty("tab", "mods")
+        pump(150)
+        p["chat"].openChat(self.fid(p, "Jaina"))
+        pump(150)
+        self.assertFalse(find(self.win, "chatRenamedMark").property("visible"))
+        self.assertTrue(p["social"].service.book.set_nickname(self.fid(p, "Jaina"), "Proudmoore"))
+        p["social"].changed.emit()
+        pump(150)
+        self.assertEqual(find(self.win, "chatName").property("text"), "Proudmoore")
+        self.assertTrue(find(self.win, "chatRenamedMark").property("visible"))
+        self.assertIn("Proudmoore", find(self.win, "chatInput").property("placeholder"))
+        self.assertEqual(p["chat"].name, "Jaina")               # messages still go to the account
+
+    def test_the_conversation_fades_in_and_out(self):
+        p = self.ready()
+        p["chat"].openChat(self.fid(p, "Jaina"))
+        pump(40)
+        box = find(self.win, "conversation")
+        self.assertTrue(0 < box.property("opacity") < 1, box.property("opacity"))
+        pump(400)
+        self.assertEqual(box.property("opacity"), 1)
+        p["chat"].close()
+        pump(40)
+        self.assertIsNotNone(find(self.win, "chatPanel"))      # still there while it fades
+        self.assertTrue(0 < box.property("opacity") < 1, box.property("opacity"))
+        pump(400)
+        self.assertIsNone(find(self.win, "chatPanel"))
         self.assertEqual(self.qml_errors(), [])
 
     def test_sending_times_and_the_12_hour_setting(self):

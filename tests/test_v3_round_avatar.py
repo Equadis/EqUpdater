@@ -33,6 +33,42 @@ class TestRoundAvatar(UI):
         item.setProperty("z", 100000)
         return item
 
+    def test_a_friends_picture_is_fetched_once_and_then_comes_from_disk(self):
+        import http.server
+        import threading
+        from PySide6.QtCore import QObject
+        from PySide6.QtNetwork import QNetworkReply, QNetworkRequest
+        with open(QUrl(self.picture()).toLocalFile(), "rb") as f:
+            png = f.read()
+        hits = []
+
+        class Service(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                hits.append(self.path)
+                self.send_response(200)
+                self.send_header("content-type", "image/png")
+                self.send_header("content-length", str(len(png)))
+                self.send_header("cache-control", "public, max-age=31536000, immutable")       # as accounts.js avatarImage
+                self.end_headers()
+                self.wfile.write(png)
+
+            def log_message(self, *a):
+                pass
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Service)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        url = "http://127.0.0.1:%d/v1/avatar/abcdefgh/3" % server.server_port
+        self.start()
+        item = self.make(url)
+        pump(until=lambda: item.property("ready"), limit=5000)
+        self.assertTrue(item.property("ready"))
+        owner = QObject()
+        reply = self.p["pictures"].create(owner).get(QNetworkRequest(QUrl(url)))               # what the next start of EqUpdater does
+        pump(until=reply.isFinished, limit=5000)
+        self.assertEqual(reply.error(), QNetworkReply.NetworkError.NoError)
+        self.assertEqual((bytes(reply.readAll()), len(hits)), (png, 1))
+
     def test_the_picture_is_cut_to_a_circle_in_every_skin(self):
         for sid in SKIN_IDS:
             self.start(skin=sid)

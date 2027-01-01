@@ -165,19 +165,47 @@ def native_path_for(path: str) -> str | None:
     return native if os.path.isdir(native) else None
 
 
+def package_roots(env) -> list:
+    """The folders of this packaged EqUpdater: PyInstaller's bundle, and the
+    AppImage mount around it. An APPDIR the bundle is not in is some other
+    program's, and not listed."""
+    bundle = getattr(sys, "_MEIPASS", None)
+    if not bundle:
+        return []
+    roots = [os.path.abspath(bundle)]
+    appdir = env.get("APPDIR")
+    if appdir and _inside(bundle, [os.path.abspath(appdir)]):
+        roots.append(os.path.abspath(appdir))
+    return roots
+
+
+def _inside(path: str, roots: list) -> bool:
+    return os.path.isabs(path) and any(
+        os.path.abspath(path) == r or os.path.abspath(path).startswith(r.rstrip(os.sep) + os.sep)
+        for r in roots)
+
+
+def names_package(value: str, roots: list) -> bool:
+    """Whether a variable's value, one path or a list of them, has one inside ``roots``."""
+    return any(_inside(p, roots) for p in value.split(os.pathsep))
+
+
 def child_env(base: dict | None = None) -> dict:
     """The environment for a program that is not part of EqUpdater: the
     game, its runner, a file manager, a browser.
 
-    A frozen Linux build runs with its bundled libraries first on
-    LD_LIBRARY_PATH (PyInstaller does that) and may point FONTCONFIG_FILE at
-    its own fonts (ui.py). Wine or a browser started with those would load
-    EqUpdater's copies of libraries instead of the system's and can crash.
-    So each such variable gets its original value back, or goes.
+    A frozen Linux build runs with its own folders in several variables:
+    LD_LIBRARY_PATH (PyInstaller, and the AppImage's AppRun before it),
+    QT_PLUGIN_PATH and QML2_IMPORT_PATH (PyInstaller's PySide6 hook), Tcl/Tk's,
+    and FONTCONFIG_FILE for its own fonts (ui.py). Wine or a browser started
+    with those would load EqUpdater's copies of libraries and plugins instead
+    of the system's and can crash. So a variable that was replaced gets its
+    original value back, and no path into the package is passed on, whatever
+    variable it is in.
 
     Variables that describe how *EqUpdater* was started go too
-    (LAUNCH_CONTEXT_VARS, the AppImage runtime's, and Tcl/Tk paths into the
-    bundle): a desktop launcher's startup-notification ID or activation
+    (LAUNCH_CONTEXT_VARS, the AppImage runtime's and PyInstaller's): a desktop
+    launcher's startup-notification ID or activation
     token is single-use and names EqUpdater's launch, so a game inheriting
     it presents its windows as part of that finished startup -- Wine copies
     DESKTOP_STARTUP_ID onto its windows -- and a taskbar or dock can file
@@ -187,34 +215,32 @@ def child_env(base: dict | None = None) -> dict:
     env = dict(os.environ if base is None else base)
     if WINDOWS:
         return env
+    roots = package_roots(env)
     for var in LAUNCH_CONTEXT_VARS:
         env.pop(var, None)
     if env.get("APPIMAGE") or env.get("APPDIR"):
         for var in APPIMAGE_RUNTIME_VARS:
             env.pop(var, None)
-    bundle = getattr(sys, "_MEIPASS", None)
-    if bundle:
-        root = os.path.abspath(bundle)
-        for var in ("TCL_LIBRARY", "TK_LIBRARY"):
-            if var in env and os.path.abspath(env[var]).startswith(root):
-                env.pop(var)
     for var in ("LD_LIBRARY_PATH", "FONTCONFIG_FILE"):
         orig = env.pop(var + "_ORIG", None)
         if orig is not None:
-            if orig:
-                env[var] = orig
-            else:
-                env.pop(var, None)
-        elif var == "LD_LIBRARY_PATH" and bundle and var in env:
-            kept = [p for p in env[var].split(os.pathsep)
-                    if p and not os.path.abspath(p).startswith(os.path.abspath(bundle))]
-            if kept:
-                env[var] = os.pathsep.join(kept)
-            else:
-                env.pop(var, None)
+            env[var] = orig
+            if not orig:
+                env.pop(var)
         elif var == "FONTCONFIG_FILE" and env.get("EQUPDATER_FONTCONFIG") == env.get(var):
             env.pop(var, None)
     env.pop("EQUPDATER_FONTCONFIG", None)
+    if env.get("QT_QUICK_CONTROLS_STYLE") == "Basic":        # EqUpdater's own window style (qtui/main.py)
+        env.pop("QT_QUICK_CONTROLS_STYLE")
+    for var, value in list(env.items()):
+        if var.startswith("_PYI_"):
+            env.pop(var)
+        elif names_package(value, roots):
+            kept = [p for p in value.split(os.pathsep) if p and not _inside(p, roots)]
+            if kept:
+                env[var] = os.pathsep.join(kept)
+            else:
+                env.pop(var)
     return env
 
 
@@ -590,12 +616,13 @@ def _processes(proc_root: str = "/proc"):
         yield pid, args, cwd
 
 
-def game_process_running(client_dir: str, proc_root: str = "/proc") -> bool:
+def game_process_running(client_dir: str, proc_root: str = "/proc",
+                         names: tuple = _GAME_NAMES) -> bool:
     """Linux: whether this client's WoW.exe (or VanillaFixes.exe) is running
     under Wine, Proton or anything else.
 
     A process counts when one of its arguments names WoW.exe or
-    VanillaFixes.exe and it is *this* client's: the path (Wine shows
+    VanillaFixes.exe (``names``) and it is *this* client's: the path (Wine shows
     Z:\\...\\WoW.exe or a Unix path) or the process's working directory is
     the client folder. wine, wineserver and the runner's other processes
     name no game executable and never count. When a game process cannot be
@@ -605,7 +632,7 @@ def game_process_running(client_dir: str, proc_root: str = "/proc") -> bool:
     for _pid, args, cwd in _processes(proc_root):
         for arg in args:
             name = arg.replace("\\", "/").rsplit("/", 1)[-1].lower()
-            if name not in _GAME_NAMES:
+            if name not in names:
                 continue
             unix = _windows_path_to_unix(arg)
             if unix is not None:
@@ -626,7 +653,8 @@ def client_in_use(client_dir: str) -> bool:
     the answer is exact for the very file about to be patched (and covers a
     read-only WoW.exe too). Linux would happily let EqUpdater overwrite a
     running game, so it asks the processes instead."""
-    exe = os.path.join(client_dir, GAME_EXE)
+    from . import gamepaths
+    exe = gamepaths.game_path(client_dir, GAME_EXE)
     if WINDOWS:
         return _exe_locked(exe)
     if os.path.exists(exe) and not os.access(exe, os.W_OK):

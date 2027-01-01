@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Layouts
 import QtQuick.Controls.Basic as C
 import Qt.labs.qmlmodels
 import EqUi
@@ -11,39 +10,23 @@ SkinPanel {
     objectName: "modsPanel"
     Component.onCompleted: mods.open()
 
-    Item {
+    SkinPageHead {
         id: head
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: 34
-        SkinText { kind: "panel.header"; text: app.t("MODS"); anchors.verticalCenter: parent.verticalCenter }
-        SkinIconButton {
-            objectName: "addCustomMod"
-            kind: "icon.add"
-            anchors { right: refreshBox.left; rightMargin: 4; verticalCenter: parent.verticalCenter }
-            tip: app.t("Add custom git mod")
-            onClicked: customSrc.open("mod")
-        }
-        Item {
-            id: refreshBox
-            width: 28; height: 28
-            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-            SkinIconButton { anchors.centerIn: parent; kind: "icon.refresh"
-                             tip: app.t("Check again"); onClicked: mods.refresh() }
-        }
-    }
-    Rectangle {
-        id: rule
-        anchors { left: parent.left; right: parent.right; top: head.bottom; topMargin: 6 }
-        height: 1
-        color: Style.pick(Style.theme.components["divider"].colors, "normal", "#444")
+        glyph: "box"
+        title: app.t("Mods")
+        actions: [{ name: "addCustomMod", glyph: "plus", label: app.t("Add custom git mod"), run: function () { customSrc.open("mod") } },
+                  { name: "recheckMods", glyph: "refresh", label: app.t("Check again"), quiet: true, run: function () { mods.refresh() } }]
     }
 
     ListView {
         id: list
         objectName: "modsList"
-        anchors { left: parent.left; right: parent.right; top: rule.bottom; bottom: parent.bottom; topMargin: 4 }
+        anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: parent.bottom; topMargin: 4 }
         clip: true
         model: mods.model
+        add: SkinArrive {}
+        displaced: SkinShift {}
         boundsBehavior: Flickable.StopAtBounds
         rightMargin: 12
         cacheBuffer: 400
@@ -54,111 +37,111 @@ SkinPanel {
             role: "kind"
             DelegateChoice {
                 roleValue: "header"
-                delegate: Item {
+                delegate: SkinSectionHead {
                     width: ListView.view.width - 16
-                    height: 40
-                    Row {
-                        anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                        spacing: 8
-                        SkinText { kind: "text.heading"; text: model.open ? "▾" : "▸" }
-                        SkinText { kind: "text.heading"; text: app.t(model.title) }
-                        SkinText { kind: "text.dim"; text: model.count }
-                    }
+                    title: model.title
+                    open: model.open
+                    count: model.count
+                    onToggled: mods.toggleSection(model.title)
                     SkinButton {
                         visible: model.manageAll > 0
-                        kind: "button.link"
+                        kind: "button.small"
+                        glyph: "check"
+                        ownTap: true
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                         text: app.t("Manage all ({count})").replace("{count}", model.manageAll)
                         onClicked: mods.manageAll()
                     }
-                    TapHandler { onTapped: mods.toggleSection(model.title) }
-                    HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    Accessible.role: Accessible.Button
-                    Accessible.name: model.title
                 }
             }
             DelegateChoice {
                 delegate: Item {
                     id: row
                     width: ListView.view.width - 16
-                    height: Math.max(54, layout.implicitHeight + 14) + (model.problem !== "" ? problemText.implicitHeight + 6 : 0)
-                    RowLayout {
-                        id: layout
-                        anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: 7 }
-                        spacing: 10
-                        Row {
-                            Layout.preferredWidth: 230
-                            Layout.alignment: Qt.AlignTop
-                            spacing: 4
-                            SkinText { kind: "text.heading"; text: model.essential ? "★" : " "
-                                       width: 14; font.pixelSize: 12 }
-                            SkinItemName {
-                                id: modName
-                                kind: model.hasError ? "text.error" : "text.body"
-                                text: model.name
-                                modified: model.modified
-                                maxWidth: 230 - 18 - ver.implicitWidth - inl.width
-                                nameColor: model.hasError ? Style.pick(Style.theme.components["text.error"].textColors, "normal", "#f66")
-                                       : model.installedGreen ? Style.pick(Style.theme.components["text.ok"].textColors, "normal", "#6c6")
-                                       : Style.pick(Style.theme.components["text.body"].textColors, "normal", "#fff")
-                            }
-                            SkinText { id: ver; kind: "text.dim"; text: " " + model.version }
-                            SkinInlineActions {                            // the update icon sits right after the name and version
-                                id: inl
-                                primary: model.primary
-                                primaryDetail: model.actionTip
-                                replaceVisible: model.offersReplace
-                                onPrimaryClicked: model.primary === "install" ? mods.install(model.id)
-                                                                               : mods.clickAction(model.id, model.actionMode)
-                                onReplace: mods.forceReplace(model.id)
-                            }
+                    readonly property bool narrow: width < 660           // up to about 1100 px of window: the description goes under the name
+                    readonly property real lineH: narrow ? 58 : 46
+                    readonly property real nameWidth: narrow ? tail.x - 12 - modName.x : Math.max(230, Math.min(330, width * 0.42))
+                    height: lineH + (model.problem !== "" ? problemText.implicitHeight + 8 : 0)
+                    HoverHandler { id: over }
+
+                    SkinGlyph { visible: model.essential; kind: "star"; size: 13; anchors.verticalCenter: modName.verticalCenter
+                                color: Style.pick(Style.theme.components["text.link"].textColors, "normal", "#fa0") }
+                    SkinItemName {
+                        id: modName
+                        x: 20
+                        y: row.narrow && model.description !== "" ? 7 : (row.lineH - height) / 2
+                        kind: model.hasError ? "text.error" : "text.body"
+                        text: model.name
+                        modified: model.modified
+                        maxWidth: row.nameWidth - ver.width - inl.width
+                        nameColor: model.hasError ? Style.pick(Style.theme.components["text.error"].textColors, "normal", "#f66")
+                               : model.installedGreen ? Style.pick(Style.theme.components["text.ok"].textColors, "normal", "#6c6")
+                               : Style.pick(Style.theme.components["text.body"].textColors, "normal", "#fff")
+                    }
+                    SkinText { id: ver; x: modName.x + modName.width; anchors.verticalCenter: modName.verticalCenter; kind: "text.dim"
+                               leftPadding: text === "" ? 0 : 7; text: model.here ? model.version : "" }
+                    SkinInlineActions {                            // the update icon sits right after the name and version
+                        id: inl
+                        x: ver.x + ver.width
+                        anchors.verticalCenter: modName.verticalCenter
+                        primary: model.primary
+                        primaryDetail: model.actionTip
+                        replaceVisible: model.offersReplace
+                        awake: over.hovered
+                        onPrimaryClicked: model.primary === "install" ? mods.install(model.id)
+                                                                       : mods.clickAction(model.id, model.actionMode)
+                        onReplace: mods.forceReplace(model.id)
+                    }
+                    SkinText {
+                        id: about
+                        objectName: "rowDescription"
+                        readonly property bool mayElide: true                 // all of it is in the tooltip
+                        x: row.narrow ? modName.x : modName.x + row.nameWidth + 12
+                        y: row.narrow ? row.lineH - height - 8 : (row.lineH - height) / 2
+                        width: tail.x - 12 - x
+                        kind: "text.dim"
+                        elide: Text.ElideRight
+                        text: model.description
+                        SkinToolTipArea { tip: about.truncated ? model.description : "" }
+                    }
+                    Row {
+                        id: tail
+                        anchors.right: parent.right
+                        y: (row.lineH - height) / 2
+                        spacing: 2
+                        SkinText {                                  // a state to read, not an action (those are icons)
+                            visible: model.statusText !== ""
+                            anchors.verticalCenter: parent.verticalCenter
+                            rightPadding: 6
+                            kind: "text.dim"
+                            text: model.statusText
+                            SkinToolTipArea { tip: model.actionTip }
                         }
-                        SkinText {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignTop
-                            kind: model.enabled ? "text.body" : "text.dim"
-                            wrapMode: Text.Wrap
-                            text: model.description
-                        }
-                        RowLayout {
-                            Layout.alignment: Qt.AlignTop
-                            spacing: 2
-                            SkinText {                                  // a state to read, not an action (those are icons)
-                                visible: model.statusText !== ""
-                                kind: "text.dim"
-                                text: model.statusText
-                                SkinToolTipArea { tip: model.actionTip }
-                            }
-                            SkinRowActions {
-                                showPrimary: false
-                                folderEnabled: model.here
-                                linkEnabled: model.repoUrl !== ""
-                                uninstallEnabled: model.here
-                                releaseEnabled: model.custom || (model.here && model.managed)
-                                releaseTip: model.custom ? app.t("Remove from the list")
-                                                         : app.t("Stop managing. Your files are kept.")
-                                onFolder: mods.openFolder(model.id)
-                                onLink: mods.openUrl(model.repoUrl)
-                                onUninstall: mods.uninstall(model.id)
-                                onRelease: model.custom ? customSrc.remove(model.id) : mods.release(model.id)
-                            }
+                        SkinRowActions {
+                            showPrimary: false
+                            awake: over.hovered
+                            folderEnabled: model.here
+                            linkEnabled: model.repoUrl !== ""
+                            uninstallEnabled: model.here
+                            releaseEnabled: model.custom || (model.here && model.managed)
+                            releaseTip: model.custom ? app.t("Remove from the list")
+                                                     : app.t("Stop managing. Your files are kept.")
+                            onFolder: mods.openFolder(model.id)
+                            onLink: mods.openUrl(model.repoUrl)
+                            onUninstall: mods.uninstall(model.id)
+                            onRelease: model.custom ? customSrc.remove(model.id) : mods.release(model.id)
                         }
                     }
                     SkinText {
                         id: problemText
                         visible: model.problem !== ""
-                        anchors { left: parent.left; leftMargin: 16; right: parent.right
-                                  top: layout.bottom; topMargin: 2 }
+                        anchors { left: modName.left; right: parent.right }
+                        y: row.lineH
                         kind: model.problemSeverity === "error" ? "text.error" : "text.link"
                         wrapMode: Text.Wrap
                         text: model.problem
                     }
-                    Rectangle {
-                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                        height: 1
-                        color: Style.pick(Style.theme.components["divider"].colors, "normal", "#444")
-                        opacity: 0.5
-                    }
+                    SkinDivider { anchors { bottom: parent.bottom; left: modName.left; right: parent.right } opacity: 0.55 }
                 }
             }
         }

@@ -11,6 +11,10 @@ C.ScrollBar {
     minimumSize: 0.08
     padding: 2
     implicitWidth: w + 4
+    // `active` is only true for the mouse and the wheel; a list moved by code (Ctrl + wheel) shows its bar too
+    property bool moved: false
+    onPositionChanged: { moved = true; linger.restart() }
+    Timer { id: linger; interval: 700; onTriggered: bar.moved = false }
     contentItem: Item {
         implicitWidth: bar.w
         implicitHeight: 40
@@ -19,7 +23,7 @@ C.ScrollBar {
             visible: !Style.has(bar.spec.textures, "normal")
             radius: bar.spec.radius
             color: Style.pick(bar.spec.colors, bar.pressed ? "pressed" : (bar.hovered ? "hover" : "selected"), "#888")
-            opacity: bar.active ? 1.0 : 0.0
+            opacity: bar.active || bar.moved ? 1.0 : 0.0
             Behavior on opacity { NumberAnimation { duration: Style.theme.metrics.animationMs || 120 } }
         }
         BorderImage {

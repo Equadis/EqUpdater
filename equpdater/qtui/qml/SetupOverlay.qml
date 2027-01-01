@@ -1,128 +1,117 @@
 import QtQuick
 import QtQuick.Dialogs
-import QtQuick.Controls.Basic as C
 import EqUi
 
 // Find or add your game: folders already on this computer, or a ZIP/TAR the
 // player downloaded. EqUpdater never downloads the game itself.
-Item {
+SkinOverlay {
     id: root
     objectName: "setupOverlay"
-    visible: setup.isOpen
-    focus: visible
-    onVisibleChanged: if (visible) forceActiveFocus()          // so Escape reaches this window
+    shown: setup.isOpen
     Keys.onEscapePressed: setup.close()
-    function tone(t) { return t === "err" ? "text.error" : t === "ok" ? "text.ok"
-                            : t === "warn" ? "text.link" : "text.dim" }
     function localPath(url) { return url.toString().replace(/^file:\/\/\//, "") }
+    readonly property bool archives: gameClient.has("archive")
+    // the one bright button: extract the archive just chosen, else the first folder that has the game, else choose one
+    readonly property string best: { var c = setup.candidates.find(function (x) { return x.usable }); return c ? c.path : "" }
 
-    Rectangle {
-        anchors.fill: parent
-        color: Style.pick(Style.theme.components["scrim"].colors, "normal", "#99000000")
-        HoverHandler { cursorShape: Qt.ArrowCursor }          // not the hand of whatever lies under the dim layer
-        TapHandler { onTapped: setup.close() }
-    }
-    SkinPanel {
-        kind: "dialog"
-        width: Math.min(700, parent.width - 30)
-        height: Math.min(560, parent.height - 30)
-        anchors.centerIn: parent
-        TapHandler { }
+    SkinScrim { box: panel; onDismissed: setup.close() }
+    SkinWindow {
+        id: panel
+        objectName: "setupPanel"
+        maxWidth: 720
+        glyph: "search"
+        title: app.t("Find your game")
+        closeEnabled: !setup.extracting
+        onCloseRequested: setup.close()
 
-        Item {
-            id: head
-            anchors { left: parent.left; right: parent.right; top: parent.top }
-            height: 30
-            SkinText { kind: "panel.header"; text: app.t("FIND YOUR GAME"); anchors.verticalCenter: parent.verticalCenter }
-            SkinCloseButton { enabled: !setup.extracting
-                              anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                              onClicked: setup.close() }
+        SkinText {
+            width: parent.width; kind: "text.body"; wrapMode: Text.Wrap
+            text: root.archives
+                  ? app.t("EqUpdater does not download the game. Use a copy you already have, or extract the archive you downloaded from OctoWoW.")
+                  : app.t("OctoLauncher installs, updates and repairs this game. Install it there first, then choose its folder here.")
         }
-        Flickable {
-            anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: parent.bottom; topMargin: 8 }
-            clip: true
-            contentWidth: width
-            contentHeight: col.implicitHeight
-            boundsBehavior: Flickable.StopAtBounds
-            C.ScrollBar.vertical: SkinScrollBar {}
-            Column {
-                id: col
-                width: parent.width - 14
-                spacing: 8
-                SkinText {
-                    width: parent.width; kind: "text.dim"; wrapMode: Text.Wrap
-                    text: app.t("EqUpdater does not download the game. Use a copy you already have, or extract the archive you downloaded from OctoWoW.")
+        SkinStatus { objectName: "setupStatus"; width: parent.width; strong: true; tone: setup.statusTone; text: setup.statusText }
+
+        SkinHeading { width: parent.width; glyph: "monitor"; text: app.t("On this computer") }
+        Repeater {
+            model: setup.candidates
+            SkinPanel {
+                id: card
+                objectName: "setupCard"
+                kind: "card"
+                width: parent.width
+                height: padTop + padBottom + Math.max(info.implicitHeight, use.visible && !under ? use.height : 0) + (under ? use.height + 10 : 0)
+                // a long button (Russian) goes under the words when there is no room beside them
+                readonly property bool under: modelData.usable && contentItem.width - use.implicitWidth < 320
+                readonly property string state_: modelData.state
+                SkinGlyph {
+                    id: mark
+                    kind: card.state_ === "complete" ? "check-circle" : card.state_ === "unfinished" ? "alert" : "error"
+                    size: 34
+                    y: Math.max(0, (info.implicitHeight - height) / 2)
+                    color: Style.pick(Style.theme.components[card.state_ === "complete" ? "text.ok" : card.state_ === "unfinished" ? "text.link" : "text.error"].textColors, "normal", "#fff")
                 }
-                SkinText { kind: "text.heading"; text: app.t("ON THIS COMPUTER") }
-                Repeater {
-                    model: setup.candidates
-                    Item {
-                        width: col.width
-                        height: info.implicitHeight + 10
-                        Column {
-                            id: info
-                            anchors { left: parent.left; right: use.left; rightMargin: 8; top: parent.top }
-                            SkinText { width: parent.width; kind: "text.body"; font.bold: true; elide: Text.ElideMiddle; text: modelData.path }
-                            SkinText { width: parent.width; kind: modelData.state === "complete" ? "text.ok" : "text.dim"
-                                       wrapMode: Text.Wrap; text: modelData.sourceText + ". " + modelData.stateText }
-                            SkinText { width: parent.width; kind: "text.dim"; wrapMode: Text.Wrap; text: modelData.evidenceText }
-                        }
-                        SkinButton {
-                            id: use
-                            kind: "button.small"
-                            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                            visible: modelData.usable
-                            text: app.t("Use this folder")
-                            onClicked: setup.use(modelData.path)
-                        }
-                    }
+                Column {
+                    id: info
+                    spacing: 3
+                    x: mark.width + 14
+                    width: parent.width - x - (use.visible && !card.under ? use.width + 14 : 0)
+                    SkinText { width: parent.width; kind: "text.heading"; font.pixelSize: Style.theme.fonts.body.size + 1; wrapMode: Text.Wrap
+                               text: modelData.path.replace(/([\\/])/g, "$1\u200b") }        // may wrap after each slash
+                    SkinText { width: parent.width; kind: card.state_ === "complete" ? "text.ok" : card.state_ === "unfinished" ? "text.link" : "text.error"
+                               wrapMode: Text.Wrap; font.pixelSize: Style.theme.fonts.body.size; text: modelData.stateText }
+                    SkinText { width: parent.width; kind: "text.dim"; wrapMode: Text.Wrap; text: modelData.sourceText }
                 }
-                SkinText { visible: setup.candidates.length === 0 && !setup.scanning; kind: "text.dim"
-                           text: app.t("Nothing found yet.") }
-                Row {
-                    id: findRow
-                    spacing: 8
-                    readonly property real groupW: Math.max(chooseFolder.implicitWidth, lookAgain.implicitWidth)
-                    SkinButton { id: chooseFolder; width: findRow.groupW; kind: "button.small"; text: app.t("Choose a folder…"); onClicked: pickFolder.open() }
-                    SkinButton { id: lookAgain; width: findRow.groupW; kind: "button.small"; iconKind: "icon.refresh"; iconSize: 14
-                                 text: app.t("Look again"); enabled: !setup.scanning
-                                 onClicked: setup.rescan() }
+                SkinButton {
+                    id: use
+                    objectName: "useFolder"
+                    kind: modelData.path === root.best && !setup.archiveOk ? "button.primary" : "button"
+                    glyph: "check"
+                    x: card.under ? info.x : parent.width - width
+                    y: card.under ? info.implicitHeight + 10 : Math.max(0, (parent.height - height) / 2)
+                    visible: modelData.usable
+                    text: app.t("Use this folder")
+                    onClicked: setup.use(modelData.path)
                 }
-                Rectangle { width: parent.width; height: 1
-                            color: Style.pick(Style.theme.components["divider"].colors, "normal", "#444") }
-                SkinText { kind: "text.heading"; text: app.t("EXTRACT AN ARCHIVE") }
-                Row {
-                    spacing: 8
-                    SkinButton { kind: "button.small"; text: app.t("Choose a ZIP or TAR…"); enabled: !setup.extracting
-                                 onClicked: pickArchive.open() }
-                    SkinText { anchors.verticalCenter: parent.verticalCenter; kind: "text.dim"; elide: Text.ElideMiddle
-                               width: 360; text: setup.archive }
-                }
-                Row {
-                    spacing: 8
-                    visible: setup.archiveOk
-                    SkinButton { kind: "button.primary"; text: app.t("Extract to…"); enabled: !setup.extracting
-                                 onClicked: pickDest.open() }
-                    SkinButton { kind: "button.small"; text: app.t("Cancel"); visible: setup.extracting
-                                 onClicked: setup.cancel() }
-                }
-                SkinProgressBar { visible: setup.extracting; width: parent.width; value: setup.progress }
-                SkinText { objectName: "setupStatus"; width: parent.width; wrapMode: Text.Wrap
-                           kind: root.tone(setup.statusTone); text: setup.statusText }
             }
         }
-        FolderDialog {
-            id: pickFolder
-            onAccepted: setup.use(root.localPath(selectedFolder))
+        SkinStatus { visible: setup.candidates.length === 0 && !setup.scanning && setup.statusText === ""; width: parent.width; text: app.t("Nothing found yet.") }
+        SkinProgressBar { objectName: "scanProgress"; visible: setup.scanning; width: parent.width; indeterminate: setup.scanning }
+        Flow {
+            width: parent.width
+            spacing: 10
+            SkinButton { objectName: "chooseFolder"; glyph: "folder"; kind: root.best === "" && !setup.archiveOk && !setup.scanning ? "button.primary" : "button"
+                         text: app.t("Choose a folder…"); onClicked: pickFolder.open() }
+            SkinButton { objectName: "lookAgain"; glyph: "refresh"; iconOnly: true; text: app.t("Look again"); enabled: !setup.scanning
+                         onClicked: setup.rescan() }
         }
-        FileDialog {
-            id: pickArchive
-            nameFilters: ["Archives (*.zip *.tar *.tar.gz *.tgz *.tar.bz2 *.tar.xz)"]
-            onAccepted: setup.pickArchive(root.localPath(selectedFile))
+
+        SkinDivider { visible: root.archives }
+        SkinHeading { visible: root.archives; width: parent.width; glyph: "archive"; text: app.t("Extract an archive") }
+        Flow {
+            objectName: "archiveRow"
+            visible: root.archives
+            width: parent.width
+            spacing: 10
+            SkinButton { glyph: "archive"; text: app.t("Choose a ZIP or TAR…"); enabled: !setup.extracting; onClicked: pickArchive.open() }
+            SkinButton { kind: "button.primary"; glyph: "download"; visible: setup.archiveOk; text: app.t("Extract to…"); enabled: !setup.extracting
+                         onClicked: pickDest.open() }
+            SkinButton { glyph: "close"; text: app.t("Cancel"); visible: setup.archiveOk && setup.extracting; onClicked: setup.cancel() }
         }
-        FolderDialog {
-            id: pickDest
-            onAccepted: setup.extractTo(root.localPath(selectedFolder) + "/OctoWoW")
-        }
+        SkinText { visible: root.archives && text !== ""; width: parent.width; kind: "text.dim"; wrapMode: Text.WrapAnywhere; text: setup.archive }
+        SkinProgressBar { objectName: "extractProgress"; visible: setup.extracting; width: parent.width; percent: true; value: setup.progress }
+    }
+    FolderDialog {
+        id: pickFolder
+        onAccepted: setup.use(root.localPath(selectedFolder))
+    }
+    FileDialog {
+        id: pickArchive
+        nameFilters: ["Archives (*.zip *.tar *.tar.gz *.tgz *.tar.bz2 *.tar.xz)"]
+        onAccepted: setup.pickArchive(root.localPath(selectedFile))
+    }
+    FolderDialog {
+        id: pickDest
+        onAccepted: setup.extractTo(root.localPath(selectedFolder) + "/OctoWoW")
     }
 }

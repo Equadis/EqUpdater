@@ -15,14 +15,15 @@
 //   0x406cdc            `call 0x406cf0` (draw the background)           -> HookBg: when our texture is the background, draw it with the
 //                       viewport set to the whole screen (the 16:9 art + fills are baked into one 32:9 texture, uv centre-cropped to the
 //                       screen's aspect), then put the 4:3 viewport back, so the bar, text and logos are drawn exactly as before
-// Only the world's screens are replaced (IsWorldScreen): an instance, raid, battleground or event map keeps its own.
+// The world's screens (IsWorldScreen) get the season's pictures. An instance, raid, battleground or event map gets its own wide
+// picture when locations.txt names one and the archives hold it, and keeps the client's otherwise.
 // A screen that stays the client's gets coloured sides instead of black ones: its side fill (a texture of colour ramps only, from
 // that screen's edge colours, listed in fills.txt) is drawn over the whole screen, then the client's picture in its 4:3 box.
 // Everything else is the client's own code. Failure of any kind = the original loading screen.
 //
 // Config: <game>\EqLoadingScreens\loading_screens.ini (re-read at every loading event)
 //         Assets: our patch archive, Interface\Glues\LoadingScreens\EqLoadingScreens\<n>[_g].blp and fill_<screen>[_g].blp (the client
-//                 reads textures from MPQs, not loose files)
+//                 reads textures from MPQs, not loose files), and loc<n>.blp, the locations' pictures
 //         Log (if log=1): <game>\Logs\EqLoadingScreens.log
 
 #define NOMINMAX
@@ -34,7 +35,9 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <map>
 #include <set>
+#include <sstream>
 #include <string>
 
 #include "EqLoadingScreensMVP.h"
@@ -50,7 +53,11 @@ namespace
     constexpr uintptr_t kFnTexCreate = 0x449d90;
     constexpr uintptr_t kFnSetViewport = 0x58af60;
     constexpr uintptr_t kFnTexRelease = 0x41aed0;       // fastcall(ecx = texture): what the teardown at 0x407e80 frees textures with
-    constexpr uintptr_t kVarText = 0x882e14;            // the text batch kFnBg draws after the picture; it skips a null one
+    constexpr uintptr_t kCallFileExists = 0x406e8c;     // call kFnFileExists (is the DBC's picture in the archives?)
+    constexpr uintptr_t kFnFileExists = 0x6548b0;       // kFnTexCreate gives a missing file a placeholder, not null: ask this first
+    constexpr uintptr_t kCallDrawText = 0x406e18;       // call kFnDrawText
+    constexpr uintptr_t kFnDrawText = 0x5c1ef0;
+    constexpr uintptr_t kVarText = 0x882e14;            // the text batch kFnBg draws after the picture (a battleground's story); null is skipped
     constexpr uintptr_t kFnSetRenderState = 0x589e60;   // fastcall(ecx = state, edx = value); the loading frame uses it for states 0xe, 0xf and 7
     constexpr int kRsBlend = 7;                          // the progress bar sets it to 2 (alpha) at 0x4071b1
     constexpr int kBlendOpaque = 0;    constexpr uintptr_t kVarTexture = 0x882e04;
@@ -67,6 +74,8 @@ namespace
     using Bg_t = char(__cdecl*)();
     using SetRenderState_t = void(__fastcall*)(int state, int value);
     using TexRelease_t = void(__fastcall*)(void* texture);
+    using FileExists_t = int(__stdcall*)(const char* path);
+    using DrawText_t = void(__fastcall*)(uint32_t batch);
 
     EqLoadingScreens::MVP g_mvp;
     std::string g_gameDir;
@@ -77,6 +86,7 @@ namespace
     std::atomic<bool> g_eventOpen{false};
     std::atomic<DWORD> g_eventStart{0};
     std::set<std::string> g_fills;         // screen names with a side fill (fills.txt)
+    std::map<std::string, std::string> g_locations;   // screen name -> its wide picture's texture (locations.txt)
     void* g_fill = nullptr;                // the side fill of the client screen now loading; released at the next one
     HWND g_hwnd = nullptr;
     int g_lastW = 0, g_lastH = 0;
@@ -151,6 +161,20 @@ namespace
         return tex;
     }
 
+    // the wide picture of the location this screen belongs to; null when it has none
+    void* LocationPicture(const char* path, void* st, int a, int b, int c)
+    {
+        const auto found = g_locations.find(EqLoadingScreens::ScreenName(path));
+        if (found == g_locations.end()) return nullptr;
+        const std::string tp = TexPath(found->second, false);
+        void* tex = nullptr;
+        if (reinterpret_cast<FileExists_t>(kFnFileExists)(tp.c_str()))
+            tex = reinterpret_cast<TexCreate_t>(kFnTexCreate)(tp.c_str(), st, a, b, c);
+        Log("Location picture for %s: %s%s", path, tp.c_str(), tex ? "" : " (not available)");
+        if (tex) { g_active = true; g_eventOpen = true; g_eventStart = GetTickCount(); }
+        return tex;
+    }
+
     // ---- the texture hook --------------------------------------------------------------------------------------------------------
     void* __fastcall HookTex(const char* path, void* st, int a, int b, int c)
     {
@@ -161,7 +185,11 @@ namespace
         g_mvp.ReloadSettings(g_gameDir + "EqLoadingScreens\\loading_screens.ini");   // ultrawide_fill, log, debug: edits apply at the next load
         g_logOn = g_mvp.GetSettings().log;
         if (!g_mvp.GetSettings().enabled) { g_active = false; return orig(path, st, a, b, c); }
-        if (!EqLoadingScreens::IsWorldScreen(path)) return Keep(path, st, a, b, c);
+        if (!EqLoadingScreens::IsWorldScreen(path))
+        {
+            void* tex = LocationPicture(path, st, a, b, c);
+            return tex ? tex : Keep(path, st, a, b, c);
+        }
         int w = 0, h = 0;
         ScreenSize(w, h);
         if (!g_mvp.BeginLoadingEvent(static_cast<uint32_t>(w), static_cast<uint32_t>(h)))
@@ -200,7 +228,8 @@ namespace
     }
 
     // ---- drawing -----------------------------------------------------------------------------------------------------------------
-    // kFnBg's picture, whatever is in kVarTexture, over the whole screen: a 32:9 texture, centre-cropped to the screen's aspect
+    // kFnBg's picture, whatever is in kVarTexture, over the whole screen: a 32:9 texture, centre-cropped to the screen's aspect;
+    // without the text, which belongs in the client's 4:3 box
     void DrawWide(float screen, int dbg)
     {
         const float fit = screen / kCompositeAspect;
@@ -220,7 +249,11 @@ namespace
         // blending mode lets the previous scene show through the art
         const SetRenderState_t setrs = reinterpret_cast<SetRenderState_t>(kFnSetRenderState);
         setrs(kRsBlend, kBlendOpaque);
+        volatile uint32_t* text = reinterpret_cast<volatile uint32_t*>(kVarText);
+        const uint32_t batch = *text;
+        *text = 0;
         reinterpret_cast<Bg_t>(kFnBg)();
+        *text = batch;
         if (dbg != 1)
         {
             // back to the 4:3 viewport the client chose for the rest of the loading screen (the same maths as 0x406a60)
@@ -233,18 +266,15 @@ namespace
         memcpy(uv, saved, sizeof saved);
     }
 
-    // the side fill under a client screen: the same draw with the fill in the picture's place, and without the text
+    // the side fill under a client screen: the same draw with the fill in the picture's place
     void DrawFill(float screen)
     {
         volatile uint32_t* texture = reinterpret_cast<volatile uint32_t*>(kVarTexture);
-        volatile uint32_t* text = reinterpret_cast<volatile uint32_t*>(kVarText);
-        const uint32_t art = *texture, batch = *text;
+        const uint32_t art = *texture;
         if (!art) return;
         *texture = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(g_fill));
-        *text = 0;
         DrawWide(screen, 0);
         *texture = art;
-        *text = batch;
     }
 
     // ---- the draw hook -----------------------------------------------------------------------------------------------------------
@@ -266,6 +296,7 @@ namespace
             return;
         }
         DrawWide(screen, g_mvp.GetSettings().debug);                  // developer switch, 0 in normal use
+        reinterpret_cast<DrawText_t>(kFnDrawText)(*reinterpret_cast<volatile uint32_t*>(kVarText));
     }
 
     // ---- loading-event end: the client frees the texture and clears the handle ------------------------------------------------------
@@ -350,16 +381,24 @@ namespace
                 if (!line.empty()) g_fills.insert(line);
             }
         }
+        {
+            std::ifstream f(g_gameDir + "EqLoadingScreens\\locations.txt");   // "<screen name> <texture>" a line
+            std::string line, screen, picture;
+            while (std::getline(f, line))
+                if (std::istringstream(line) >> screen >> picture) g_locations[screen] = picture;
+        }
         const size_t before = g_mvp.VariantCount();
         // the list = what the installer packed into patch-L.mpq; without a list, loose files on disk
         const size_t left = g_mvp.Filter([&](const std::string& stem) { return haveList ? listed.count(stem) != 0 : FileExists(dir + stem + ".blp"); });
         Log("Variants in the config: %u, with converted textures: %u (%s fill)", (unsigned)before, (unsigned)left, g_mvp.GetSettings().gradient ? "gradient" : "solid");
         Log("Client screens with coloured sides: %u", (unsigned)g_fills.size());
-        if (!left && g_fills.empty()) { Log("No valid custom backgrounds available"); Log("Restoring original loading renderer"); return; }
+        Log("Client screens with a picture of their own: %u", (unsigned)g_locations.size());
+        if (!left && g_fills.empty() && g_locations.empty()) { Log("No valid custom backgrounds available"); Log("Restoring original loading renderer"); return; }
 
         // every site is checked before any is touched: a partial patch would be worse than none
         if (!CheckCall(kCallTexDbc, kFnTexCreate, "texture (DBC path)") || !CheckCall(kCallTexFall, kFnTexCreate, "texture (fallback)") ||
-            !CheckCall(kCallBg, kFnBg, "background draw"))
+            !CheckCall(kCallBg, kFnBg, "background draw") || !CheckCall(kCallFileExists, kFnFileExists, "file check") ||
+            !CheckCall(kCallDrawText, kFnDrawText, "text draw"))
         {
             Log("A call site did not match: the original loading renderer stays");
             return;

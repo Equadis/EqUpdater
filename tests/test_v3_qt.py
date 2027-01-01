@@ -204,6 +204,7 @@ class TestNewsPage(Base):
             sec = p["news"].service.sections[key]
             self.assertEqual(len(p["news"].service.visible_ids(key)), min(sec.shown, 30))
             self.assertTrue(p["news"].service.entry(key, sec.order[0])["expanded"])
+            pump(until=lambda: p["news"].service.entry(key, sec.order[0])["hasBody"], limit=8000)    # its text is read by a later task
             self.assertTrue(p["news"].service.entry(key, sec.order[0])["hasBody"])
 
     def test_cached_content_shows_before_any_request(self):
@@ -267,6 +268,27 @@ class TestNewsPage(Base):
         self.assertEqual(p["fetcher"].requests, n)
         self.assertLess(worst, 100, f"{worst:.2f} ms")
 
+    def test_the_scrollbar_keeps_its_size_while_scrolling_past_open_posts(self):
+        p = self.start()
+        p["news"].start()
+        self.settle_news()
+        p["news"].announcements.loadMore()
+        self.settle_news()
+        svc = p["news"].service
+        ids = svc.visible_ids("announcements")
+        for iid in ids[1::3]:                       # tall posts among short rows
+            if not svc.entry("announcements", iid)["expanded"]:
+                p["news"].announcements.toggle(iid)
+        self.settle_news()
+        pump(600)
+        lv = self.lst("announcementsList")
+        heights = []
+        for i in range(11):
+            lv.setProperty("contentY", (lv.property("contentHeight") - lv.height()) * i / 10)
+            pump(120)
+            heights.append(round(lv.property("contentHeight")))
+        self.assertLessEqual(max(heights) - min(heights), 2, heights)
+
     def test_load_more_appends_incrementally_without_rebuilding_rows(self):
         p = self.start()
         p["news"].start()
@@ -294,18 +316,19 @@ class TestNewsPage(Base):
             if not svc.entry("announcements", iid)["expanded"]:
                 p["news"].announcements.toggle(iid)
         self.settle_news()
-        lv.setProperty("contentY", lv.property("contentHeight") * 0.5)
-        pump(100)
         # Collapse a post above the viewport: content above shrinks; the
         # post the reader is looking at must stay where it is on screen.
-        content = lv.property("contentItem")
+        def rows():
+            return [c for c in walk(lv.property("contentItem")) if c.objectName().startswith("post-")]
 
         def delegate(name):
-            return next((c for c in content.childItems() if c.objectName() == name), None)
+            return next((c for c in rows() if c.objectName() == name), None)
 
+        lv.setProperty("contentY", delegate("post-%s" % ids[2]).property("y") - 40)     # the first post is wholly above
+        pump(100)
         cy = lv.property("contentY")
-        seen = [(c.property("y"), c.objectName()) for c in content.childItems()
-                if c.objectName().startswith("post-") and c.property("y") >= cy]
+        self.assertLess(delegate("post-%s" % ids[0]).property("y") + delegate("post-%s" % ids[0]).height(), cy)
+        seen = [(c.property("y"), c.objectName()) for c in rows() if c.property("y") >= cy]
         y0, name = min(seen)
         anchor_off = y0 - cy
         # the post at the top of the list is above the viewport: open or close
@@ -440,7 +463,7 @@ class TestModsPage(Base):
         lm = p["mods"].model
         kinds = [lm.index(i).data(Qt.ItemDataRole.UserRole + 2) for i in range(lm.rowCount())]
         self.assertEqual(kinds.count("header"), 3)
-        self.assertEqual(kinds.count("mod"), 12)                  # the display-compat component is not a catalogue entry
+        self.assertEqual(kinds.count("mod"), 12)       # the display-compat component is not a catalogue entry, and EqVoice has its own button
         for sid in p["manager"].skins:
             p["settings_bridge"].setSkin(sid)
             pump(200)
@@ -491,6 +514,22 @@ class TestModsPage(Base):
         result.append(d.ask("yes_no", "Uninstall?", "body"))
         self.assertEqual(result, [True])
         self.assertFalse(d.open)
+
+
+@unittest.skipUnless(os.name == "nt", "EqVoice is a Windows program")
+class TestProgramModByLink(Base):
+    def test_a_pasted_eqvoice_address_runs_its_setup_from_either_dialog(self):
+        p = self.start()
+        custom = p["custom"]
+        asked, installed = [], []
+        custom.host.dialogs.ask_yes_no = lambda title, text: asked.append(title) or True
+        custom.host._mod_install = installed.append
+        for kind, link in (("addon", "Equadis/EqVoice"), ("mod", "https://github.com/Equadis/EqVoice")):
+            custom.open(kind)
+            custom.submit(link)
+            self.assertFalse(custom.isOpen, kind)
+        self.assertEqual(installed, ["EqVoice", "EqVoice"])
+        self.assertEqual(asked, ["Install EqVoice?"] * 2)
 
 
 class TestAddonsPage(Base):
@@ -619,7 +658,7 @@ class TestMpqPage(Base):
         self.assertTrue(p["mpq"].link("url", "nonsense"))        # reason returned, dialog stays
         self.assertEqual(p["mpq"].linkFor, "patch-Q.mpq")
         p["mpq"].closeLink()
-        pump(100)
+        pump(300)
         self.assertFalse(dlg.property("visible"))
 
     def add(self, p, url, name=""):
@@ -1007,6 +1046,7 @@ class TestVersionBesideTitle(Base):
     """The version label is part of the heading: beside the title, smaller, on its baseline, clear of the tabs, not in the footer."""
 
     def test_in_every_skin_even_for_a_long_version_at_the_smallest_window(self):
+        from PySide6.QtGui import QFontMetricsF
         from PySide6.QtCore import QObject
         p = self.start()
         self.win.setProperty("width", 860)
@@ -1016,11 +1056,10 @@ class TestVersionBesideTitle(Base):
             p["settings_bridge"].setSkin(sid)
             pump(150)
             label = self.win.findChild(QObject, "versionLabel")
-            if sid == "battle-net":                                              # tabs sit beside the logo: at 860 px the version yields to them
-                self.assertFalse(label.property("visible"))
-                self.win.setProperty("width", 1000)
-                pump(80)
-                self.assertTrue(label.property("visible"))
+            self.win.setProperty("width", 1060)                                  # the default size has room for the real one
+            label.setProperty("text", "v" + p["app"].version)
+            pump(80)
+            self.assertTrue(label.property("visible"), sid)
             title = self.win.findChild(QObject, "wordmarkEq")
             nav = self.win.findChild(QObject, "navRow")
             heading = self.win.findChild(QObject, "wordmark")
@@ -1032,6 +1071,10 @@ class TestVersionBesideTitle(Base):
             self.assertGreater(label.property("x"), heading.property("x") + heading.property("width"), sid)    # right of the title
             logo_right = self.win.findChild(QObject, "headerArea").childItems()[0].property("x") +                 self.win.findChild(QObject, "headerArea").childItems()[0].property("width")
             self.assertLess(logo_right, nav.property("x"), sid)                  # the tabs are not pushed over or overlapped
+            logo = self.win.findChild(QObject, "headerLogo")                     # centred on the capitals, not on "p" and "d"
+            metrics = QFontMetricsF(title.property("font"))
+            capitals = heading.property("y") + title.property("y") + title.property("baselineOffset") + metrics.tightBoundingRect("E").center().y()
+            self.assertAlmostEqual(logo.property("y") + logo.property("height") / 2, capitals, delta=1.5, msg=sid)
             self.assertLessEqual(nav.property("x") + nav.property("width"), self.win.property("width"), sid)
             self.win.setProperty("width", 860)
             pump(60)
@@ -1053,30 +1096,28 @@ class TestUpdateAllButton(Base):
         p["app"].update_all_hook = lambda: calls.append(1)
         btn = self.win.findChild(QObject, "updateAllButton")
         self.assertIsNotNone(btn)
-        self.assertFalse(btn.property("visible"))
+        self.assertTrue(btn.property("faded"))
         p["app"].setModUpdates(1)
         p["app"].setAddonUpdates(2)
         pump(100)
         self.assertEqual(p["app"].updateAllCount, 3)
-        self.assertTrue(btn.property("visible"))
+        self.assertEqual((btn.property("faded"), btn.property("badge")), (False, 3))
         p["app"].updateAll()
         self.assertEqual(calls, [1])
-        spin = self.win.findChild(QObject, "updateAllSpinner")
-        self.assertFalse(spin.property("visible"))
-        p["host"]._update_all_running = True           # a run started: arrow becomes a spinner
+        self.assertFalse(btn.property("busy"))
+        p["host"]._update_all_running = True           # a run started: the arrow turns
         p["host"]._update_all_chain = True
         p["host"]._refresh_update_all_btn()
         pump(80)
-        self.assertTrue(spin.property("visible"))
-        self.assertFalse(btn.property("visible"))
+        self.assertTrue(btn.property("busy"))
         p["host"]._update_all_chain = False            # nothing busy, no chain: the run is over
         p["host"]._refresh_update_all_btn()
         pump(80)
-        self.assertFalse(spin.property("visible"))
-        self.assertTrue(btn.property("visible"))
+        self.assertFalse(btn.property("busy"))
+        self.assertTrue(btn.property("enabled"))
         p["app"].setBusy(True)
         pump(50)
-        self.assertFalse(btn.property("visible"))
+        self.assertFalse(btn.property("enabled"))
         self.assertEqual(self.qml_errors(), [])
 
 
@@ -1149,7 +1190,7 @@ class TestGapOverlays(Base):
         self.assertFalse(p["setup"].isOpen)
         with mock.patch.object(p["general_service"].host, "_restart"):
             p["general"].chooseLanguage("enUS")        # same language: no restart
-        pump(80)
+        pump(300)                                       # it fades
         self.assertFalse(lang.property("visible"))
         self.assertTrue(p["setup"].isOpen)
         self.assertEqual(self.qml_errors(), [])
@@ -1354,6 +1395,21 @@ class TestServerChip(Base):
         p["app"].setWindowState(False, True)
         self.assertFalse(p["server_feed"].minimized)
         self.assertTrue(p["server"]._timer.isActive())
+
+    def test_getting_the_focus_back_refreshes_old_numbers_once(self):
+        self.fixture()
+        p = self.start()
+        p["server"].start()
+        pump(until=lambda: p["server_feed"].requests >= 2, limit=6000)
+        timer = p["server"]._timer
+        p["app"].setWindowState(False, True)
+        p["app"].setWindowState(False, False)                     # behind the game
+        p["app"].setWindowState(False, True)
+        self.assertGreater(timer.interval(), 60_000)               # fresh enough: nothing is asked
+        p["app"].setWindowState(False, False)
+        p["server_feed"].fetched_at -= 200
+        p["app"].setWindowState(False, True)
+        self.assertLess(timer.interval(), 1000)
 
     def test_the_settings_page_has_no_switch_for_it(self):
         self.fixture()

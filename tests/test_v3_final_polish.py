@@ -24,17 +24,26 @@ def read(*parts):
 
 @unittest.skipUnless(HAVE_QT, "needs PySide6")
 class TestHeaderAndFooter(TT.T):
-    def test_the_controls_sit_in_the_tabs_row_and_over_the_friends_panes_right_edge(self):
+    def test_the_controls_sit_on_their_own_row_below_the_windows_top_and_the_title_sits_centred_beside_both_rows(self):
         p = self.start()
-        self.win.setProperty("width", 1300)          # real accounts: the signed-out chip is "Sign In  Create account", which needs room
-        pump(250)
-        nav, gear, wrench, chip = (find(self.win, n) for n in ("navRow", "settingsGear", "troubleshootingWrench", "accountChip"))
-        mid = lambda r: (r[1] + r[3]) / 2                                               # noqa: E731
-        for o in (gear, wrench, chip):
-            self.assertAlmostEqual(mid(rect(o)), mid(rect(nav)), delta=3, msg=o.objectName())
-        side = find(self.win, "socialSidebar") or find(self.win, "friendsPane")
-        if side is not None:
-            self.assertAlmostEqual(rect(gear)[2], rect(side)[2], delta=2)
+        from PySide6.QtCore import QPointF
+        from PySide6.QtGui import QFontMetricsF
+        for width in (1060, 1300):
+            self.win.setProperty("width", width)
+            pump(250)
+            nav, gear, wrench, chip, title = (find(self.win, n) for n in
+                                              ("navRow", "settingsGear", "troubleshootingWrench", "accountChip", "wordmarkEq"))
+            for o in (gear, wrench, chip):
+                self.assertGreaterEqual(rect(o)[1], 12, o.objectName())                  # a gap under the window's top edge
+                self.assertLess(rect(o)[3], rect(nav)[1], o.objectName())                # above the tabs, at any width
+            ink = QFontMetricsF(title.property("font")).tightBoundingRect("EqUpdater")
+            top = title.mapToScene(QPointF(0, title.property("baselineOffset"))).y() + ink.y()
+            span = rect(nav)[3] - rect(gear)[1]
+            self.assertAlmostEqual(ink.height(), 0.64 * span, delta=2)
+            self.assertAlmostEqual(top + ink.height() / 2, rect(gear)[1] + span / 2, delta=2)
+            side = find(self.win, "socialSidebar") or find(self.win, "friendsPane")
+            if side is not None:
+                self.assertAlmostEqual(rect(gear)[2], rect(side)[2], delta=2)
         self.assertEqual(self.qml_errors(), [])
 
     def test_a_narrow_window_moves_the_controls_above_the_tabs_and_nothing_overlaps(self):
@@ -51,29 +60,29 @@ class TestHeaderAndFooter(TT.T):
             self.assertLess(rect(gear)[1], rect(nav)[1] + 1, sid)
         self.assertEqual(self.qml_errors(), [])
 
-    def test_footer_links_are_a_fifth_smaller_and_every_icon_has_its_tooltip(self):
+    def test_footer_links_are_as_tall_as_play_and_every_icon_has_its_tooltip(self):
         self.start()
         pump(200)
-        for kind in ("icon.discord", "icon.support"):
+        for kind in ("discord", "support"):
             it = find(self.win, "footerLink_" + kind)
             self.assertIsNotNone(it, kind)
-            self.assertEqual(it.width(), 31)
+            self.assertEqual((it.width(), it.height()), (find(self.win, "playButton").height(),) * 2)
         main = read("equpdater", "qtui", "qml", "Main.qml")
-        for tip in ('app.t("Settings")', 'app.t("Troubleshooter")', 'app.t(modelData.label)'):
+        for tip in ('app.t("Settings")', 'app.t("Troubleshooter")', 'tip: modelData.label'):
             self.assertIn(tip, main)
-        self.assertIn('label: "Donate through Ko-fi"', main)
+        self.assertIn('label: app.t("Donate through Ko-fi")', main)
         self.assertIn('app.t("Server Population")', read("equpdater", "qtui", "qml", "ServerChip.qml"))
         chip = find(self.win, "serverChip")
         if chip is not None and chip.property("visible"):
-            link = rect(find(self.win, "footerLink_icon.discord"))
+            link = rect(find(self.win, "footerLink_discord"))
             self.assertAlmostEqual((rect(chip)[1] + rect(chip)[3]) / 2, (link[1] + link[3]) / 2, delta=0.5)     # level with Discord/Ko-fi
 
     def test_the_version_reads_v3_0_3(self):
         p = self.start()
         pump(100)
         from equpdater.version3 import APP_VERSION_V3
-        self.assertEqual(APP_VERSION_V3, "3.0.5")
-        self.assertEqual(find(self.win, "versionLabel").property("text"), "v3.0.5")
+        self.assertEqual(APP_VERSION_V3, "3.1.0")
+        self.assertEqual(find(self.win, "versionLabel").property("text"), "v3.1.0")
 
 
 @unittest.skipUnless(HAVE_QT, "needs PySide6")
@@ -149,7 +158,7 @@ class TestBackAndTroubleshooting(TT.T):
             box = find(self.win, "troubleshootingBox")
             widths = {find(self.win, "trouble_" + a).width() for a in TT.ACTIONS}
             self.assertEqual(len(widths), 1, (sid, widths))                          # one group: one width
-            self.assertLess(box.width(), 620, sid)                                    # far below the old 900
+            self.assertLess(box.width(), 720, sid)                                    # far below the tools' 920
             right = max(rect(find(self.win, "troubleDesc_" + a))[2] for a in TT.ACTIONS)
             self.assertLessEqual(right, rect(box)[2] + 1, sid)                       # the descriptions fit inside
             QMetaObject.invokeMethod(self.win, "closeTroubleshooting") if False else self.key(Qt.Key_Escape)
@@ -178,7 +187,7 @@ class TestAssets(unittest.TestCase):
             self.assertGreater(sum(1 for px in im.getdata() if px[3] > 128), 300, sid)      # a drawn arrow, not blank
         setup = read("equpdater", "qtui", "qml", "SetupOverlay.qml")
         self.assertNotIn("⟳", setup)                                                  # "Look again" uses the same icon
-        self.assertIn('iconKind: "icon.refresh"', setup)
+        self.assertIn('glyph: "refresh"', setup)
 
     def test_skin_clutter_is_gone(self):
         s = read("equpdater", "qtui", "qml", "SettingsOverlay.qml")

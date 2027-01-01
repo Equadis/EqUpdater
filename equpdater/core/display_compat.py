@@ -37,7 +37,7 @@ import os
 import shutil
 from ctypes import wintypes
 
-from .. import branding, platforms
+from .. import branding, gamepaths, platforms
 from . import displays, fileops
 
 MOD_DLL = "VanillaMultiMonitorFix.dll"
@@ -232,7 +232,7 @@ def resolve(devs: list, pref: str):
 
 def _dlls_listed(client_dir: str) -> bool:
     try:
-        with open(os.path.join(client_dir, "dlls.txt"), encoding="utf-8", errors="replace") as f:
+        with open(gamepaths.game_path(client_dir, "dlls.txt"), encoding="utf-8", errors="replace") as f:
             return any(line.strip().lower().split("/")[-1] == MOD_DLL.lower() for line in f if not line.strip().startswith("#"))
     except OSError:
         return False

@@ -295,6 +295,32 @@ class TestService(Base):
         s.check()
         self.assertEqual(s.state, cs.CURRENT)
 
+    def test_a_tweaked_game_with_no_clean_copy_is_not_called_out_of_date(self):
+        write(self.game, client(2))
+        clean = client(2)["WoW.exe"]
+        tweaked = clean[:5000] + b"\x00\x01\x02\x03" + clean[5004:]
+        write(self.game, {"WoW.exe": tweaked})
+        s = self.service()
+        s._candidates = s._default_candidates
+        undo = lambda data: data[:5000] + clean[5000:5004] + data[5004:]                    # noqa: E731
+        with mock.patch.object(T, "stock_exe", undo), mock.patch.object(T, "_LOCALE_ASSERT_OFFSET", 0), \
+                mock.patch.dict(os.environ, {"APPDATA": ""}):
+            s.check()
+        self.assertEqual(s.state, cs.CURRENT, s.message)
+        self.assertEqual(read(self.game, "WoW.exe"), tweaked)                               # the game is not touched
+        with open(self.base, "rb") as f:
+            self.assertEqual(f.read(), clean)                                               # and a clean copy is now kept
+
+    def test_an_older_game_is_still_found_when_its_tweaks_are_taken_out(self):
+        write(self.game, client(2))
+        write(self.game, {"WoW.exe": rand(20000, 9)})
+        s = self.service()
+        s._candidates = s._default_candidates
+        with mock.patch.object(T, "stock_exe", lambda data: data[:5000] + b"xxxx" + data[5004:]), \
+                mock.patch.dict(os.environ, {"APPDATA": ""}):
+            s.check()
+        self.assertIn("WoW.exe", s.report.files)
+
 
 class TestTweaksSafety(unittest.TestCase):
     def test_a_patch_with_no_place_in_the_new_build_is_skipped(self):
